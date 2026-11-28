@@ -6,6 +6,18 @@ import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {collectArtistImageNames,shouldPersistArtistImages,usableArtistPhoto} from './lib/artist-image-model.mjs';
 
+async function copyEnrichment(root) {
+  await mkdir(path.join(root,'scripts/lib'),{recursive:true});
+  await mkdir(path.join(root,'js'),{recursive:true});
+  for (const file of ['enrich-artist-images.mjs','lib/artist-image-model.mjs']) {
+    await copyFile(new URL(file,import.meta.url),path.join(root,'scripts',file));
+  }
+  for (const file of ['self-timeline.js','insights.js','archive-stats.js','concert-countries.js']) {
+    await copyFile(new URL('../js/'+file,import.meta.url),path.join(root,'js',file));
+  }
+  await writeFile(path.join(root,'package.json'),'{"type":"module"}');
+}
+
 test('collects headliner, lineup, separate supports and timetable-only supports together',()=>{
   const c={artist:'Placebo',date:'2026-10-27',lineup:['Placebo'],supportingArtists:['Guest Band'],
     schedule:{date:'2026-10-27',support:[{name:'The Mirror Trap'}]}};
@@ -40,11 +52,8 @@ test('only persists artist images when a lookup updated the store',()=>{
 test('failed image lookup leaves the JSON and its lastUpdated unchanged',async()=>{
   const root=await mkdtemp(path.join(tmpdir(),'artist-images-'));
   try {
-    await mkdir(path.join(root,'scripts/lib'),{recursive:true});
+    await copyEnrichment(root);
     await mkdir(path.join(root,'data'));
-    for (const file of ['enrich-artist-images.mjs','lib/artist-image-model.mjs']) {
-      await copyFile(new URL(file,import.meta.url),path.join(root,'scripts',file));
-    }
     await writeFile(path.join(root,'data/archive.json'),JSON.stringify({concerts:[{artist:'Example Band'}]}));
     const target=path.join(root,'data/artist-images.json');
     const before=JSON.stringify({meta:{lastUpdated:'2020-01-02T03:04:05.000Z'},artists:{}})+'\n';
@@ -72,17 +81,15 @@ test('failed image lookup leaves the JSON and its lastUpdated unchanged',async()
 test('enriches self artists only after verifying the image response',async()=>{
   const root=await mkdtemp(path.join(tmpdir(),'artist-images-self-'));
   try {
-    await mkdir(path.join(root,'scripts/lib'),{recursive:true});
+    await copyEnrichment(root);
     await mkdir(path.join(root,'data'));
-    for (const file of ['enrich-artist-images.mjs','lib/artist-image-model.mjs']) {
-      await copyFile(new URL(file,import.meta.url),path.join(root,'scripts',file));
-    }
     await writeFile(path.join(root,'data/identity.json'),JSON.stringify({
       topArtistsOverall:[{name:'Ranking Band'}],topArtistsMonth:[{name:'Broken Band'}]
     }));
     await writeFile(path.join(root,'data/listening-timeseries.json'),JSON.stringify({artists:{
       story:{name:'Story Band',weeks:{a:3,b:2}},
-      sparse:{name:'Sparse Band',weeks:{a:4}}
+      sparse:{name:'Sparse Band',weeks:{a:4}},
+      ...Object.fromEntries(Array.from({length:55},(_,i)=>['extra'+i,{name:'Extra '+i,weeks:{a:5}}]))
     }}));
     const mock=`
       const timer=globalThis.setTimeout;
@@ -107,6 +114,8 @@ test('enriches self artists only after verifying the image response',async()=>{
     assert.equal(artists['story band'].image,'https://cdn-images.dzcdn.net/Story%20Band');
     assert.equal(artists['broken band'],undefined);
     assert.equal(artists['sparse band'],undefined);
+    assert.equal(Object.keys(artists).length,49);
+    assert.equal(artists['extra 47'],undefined);
     assert.match(proc.stderr,/Lookup failed for "Broken Band"/);
   } finally {
     await rm(root,{recursive:true,force:true});
