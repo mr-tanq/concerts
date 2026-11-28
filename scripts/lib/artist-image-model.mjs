@@ -1,7 +1,7 @@
 const normalize = name => name.toLowerCase().normalize('NFKD')
   .replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
 
-export function collectArtistImageNames(collections) {
+export function collectArtistImageNames(collections, listeningNames = []) {
   const names = new Map();
   const note = name => {
     if (typeof name !== 'string') return;
@@ -17,6 +17,7 @@ export function collectArtistImageNames(collections) {
       for (const act of c.schedule.support || []) note(act?.name);
     }
   }
+  for (const name of listeningNames) note(name);
   return names;
 }
 

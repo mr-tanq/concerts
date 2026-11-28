@@ -86,15 +86,39 @@ function bestPicture(artist) {
     .map(usableArtistPhoto).find(Boolean) || null;
 }
 
+async function verifyPicture(image) {
+  const url = new URL(image);
+  if (url.protocol !== "https:" || url.hostname !== "cdn-images.dzcdn.net" || url.port || url.username || url.password)
+    throw new Error("Unexpected image host");
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+  try {
+    const res = await fetch(image, { signal: controller.signal, redirect: "error" });
+    const valid = res.ok && /^image\//i.test(res.headers.get("content-type") || "");
+    await res.body?.cancel();
+    if (!valid) throw new Error(`Image unavailable (HTTP ${res.status})`);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 // --- collect every artist name we might ever need to show ---
 
 const archive = await loadJson("data/archive.json", { concerts: [] });
 const planned = await loadJson("data/planned.json", { concerts: [] });
 const recs = await loadJson("data/recommendations.json", { concerts: [] });
 const history = await loadJson("data/recommendation-history.json", {});
+const identity = await loadJson("data/identity.json", {});
+const timeseries = await loadJson("data/listening-timeseries.json", {});
 
 const names = collectArtistImageNames([
   archive.concerts, planned.concerts, recs.concerts, history.dismissed
+], [
+  ...(identity.topArtistsOverall || []).map((artist) => artist.name),
+  ...(identity.topArtistsMonth || []).map((artist) => artist.name),
+  ...Object.values(timeseries.artists || {})
+    .filter((artist) => Object.values(artist.weeks || {}).reduce((sum, plays) => sum + plays, 0) >= 5)
+    .map((artist) => artist.name),
 ]);
 
 // --- merge with what we already know ---
@@ -125,6 +149,7 @@ for (const [key, display] of todo) {
     const match = pickBestMatch(results, display);
     const image = bestPicture(match);
     if (image) {
+      await verifyPicture(image);
       store[key] = {
         name: display,
         image,
