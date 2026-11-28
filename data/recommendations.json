@@ -1,17 +1,17 @@
 {
   "$schema": "Listening Mirror Recommendations Schema v2",
   "meta": {
-    "lastUpdated": "2026-11-28T15:55:16.251Z",
+    "lastUpdated": "2026-11-28T20:50:56.562Z",
     "generatedBy": "discover-concerts.mjs",
     "runStatus": "SUCCESS",
     "crawl": {
       "daysTotal": 548,
-      "daysFresh": 0,
-      "daysCached": 548,
+      "daysFresh": 548,
+      "daysCached": 0,
       "daysStale": 0,
       "daysMissing": 0,
       "concertsFailed": 0,
-      "concertsOpened": 0,
+      "concertsOpened": 6,
       "rejectedByLineup": 0
     },
     "festivals": {
@@ -21,12 +21,12 @@
       "editionsFailed": 0,
       "editionsStale": 0,
       "watchedUrls": 18,
-      "watchedRecovered": 3,
+      "watchedRecovered": 4,
       "revisited": 0,
       "official": {
         "sources": 2,
-        "verified": 0,
-        "reused": 2,
+        "verified": 2,
+        "reused": 0,
         "failed": 0,
         "published": 2,
         "merge": {
@@ -56,7 +56,7 @@
       "city": "Amsterdam",
       "country": "NL",
       "isFestival": false,
-      "image": "https://www.festivalinfo.nl/img/artist/322/100_U2_1.jpg",
+      "image": "https://www.festivalinfo.nl/img/artist/322/100_U2_3.jpg",
       "ticketUrl": "https://www.podiuminfo.nl/ticket/144743/cd/U2-The-Greatest-Show-On-Earth-World-Tour/Johan-Cruijff-ArenA/",
       "sourceApis": [
         "podiuminfo"
@@ -73,7 +73,7 @@
         "similarVia": "Coldplay"
       },
       "discoveredAt": "2026-11-06T13:46:22.309Z",
-      "lastSeenAt": "2026-11-06T22:37:22.904Z"
+      "lastSeenAt": "2026-11-28T20:50:56.562Z"
     },
     {
       "id": "rec-podiuminfo-503685",
@@ -110,7 +110,44 @@
         "similarVia": "Zeal & Ardor"
       },
       "discoveredAt": "2026-11-23T17:19:57.031Z",
-      "lastSeenAt": "2026-11-24T03:41:47.591Z"
+      "lastSeenAt": "2026-11-28T20:50:56.562Z"
+    },
+    {
+      "id": "rec-podiuminfo-493223",
+      "source": "podiuminfo",
+      "sourceId": "493223",
+      "artist": "Cage The Elephant",
+      "lineup": [
+        "Cage The Elephant"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Cage The Elephant"
+      ],
+      "date": "2027-02-15",
+      "time": null,
+      "venue": "AFAS Live",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/33621/100_Cage_the_Elephant_4.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/141445/cd/Cage-The-Elephant-Dying-In-Reverse-Tour/AFAS-Live/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/493223/Cage-The-Elephant/AFAS-Live/",
+      "match": {
+        "score": 30,
+        "label": "Possible match",
+        "matchedBy": "similar",
+        "reason": "Similar to The Black Keys",
+        "matchedArtists": [
+          "Cage The Elephant"
+        ],
+        "similarVia": "The Black Keys"
+      },
+      "discoveredAt": "2026-11-28T20:50:56.562Z",
+      "lastSeenAt": "2026-11-28T20:50:56.562Z"
     }
   ]
 }
