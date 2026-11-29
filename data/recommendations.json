@@ -1,17 +1,17 @@
 {
   "$schema": "Listening Mirror Recommendations Schema v2",
   "meta": {
-    "lastUpdated": "2026-11-29T18:03:58.135Z",
+    "lastUpdated": "2026-11-29T21:02:08.163Z",
     "generatedBy": "discover-concerts.mjs",
     "runStatus": "SUCCESS",
     "crawl": {
       "daysTotal": 548,
-      "daysFresh": 548,
-      "daysCached": 0,
+      "daysFresh": 0,
+      "daysCached": 548,
       "daysStale": 0,
       "daysMissing": 0,
       "concertsFailed": 0,
-      "concertsOpened": 2,
+      "concertsOpened": 6,
       "rejectedByLineup": 0
     },
     "festivals": {
@@ -25,8 +25,8 @@
       "revisited": 0,
       "official": {
         "sources": 2,
-        "verified": 2,
-        "reused": 0,
+        "verified": 0,
+        "reused": 2,
         "failed": 0,
         "published": 2,
         "merge": {
@@ -37,5 +37,130 @@
       }
     }
   },
-  "concerts": []
+  "concerts": [
+    {
+      "id": "rec-podiuminfo-503811",
+      "source": "podiuminfo",
+      "sourceId": "503811",
+      "artist": "Ellende",
+      "lineup": [
+        "Ellende",
+        "Sunken",
+        "Duir"
+      ],
+      "supportingArtists": [
+        "Sunken",
+        "Duir"
+      ],
+      "matchedArtists": [
+        "Ellende",
+        "Sunken"
+      ],
+      "date": "2027-03-13",
+      "time": null,
+      "venue": "Bibelot",
+      "city": "Dordrecht",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/15086/100_Editors_6.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/145625/cd/Ellende-AT-Sunken-DK-Duir-IT-/Bibelot/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/503811/Ellende-Sunken-Duir/Bibelot/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "similar",
+        "reason": "Similar to Der Weg einer Freiheit",
+        "matchedArtists": [
+          "Ellende",
+          "Sunken"
+        ],
+        "similarVia": "Der Weg einer Freiheit"
+      },
+      "discoveredAt": "2026-11-29T21:02:08.163Z",
+      "lastSeenAt": "2026-11-29T21:02:08.163Z"
+    },
+    {
+      "id": "rec-podiuminfo-504764",
+      "source": "podiuminfo",
+      "sourceId": "504764",
+      "artist": "Winterfylleth",
+      "lineup": [
+        "Winterfylleth",
+        "Saor"
+      ],
+      "supportingArtists": [
+        "Saor"
+      ],
+      "matchedArtists": [
+        "Winterfylleth"
+      ],
+      "date": "2027-05-08",
+      "time": null,
+      "venue": "Neushoorn",
+      "city": "Leeuwarden",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/15086/100_Editors_3.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/504764/Winterfylleth-Saor/Neushoorn/",
+      "match": {
+        "score": 36,
+        "label": "Possible match",
+        "matchedBy": "similar",
+        "reason": "Similar to Der Weg einer Freiheit",
+        "matchedArtists": [
+          "Winterfylleth"
+        ],
+        "similarVia": "Der Weg einer Freiheit"
+      },
+      "discoveredAt": "2026-11-29T21:02:08.163Z",
+      "lastSeenAt": "2026-11-29T21:02:08.163Z"
+    },
+    {
+      "id": "rec-podiuminfo-504765",
+      "source": "podiuminfo",
+      "sourceId": "504765",
+      "artist": "Winterfylleth",
+      "lineup": [
+        "Winterfylleth",
+        "Saor"
+      ],
+      "supportingArtists": [
+        "Saor"
+      ],
+      "matchedArtists": [
+        "Winterfylleth"
+      ],
+      "date": "2027-05-09",
+      "time": null,
+      "venue": "De Pul",
+      "city": "Uden",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/15086/100_Editors_1.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/504765/Winterfylleth-Saor/De-Pul/",
+      "match": {
+        "score": 36,
+        "label": "Possible match",
+        "matchedBy": "similar",
+        "reason": "Similar to Der Weg einer Freiheit",
+        "matchedArtists": [
+          "Winterfylleth"
+        ],
+        "similarVia": "Der Weg einer Freiheit"
+      },
+      "discoveredAt": "2026-11-29T21:02:08.163Z",
+      "lastSeenAt": "2026-11-29T21:02:08.163Z"
+    }
+  ]
 }
