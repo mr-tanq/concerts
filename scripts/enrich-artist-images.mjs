@@ -24,6 +24,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { collectArtistImageNames, shouldPersistArtistImages, usableArtistPhoto } from "./lib/artist-image-model.mjs";
+import { computeListeningLife } from "../js/self-timeline.js";
 
 const ROOT = path.resolve(new URL(".", import.meta.url).pathname, "..");
 const OUT = path.join(ROOT, "data/artist-images.json");
@@ -32,6 +33,7 @@ const OUT = path.join(ROOT, "data/artist-images.json");
 // keeps us comfortably under that without needing backoff gymnastics.
 const MIN_GAP_MS = 250;
 const REFRESH_AFTER_MS = 180 * 24 * 60 * 60 * 1000; // re-check misses twice a year
+const LISTENING_BATCH_SIZE = 50;
 
 function normalizeName(name) {
   return (name || "")
@@ -86,16 +88,44 @@ function bestPicture(artist) {
     .map(usableArtistPhoto).find(Boolean) || null;
 }
 
+async function verifyPicture(image) {
+  const url = new URL(image);
+  if (url.protocol !== "https:" || url.hostname !== "cdn-images.dzcdn.net" || url.port || url.username || url.password)
+    throw new Error("Unexpected image host");
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+  try {
+    const res = await fetch(image, { signal: controller.signal, redirect: "error" });
+    const valid = res.ok && /^image\//i.test(res.headers.get("content-type") || "");
+    await res.body?.cancel();
+    if (!valid) throw new Error(`Image unavailable (HTTP ${res.status})`);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 // --- collect every artist name we might ever need to show ---
 
 const archive = await loadJson("data/archive.json", { concerts: [] });
 const planned = await loadJson("data/planned.json", { concerts: [] });
 const recs = await loadJson("data/recommendations.json", { concerts: [] });
 const history = await loadJson("data/recommendation-history.json", {});
+const identity = await loadJson("data/identity.json", {});
+const timeseries = await loadJson("data/listening-timeseries.json", {});
 
-const names = collectArtistImageNames([
+const concertNames = collectArtistImageNames([
   archive.concerts, planned.concerts, recs.concerts, history.dismissed
 ]);
+const life = computeListeningLife(timeseries, archive.concerts || [], { maxTraces: 10 });
+const listeningNames = collectArtistImageNames([], [
+  ...(identity.topArtistsOverall || []).map((artist) => artist.name),
+  ...(identity.topArtistsMonth || []).map((artist) => artist.name),
+  ...life.traces.map((artist) => artist.name),
+  ...Object.values(timeseries.artists || {})
+    .filter((artist) => Object.values(artist.weeks || {}).reduce((sum, plays) => sum + plays, 0) >= 5)
+    .map((artist) => artist.name),
+]);
+const names = new Map([...concertNames, ...listeningNames]);
 
 // --- merge with what we already know ---
 
@@ -103,6 +133,7 @@ const existing = await loadJson("data/artist-images.json", { artists: {} });
 const store = existing.artists || {};
 
 const todo = [];
+let listeningCount = 0;
 for (const [key, display] of names) {
   const prev = store[key];
   // A hand-checked entry (a corrected photo, or "no photo rather than the
@@ -110,6 +141,7 @@ for (const [key, display] of names) {
   if (prev?.source === "manual") continue;
   if (usableArtistPhoto(prev?.image)) continue;
   if (!prev?.image && prev && Date.now() - new Date(prev.checkedAt).getTime() < REFRESH_AFTER_MS) continue;
+  if (!concertNames.has(key) && listeningCount++ >= LISTENING_BATCH_SIZE) continue;
   todo.push([key, display]);
 }
 
@@ -125,6 +157,7 @@ for (const [key, display] of todo) {
     const match = pickBestMatch(results, display);
     const image = bestPicture(match);
     if (image) {
+      await verifyPicture(image);
       store[key] = {
         name: display,
         image,

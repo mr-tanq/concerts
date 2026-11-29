@@ -14,6 +14,7 @@
 
 import { getValidAccessToken, isSpotifyConnected } from "./spotify-auth.js";
 import { actuallySeenArtistsOf } from "./archive-stats.js";
+import { setArtistPhoto } from "./artist-photo.js";
 
 let renderDeps = null; // { el, esc } injected from app.js
 let artistPhotos = new Map(); // reuses the same artist-images.json the rest of the app already loads
@@ -335,7 +336,7 @@ function rankRow(rank, title, subtitle, playcount, photo) {
   const hasPhotoSlot = photo !== false;
   const row = el(`
     <div class="rank-row">
-      ${hasPhotoSlot ? `<div class="rank-photo ${photo ? "" : "is-empty"}"></div>` : `<div class="rank-num">${rank}</div>`}
+      ${hasPhotoSlot ? `<div class="rank-photo is-empty"></div>` : `<div class="rank-num">${rank}</div>`}
       <div class="rank-body">
         <div class="rank-name">${esc(title)}</div>
         ${subtitle ? `<div class="rank-sub">${esc(subtitle)}</div>` : ""}
@@ -343,7 +344,7 @@ function rankRow(rank, title, subtitle, playcount, photo) {
       <div class="rank-count">${withCommas(playcount)}×</div>
     </div>
   `);
-  if (hasPhotoSlot && photo) row.querySelector(".rank-photo").style.backgroundImage = `url("${photo.replace(/"/g, "%22")}")`;
+  if (hasPhotoSlot) setArtistPhoto(row.querySelector(".rank-photo"), photo);
   return row;
 }
 
@@ -404,7 +405,7 @@ export function openArtistSheet(artistName) {
     <div class="sheet-root">
       <div class="sheet-toolbar"><button class="sheet-close" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <div class="sheet-inner">
-        <div class="portrait-photo ${photo ? "" : "is-empty"}">
+        <div class="portrait-photo is-empty">
           <div class="portrait-photo-name">
             <h2 class="portrait-name">${esc(artistName)}</h2>
           </div>
@@ -429,7 +430,7 @@ export function openArtistSheet(artistName) {
     </div>
   `);
   root.appendChild(sheet);
-  if (photo) sheet.querySelector(".portrait-photo").style.backgroundImage = `url("${photo.replace(/"/g, "%22")}")`;
+  setArtistPhoto(sheet.querySelector(".portrait-photo"), photo);
   sheet.querySelector(".sheet-close").addEventListener("click", () => { root.innerHTML = ""; });
 
   if (liveShows.length) {
