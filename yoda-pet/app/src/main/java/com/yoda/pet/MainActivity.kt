@@ -198,6 +198,22 @@ class MainActivity : Activity() {
             }
         }
 
+        // Avoid getting the same alert twice: the app's own pop-up and Yoda's bubble.
+        val doubled = buildList {
+            if (prefs.emailAlerts) add("Gmail" to "com.google.android.gm")
+            apps.filter { it.key in prefs.forwardApps }.forEach { add(it.label to it.key.substringBefore('|')) }
+        }.distinctBy { it.second }.filter { isInstalled(it.second) }
+        if (doubled.isNotEmpty()) {
+            section("Only Yoda's alerts")
+            list.addView(text(
+                "To stop getting each alert twice, turn OFF “Notification pop-up” (Samsung) or “Pop on screen” for these apps. " +
+                    "Keep Lock screen and the notification list ON — then when the screen is off nothing is lost, and when you're using the phone you only see Yoda.",
+                13f, muted).apply { setPadding(0, 0, 0, dp(6)) })
+            doubled.forEach { (label, pkg) ->
+                list.addView(smallButton("$label: pop-up settings") { openAppNotificationSettings(pkg) })
+            }
+        }
+
         if (hasCalendar) {
             section("Calendars for meeting reminders")
             list.addView(text("Only meetings from the calendars switched on here. Turn off old accounts you don't use.", 13f, muted).apply { setPadding(0, 0, 0, dp(6)) })
@@ -298,6 +314,17 @@ class MainActivity : Activity() {
         val last = prefs.lastMailSeen?.let { "Last Gmail notification: $it (${fmt.format(java.util.Date(prefs.lastMailSeenAt))})" }
             ?: "No Gmail notification seen yet. Check that Gmail notifications are on (Gmail → Settings → your account → Notifications: All)."
         return "$listener\n$last"
+    }
+
+    private fun isInstalled(pkg: String) = runCatching { packageManager.getApplicationInfo(pkg, 0); true }.getOrDefault(false)
+
+    /** Opens Android's notification settings page for one app. */
+    private fun openAppNotificationSettings(pkg: String) {
+        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, pkg)
+        runCatching { startActivity(intent) }.onFailure {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$pkg")))
+        }
     }
 
     private fun section(title: String) {
