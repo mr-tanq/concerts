@@ -2,1256 +2,6 @@
   "$schema": "Listening Mirror Podiuminfo Day Cache v1",
   "note": "Caches the list of candidate concert ids found on each day's agenda page (podiuminfo.nl/concertagenda/YYYY/MM/DD/), so repeat runs don't re-fetch a day we already scanned recently. This replaced per-artist search after Podiuminfo's 24 July 2026 relaunch moved free-text search to client-side JS, breaking the old ?input_zoek= approach entirely.",
   "entries": {
-    "2026-11-21": {
-      "checkedAt": "2026-11-11T13:22:45.282Z",
-      "candidates": [
-        {
-          "concertId": "447362",
-          "href": "https://www.podiuminfo.nl/concert/447362/Joe-Jackson-Hope-and-Fury-Tour/Ancienne-Belgique-AB-/",
-          "rawTitle": "Joe Jackson - Hope and Fury Tour"
-        },
-        {
-          "concertId": "457933",
-          "href": "https://www.podiuminfo.nl/concert/457933/Lezard/Wilde-Westen/",
-          "rawTitle": "Lézard"
-        },
-        {
-          "concertId": "462638",
-          "href": "https://www.podiuminfo.nl/concert/462638/Kudo-Avond/Rockcafe-Taste/",
-          "rawTitle": "Kudo Avond"
-        },
-        {
-          "concertId": "462813",
-          "href": "https://www.podiuminfo.nl/concert/462813/Ao/Reflektor/",
-          "rawTitle": "Ão"
-        },
-        {
-          "concertId": "462965",
-          "href": "https://www.podiuminfo.nl/concert/462965/Suzane/OM/",
-          "rawTitle": "Suzane"
-        },
-        {
-          "concertId": "492549",
-          "href": "https://www.podiuminfo.nl/concert/492549/Erwin-Nyhoff-Singers-Songwriters/Wadway-Theaterkerk/",
-          "rawTitle": "Erwin Nyhoff - Singers & Songwriters"
-        },
-        {
-          "concertId": "496049",
-          "href": "https://www.podiuminfo.nl/concert/496049/PJO-New-Trees-On-Old-Ground-Repetitie-/Paradox/",
-          "rawTitle": "PJO - New Trees On Old Ground (Repetitie)"
-        },
-        {
-          "concertId": "469977",
-          "href": "https://www.podiuminfo.nl/concert/469977/Harmony-Jakub-Dubik-Yehezkel-Raz/Gashouder/",
-          "rawTitle": "Harmony: Jakub Dubik / Yehezkel Raz"
-        },
-        {
-          "concertId": "467746",
-          "href": "https://www.podiuminfo.nl/concert/467746/Tough-Enough-David-Eugene-Edwards-many-more/Botanique/",
-          "rawTitle": "Tough Enough : David Eugene Edwards & many more"
-        },
-        {
-          "concertId": "457932",
-          "href": "https://www.podiuminfo.nl/concert/457932/France-Gall-Tribute/Capitole/",
-          "rawTitle": "France Gall Tribute"
-        },
-        {
-          "concertId": "487819",
-          "href": "https://www.podiuminfo.nl/concert/487819/Popkoor-Chorus-Line-IdentiTIJD/ICOONtheater/",
-          "rawTitle": "Popkoor Chorus Line - IdentiTIJD"
-        },
-        {
-          "concertId": "500384",
-          "href": "https://www.podiuminfo.nl/concert/500384/Niels-Buijs/Concerto/",
-          "rawTitle": "Niels Buijs"
-        },
-        {
-          "concertId": "469978",
-          "href": "https://www.podiuminfo.nl/concert/469978/Harmony-Ben-Lukas-Boysen-Koki-Nakano/Gashouder/",
-          "rawTitle": "Harmony: Ben Lukas Boysen / Koki Nakano"
-        },
-        {
-          "concertId": "497764",
-          "href": "https://www.podiuminfo.nl/concert/497764/Personal-Trainer-8-/Theater-Het-Badhuis/",
-          "rawTitle": "Personal Trainer (8+)"
-        },
-        {
-          "concertId": "498040",
-          "href": "https://www.podiuminfo.nl/concert/498040/Komm-Schon-Alter-Andhim-XL-set/WestWeelde/",
-          "rawTitle": "Komm Schon Alter - Andhim XL set"
-        },
-        {
-          "concertId": "498283",
-          "href": "https://www.podiuminfo.nl/concert/498283/KRAFT-Premium-Pounding-Techno/Levenslang-Amsterdam/",
-          "rawTitle": "KRAFT Premium Pounding Techno"
-        },
-        {
-          "concertId": "451353",
-          "href": "https://www.podiuminfo.nl/concert/451353/Fun-n-Folk-Met-O-a-Ferocious-Dog/013/",
-          "rawTitle": "Fun 'n Folk - Met O.a. Ferocious Dog"
-        },
-        {
-          "concertId": "476507",
-          "href": "https://www.podiuminfo.nl/concert/476507/Isaiah-Collier-Collier-Plays-Coltrane/BIRD/",
-          "rawTitle": "Isaiah Collier - Collier Plays Coltrane"
-        },
-        {
-          "concertId": "475211",
-          "href": "https://www.podiuminfo.nl/concert/475211/The-Kids/Het-Depot/",
-          "rawTitle": "The Kids"
-        },
-        {
-          "concertId": "500213",
-          "href": "https://www.podiuminfo.nl/concert/500213/Candlelight-Eerbetoon-aan-Adele/Arminius/",
-          "rawTitle": "Candlelight: Eerbetoon aan Adele"
-        },
-        {
-          "concertId": "461899",
-          "href": "https://www.podiuminfo.nl/concert/461899/Emma/Koninklijk-Circus/",
-          "rawTitle": "Emma"
-        },
-        {
-          "concertId": "494279",
-          "href": "https://www.podiuminfo.nl/concert/494279/Laura-s-Swinging-Christmas!/De-Roode-Bioscoop/",
-          "rawTitle": "Laura’s Swinging Christmas!"
-        },
-        {
-          "concertId": "500747",
-          "href": "https://www.podiuminfo.nl/concert/500747/Finale-Amsterdamse-Popprijs-2026/Melkweg/",
-          "rawTitle": "Finale Amsterdamse Popprijs 2026"
-        },
-        {
-          "concertId": "480545",
-          "href": "https://www.podiuminfo.nl/concert/480545/Candlelight-concerts-Featuring-Vivaldis-Four-Seasons-and-More/Kloosterkerk/",
-          "rawTitle": "Candlelight concerts: Featuring Vivaldi's Four Seasons and More"
-        },
-        {
-          "concertId": "486795",
-          "href": "https://www.podiuminfo.nl/concert/486795/Candlelight-Vivaldis-Vier-Jaargetijden/Koepelkerk/",
-          "rawTitle": "Candlelight: Vivaldi's Vier Jaargetijden"
-        },
-        {
-          "concertId": "446282",
-          "href": "https://www.podiuminfo.nl/concert/446282/Hilight-Tribe/Melkweg/",
-          "rawTitle": "Hilight Tribe"
-        },
-        {
-          "concertId": "455392",
-          "href": "https://www.podiuminfo.nl/concert/455392/Temple-of-Wave/Nieuwe-Nor/",
-          "rawTitle": "Temple of Wave"
-        },
-        {
-          "concertId": "456105",
-          "href": "https://www.podiuminfo.nl/concert/456105/Sing-Loud-Play-Hard!/Nobel/",
-          "rawTitle": "Sing Loud, Play Hard!"
-        },
-        {
-          "concertId": "457526",
-          "href": "https://www.podiuminfo.nl/concert/457526/Chinchilla/Kavka/",
-          "rawTitle": "Chinchilla"
-        },
-        {
-          "concertId": "480819",
-          "href": "https://www.podiuminfo.nl/concert/480819/Candlelight-concerts-Featuring-Vivaldis-Four-Seasons-and-More/Bavo-Kerk-Haarlem/",
-          "rawTitle": "Candlelight concerts: Featuring Vivaldi's Four Seasons and More"
-        },
-        {
-          "concertId": "482519",
-          "href": "https://www.podiuminfo.nl/concert/482519/Candlelight-Hommage-aan-Phil-Collins/Zuiderkerk/",
-          "rawTitle": "Candlelight: Hommage aan Phil Collins"
-        },
-        {
-          "concertId": "482603",
-          "href": "https://www.podiuminfo.nl/concert/482603/Candlelight-Tribute-aan-Adele/Irish-College-Leuven/",
-          "rawTitle": "Candlelight: Tribute aan Adele"
-        },
-        {
-          "concertId": "483302",
-          "href": "https://www.podiuminfo.nl/concert/483302/Psychedelic-Porn-Crumpets-Grandad/Maassilo/",
-          "rawTitle": "Psychedelic Porn Crumpets + Grandad"
-        },
-        {
-          "concertId": "491720",
-          "href": "https://www.podiuminfo.nl/concert/491720/Candlelight-hommage-aan-Ariana-Grande/Vaudeville/",
-          "rawTitle": "Candlelight: hommage aan Ariana Grande"
-        },
-        {
-          "concertId": "494278",
-          "href": "https://www.podiuminfo.nl/concert/494278/Mixed-Waste/Trix/",
-          "rawTitle": "Mixed Waste"
-        },
-        {
-          "concertId": "494886",
-          "href": "https://www.podiuminfo.nl/concert/494886/Soul-Birds-The-New-Chapter/Annabel/",
-          "rawTitle": "Soul Birds – The New Chapter"
-        },
-        {
-          "concertId": "495338",
-          "href": "https://www.podiuminfo.nl/concert/495338/I-Am-Morbid/Iduna/",
-          "rawTitle": "I Am Morbid"
-        },
-        {
-          "concertId": "496920",
-          "href": "https://www.podiuminfo.nl/concert/496920/Asian-Persuasion/Ancienne-Belgique-AB-/",
-          "rawTitle": "Asian Persuasion"
-        },
-        {
-          "concertId": "501446",
-          "href": "https://www.podiuminfo.nl/concert/501446/JUNIO-JOCOL-25-YEARS-SANS-FRONTIERES/Vk-/",
-          "rawTitle": "JUNIO JOCOL - 25 YEARS SANS FRONTIÈRES"
-        },
-        {
-          "concertId": "501978",
-          "href": "https://www.podiuminfo.nl/concert/501978/Geschiedenis-klinkt-in-liederen/Theater-Dakota/",
-          "rawTitle": "Geschiedenis klinkt"
-        },
-        {
-          "concertId": "450691",
-          "href": "https://www.podiuminfo.nl/concert/450691/DI-RECT/Ahoy/",
-          "rawTitle": "DI-RECT"
-        },
-        {
-          "concertId": "454123",
-          "href": "https://www.podiuminfo.nl/concert/454123/Oski/Trix/",
-          "rawTitle": "Oski"
-        },
-        {
-          "concertId": "458164",
-          "href": "https://www.podiuminfo.nl/concert/458164/Zoeper/Muziekgieterij/",
-          "rawTitle": "Zoeper"
-        },
-        {
-          "concertId": "459424",
-          "href": "https://www.podiuminfo.nl/concert/459424/Nubiyan-Twist/Cactus-Muziekcentrum/",
-          "rawTitle": "Nubiyan Twist"
-        },
-        {
-          "concertId": "460932",
-          "href": "https://www.podiuminfo.nl/concert/460932/Beret/Vk-/",
-          "rawTitle": "Beret"
-        },
-        {
-          "concertId": "462530",
-          "href": "https://www.podiuminfo.nl/concert/462530/WIES/Patronaat/",
-          "rawTitle": "WIES"
-        },
-        {
-          "concertId": "464593",
-          "href": "https://www.podiuminfo.nl/concert/464593/Flemming/Trix/",
-          "rawTitle": "Flemming"
-        },
-        {
-          "concertId": "476444",
-          "href": "https://www.podiuminfo.nl/concert/476444/Iron-Jinn-Temple-Fang/Paard/",
-          "rawTitle": "Iron Jinn / Temple Fang"
-        },
-        {
-          "concertId": "479991",
-          "href": "https://www.podiuminfo.nl/concert/479991/Ben-Chini-Unfiltered-Part-2/PopEi/",
-          "rawTitle": "Ben Chini - Unfiltered Part 2"
-        },
-        {
-          "concertId": "481342",
-          "href": "https://www.podiuminfo.nl/concert/481342/KD-Soundsystem/Club-Annie/",
-          "rawTitle": "KD Soundsystem"
-        },
-        {
-          "concertId": "484169",
-          "href": "https://www.podiuminfo.nl/concert/484169/Frank-Meijer-Kampvuuravond-Experience/Metropool/",
-          "rawTitle": "Frank Meijer Kampvuuravond Experience"
-        },
-        {
-          "concertId": "486072",
-          "href": "https://www.podiuminfo.nl/concert/486072/Eiffel/Zik-Zak/",
-          "rawTitle": "Eiffel"
-        },
-        {
-          "concertId": "490274",
-          "href": "https://www.podiuminfo.nl/concert/490274/The-Zeppelin-Affair/Nobel/",
-          "rawTitle": "The Zeppelin Affair"
-        },
-        {
-          "concertId": "491288",
-          "href": "https://www.podiuminfo.nl/concert/491288/Harry-Potter-and-the-Chamber-of-Secrets-in-Concert/De-Doelen/",
-          "rawTitle": "Harry Potter and the Chamber of Secrets™"
-        },
-        {
-          "concertId": "491968",
-          "href": "https://www.podiuminfo.nl/concert/491968/Fontys-Conservatorium-Co-creatie/Theater-aan-de-Parade/",
-          "rawTitle": "Fontys Conservatorium - Co-creatie"
-        },
-        {
-          "concertId": "494208",
-          "href": "https://www.podiuminfo.nl/concert/494208/Vortn-PUnk-rock-attack/Art-Vortn-Vis/",
-          "rawTitle": "Vort'n PUnk rock attack"
-        },
-        {
-          "concertId": "501280",
-          "href": "https://www.podiuminfo.nl/concert/501280/De-Wereld-is-Klein/Brebl/",
-          "rawTitle": "De Wereld is Klein"
-        },
-        {
-          "concertId": "445644",
-          "href": "https://www.podiuminfo.nl/concert/445644/Christophe-Mae/Vorst-Nationaal/",
-          "rawTitle": "Christophe Maé"
-        },
-        {
-          "concertId": "447129",
-          "href": "https://www.podiuminfo.nl/concert/447129/Lucky-Fonz-III/Fluor/",
-          "rawTitle": "Lucky Fonz III"
-        },
-        {
-          "concertId": "450109",
-          "href": "https://www.podiuminfo.nl/concert/450109/Bouke-Rocks-Elvis/Trixxo-Theater/",
-          "rawTitle": "Bouke Rocks Elvis"
-        },
-        {
-          "concertId": "451795",
-          "href": "https://www.podiuminfo.nl/concert/451795/Child-of-Destiny/Theater-De-Leest/",
-          "rawTitle": "Child of Destiny"
-        },
-        {
-          "concertId": "452159",
-          "href": "https://www.podiuminfo.nl/concert/452159/Kraantje-Pappie/De-Roma/",
-          "rawTitle": "Kraantje Pappie"
-        },
-        {
-          "concertId": "452242",
-          "href": "https://www.podiuminfo.nl/concert/452242/Gruppo-Sportivo/Paard/",
-          "rawTitle": "Gruppo Sportivo"
-        },
-        {
-          "concertId": "455391",
-          "href": "https://www.podiuminfo.nl/concert/455391/KinKobra/StudioGonz/",
-          "rawTitle": "KinKobra"
-        },
-        {
-          "concertId": "455769",
-          "href": "https://www.podiuminfo.nl/concert/455769/Typh-Barrow/Koninklijk-Circus/",
-          "rawTitle": "Typh Barrow"
-        },
-        {
-          "concertId": "456305",
-          "href": "https://www.podiuminfo.nl/concert/456305/The-Hillbilly-Moonshiners/Poppodium-Volt/",
-          "rawTitle": "The Hillbilly Moonshiners"
-        },
-        {
-          "concertId": "457050",
-          "href": "https://www.podiuminfo.nl/concert/457050/Diggy-Dex-De-Zoektocht-naar-Geluk/Theater-de-Spiegel/",
-          "rawTitle": "Diggy Dex - De Zoektocht naar Geluk"
-        },
-        {
-          "concertId": "457126",
-          "href": "https://www.podiuminfo.nl/concert/457126/DeWolff-Full-Moon-Ritual/Parkstad-Limburg-Theaters/",
-          "rawTitle": "DeWolff - Full Moon Ritual"
-        },
-        {
-          "concertId": "458101",
-          "href": "https://www.podiuminfo.nl/concert/458101/Electric-Six/Mezz/",
-          "rawTitle": "Electric Six"
-        },
-        {
-          "concertId": "458243",
-          "href": "https://www.podiuminfo.nl/concert/458243/Soweto-Gospel-Choir-JOY/Chasse-Theater/",
-          "rawTitle": "Soweto Gospel Choir - JOY"
-        },
-        {
-          "concertId": "458731",
-          "href": "https://www.podiuminfo.nl/concert/458731/Danny-Vera/De-Oostkerk/",
-          "rawTitle": "Danny Vera"
-        },
-        {
-          "concertId": "459282",
-          "href": "https://www.podiuminfo.nl/concert/459282/Letz-Zep-Zeppelins-Resurrection/Le-Forum/",
-          "rawTitle": "Letz Zep - Zeppelin's Resurrection"
-        },
-        {
-          "concertId": "460428",
-          "href": "https://www.podiuminfo.nl/concert/460428/Voxtechnik/Poppodium-PX/",
-          "rawTitle": "Voxtechnik"
-        },
-        {
-          "concertId": "460611",
-          "href": "https://www.podiuminfo.nl/concert/460611/Uriah-Heep-The-Magicians-Farewell/Musis/",
-          "rawTitle": "Uriah Heep The Magician's Farewell"
-        },
-        {
-          "concertId": "460850",
-          "href": "https://www.podiuminfo.nl/concert/460850/Jessie-Ware-The-Superbloom-Tour-2026/AFAS-Live/",
-          "rawTitle": "Jessie Ware - The Superbloom Tour 2026"
-        },
-        {
-          "concertId": "461060",
-          "href": "https://www.podiuminfo.nl/concert/461060/Brasero/Spirit-of-66/",
-          "rawTitle": "Brasero"
-        },
-        {
-          "concertId": "461441",
-          "href": "https://www.podiuminfo.nl/concert/461441/Sevval-Sam/Muziekgebouw-Eindhoven/",
-          "rawTitle": "Şevval Sam"
-        },
-        {
-          "concertId": "464777",
-          "href": "https://www.podiuminfo.nl/concert/464777/Triggerfinger/013/",
-          "rawTitle": "Triggerfinger"
-        },
-        {
-          "concertId": "466066",
-          "href": "https://www.podiuminfo.nl/concert/466066/The-Fortunate-Sons-Creedence-gold/De-Reggehof/",
-          "rawTitle": "The Fortunate Sons - Creedence gold"
-        },
-        {
-          "concertId": "466334",
-          "href": "https://www.podiuminfo.nl/concert/466334/The-Dutch-Eagles-Life-in-the-Fastlane/Fulcotheater/",
-          "rawTitle": "The Dutch Eagles - Life"
-        },
-        {
-          "concertId": "467786",
-          "href": "https://www.podiuminfo.nl/concert/467786/Broederliefde-Welkom-in-het-huis-van-Broederliefde/ATLAS-Theater/",
-          "rawTitle": "Broederliefde - Welkom"
-        },
-        {
-          "concertId": "468080",
-          "href": "https://www.podiuminfo.nl/concert/468080/The-Young-Analogues-Best-of-The-Beatles-62-65/Orpheus/",
-          "rawTitle": "The Young Analogues - Best of The Beatles '62–'65"
-        },
-        {
-          "concertId": "469979",
-          "href": "https://www.podiuminfo.nl/concert/469979/Harmony-Lisa-Morgenstern-Bulgarian-Voices-Berlin/Gashouder/",
-          "rawTitle": "Harmony: Lisa Morgenstern & Bulgarian Voices Berlin"
-        },
-        {
-          "concertId": "470907",
-          "href": "https://www.podiuminfo.nl/concert/470907/Pink-Floyd-Project-The-Wall/Schaffelaartheater/",
-          "rawTitle": "Pink Floyd Project - The Wall"
-        },
-        {
-          "concertId": "473120",
-          "href": "https://www.podiuminfo.nl/concert/473120/Dilana-Smith-Legendary-Men-of-Rock/Theater-Geert-Teis/",
-          "rawTitle": "Dilana Smith - Legendary Men of Rock"
-        },
-        {
-          "concertId": "473430",
-          "href": "https://www.podiuminfo.nl/concert/473430/Jubileumconcert-Harmonie-Wolvega-met-Patricia-van-Haastrecht/Rabo-Theater-De-Meenthe/",
-          "rawTitle": "Jubileumconcert Harmonie Wolvega met Patricia van Haastrecht"
-        },
-        {
-          "concertId": "473964",
-          "href": "https://www.podiuminfo.nl/concert/473964/Ensemble-Hopper-Nox-Borealis/Bozar-Paleis-voor-Schone-Kunsten/",
-          "rawTitle": "Ensemble Hopper - Nox Borealis"
-        },
-        {
-          "concertId": "474148",
-          "href": "https://www.podiuminfo.nl/concert/474148/Gotu-Jim/SPOT-De-Oosterpoort/",
-          "rawTitle": "Gotu Jim"
-        },
-        {
-          "concertId": "474166",
-          "href": "https://www.podiuminfo.nl/concert/474166/Froukje/SPOT-De-Oosterpoort/",
-          "rawTitle": "Froukje"
-        },
-        {
-          "concertId": "474842",
-          "href": "https://www.podiuminfo.nl/concert/474842/L-A-Sagne/Botanique/",
-          "rawTitle": "L.A. Sagne"
-        },
-        {
-          "concertId": "476727",
-          "href": "https://www.podiuminfo.nl/concert/476727/Hermanos-Gutierrez/La-Madeleine/",
-          "rawTitle": "Hermanos Gutiérrez"
-        },
-        {
-          "concertId": "477299",
-          "href": "https://www.podiuminfo.nl/concert/477299/The-Doors-in-Concert-The-Doors-tribute/Theater-Aan-de-Slinger/",
-          "rawTitle": "The Doors"
-        },
-        {
-          "concertId": "477388",
-          "href": "https://www.podiuminfo.nl/concert/477388/Isabel-Usher/SPOT-De-Oosterpoort/",
-          "rawTitle": "Isabèl Usher"
-        },
-        {
-          "concertId": "478230",
-          "href": "https://www.podiuminfo.nl/concert/478230/Fleddy-Melculy/C-C-Palethe/",
-          "rawTitle": "Fleddy Melculy"
-        },
-        {
-          "concertId": "478646",
-          "href": "https://www.podiuminfo.nl/concert/478646/A-Tribute-to-Cliff-Richard-The-Shadows/Theaterhotel-Almelo/",
-          "rawTitle": "A Tribute to Cliff Richard & The Shadows"
-        },
-        {
-          "concertId": "478895",
-          "href": "https://www.podiuminfo.nl/concert/478895/CASH-Seven-Songs-For-Johnny/Schouwburg-Lochem/",
-          "rawTitle": "CASH - Seven Songs For Johnny"
-        },
-        {
-          "concertId": "479557",
-          "href": "https://www.podiuminfo.nl/concert/479557/Izaline-Calister-Rum-and-Coca-Cola/Mimik/",
-          "rawTitle": "Izaline Calister - Rum and Coca Cola"
-        },
-        {
-          "concertId": "481784",
-          "href": "https://www.podiuminfo.nl/concert/481784/CMV-Crescendo-The-Dutch-Tenors-Jubileumconcert/Schouwburg-de-Lawei/",
-          "rawTitle": "CMV Crescendo & The Dutch Tenors - Jubileumconcert"
-        },
-        {
-          "concertId": "483151",
-          "href": "https://www.podiuminfo.nl/concert/483151/T-Vision-showcase-2/De-Pit/",
-          "rawTitle": "T-Vision showcase #2"
-        },
-        {
-          "concertId": "484549",
-          "href": "https://www.podiuminfo.nl/concert/484549/Anouk-Yora/Verkadefabriek/",
-          "rawTitle": "Anouk & Yora"
-        },
-        {
-          "concertId": "485044",
-          "href": "https://www.podiuminfo.nl/concert/485044/Concubine-farewell-show/ECI-Cultuurfabriek/",
-          "rawTitle": "Concubine farewell show"
-        },
-        {
-          "concertId": "485076",
-          "href": "https://www.podiuminfo.nl/concert/485076/Manuel-Lotterman-en-Dee/De-Pletterij/",
-          "rawTitle": "Manuël, Lotterman en Dee"
-        },
-        {
-          "concertId": "485464",
-          "href": "https://www.podiuminfo.nl/concert/485464/Heijmans-Vrienten-Wachtend-op-de-dood/Schouwburg-Concertzaal-Tilburg/",
-          "rawTitle": "Heijmans & Vrienten - Wachtend op de dood"
-        },
-        {
-          "concertId": "486901",
-          "href": "https://www.podiuminfo.nl/concert/486901/Biddy-Early/Poppodium-Phoenix/",
-          "rawTitle": "Biddy Early"
-        },
-        {
-          "concertId": "487671",
-          "href": "https://www.podiuminfo.nl/concert/487671/Boi-Akih-Voices-of-Moluccas/De-Lieve-Vrouw/",
-          "rawTitle": "Boi Akih - Voices of Moluccas"
-        },
-        {
-          "concertId": "487818",
-          "href": "https://www.podiuminfo.nl/concert/487818/Popkoor-Chorus-Line-IdentiTIJD/ICOONtheater/",
-          "rawTitle": "Popkoor Chorus Line - IdentiTIJD"
-        },
-        {
-          "concertId": "488335",
-          "href": "https://www.podiuminfo.nl/concert/488335/Violent-Vira/De-Helling/",
-          "rawTitle": "Violent Vira"
-        },
-        {
-          "concertId": "488456",
-          "href": "https://www.podiuminfo.nl/concert/488456/Tangarine-Running-in-the-Family-II/Cultureel-Centrum-Elckerlyc/",
-          "rawTitle": "Tangarine - Running"
-        },
-        {
-          "concertId": "489066",
-          "href": "https://www.podiuminfo.nl/concert/489066/Koosje/De-Amer/",
-          "rawTitle": "Koosje"
-        },
-        {
-          "concertId": "490167",
-          "href": "https://www.podiuminfo.nl/concert/490167/Def-Americans/Ledeltheater/",
-          "rawTitle": "Def Americans"
-        },
-        {
-          "concertId": "490612",
-          "href": "https://www.podiuminfo.nl/concert/490612/Roda-da-Holanda/Toekomstmuziek/",
-          "rawTitle": "Roda da Holanda"
-        },
-        {
-          "concertId": "490839",
-          "href": "https://www.podiuminfo.nl/concert/490839/Gerard-Alderliefste-Friends-Vivre!/Jan-van-Besouw/",
-          "rawTitle": "Gerard Alderliefste & Friends - Vivre!"
-        },
-        {
-          "concertId": "491697",
-          "href": "https://www.podiuminfo.nl/concert/491697/The-Jazz-Room-Een-muzikale-reis-naar-het-hart-van-New-Orleans/Kazerne/",
-          "rawTitle": "The Jazz Room: Een muzikale reis naar het hart van New Orleans"
-        },
-        {
-          "concertId": "491982",
-          "href": "https://www.podiuminfo.nl/concert/491982/Metallica-Tribute-Sad-but-Tribute/Muziekcafe-Tam-Tam/",
-          "rawTitle": "Metallica Tribute Sad but Tribute"
-        },
-        {
-          "concertId": "492160",
-          "href": "https://www.podiuminfo.nl/concert/492160/Alcatraz-returns-to-Brielpoort/Brielpoort/",
-          "rawTitle": "Alcatraz returns to Brielpoort"
-        },
-        {
-          "concertId": "492368",
-          "href": "https://www.podiuminfo.nl/concert/492368/Just-Engel-t-Gilde/Mezz/",
-          "rawTitle": "Just + Engel + ’t Gilde"
-        },
-        {
-          "concertId": "492469",
-          "href": "https://www.podiuminfo.nl/concert/492469/Nilipek-Turkish-Kebap-Cem-Yildiz/De-Centrale/",
-          "rawTitle": "Nilipek. / Turkish Kebap / Cem Yildiz"
-        },
-        {
-          "concertId": "493058",
-          "href": "https://www.podiuminfo.nl/concert/493058/Night-of-the-Vroms/Het-Punt/",
-          "rawTitle": "Night of the Vroms"
-        },
-        {
-          "concertId": "493222",
-          "href": "https://www.podiuminfo.nl/concert/493222/Het-Goede-Doel/De-Meester/",
-          "rawTitle": "Het Goede Doel"
-        },
-        {
-          "concertId": "494983",
-          "href": "https://www.podiuminfo.nl/concert/494983/Achter-de-Muren-Lady-Saliva/Walhalla/",
-          "rawTitle": "Achter de Muren: Lady Saliva"
-        },
-        {
-          "concertId": "495340",
-          "href": "https://www.podiuminfo.nl/concert/495340/The-True-Johnny-Cash/Theater-de-Kappen/",
-          "rawTitle": "The True Johnny Cash"
-        },
-        {
-          "concertId": "495578",
-          "href": "https://www.podiuminfo.nl/concert/495578/Mot-Wat/Cultuurhuis-Ludiek/",
-          "rawTitle": "Môt Wat"
-        },
-        {
-          "concertId": "495579",
-          "href": "https://www.podiuminfo.nl/concert/495579/Robert-Jan-Stips-RJSolo/Theater-de-Stoomfabriek/",
-          "rawTitle": "Robert Jan Stips - RJSolo"
-        },
-        {
-          "concertId": "496040",
-          "href": "https://www.podiuminfo.nl/concert/496040/Type-of-Negative/Sound-Dog/",
-          "rawTitle": "Type of Negative"
-        },
-        {
-          "concertId": "496531",
-          "href": "https://www.podiuminfo.nl/concert/496531/Minimal-Synth-Night-III-met-HADES-en-Gradual-Isolation/Djingel-Djangel/",
-          "rawTitle": "Minimal Synth Night III met HADES en Gradual Isolation"
-        },
-        {
-          "concertId": "497311",
-          "href": "https://www.podiuminfo.nl/concert/497311/Najaarsconcert-Helicon/Casa-Cadanza/",
-          "rawTitle": "Najaarsconcert Helicon"
-        },
-        {
-          "concertId": "497763",
-          "href": "https://www.podiuminfo.nl/concert/497763/Personal-Trainer-12-/Theater-Het-Badhuis/",
-          "rawTitle": "Personal Trainer (12+)"
-        },
-        {
-          "concertId": "498308",
-          "href": "https://www.podiuminfo.nl/concert/498308/Charlie-Thompson/Cruise-Inn/",
-          "rawTitle": "Charlie Thompson"
-        },
-        {
-          "concertId": "499091",
-          "href": "https://www.podiuminfo.nl/concert/499091/Izhar-Elias/Edesche-Concertzaal/",
-          "rawTitle": "Izhar Elias"
-        },
-        {
-          "concertId": "500486",
-          "href": "https://www.podiuminfo.nl/concert/500486/Menno-Friends/Drommedaris/",
-          "rawTitle": "Menno & Friends"
-        },
-        {
-          "concertId": "500492",
-          "href": "https://www.podiuminfo.nl/concert/500492/Gierboys-Ontmaskerd/Inter-City/",
-          "rawTitle": "Gierboys - Ontmaskerd"
-        },
-        {
-          "concertId": "501773",
-          "href": "https://www.podiuminfo.nl/concert/501773/Renaud-Crols-Quartet-Manouche-More/Art-Base/",
-          "rawTitle": "Renaud Crols Quartet: Manouche & More"
-        },
-        {
-          "concertId": "502219",
-          "href": "https://www.podiuminfo.nl/concert/502219/Interstellar-Live/Ahoy/",
-          "rawTitle": "Interstellar Live"
-        },
-        {
-          "concertId": "446006",
-          "href": "https://www.podiuminfo.nl/concert/446006/TikTok-Tammo-Tammo-Zingt-Folk/Theater-Sneek/",
-          "rawTitle": "TikTok Tammo - Tammo Zingt Folk"
-        },
-        {
-          "concertId": "458219",
-          "href": "https://www.podiuminfo.nl/concert/458219/Roxeanne-Hazes-Met-Heimwee/Cultuurhuis-De-Klinker/",
-          "rawTitle": "Roxeanne Hazes - ... Met Heimwee"
-        },
-        {
-          "concertId": "463154",
-          "href": "https://www.podiuminfo.nl/concert/463154/Meau/Schouwburg-Het-Park/",
-          "rawTitle": "Meau"
-        },
-        {
-          "concertId": "465234",
-          "href": "https://www.podiuminfo.nl/concert/465234/Someone-Like-Her-Tribute-to-Adele/Isala-Theater/",
-          "rawTitle": "Someone Like Her - Tribute to Adele"
-        },
-        {
-          "concertId": "470358",
-          "href": "https://www.podiuminfo.nl/concert/470358/Daddy-Cool-turns-50-Boney-M/Markant-Theater-Maashorst/",
-          "rawTitle": "Daddy Cool turns 50 - Boney M"
-        },
-        {
-          "concertId": "471683",
-          "href": "https://www.podiuminfo.nl/concert/471683/Tunes-From-The-Temple-Bar-The-Kilkennys/Theater-de-Kom/",
-          "rawTitle": "Tunes From The Temple Bar - The Kilkennys"
-        },
-        {
-          "concertId": "472581",
-          "href": "https://www.podiuminfo.nl/concert/472581/Sjors-van-der-Panne-Van-Boeijen-tot-Brel/Flint/",
-          "rawTitle": "Sjors van der Panne - Van Boeijen tot Brel"
-        },
-        {
-          "concertId": "472582",
-          "href": "https://www.podiuminfo.nl/concert/472582/Mr-Jones-Just-In-Case-From-Here-To-Las-Vegas/Kennemer-Theater/",
-          "rawTitle": "Mr. Jones & Just"
-        },
-        {
-          "concertId": "473807",
-          "href": "https://www.podiuminfo.nl/concert/473807/Waylon-Time-Jumper/Theater-De-Willem/",
-          "rawTitle": "Waylon - Time Jumper"
-        },
-        {
-          "concertId": "474404",
-          "href": "https://www.podiuminfo.nl/concert/474404/Popkoor-BesTof-Ben-ik-in-beeld/Westlandtheater-De-Naald/",
-          "rawTitle": "Popkoor Bes'Tof - Ben ik"
-        },
-        {
-          "concertId": "474865",
-          "href": "https://www.podiuminfo.nl/concert/474865/Numidia-in-concert/De-Skans/",
-          "rawTitle": "Numidia"
-        },
-        {
-          "concertId": "476898",
-          "href": "https://www.podiuminfo.nl/concert/476898/Novastar/Hoftheater/",
-          "rawTitle": "Novastar"
-        },
-        {
-          "concertId": "479404",
-          "href": "https://www.podiuminfo.nl/concert/479404/Q-Tapas-Iberia/Theater-de-Beun/",
-          "rawTitle": "Q-Tapas Iberia"
-        },
-        {
-          "concertId": "480070",
-          "href": "https://www.podiuminfo.nl/concert/480070/Acting-the-Maggot-Irish-Rebels-Rovers/Theater-Twee-Hondjes/",
-          "rawTitle": "Acting the Maggot - Irish Rebels & Rovers"
-        },
-        {
-          "concertId": "480744",
-          "href": "https://www.podiuminfo.nl/concert/480744/Alain-Clark-Date-Night/Cultura/",
-          "rawTitle": "Alain Clark - Date Night"
-        },
-        {
-          "concertId": "481546",
-          "href": "https://www.podiuminfo.nl/concert/481546/Marcel-Smit-De-Wichtersesjes/Schouwburg-de-Lawei/",
-          "rawTitle": "Marcel Smit - De Wichtersesjes"
-        },
-        {
-          "concertId": "482467",
-          "href": "https://www.podiuminfo.nl/concert/482467/Waed-Bouhassoun-Amsterdams-Andalusisch-Orkest/Muziekgebouw-aan-t-IJ/",
-          "rawTitle": "Waed Bouhassoun + Amsterdams Andalusisch Orkest"
-        },
-        {
-          "concertId": "485257",
-          "href": "https://www.podiuminfo.nl/concert/485257/Leoni-Jansen-en-Carel-Kraayenhof-Melancholie-in-de-Polder-3/Theater-Piet-Mondriaan/",
-          "rawTitle": "Leoni Jansen en Carel Kraayenhof - Melancholie"
-        },
-        {
-          "concertId": "486308",
-          "href": "https://www.podiuminfo.nl/concert/486308/Ocobar-Best-of-Clapton/Reestkerk/",
-          "rawTitle": "Ocobar - Best of Clapton"
-        },
-        {
-          "concertId": "488224",
-          "href": "https://www.podiuminfo.nl/concert/488224/The-Eagles-Legacy-Eagles-Tribute/Bon-theater/",
-          "rawTitle": "The Eagles Legacy - Eagles Tribute"
-        },
-        {
-          "concertId": "488371",
-          "href": "https://www.podiuminfo.nl/concert/488371/De-Hitbingo-Band/Podium-Het-Garnizoen/",
-          "rawTitle": "De Hitbingo Band"
-        },
-        {
-          "concertId": "490740",
-          "href": "https://www.podiuminfo.nl/concert/490740/Gregory-Frateur-Sings-Billie-Holiday-and-then-some/De-Warande/",
-          "rawTitle": "Gregory Frateur — Sings Billie Holiday and then some"
-        },
-        {
-          "concertId": "449808",
-          "href": "https://www.podiuminfo.nl/concert/449808/Zac-Schulze-Gang-Jesse-Garwood/DRU-Industriepark/",
-          "rawTitle": "Zac Schulze Gang + Jesse Garwood"
-        },
-        {
-          "concertId": "453835",
-          "href": "https://www.podiuminfo.nl/concert/453835/Caoilfhionn-Rose/LantarenVenster/",
-          "rawTitle": "Caoilfhionn Rose"
-        },
-        {
-          "concertId": "453955",
-          "href": "https://www.podiuminfo.nl/concert/453955/ACinDC-ACDC-Tribute/Boerderij/",
-          "rawTitle": "ACinDC - AC/DC Tribute"
-        },
-        {
-          "concertId": "455598",
-          "href": "https://www.podiuminfo.nl/concert/455598/Night-Of-The-Proms-2026/AFAS-Dome/",
-          "rawTitle": "Night Of The Proms 2026"
-        },
-        {
-          "concertId": "455710",
-          "href": "https://www.podiuminfo.nl/concert/455710/Oliver-Wakeman/Het-Bolwerk/",
-          "rawTitle": "Oliver Wakeman"
-        },
-        {
-          "concertId": "457049",
-          "href": "https://www.podiuminfo.nl/concert/457049/Trixie-Whitley/Bitterzoet/",
-          "rawTitle": "Trixie Whitley"
-        },
-        {
-          "concertId": "458678",
-          "href": "https://www.podiuminfo.nl/concert/458678/Ablaye-Cissoko-Cyrille-Brotto/Bimhuis/",
-          "rawTitle": "Ablaye Cissoko & Cyrille Brotto"
-        },
-        {
-          "concertId": "460060",
-          "href": "https://www.podiuminfo.nl/concert/460060/The-Scene-x-Syb-van-der-Ploeg/De-Casino/",
-          "rawTitle": "The Scene x Syb van der Ploeg"
-        },
-        {
-          "concertId": "460262",
-          "href": "https://www.podiuminfo.nl/concert/460262/Mister-and-Mississippi/Penninckshuis/",
-          "rawTitle": "Mister and Mississippi"
-        },
-        {
-          "concertId": "460702",
-          "href": "https://www.podiuminfo.nl/concert/460702/TAXITAXI/Het-Podium/",
-          "rawTitle": "TAXITAXI"
-        },
-        {
-          "concertId": "461268",
-          "href": "https://www.podiuminfo.nl/concert/461268/Julia-Sabate/Hedon/",
-          "rawTitle": "Julia Sabaté"
-        },
-        {
-          "concertId": "461409",
-          "href": "https://www.podiuminfo.nl/concert/461409/Jim-Gardner/TivoliVredenburg/",
-          "rawTitle": "Jim Gardner"
-        },
-        {
-          "concertId": "461704",
-          "href": "https://www.podiuminfo.nl/concert/461704/Damian-Wilson-30-Years-of-Songwriting/Cpunt-Theater/",
-          "rawTitle": "Damian Wilson - 30 Years of Songwriting"
-        },
-        {
-          "concertId": "462151",
-          "href": "https://www.podiuminfo.nl/concert/462151/Bizkit-Park/TivoliVredenburg/",
-          "rawTitle": "Bizkit Park"
-        },
-        {
-          "concertId": "463547",
-          "href": "https://www.podiuminfo.nl/concert/463547/Alex-Agnew-The-Moonlovers-The-Doors/Muziekgieterij/",
-          "rawTitle": "Alex Agnew & The Moonlovers - The Doors"
-        },
-        {
-          "concertId": "463822",
-          "href": "https://www.podiuminfo.nl/concert/463822/De-Regahs-Groeten-uit-Den-Haag/Theater-De-Vest/",
-          "rawTitle": "De Règâhs - Groeten uit Den Haag"
-        },
-        {
-          "concertId": "466243",
-          "href": "https://www.podiuminfo.nl/concert/466243/Angela-Groothuizen-en-band-Sexy-Sixty/Theater-Castellum/",
-          "rawTitle": "Angela Groothuizen en band - Sexy Sixty"
-        },
-        {
-          "concertId": "468548",
-          "href": "https://www.podiuminfo.nl/concert/468548/LAKSHMI-Here-I-am-alone-with-You/Parktheater/",
-          "rawTitle": "LAKSHMI - Here, I am alone with You"
-        },
-        {
-          "concertId": "468920",
-          "href": "https://www.podiuminfo.nl/concert/468920/Leonard-Cohen-Tribute-Band-Tonight-will-be-fine/Schouwburg-Hengelo/",
-          "rawTitle": "Leonard Cohen Tribute Band - Tonight will be fine"
-        },
-        {
-          "concertId": "470037",
-          "href": "https://www.podiuminfo.nl/concert/470037/Noah-Derksen/Vestzaktheater/",
-          "rawTitle": "Noah Derksen"
-        },
-        {
-          "concertId": "471150",
-          "href": "https://www.podiuminfo.nl/concert/471150/Blue-Grass-Boogiemen/Podium-Aan-Zee/",
-          "rawTitle": "Blue Grass Boogiemen"
-        },
-        {
-          "concertId": "472235",
-          "href": "https://www.podiuminfo.nl/concert/472235/Luka-Bloom/De-Doelen/",
-          "rawTitle": "Luka Bloom"
-        },
-        {
-          "concertId": "473655",
-          "href": "https://www.podiuminfo.nl/concert/473655/De-Kift/Metropool-Almelo-Studio15-/",
-          "rawTitle": "De Kift"
-        },
-        {
-          "concertId": "474757",
-          "href": "https://www.podiuminfo.nl/concert/474757/FAY/TivoliVredenburg/",
-          "rawTitle": "FAY"
-        },
-        {
-          "concertId": "475303",
-          "href": "https://www.podiuminfo.nl/concert/475303/Luca-Warmer-Je-suis-Zorro/De-Meerpaal/",
-          "rawTitle": "Luca Warmer - Je suis Zorro"
-        },
-        {
-          "concertId": "476545",
-          "href": "https://www.podiuminfo.nl/concert/476545/Mooi-Wark/Fort33/",
-          "rawTitle": "Mooi Wark"
-        },
-        {
-          "concertId": "478645",
-          "href": "https://www.podiuminfo.nl/concert/478645/Singer-songwritersnight/De-Kattendans/",
-          "rawTitle": "Singer-songwritersnight"
-        },
-        {
-          "concertId": "478986",
-          "href": "https://www.podiuminfo.nl/concert/478986/The-Horse-Company/Hedon/",
-          "rawTitle": "The Horse Company"
-        },
-        {
-          "concertId": "479061",
-          "href": "https://www.podiuminfo.nl/concert/479061/Hey-Nothing-Hound-World-Tour/Tolhuistuin/",
-          "rawTitle": "Hey, Nothing - Hound World Tour"
-        },
-        {
-          "concertId": "481215",
-          "href": "https://www.podiuminfo.nl/concert/481215/Danny-Bryant/Porgy-en-Bess/",
-          "rawTitle": "Danny Bryant"
-        },
-        {
-          "concertId": "481216",
-          "href": "https://www.podiuminfo.nl/concert/481216/The-Muse-Experience/Corneel/",
-          "rawTitle": "The Muse Experience"
-        },
-        {
-          "concertId": "481544",
-          "href": "https://www.podiuminfo.nl/concert/481544/Chelsea-Wolfe-The-Dark-World-Tour/TivoliVredenburg/",
-          "rawTitle": "Chelsea Wolfe - The Dark World Tour"
-        },
-        {
-          "concertId": "481783",
-          "href": "https://www.podiuminfo.nl/concert/481783/-/Cinetol/",
-          "rawTitle": "@"
-        },
-        {
-          "concertId": "484665",
-          "href": "https://www.podiuminfo.nl/concert/484665/Nazan-Oncel/TivoliVredenburg/",
-          "rawTitle": "Nazan Öncel"
-        },
-        {
-          "concertId": "485675",
-          "href": "https://www.podiuminfo.nl/concert/485675/The-70-s-Unplugged-Forever-Young/Cultuurcluster-de-Tiliander/",
-          "rawTitle": "The 70’s Unplugged - Forever Young"
-        },
-        {
-          "concertId": "486423",
-          "href": "https://www.podiuminfo.nl/concert/486423/Leonie-Meijer-Ik-neem-jou-mee/Theater-De-Kik/",
-          "rawTitle": "Leonie Meijer - Ik neem jou mee"
-        },
-        {
-          "concertId": "486505",
-          "href": "https://www.podiuminfo.nl/concert/486505/Coming-on-Strong-Golden-Earring-Tribute/vanzantenhal/",
-          "rawTitle": "Coming on Strong - Golden Earring Tribute"
-        },
-        {
-          "concertId": "486682",
-          "href": "https://www.podiuminfo.nl/concert/486682/Knalfeest-van-het-Zuiden/Markant-Theater-Maashorst/",
-          "rawTitle": "Knalfeest van het Zuiden"
-        },
-        {
-          "concertId": "488223",
-          "href": "https://www.podiuminfo.nl/concert/488223/Beaux-Gris-Gris/Backstage-Bridges/",
-          "rawTitle": "Beaux Gris Gris"
-        },
-        {
-          "concertId": "490611",
-          "href": "https://www.podiuminfo.nl/concert/490611/Whats-Cooking-Babette-Zwinkels-Thomas-Heikoop/Capsloc/",
-          "rawTitle": "What's Cooking? Babette Zwinkels & Thomas Heikoop"
-        },
-        {
-          "concertId": "491349",
-          "href": "https://www.podiuminfo.nl/concert/491349/Michelle-Sweegers-Harp-on-Fire/Theater-de-Kom/",
-          "rawTitle": "Michelle Sweegers - Harp on Fire"
-        },
-        {
-          "concertId": "493998",
-          "href": "https://www.podiuminfo.nl/concert/493998/Sam-Newbould-Quintet/Artishock/",
-          "rawTitle": "Sam Newbould Quintet"
-        },
-        {
-          "concertId": "495431",
-          "href": "https://www.podiuminfo.nl/concert/495431/StationtoStation-The-Serious-Moonlight-Tour/HAL015/",
-          "rawTitle": "StationtoStation - The Serious Moonlight Tour"
-        },
-        {
-          "concertId": "497675",
-          "href": "https://www.podiuminfo.nl/concert/497675/Alaa-Zouiten-Trio-Aficionado/Qbus/",
-          "rawTitle": "Alaa Zouiten Trio & Aficionado"
-        },
-        {
-          "concertId": "497948",
-          "href": "https://www.podiuminfo.nl/concert/497948/Candlelight-Tribute-aan-Michael-Jackson/Arminius/",
-          "rawTitle": "Candlelight: Tribute aan Michael Jackson"
-        },
-        {
-          "concertId": "498344",
-          "href": "https://www.podiuminfo.nl/concert/498344/The-Wanderer/Het-Zonnehuis/",
-          "rawTitle": "The Wanderer"
-        },
-        {
-          "concertId": "499627",
-          "href": "https://www.podiuminfo.nl/concert/499627/Helen-Jewett-Straaljager/Lindenberg-Aldenhof-Podium-1390-/",
-          "rawTitle": "Helen Jewett & Straaljager"
-        },
-        {
-          "concertId": "500099",
-          "href": "https://www.podiuminfo.nl/concert/500099/Tribute-Train-A-Tribute-to-Aretha-Franklin-Nile-Rodgers-Chic-an-/The-Box/",
-          "rawTitle": "Tribute Train: A Tribute to Aretha Franklin, Nile Rodgers & Chic an..."
-        },
-        {
-          "concertId": "500493",
-          "href": "https://www.podiuminfo.nl/concert/500493/Idle-Moments/Hnita-Hoeve/",
-          "rawTitle": "Idle Moments"
-        },
-        {
-          "concertId": "500494",
-          "href": "https://www.podiuminfo.nl/concert/500494/12FU-Presents-ALLARME-All-Male-Videoshop-Prom-Vagabonds/OCCII/",
-          "rawTitle": "12FU Presents: ALLARME, All Male Videoshop & Prom Vagabonds"
-        },
-        {
-          "concertId": "462637",
-          "href": "https://www.podiuminfo.nl/concert/462637/Bartofso-Le-Tour-de-Masque/Simplon/",
-          "rawTitle": "Bartofso - Le Tour de Masque"
-        },
-        {
-          "concertId": "474532",
-          "href": "https://www.podiuminfo.nl/concert/474532/Van-Dik-Hout/Podium-Victorie/",
-          "rawTitle": "Van Dik Hout"
-        },
-        {
-          "concertId": "496281",
-          "href": "https://www.podiuminfo.nl/concert/496281/SMIB-Bokoedro/Willem-Twee-poppodium/",
-          "rawTitle": "SMIB & Bokoedro"
-        },
-        {
-          "concertId": "496282",
-          "href": "https://www.podiuminfo.nl/concert/496282/SMIB-Bokoedro/Willem-Twee-poppodium/",
-          "rawTitle": "SMIB & Bokoedro"
-        },
-        {
-          "concertId": "497787",
-          "href": "https://www.podiuminfo.nl/concert/497787/Tijs-Vanneste-Tangled-Horns-Tattoorist-Live-Barrel-Smoke/YAP/",
-          "rawTitle": "Tijs Vanneste - Tangled Horns (Tattoorist Live) & Barrel Smoke"
-        },
-        {
-          "concertId": "498250",
-          "href": "https://www.podiuminfo.nl/concert/498250/We-All-Sing-ABBA/MECC/",
-          "rawTitle": "We All Sing ABBA"
-        },
-        {
-          "concertId": "450886",
-          "href": "https://www.podiuminfo.nl/concert/450886/The-Dirty-Daddies/Gebouw-T/",
-          "rawTitle": "The Dirty Daddies"
-        },
-        {
-          "concertId": "462434",
-          "href": "https://www.podiuminfo.nl/concert/462434/Leenalchi/Vera/",
-          "rawTitle": "Leenalchi"
-        },
-        {
-          "concertId": "472265",
-          "href": "https://www.podiuminfo.nl/concert/472265/La-Ratte/Gashouder/",
-          "rawTitle": "La Ratte"
-        },
-        {
-          "concertId": "479012",
-          "href": "https://www.podiuminfo.nl/concert/479012/The-Jazzinvaders/Muziekpodium-DJS/",
-          "rawTitle": "The Jazzinvaders"
-        },
-        {
-          "concertId": "480792",
-          "href": "https://www.podiuminfo.nl/concert/480792/Candlelight-concerts-Coldplay-Imagine-Dragons/Kloosterkerk/",
-          "rawTitle": "Candlelight concerts: Coldplay & Imagine Dragons"
-        },
-        {
-          "concertId": "482526",
-          "href": "https://www.podiuminfo.nl/concert/482526/Candlelight-Coldplay-Imagine-Dragons-bij-kaarslicht/Irish-College-Leuven/",
-          "rawTitle": "Candlelight: Coldplay & Imagine Dragons bij kaarslicht"
-        },
-        {
-          "concertId": "487830",
-          "href": "https://www.podiuminfo.nl/concert/487830/Candlelight-Queen-vs-The-Beatles-in-Arnhem/Koepelkerk/",
-          "rawTitle": "Candlelight: Queen vs. The Beatles"
-        },
-        {
-          "concertId": "488918",
-          "href": "https://www.podiuminfo.nl/concert/488918/Broederliefde-x-Tijdreis-Show/Maassilo/",
-          "rawTitle": "Broederliefde x Tijdreis Show"
-        },
-        {
-          "concertId": "491256",
-          "href": "https://www.podiuminfo.nl/concert/491256/Johnny-Cash-tribute-Memphis-Rose/De-Piek/",
-          "rawTitle": "Johnny Cash tribute - Memphis Rose"
-        },
-        {
-          "concertId": "491671",
-          "href": "https://www.podiuminfo.nl/concert/491671/Candlelight-eerbetoon-aan-Michael-Jackson/Vaudeville/",
-          "rawTitle": "Candlelight: eerbetoon aan Michael Jackson"
-        },
-        {
-          "concertId": "496260",
-          "href": "https://www.podiuminfo.nl/concert/496260/Stiekem-Gesjanst/Noordkade-Live/",
-          "rawTitle": "Stiekem Gesjanst"
-        },
-        {
-          "concertId": "498224",
-          "href": "https://www.podiuminfo.nl/concert/498224/Monochrome-02-Bergaf-BE-Radar-Machine-NL-FAILED-BE-/M-C-Kinky-Star/",
-          "rawTitle": "Monochrome #02: Bergaf (BE) + Radar Machine (NL) + FAILED (BE)"
-        },
-        {
-          "concertId": "498309",
-          "href": "https://www.podiuminfo.nl/concert/498309/Bees-Made-Honey-in-the-Vein-Tree/Mukkes/",
-          "rawTitle": "Bees Made Honey"
-        },
-        {
-          "concertId": "500488",
-          "href": "https://www.podiuminfo.nl/concert/500488/Wackamol/Popcentrale/",
-          "rawTitle": "Wackamol"
-        },
-        {
-          "concertId": "500924",
-          "href": "https://www.podiuminfo.nl/concert/500924/Highway-Stars/Little-Devil/",
-          "rawTitle": "Highway Stars"
-        },
-        {
-          "concertId": "455912",
-          "href": "https://www.podiuminfo.nl/concert/455912/Future-Nostalgia/De-Bosuil/",
-          "rawTitle": "Future Nostalgia"
-        },
-        {
-          "concertId": "480555",
-          "href": "https://www.podiuminfo.nl/concert/480555/Candlelight-concerts-Queen-vs-ABBA/Zuiderkerk/",
-          "rawTitle": "Candlelight concerts: Queen vs. ABBA"
-        },
-        {
-          "concertId": "480570",
-          "href": "https://www.podiuminfo.nl/concert/480570/Candlelight-concerts-Queen-vs-ABBA/Bavo-Kerk-Haarlem/",
-          "rawTitle": "Candlelight concerts: Queen vs. ABBA"
-        },
-        {
-          "concertId": "490195",
-          "href": "https://www.podiuminfo.nl/concert/490195/Parker-Barrow/De-Bosuil/",
-          "rawTitle": "Parker Barrow"
-        },
-        {
-          "concertId": "480018",
-          "href": "https://www.podiuminfo.nl/concert/480018/Desire-Johnny-Jewel/Rotown/",
-          "rawTitle": "Desire & Johnny Jewel"
-        },
-        {
-          "concertId": "491521",
-          "href": "https://www.podiuminfo.nl/concert/491521/Hollandse-Avond-met-Django-Wagner-Wesley-Klein-DJ-Matto/Lucky/",
-          "rawTitle": "Hollandse Avond met Django Wagner, Wesley Klein, DJ Matto"
-        },
-        {
-          "concertId": "492131",
-          "href": "https://www.podiuminfo.nl/concert/492131/Waste/De-Zwarte-Ruiter/",
-          "rawTitle": "Waste"
-        },
-        {
-          "concertId": "500136",
-          "href": "https://www.podiuminfo.nl/concert/500136/Girls-To-The-Front-Death-Sells/Tolhuistuin/",
-          "rawTitle": "Girls To The Front | Death Sells"
-        },
-        {
-          "concertId": "502069",
-          "href": "https://www.podiuminfo.nl/concert/502069/Sack-Blabbath/The-Cave/",
-          "rawTitle": "Sack Blabbath"
-        },
-        {
-          "concertId": "502364",
-          "href": "https://www.podiuminfo.nl/concert/502364/Sick-Sabbath/The-Cave/",
-          "rawTitle": "Sick Sabbath"
-        },
-        {
-          "concertId": "468530",
-          "href": "https://www.podiuminfo.nl/concert/468530/Tusky/Merleyn/",
-          "rawTitle": "Tusky"
-        },
-        {
-          "concertId": "496008",
-          "href": "https://www.podiuminfo.nl/concert/496008/Dub-Circus-Aba-Shanti-I/Wintercircus/",
-          "rawTitle": "Dub Circus - Aba Shanti-I"
-        },
-        {
-          "concertId": "497263",
-          "href": "https://www.podiuminfo.nl/concert/497263/DJ-Denden-Turkish-Pop-Night/Grounds/",
-          "rawTitle": "DJ Denden Turkish Pop Night"
-        },
-        {
-          "concertId": "498345",
-          "href": "https://www.podiuminfo.nl/concert/498345/Amsterdam-BeatClub-ft-Les-Robots/De-Nieuwe-Anita/",
-          "rawTitle": "Amsterdam BeatClub ft. Les Robots"
-        },
-        {
-          "concertId": "498503",
-          "href": "https://www.podiuminfo.nl/concert/498503/Just-Cant-Get-Enough-80s-Music/Muziekcafe-Helmond/",
-          "rawTitle": "Just Can't Get Enough 80s Music"
-        },
-        {
-          "concertId": "501732",
-          "href": "https://www.podiuminfo.nl/concert/501732/DEFRAS/Maloe-Melo/",
-          "rawTitle": "DEFRAS"
-        },
-        {
-          "concertId": "483516",
-          "href": "https://www.podiuminfo.nl/concert/483516/Kurashi-Super-Sonic-Jazz-Festival-Afterparty/Paradiso/",
-          "rawTitle": "Kurashi - Super-Sonic Jazz Festival Afterparty"
-        },
-        {
-          "concertId": "490396",
-          "href": "https://www.podiuminfo.nl/concert/490396/DEF-Flaire/Alpha/",
-          "rawTitle": "DEF + Flaire"
-        },
-        {
-          "concertId": "499425",
-          "href": "https://www.podiuminfo.nl/concert/499425/VRLCHT/Vera/",
-          "rawTitle": "VRLCHT"
-        },
-        {
-          "concertId": "500135",
-          "href": "https://www.podiuminfo.nl/concert/500135/Push-It/Vera/",
-          "rawTitle": "Push It"
-        },
-        {
-          "concertId": "500359",
-          "href": "https://www.podiuminfo.nl/concert/500359/Paardcafe-TEACH/Paard/",
-          "rawTitle": "Paardcafé: TEACH"
-        },
-        {
-          "concertId": "500570",
-          "href": "https://www.podiuminfo.nl/concert/500570/JOASE-ALL-NIGHT-LONG/Paard/",
-          "rawTitle": "JØASE ALL NIGHT LONG"
-        },
-        {
-          "concertId": "461049",
-          "href": "https://www.podiuminfo.nl/concert/461049/Jack-Shore-All-Night-In-The-Middle/Melkweg/",
-          "rawTitle": "Jack Shore - All Night -"
-        }
-      ]
-    },
     "2026-11-22": {
       "checkedAt": "2026-11-11T13:22:46.497Z",
       "candidates": [
@@ -4948,7 +3698,7 @@
       ]
     },
     "2026-11-29": {
-      "checkedAt": "2026-11-28T20:38:29.782Z",
+      "checkedAt": "2026-11-29T15:57:41.701Z",
       "candidates": [
         {
           "concertId": "450385",
@@ -5449,241 +4199,11 @@
           "concertId": "474276",
           "href": "https://www.podiuminfo.nl/concert/474276/Pongo/Luxor-Live/",
           "rawTitle": "Pongo"
-        },
-        {
-          "concertId": "497523",
-          "href": "https://www.podiuminfo.nl/concert/497523/Watershed/Luxor-Live/",
-          "rawTitle": "Watershed"
-        },
-        {
-          "concertId": "447787",
-          "href": "https://www.podiuminfo.nl/concert/447787/The-Scene/SPOT-De-Oosterpoort/",
-          "rawTitle": "The Scene"
-        },
-        {
-          "concertId": "447803",
-          "href": "https://www.podiuminfo.nl/concert/447803/The-Witcher-in-Concert/Martiniplaza/",
-          "rawTitle": "The Witcher"
-        },
-        {
-          "concertId": "448302",
-          "href": "https://www.podiuminfo.nl/concert/448302/She-Past-Away/Patronaat/",
-          "rawTitle": "She Past Away"
-        },
-        {
-          "concertId": "448814",
-          "href": "https://www.podiuminfo.nl/concert/448814/The-Smiths-Presumably/De-Kade/",
-          "rawTitle": "The Smiths Presumably"
-        },
-        {
-          "concertId": "451375",
-          "href": "https://www.podiuminfo.nl/concert/451375/Zimmer90/TivoliVredenburg/",
-          "rawTitle": "Zimmer90"
-        },
-        {
-          "concertId": "452051",
-          "href": "https://www.podiuminfo.nl/concert/452051/The-Fortunate-Sons-Creedence-Clearwater-Revival/P3/",
-          "rawTitle": "The Fortunate Sons | Creedence Clearwater Revival"
-        },
-        {
-          "concertId": "455396",
-          "href": "https://www.podiuminfo.nl/concert/455396/wrest/Mezz/",
-          "rawTitle": "wrest"
-        },
-        {
-          "concertId": "456299",
-          "href": "https://www.podiuminfo.nl/concert/456299/Shantel/Poppodium-Volt/",
-          "rawTitle": "Shantel"
-        },
-        {
-          "concertId": "457419",
-          "href": "https://www.podiuminfo.nl/concert/457419/Merol/Het-Depot/",
-          "rawTitle": "Merol"
-        },
-        {
-          "concertId": "459278",
-          "href": "https://www.podiuminfo.nl/concert/459278/Elvis-The-Concert/Le-Forum/",
-          "rawTitle": "Elvis - The Concert"
-        },
-        {
-          "concertId": "460282",
-          "href": "https://www.podiuminfo.nl/concert/460282/Sevendust/013/",
-          "rawTitle": "Sevendust"
-        },
-        {
-          "concertId": "462647",
-          "href": "https://www.podiuminfo.nl/concert/462647/BENR/TivoliVredenburg/",
-          "rawTitle": "BENR"
-        },
-        {
-          "concertId": "462820",
-          "href": "https://www.podiuminfo.nl/concert/462820/The-Music-of-Hans-Zimmer-Alan-Silvestri-John-Williams/PHIL/",
-          "rawTitle": "The Music of Hans Zimmer, Alan Silvestri, John Williams"
-        },
-        {
-          "concertId": "465329",
-          "href": "https://www.podiuminfo.nl/concert/465329/Paris-Paloma/La-Madeleine/",
-          "rawTitle": "Paris Paloma"
-        },
-        {
-          "concertId": "477135",
-          "href": "https://www.podiuminfo.nl/concert/477135/Coilguns/Little-Devil/",
-          "rawTitle": "Coilguns"
-        },
-        {
-          "concertId": "479038",
-          "href": "https://www.podiuminfo.nl/concert/479038/Muse-The-Wow!-Signal-Europa-Tour/Ziggo-Dome/",
-          "rawTitle": "Muse - The Wow! Signal Europa Tour"
-        },
-        {
-          "concertId": "490079",
-          "href": "https://www.podiuminfo.nl/concert/490079/Mike-Doughty/Djingel-Djangel/",
-          "rawTitle": "Mike Doughty"
-        },
-        {
-          "concertId": "490281",
-          "href": "https://www.podiuminfo.nl/concert/490281/SBP4-Abracadabra/Patronaat/",
-          "rawTitle": "SBP4 - Abracadabra"
-        },
-        {
-          "concertId": "492373",
-          "href": "https://www.podiuminfo.nl/concert/492373/The-Bug-Club/Mezz/",
-          "rawTitle": "The Bug Club"
-        },
-        {
-          "concertId": "494418",
-          "href": "https://www.podiuminfo.nl/concert/494418/Joss-Stone-Merry-Christmas-Love-Tour/Amare/",
-          "rawTitle": "Joss Stone - Merry Christmas, Love Tour"
-        },
-        {
-          "concertId": "497186",
-          "href": "https://www.podiuminfo.nl/concert/497186/Candy-Dulfer-s-Funky-Stuff/De-Spot/",
-          "rawTitle": "Candy Dulfer´s Funky Stuff"
-        },
-        {
-          "concertId": "498513",
-          "href": "https://www.podiuminfo.nl/concert/498513/Otto-Club/Tempel/",
-          "rawTitle": "Otto Club"
-        },
-        {
-          "concertId": "502073",
-          "href": "https://www.podiuminfo.nl/concert/502073/Jamsession-o-l-v-Koen-Nys/Hnita-Hoeve/",
-          "rawTitle": "Jamsession o.l.v. Koen Nys"
-        },
-        {
-          "concertId": "452935",
-          "href": "https://www.podiuminfo.nl/concert/452935/Dawn-Brothers/De-Maaspoort/",
-          "rawTitle": "Dawn Brothers"
-        },
-        {
-          "concertId": "455755",
-          "href": "https://www.podiuminfo.nl/concert/455755/Waylon/SPOT-Stadsschouwburg/",
-          "rawTitle": "Waylon"
-        },
-        {
-          "concertId": "481065",
-          "href": "https://www.podiuminfo.nl/concert/481065/The-Jazz-Room-Een-muzikale-reis-naar-het-hart-van-New-Orleans/Diligentia/",
-          "rawTitle": "The Jazz Room: Een muzikale reis naar het hart van New Orleans"
-        },
-        {
-          "concertId": "484177",
-          "href": "https://www.podiuminfo.nl/concert/484177/Sugar-Spine/Patronaat/",
-          "rawTitle": "Sugar Spine"
-        },
-        {
-          "concertId": "488274",
-          "href": "https://www.podiuminfo.nl/concert/488274/Izaline-Calister-Rum-and-Coca-Cola/De-Plantaan/",
-          "rawTitle": "Izaline Calister - Rum and Coca-Cola"
-        },
-        {
-          "concertId": "447358",
-          "href": "https://www.podiuminfo.nl/concert/447358/Joe-Jackson-Hope-and-Fury-Tour/SPOT-De-Oosterpoort/",
-          "rawTitle": "Joe Jackson - Hope and Fury Tour"
-        },
-        {
-          "concertId": "452955",
-          "href": "https://www.podiuminfo.nl/concert/452955/The-Veils/Paradiso/",
-          "rawTitle": "The Veils"
-        },
-        {
-          "concertId": "465338",
-          "href": "https://www.podiuminfo.nl/concert/465338/MT-Jones/Bitterzoet/",
-          "rawTitle": "MT Jones"
-        },
-        {
-          "concertId": "465825",
-          "href": "https://www.podiuminfo.nl/concert/465825/Alexandra-Alden-Hana-Fatur/Roodkapje-West/",
-          "rawTitle": "Alexandra Alden + Hana Fatur"
-        },
-        {
-          "concertId": "468703",
-          "href": "https://www.podiuminfo.nl/concert/468703/Anneke-van-Giersbergen-Band/Boerderij/",
-          "rawTitle": "Anneke van Giersbergen & Band"
-        },
-        {
-          "concertId": "469454",
-          "href": "https://www.podiuminfo.nl/concert/469454/Sondre-Lerche/TivoliVredenburg/",
-          "rawTitle": "Sondre Lerche"
-        },
-        {
-          "concertId": "477061",
-          "href": "https://www.podiuminfo.nl/concert/477061/This-Is-The-Omen/M-C-Track/",
-          "rawTitle": "This Is The Omen"
-        },
-        {
-          "concertId": "480162",
-          "href": "https://www.podiuminfo.nl/concert/480162/Jasper-Blom-Felix-Schlarmann-Sean-Fasciani-WonderYears/Bimhuis/",
-          "rawTitle": "Jasper Blom, Felix Schlarmann & Sean Fasciani – WonderYears"
-        },
-        {
-          "concertId": "480794",
-          "href": "https://www.podiuminfo.nl/concert/480794/The-Jazz-Room/Muziekgebouw-Eindhoven/",
-          "rawTitle": "The Jazz Room"
-        },
-        {
-          "concertId": "484043",
-          "href": "https://www.podiuminfo.nl/concert/484043/MNEK-The-Bulldozer-Tour/Tolhuistuin/",
-          "rawTitle": "MNEK - The Bulldozer Tour"
-        },
-        {
-          "concertId": "488187",
-          "href": "https://www.podiuminfo.nl/concert/488187/Leading-Ladies/Podium-Victorie/",
-          "rawTitle": "Leading Ladies"
-        },
-        {
-          "concertId": "490461",
-          "href": "https://www.podiuminfo.nl/concert/490461/Robbert-Fossen-Band/Theater-de-Liefde/",
-          "rawTitle": "Robbert Fossen Band"
-        },
-        {
-          "concertId": "498126",
-          "href": "https://www.podiuminfo.nl/concert/498126/Those-Penny-Pinchers-Jesco/V11/",
-          "rawTitle": "Those Penny Pinchers + Jesco"
-        },
-        {
-          "concertId": "498798",
-          "href": "https://www.podiuminfo.nl/concert/498798/Bobby-s-Gin-Movember-Benefiet/Rotown/",
-          "rawTitle": "Bobby’s Gin Movember Benefiet"
-        },
-        {
-          "concertId": "448699",
-          "href": "https://www.podiuminfo.nl/concert/448699/Ben-Folds/Concertgebouw/",
-          "rawTitle": "Ben Folds"
-        },
-        {
-          "concertId": "487822",
-          "href": "https://www.podiuminfo.nl/concert/487822/Spike-Fuck/Paradiso/",
-          "rawTitle": "Spike Fuck"
-        },
-        {
-          "concertId": "496976",
-          "href": "https://www.podiuminfo.nl/concert/496976/Hollow-Ship/Willem-Twee-poppodium/",
-          "rawTitle": "Hollow Ship"
         }
       ]
     },
     "2026-11-30": {
-      "checkedAt": "2026-11-28T20:38:31.121Z",
+      "checkedAt": "2026-11-29T15:57:42.753Z",
       "candidates": [
         {
           "concertId": "475822",
@@ -5858,7 +4378,7 @@
       ]
     },
     "2026-12-01": {
-      "checkedAt": "2026-11-28T20:38:32.420Z",
+      "checkedAt": "2026-11-29T15:57:43.806Z",
       "candidates": [
         {
           "concertId": "476201",
@@ -6158,7 +4678,7 @@
       ]
     },
     "2026-12-02": {
-      "checkedAt": "2026-11-28T20:38:33.653Z",
+      "checkedAt": "2026-11-29T15:57:45.316Z",
       "candidates": [
         {
           "concertId": "459338",
@@ -6593,7 +5113,7 @@
       ]
     },
     "2026-12-03": {
-      "checkedAt": "2026-11-28T20:38:34.877Z",
+      "checkedAt": "2026-11-29T15:57:46.575Z",
       "candidates": [
         {
           "concertId": "486854",
@@ -7363,7 +5883,7 @@
       ]
     },
     "2026-12-04": {
-      "checkedAt": "2026-11-28T20:38:35.956Z",
+      "checkedAt": "2026-11-29T15:57:47.445Z",
       "candidates": [
         {
           "concertId": "457935",
@@ -8453,7 +6973,7 @@
       ]
     },
     "2026-12-05": {
-      "checkedAt": "2026-11-28T20:38:36.980Z",
+      "checkedAt": "2026-11-29T15:57:48.949Z",
       "candidates": [
         {
           "concertId": "460240",
@@ -9203,7 +7723,7 @@
       ]
     },
     "2026-12-06": {
-      "checkedAt": "2026-11-28T20:38:38.472Z",
+      "checkedAt": "2026-11-29T15:57:50.159Z",
       "candidates": [
         {
           "concertId": "498521",
@@ -9863,7 +8383,7 @@
       ]
     },
     "2026-12-07": {
-      "checkedAt": "2026-11-28T20:38:39.492Z",
+      "checkedAt": "2026-11-29T15:57:51.135Z",
       "candidates": [
         {
           "concertId": "486045",
@@ -10053,7 +8573,7 @@
       ]
     },
     "2026-12-08": {
-      "checkedAt": "2026-11-28T20:38:40.679Z",
+      "checkedAt": "2026-11-29T15:57:52.350Z",
       "candidates": [
         {
           "concertId": "465003",
@@ -10313,7 +8833,7 @@
       ]
     },
     "2026-12-09": {
-      "checkedAt": "2026-11-28T20:38:42.056Z",
+      "checkedAt": "2026-11-29T15:57:53.702Z",
       "candidates": [
         {
           "concertId": "460241",
@@ -10768,7 +9288,7 @@
       ]
     },
     "2026-12-10": {
-      "checkedAt": "2026-11-28T20:38:43.313Z",
+      "checkedAt": "2026-11-29T15:57:54.953Z",
       "candidates": [
         {
           "concertId": "460752",
@@ -11503,7 +10023,7 @@
       ]
     },
     "2026-12-11": {
-      "checkedAt": "2026-11-28T20:38:44.346Z",
+      "checkedAt": "2026-11-29T15:57:56.212Z",
       "candidates": [
         {
           "concertId": "462777",
@@ -12598,7 +11118,7 @@
       ]
     },
     "2026-12-12": {
-      "checkedAt": "2026-11-28T20:38:45.743Z",
+      "checkedAt": "2026-11-29T15:57:57.864Z",
       "candidates": [
         {
           "concertId": "462651",
@@ -13663,7 +12183,7 @@
       ]
     },
     "2026-12-13": {
-      "checkedAt": "2026-11-28T20:38:46.759Z",
+      "checkedAt": "2026-11-29T15:57:59.057Z",
       "candidates": [
         {
           "concertId": "455611",
@@ -14418,7 +12938,7 @@
       ]
     },
     "2026-12-14": {
-      "checkedAt": "2026-11-28T20:38:48.152Z",
+      "checkedAt": "2026-11-29T15:57:59.568Z",
       "candidates": [
         {
           "concertId": "487159",
@@ -14543,7 +13063,7 @@
       ]
     },
     "2026-12-15": {
-      "checkedAt": "2026-11-28T20:38:49.211Z",
+      "checkedAt": "2026-11-29T15:58:01.122Z",
       "candidates": [
         {
           "concertId": "502018",
@@ -14803,7 +13323,7 @@
       ]
     },
     "2026-12-16": {
-      "checkedAt": "2026-11-28T20:38:50.427Z",
+      "checkedAt": "2026-11-29T15:58:02.803Z",
       "candidates": [
         {
           "concertId": "500817",
@@ -15148,7 +13668,7 @@
       ]
     },
     "2026-12-17": {
-      "checkedAt": "2026-11-28T20:38:51.655Z",
+      "checkedAt": "2026-11-29T15:58:03.507Z",
       "candidates": [
         {
           "concertId": "456278",
@@ -15718,7 +14238,7 @@
       ]
     },
     "2026-12-18": {
-      "checkedAt": "2026-11-28T20:38:52.908Z",
+      "checkedAt": "2026-11-29T15:58:04.866Z",
       "candidates": [
         {
           "concertId": "464740",
@@ -16799,11 +15319,16 @@
           "concertId": "504214",
           "href": "https://www.podiuminfo.nl/concert/504214/No-Screaming-At-Pigeons/Vera/",
           "rawTitle": "No Screaming At Pigeons"
+        },
+        {
+          "concertId": "504793",
+          "href": "https://www.podiuminfo.nl/concert/504793/FAVELA-Supper-Braziliaanse-Baile-Funk-nacht/Supper/",
+          "rawTitle": "FAVELA @ Supper: Braziliaanse Baile Funk-nacht"
         }
       ]
     },
     "2026-12-19": {
-      "checkedAt": "2026-11-28T20:38:54.132Z",
+      "checkedAt": "2026-11-29T15:58:06.069Z",
       "candidates": [
         {
           "concertId": "463931",
@@ -17963,7 +16488,7 @@
       ]
     },
     "2026-12-20": {
-      "checkedAt": "2026-11-28T20:38:55.164Z",
+      "checkedAt": "2026-11-29T15:58:07.091Z",
       "candidates": [
         {
           "concertId": "495346",
@@ -18698,7 +17223,7 @@
       ]
     },
     "2026-12-21": {
-      "checkedAt": "2026-11-28T20:38:56.251Z",
+      "checkedAt": "2026-11-29T15:58:08.218Z",
       "candidates": [
         {
           "concertId": "490207",
@@ -18828,7 +17353,7 @@
       ]
     },
     "2026-12-22": {
-      "checkedAt": "2026-11-28T20:38:57.437Z",
+      "checkedAt": "2026-11-29T15:58:09.299Z",
       "candidates": [
         {
           "concertId": "480353",
@@ -18978,7 +17503,7 @@
       ]
     },
     "2026-12-23": {
-      "checkedAt": "2026-11-28T20:38:58.554Z",
+      "checkedAt": "2026-11-29T15:58:10.607Z",
       "candidates": [
         {
           "concertId": "497974",
@@ -19183,7 +17708,7 @@
       ]
     },
     "2026-12-24": {
-      "checkedAt": "2026-11-28T20:38:59.835Z",
+      "checkedAt": "2026-11-29T15:58:11.788Z",
       "candidates": [
         {
           "concertId": "502016",
@@ -19248,7 +17773,7 @@
       ]
     },
     "2026-12-25": {
-      "checkedAt": "2026-11-28T20:39:01.087Z",
+      "checkedAt": "2026-11-29T15:58:12.975Z",
       "candidates": [
         {
           "concertId": "504454",
@@ -19263,7 +17788,7 @@
       ]
     },
     "2026-12-26": {
-      "checkedAt": "2026-11-28T20:39:03.042Z",
+      "checkedAt": "2026-11-29T15:58:14.245Z",
       "candidates": [
         {
           "concertId": "466059",
@@ -19383,7 +17908,7 @@
       ]
     },
     "2026-12-27": {
-      "checkedAt": "2026-11-28T20:39:03.807Z",
+      "checkedAt": "2026-11-29T15:58:15.586Z",
       "candidates": [
         {
           "concertId": "468410",
@@ -19733,7 +18258,7 @@
       ]
     },
     "2026-12-28": {
-      "checkedAt": "2026-11-28T20:39:04.843Z",
+      "checkedAt": "2026-11-29T15:58:16.581Z",
       "candidates": [
         {
           "concertId": "464764",
@@ -19838,7 +18363,7 @@
       ]
     },
     "2026-12-29": {
-      "checkedAt": "2026-11-28T20:39:05.993Z",
+      "checkedAt": "2026-11-29T15:58:17.667Z",
       "candidates": [
         {
           "concertId": "496956",
@@ -19983,7 +18508,7 @@
       ]
     },
     "2026-12-30": {
-      "checkedAt": "2026-11-28T20:39:07.178Z",
+      "checkedAt": "2026-11-29T15:58:19.007Z",
       "candidates": [
         {
           "concertId": "496958",
@@ -20118,7 +18643,7 @@
       ]
     },
     "2026-12-31": {
-      "checkedAt": "2026-11-28T20:39:08.355Z",
+      "checkedAt": "2026-11-29T15:58:20.186Z",
       "candidates": [
         {
           "concertId": "461619",
@@ -20153,7 +18678,7 @@
       ]
     },
     "2027-01-01": {
-      "checkedAt": "2026-11-28T20:39:09.545Z",
+      "checkedAt": "2026-11-29T15:58:21.367Z",
       "candidates": [
         {
           "concertId": "501327",
@@ -20173,7 +18698,7 @@
       ]
     },
     "2027-01-02": {
-      "checkedAt": "2026-11-28T20:39:10.772Z",
+      "checkedAt": "2026-11-29T15:58:22.583Z",
       "candidates": [
         {
           "concertId": "504111",
@@ -20313,7 +18838,7 @@
       ]
     },
     "2027-01-03": {
-      "checkedAt": "2026-11-28T20:39:11.964Z",
+      "checkedAt": "2026-11-29T15:58:23.798Z",
       "candidates": [
         {
           "concertId": "478044",
@@ -20488,7 +19013,7 @@
       ]
     },
     "2027-01-04": {
-      "checkedAt": "2026-11-28T20:39:13.194Z",
+      "checkedAt": "2026-11-29T15:58:24.967Z",
       "candidates": [
         {
           "concertId": "499902",
@@ -20508,7 +19033,7 @@
       ]
     },
     "2027-01-05": {
-      "checkedAt": "2026-11-28T20:39:14.377Z",
+      "checkedAt": "2026-11-29T15:58:26.164Z",
       "candidates": [
         {
           "concertId": "462043",
@@ -20553,7 +19078,7 @@
       ]
     },
     "2027-01-06": {
-      "checkedAt": "2026-11-28T20:39:15.566Z",
+      "checkedAt": "2026-11-29T15:58:27.374Z",
       "candidates": [
         {
           "concertId": "474648",
@@ -20643,7 +19168,7 @@
       ]
     },
     "2027-01-07": {
-      "checkedAt": "2026-11-28T20:39:16.777Z",
+      "checkedAt": "2026-11-29T15:58:28.648Z",
       "candidates": [
         {
           "concertId": "502460",
@@ -20853,7 +19378,7 @@
       ]
     },
     "2027-01-08": {
-      "checkedAt": "2026-11-28T20:39:18.196Z",
+      "checkedAt": "2026-11-29T15:58:30.016Z",
       "candidates": [
         {
           "concertId": "459855",
@@ -21413,7 +19938,7 @@
       ]
     },
     "2027-01-09": {
-      "checkedAt": "2026-11-28T20:39:19.382Z",
+      "checkedAt": "2026-11-29T15:58:31.243Z",
       "candidates": [
         {
           "concertId": "489296",
@@ -22036,6 +20561,11 @@
           "rawTitle": "Alice Olsthoorn"
         },
         {
+          "concertId": "504794",
+          "href": "https://www.podiuminfo.nl/concert/504794/Candlelight-Tribute-aan-Queen-en-The-Beatles/Nicolaikerk/",
+          "rawTitle": "Candlelight: Tribute aan Queen en The Beatles"
+        },
+        {
           "concertId": "450995",
           "href": "https://www.podiuminfo.nl/concert/450995/The-James-Brown-Experience/Neushoorn/",
           "rawTitle": "The James Brown Experience"
@@ -22153,7 +20683,7 @@
       ]
     },
     "2027-01-10": {
-      "checkedAt": "2026-11-28T20:39:20.366Z",
+      "checkedAt": "2026-11-29T15:58:32.199Z",
       "candidates": [
         {
           "concertId": "474651",
@@ -22468,7 +20998,7 @@
       ]
     },
     "2027-01-11": {
-      "checkedAt": "2026-11-28T20:39:21.544Z",
+      "checkedAt": "2026-11-29T15:58:33.367Z",
       "candidates": [
         {
           "concertId": "475538",
@@ -22503,7 +21033,7 @@
       ]
     },
     "2027-01-12": {
-      "checkedAt": "2026-11-28T20:39:22.744Z",
+      "checkedAt": "2026-11-29T15:58:34.567Z",
       "candidates": [
         {
           "concertId": "459804",
@@ -22573,7 +21103,7 @@
       ]
     },
     "2027-01-13": {
-      "checkedAt": "2026-11-28T20:39:23.969Z",
+      "checkedAt": "2026-11-29T15:58:35.798Z",
       "candidates": [
         {
           "concertId": "495964",
@@ -22753,7 +21283,7 @@
       ]
     },
     "2027-01-14": {
-      "checkedAt": "2026-11-28T20:39:25.310Z",
+      "checkedAt": "2026-11-29T15:58:37.154Z",
       "candidates": [
         {
           "concertId": "500223",
@@ -23043,7 +21573,7 @@
       ]
     },
     "2027-01-15": {
-      "checkedAt": "2026-11-28T20:39:26.573Z",
+      "checkedAt": "2026-11-29T15:58:38.392Z",
       "candidates": [
         {
           "concertId": "494843",
@@ -23733,7 +22263,7 @@
       ]
     },
     "2027-01-16": {
-      "checkedAt": "2026-11-28T20:39:27.777Z",
+      "checkedAt": "2026-11-29T15:58:39.630Z",
       "candidates": [
         {
           "concertId": "463017",
@@ -23874,6 +22404,11 @@
           "concertId": "501038",
           "href": "https://www.podiuminfo.nl/concert/501038/World-s-Appreciated-Kitsch/OCCII/",
           "rawTitle": "World’s Appreciated Kitsch"
+        },
+        {
+          "concertId": "504792",
+          "href": "https://www.podiuminfo.nl/concert/504792/Candlelight-De-vier-jaargetijden-van-Vivaldi/Zaal-AthenA/",
+          "rawTitle": "Candlelight: De vier jaargetijden van Vivaldi"
         },
         {
           "concertId": "491674",
@@ -24598,7 +23133,7 @@
       ]
     },
     "2027-01-17": {
-      "checkedAt": "2026-11-28T20:39:28.771Z",
+      "checkedAt": "2026-11-29T15:58:40.641Z",
       "candidates": [
         {
           "concertId": "462657",
@@ -25028,7 +23563,7 @@
       ]
     },
     "2027-01-18": {
-      "checkedAt": "2026-11-28T20:39:29.933Z",
+      "checkedAt": "2026-11-29T15:58:41.836Z",
       "candidates": [
         {
           "concertId": "504155",
@@ -25103,7 +23638,7 @@
       ]
     },
     "2027-01-19": {
-      "checkedAt": "2026-11-28T20:39:31.169Z",
+      "checkedAt": "2026-11-29T15:58:43.008Z",
       "candidates": [
         {
           "concertId": "490901",
@@ -25273,7 +23808,7 @@
       ]
     },
     "2027-01-20": {
-      "checkedAt": "2026-11-28T20:39:32.367Z",
+      "checkedAt": "2026-11-29T15:58:44.176Z",
       "candidates": [
         {
           "concertId": "497882",
@@ -25448,7 +23983,7 @@
       ]
     },
     "2027-01-21": {
-      "checkedAt": "2026-11-28T20:39:33.746Z",
+      "checkedAt": "2026-11-29T15:58:45.562Z",
       "candidates": [
         {
           "concertId": "497883",
@@ -25823,7 +24358,7 @@
       ]
     },
     "2027-01-22": {
-      "checkedAt": "2026-11-28T20:39:35.005Z",
+      "checkedAt": "2026-11-29T15:58:46.814Z",
       "candidates": [
         {
           "concertId": "480580",
@@ -26623,7 +25158,7 @@
       ]
     },
     "2027-01-23": {
-      "checkedAt": "2026-11-28T20:39:36.183Z",
+      "checkedAt": "2026-11-29T15:58:48.011Z",
       "candidates": [
         {
           "concertId": "462659",
@@ -27573,7 +26108,7 @@
       ]
     },
     "2027-01-24": {
-      "checkedAt": "2026-11-28T20:39:37.170Z",
+      "checkedAt": "2026-11-29T15:58:49.015Z",
       "candidates": [
         {
           "concertId": "493023",
@@ -27943,7 +26478,7 @@
       ]
     },
     "2027-01-25": {
-      "checkedAt": "2026-11-28T20:39:38.350Z",
+      "checkedAt": "2026-11-29T15:58:50.152Z",
       "candidates": [
         {
           "concertId": "479072",
@@ -27998,7 +26533,7 @@
       ]
     },
     "2027-01-26": {
-      "checkedAt": "2026-11-28T20:39:39.577Z",
+      "checkedAt": "2026-11-29T15:58:51.361Z",
       "candidates": [
         {
           "concertId": "502488",
@@ -28128,7 +26663,7 @@
       ]
     },
     "2027-01-27": {
-      "checkedAt": "2026-11-28T20:39:40.920Z",
+      "checkedAt": "2026-11-29T15:58:52.761Z",
       "candidates": [
         {
           "concertId": "462783",
@@ -28393,7 +26928,7 @@
       ]
     },
     "2027-01-28": {
-      "checkedAt": "2026-11-28T20:39:42.127Z",
+      "checkedAt": "2026-11-29T15:58:53.966Z",
       "candidates": [
         {
           "concertId": "502964",
@@ -28778,7 +27313,7 @@
       ]
     },
     "2027-01-29": {
-      "checkedAt": "2026-11-28T20:39:43.370Z",
+      "checkedAt": "2026-11-29T15:58:55.197Z",
       "candidates": [
         {
           "concertId": "463739",
@@ -29483,7 +28018,7 @@
       ]
     },
     "2027-01-30": {
-      "checkedAt": "2026-11-28T20:39:44.619Z",
+      "checkedAt": "2026-11-29T15:58:56.430Z",
       "candidates": [
         {
           "concertId": "462660",
@@ -30318,7 +28853,7 @@
       ]
     },
     "2027-01-31": {
-      "checkedAt": "2026-11-28T20:39:45.577Z",
+      "checkedAt": "2026-11-29T15:58:57.426Z",
       "candidates": [
         {
           "concertId": "457534",
@@ -30793,7 +29328,7 @@
       ]
     },
     "2027-02-01": {
-      "checkedAt": "2026-11-28T20:39:46.773Z",
+      "checkedAt": "2026-11-29T15:58:58.556Z",
       "candidates": [
         {
           "concertId": "474182",
@@ -30873,7 +29408,7 @@
       ]
     },
     "2027-02-02": {
-      "checkedAt": "2026-11-28T20:39:47.940Z",
+      "checkedAt": "2026-11-29T15:58:59.780Z",
       "candidates": [
         {
           "concertId": "480006",
@@ -30983,7 +29518,7 @@
       ]
     },
     "2027-02-03": {
-      "checkedAt": "2026-11-28T20:39:49.319Z",
+      "checkedAt": "2026-11-29T15:59:01.177Z",
       "candidates": [
         {
           "concertId": "465760",
@@ -31218,7 +29753,7 @@
       ]
     },
     "2027-02-04": {
-      "checkedAt": "2026-11-28T20:39:50.562Z",
+      "checkedAt": "2026-11-29T15:59:03.067Z",
       "candidates": [
         {
           "concertId": "494480",
@@ -31583,7 +30118,7 @@
       ]
     },
     "2027-02-05": {
-      "checkedAt": "2026-11-28T20:39:51.780Z",
+      "checkedAt": "2026-11-29T15:59:03.756Z",
       "candidates": [
         {
           "concertId": "495255",
@@ -32258,7 +30793,7 @@
       ]
     },
     "2027-02-06": {
-      "checkedAt": "2026-11-28T20:39:52.798Z",
+      "checkedAt": "2026-11-29T15:59:04.917Z",
       "candidates": [
         {
           "concertId": "492563",
@@ -32853,7 +31388,7 @@
       ]
     },
     "2027-02-07": {
-      "checkedAt": "2026-11-28T20:39:53.975Z",
+      "checkedAt": "2026-11-29T15:59:06.098Z",
       "candidates": [
         {
           "concertId": "462661",
@@ -33183,7 +31718,7 @@
       ]
     },
     "2027-02-08": {
-      "checkedAt": "2026-11-28T20:39:55.138Z",
+      "checkedAt": "2026-11-29T15:59:07.246Z",
       "candidates": [
         {
           "concertId": "462662",
@@ -33258,7 +31793,7 @@
       ]
     },
     "2027-02-09": {
-      "checkedAt": "2026-11-28T20:39:56.348Z",
+      "checkedAt": "2026-11-29T15:59:08.476Z",
       "candidates": [
         {
           "concertId": "495257",
@@ -33353,7 +31888,7 @@
       ]
     },
     "2027-02-10": {
-      "checkedAt": "2026-11-28T20:39:57.554Z",
+      "checkedAt": "2026-11-29T15:59:09.690Z",
       "candidates": [
         {
           "concertId": "477515",
@@ -33558,7 +32093,7 @@
       ]
     },
     "2027-02-11": {
-      "checkedAt": "2026-11-28T20:39:58.941Z",
+      "checkedAt": "2026-11-29T15:59:11.090Z",
       "candidates": [
         {
           "concertId": "459431",
@@ -33963,7 +32498,7 @@
       ]
     },
     "2027-02-12": {
-      "checkedAt": "2026-11-28T20:40:00.188Z",
+      "checkedAt": "2026-11-29T15:59:12.357Z",
       "candidates": [
         {
           "concertId": "494846",
@@ -34638,7 +33173,7 @@
       ]
     },
     "2027-02-13": {
-      "checkedAt": "2026-11-28T20:40:01.423Z",
+      "checkedAt": "2026-11-29T15:59:13.550Z",
       "candidates": [
         {
           "concertId": "492567",
@@ -34749,6 +33284,11 @@
           "concertId": "503859",
           "href": "https://www.podiuminfo.nl/concert/503859/SARIUS-x-EPIS-x-BONSON/Effenaar/",
           "rawTitle": "SARIUS x EPIS x BONSON"
+        },
+        {
+          "concertId": "504796",
+          "href": "https://www.podiuminfo.nl/concert/504796/Candlelight-Tribute-aan-Michael-Jackson/Hotel-Nassau-Breda/",
+          "rawTitle": "Candlelight: Tribute aan Michael Jackson"
         },
         {
           "concertId": "455749",
@@ -35528,7 +34068,7 @@
       ]
     },
     "2027-02-14": {
-      "checkedAt": "2026-11-28T20:40:03.779Z",
+      "checkedAt": "2026-11-29T15:59:14.561Z",
       "candidates": [
         {
           "concertId": "477093",
@@ -36008,7 +34548,7 @@
       ]
     },
     "2027-02-15": {
-      "checkedAt": "2026-11-28T20:40:04.528Z",
+      "checkedAt": "2026-11-29T15:59:15.675Z",
       "candidates": [
         {
           "concertId": "497000",
@@ -36178,7 +34718,7 @@
       ]
     },
     "2027-02-16": {
-      "checkedAt": "2026-11-28T20:40:05.611Z",
+      "checkedAt": "2026-11-29T15:59:16.932Z",
       "candidates": [
         {
           "concertId": "501022",
@@ -36348,7 +34888,7 @@
       ]
     },
     "2027-02-17": {
-      "checkedAt": "2026-11-28T20:40:06.801Z",
+      "checkedAt": "2026-11-29T15:59:18.242Z",
       "candidates": [
         {
           "concertId": "465958",
@@ -36618,7 +35158,7 @@
       ]
     },
     "2027-02-18": {
-      "checkedAt": "2026-11-28T20:40:08.014Z",
+      "checkedAt": "2026-11-29T15:59:19.465Z",
       "candidates": [
         {
           "concertId": "476523",
@@ -37073,7 +35613,7 @@
       ]
     },
     "2027-02-19": {
-      "checkedAt": "2026-11-28T20:40:09.237Z",
+      "checkedAt": "2026-11-29T15:59:21.049Z",
       "candidates": [
         {
           "concertId": "488664",
@@ -37853,7 +36393,7 @@
       ]
     },
     "2027-02-20": {
-      "checkedAt": "2026-11-28T20:40:10.437Z",
+      "checkedAt": "2026-11-29T15:59:21.991Z",
       "candidates": [
         {
           "concertId": "462663",
@@ -38848,7 +37388,7 @@
       ]
     },
     "2027-02-21": {
-      "checkedAt": "2026-11-28T20:40:11.462Z",
+      "checkedAt": "2026-11-29T15:59:22.968Z",
       "candidates": [
         {
           "concertId": "494482",
@@ -39333,7 +37873,7 @@
       ]
     },
     "2027-02-22": {
-      "checkedAt": "2026-11-28T20:40:12.640Z",
+      "checkedAt": "2026-11-29T15:59:24.091Z",
       "candidates": [
         {
           "concertId": "492309",
@@ -39453,7 +37993,7 @@
       ]
     },
     "2027-02-23": {
-      "checkedAt": "2026-11-28T20:40:13.839Z",
+      "checkedAt": "2026-11-29T15:59:25.339Z",
       "candidates": [
         {
           "concertId": "496114",
@@ -39673,7 +38213,7 @@
       ]
     },
     "2027-02-24": {
-      "checkedAt": "2026-11-28T20:40:15.189Z",
+      "checkedAt": "2026-11-29T15:59:26.680Z",
       "candidates": [
         {
           "concertId": "500161",
@@ -39958,7 +38498,7 @@
       ]
     },
     "2027-02-25": {
-      "checkedAt": "2026-11-28T20:40:16.397Z",
+      "checkedAt": "2026-11-29T15:59:27.894Z",
       "candidates": [
         {
           "concertId": "494504",
@@ -40368,7 +38908,7 @@
       ]
     },
     "2027-02-26": {
-      "checkedAt": "2026-11-28T20:40:17.786Z",
+      "checkedAt": "2026-11-29T15:59:29.152Z",
       "candidates": [
         {
           "concertId": "503496",
@@ -41188,7 +39728,7 @@
       ]
     },
     "2027-02-27": {
-      "checkedAt": "2026-11-28T20:40:18.825Z",
+      "checkedAt": "2026-11-29T15:59:30.355Z",
       "candidates": [
         {
           "concertId": "492574",
@@ -42103,7 +40643,7 @@
       ]
     },
     "2027-02-28": {
-      "checkedAt": "2026-11-28T20:40:19.855Z",
+      "checkedAt": "2026-11-29T15:59:31.343Z",
       "candidates": [
         {
           "concertId": "462686",
@@ -42578,7 +41118,7 @@
       ]
     },
     "2027-03-01": {
-      "checkedAt": "2026-11-28T20:40:21.037Z",
+      "checkedAt": "2026-11-29T15:59:32.490Z",
       "candidates": [
         {
           "concertId": "476761",
@@ -42648,7 +41188,7 @@
       ]
     },
     "2027-03-02": {
-      "checkedAt": "2026-11-28T20:40:22.245Z",
+      "checkedAt": "2026-11-29T15:59:33.721Z",
       "candidates": [
         {
           "concertId": "463944",
@@ -42783,7 +41323,7 @@
       ]
     },
     "2027-03-03": {
-      "checkedAt": "2026-11-28T20:40:23.584Z",
+      "checkedAt": "2026-11-29T15:59:35.093Z",
       "candidates": [
         {
           "concertId": "465962",
@@ -43038,7 +41578,7 @@
       ]
     },
     "2027-03-04": {
-      "checkedAt": "2026-11-28T20:40:24.801Z",
+      "checkedAt": "2026-11-29T15:59:36.289Z",
       "candidates": [
         {
           "concertId": "494484",
@@ -43448,7 +41988,7 @@
       ]
     },
     "2027-03-05": {
-      "checkedAt": "2026-11-28T20:40:26.015Z",
+      "checkedAt": "2026-11-29T15:59:37.545Z",
       "candidates": [
         {
           "concertId": "470374",
@@ -44183,7 +42723,7 @@
       ]
     },
     "2027-03-06": {
-      "checkedAt": "2026-11-28T20:40:27.219Z",
+      "checkedAt": "2026-11-29T15:59:38.409Z",
       "candidates": [
         {
           "concertId": "492750",
@@ -45073,7 +43613,7 @@
       ]
     },
     "2027-03-07": {
-      "checkedAt": "2026-11-28T20:40:28.276Z",
+      "checkedAt": "2026-11-29T15:59:39.906Z",
       "candidates": [
         {
           "concertId": "499450",
@@ -45543,7 +44083,7 @@
       ]
     },
     "2027-03-08": {
-      "checkedAt": "2026-11-28T20:40:29.426Z",
+      "checkedAt": "2026-11-29T15:59:40.888Z",
       "candidates": [
         {
           "concertId": "500936",
@@ -45633,7 +44173,7 @@
       ]
     },
     "2027-03-09": {
-      "checkedAt": "2026-11-28T20:40:30.635Z",
+      "checkedAt": "2026-11-29T15:59:42.088Z",
       "candidates": [
         {
           "concertId": "501466",
@@ -45783,7 +44323,7 @@
       ]
     },
     "2027-03-10": {
-      "checkedAt": "2026-11-28T20:40:31.985Z",
+      "checkedAt": "2026-11-29T15:59:43.488Z",
       "candidates": [
         {
           "concertId": "448857",
@@ -46088,7 +44628,7 @@
       ]
     },
     "2027-03-11": {
-      "checkedAt": "2026-11-28T20:40:33.189Z",
+      "checkedAt": "2026-11-29T15:59:44.690Z",
       "candidates": [
         {
           "concertId": "471521",
@@ -46523,7 +45063,7 @@
       ]
     },
     "2027-03-12": {
-      "checkedAt": "2026-11-28T20:40:34.404Z",
+      "checkedAt": "2026-11-29T15:59:45.941Z",
       "candidates": [
         {
           "concertId": "494851",
@@ -47263,7 +45803,7 @@
       ]
     },
     "2027-03-13": {
-      "checkedAt": "2026-11-28T20:40:35.614Z",
+      "checkedAt": "2026-11-29T15:59:47.129Z",
       "candidates": [
         {
           "concertId": "500118",
@@ -48018,7 +46558,7 @@
       ]
     },
     "2027-03-14": {
-      "checkedAt": "2026-11-28T20:40:36.642Z",
+      "checkedAt": "2026-11-29T15:59:48.127Z",
       "candidates": [
         {
           "concertId": "462687",
@@ -48428,7 +46968,7 @@
       ]
     },
     "2027-03-15": {
-      "checkedAt": "2026-11-28T20:40:37.823Z",
+      "checkedAt": "2026-11-29T15:59:49.334Z",
       "candidates": [
         {
           "concertId": "468440",
@@ -48528,7 +47068,7 @@
       ]
     },
     "2027-03-16": {
-      "checkedAt": "2026-11-28T20:40:39.024Z",
+      "checkedAt": "2026-11-29T15:59:50.528Z",
       "candidates": [
         {
           "concertId": "495975",
@@ -48683,7 +47223,7 @@
       ]
     },
     "2027-03-17": {
-      "checkedAt": "2026-11-28T20:40:40.380Z",
+      "checkedAt": "2026-11-29T15:59:51.871Z",
       "candidates": [
         {
           "concertId": "465965",
@@ -48933,7 +47473,7 @@
       ]
     },
     "2027-03-18": {
-      "checkedAt": "2026-11-28T20:40:41.583Z",
+      "checkedAt": "2026-11-29T15:59:53.088Z",
       "candidates": [
         {
           "concertId": "478829",
@@ -49318,7 +47858,7 @@
       ]
     },
     "2027-03-19": {
-      "checkedAt": "2026-11-28T20:40:42.802Z",
+      "checkedAt": "2026-11-29T15:59:54.377Z",
       "candidates": [
         {
           "concertId": "495444",
@@ -49958,7 +48498,7 @@
       ]
     },
     "2027-03-20": {
-      "checkedAt": "2026-11-28T20:40:43.994Z",
+      "checkedAt": "2026-11-29T15:59:55.506Z",
       "candidates": [
         {
           "concertId": "464542",
@@ -50608,7 +49148,7 @@
       ]
     },
     "2027-03-21": {
-      "checkedAt": "2026-11-28T20:40:45.178Z",
+      "checkedAt": "2026-11-29T15:59:56.508Z",
       "candidates": [
         {
           "concertId": "492190",
@@ -51033,7 +49573,7 @@
       ]
     },
     "2027-03-22": {
-      "checkedAt": "2026-11-28T20:40:46.347Z",
+      "checkedAt": "2026-11-29T15:59:57.697Z",
       "candidates": [
         {
           "concertId": "492307",
@@ -51103,7 +49643,7 @@
       ]
     },
     "2027-03-23": {
-      "checkedAt": "2026-11-28T20:40:47.557Z",
+      "checkedAt": "2026-11-29T15:59:58.905Z",
       "candidates": [
         {
           "concertId": "491770",
@@ -51248,7 +49788,7 @@
       ]
     },
     "2027-03-24": {
-      "checkedAt": "2026-11-28T20:40:48.911Z",
+      "checkedAt": "2026-11-29T16:00:00.266Z",
       "candidates": [
         {
           "concertId": "489503",
@@ -51483,7 +50023,7 @@
       ]
     },
     "2027-03-25": {
-      "checkedAt": "2026-11-28T20:40:50.126Z",
+      "checkedAt": "2026-11-29T16:00:01.543Z",
       "candidates": [
         {
           "concertId": "477100",
@@ -51848,7 +50388,7 @@
       ]
     },
     "2027-03-26": {
-      "checkedAt": "2026-11-28T20:40:51.345Z",
+      "checkedAt": "2026-11-29T16:00:05.760Z",
       "candidates": [
         {
           "concertId": "504654",
@@ -52463,7 +51003,7 @@
       ]
     },
     "2027-03-27": {
-      "checkedAt": "2026-11-28T20:40:52.616Z",
+      "checkedAt": "2026-11-29T16:00:07.548Z",
       "candidates": [
         {
           "concertId": "492890",
@@ -53148,7 +51688,7 @@
       ]
     },
     "2027-03-28": {
-      "checkedAt": "2026-11-28T20:40:53.550Z",
+      "checkedAt": "2026-11-29T16:00:08.644Z",
       "candidates": [
         {
           "concertId": "501190",
@@ -53363,7 +51903,7 @@
       ]
     },
     "2027-03-29": {
-      "checkedAt": "2026-11-28T20:40:54.751Z",
+      "checkedAt": "2026-11-29T16:00:09.731Z",
       "candidates": [
         {
           "concertId": "488390",
@@ -53468,7 +52008,7 @@
       ]
     },
     "2027-03-30": {
-      "checkedAt": "2026-11-28T20:40:55.946Z",
+      "checkedAt": "2026-11-29T16:00:10.868Z",
       "candidates": [
         {
           "concertId": "493369",
@@ -53578,7 +52118,7 @@
       ]
     },
     "2027-03-31": {
-      "checkedAt": "2026-11-28T20:40:57.303Z",
+      "checkedAt": "2026-11-29T16:00:12.084Z",
       "candidates": [
         {
           "concertId": "493149",
@@ -53813,7 +52353,7 @@
       ]
     },
     "2027-04-01": {
-      "checkedAt": "2026-11-28T20:40:58.515Z",
+      "checkedAt": "2026-11-29T16:00:13.206Z",
       "candidates": [
         {
           "concertId": "495599",
@@ -54093,7 +52633,7 @@
       ]
     },
     "2027-04-02": {
-      "checkedAt": "2026-11-28T20:40:59.749Z",
+      "checkedAt": "2026-11-29T16:00:14.461Z",
       "candidates": [
         {
           "concertId": "489763",
@@ -54663,7 +53203,7 @@
       ]
     },
     "2027-04-03": {
-      "checkedAt": "2026-11-28T20:41:00.964Z",
+      "checkedAt": "2026-11-29T16:00:15.633Z",
       "candidates": [
         {
           "concertId": "462672",
@@ -55296,6 +53836,11 @@
           "rawTitle": "DJ Potato"
         },
         {
+          "concertId": "504795",
+          "href": "https://www.podiuminfo.nl/concert/504795/Candlelight-Tribute-aan-Queen-The-Beatles/Arminius/",
+          "rawTitle": "Candlelight: Tribute aan Queen & The Beatles"
+        },
+        {
           "concertId": "493442",
           "href": "https://www.podiuminfo.nl/concert/493442/Politie-Warnsveld-WABR/Rotown/",
           "rawTitle": "Politie Warnsveld + WABR"
@@ -55313,7 +53858,7 @@
       ]
     },
     "2027-04-04": {
-      "checkedAt": "2026-11-28T20:41:02.132Z",
+      "checkedAt": "2026-11-29T16:00:16.856Z",
       "candidates": [
         {
           "concertId": "492751",
@@ -55678,7 +54223,7 @@
       ]
     },
     "2027-04-05": {
-      "checkedAt": "2026-11-28T20:41:03.167Z",
+      "checkedAt": "2026-11-29T16:00:17.805Z",
       "candidates": [
         {
           "concertId": "504237",
@@ -55748,7 +54293,7 @@
       ]
     },
     "2027-04-06": {
-      "checkedAt": "2026-11-28T20:41:04.354Z",
+      "checkedAt": "2026-11-29T16:00:19.019Z",
       "candidates": [
         {
           "concertId": "477106",
@@ -55853,7 +54398,7 @@
       ]
     },
     "2027-04-07": {
-      "checkedAt": "2026-11-28T20:41:05.553Z",
+      "checkedAt": "2026-11-29T16:00:20.255Z",
       "candidates": [
         {
           "concertId": "465969",
@@ -56023,7 +54568,7 @@
       ]
     },
     "2027-04-08": {
-      "checkedAt": "2026-11-28T20:41:06.927Z",
+      "checkedAt": "2026-11-29T16:00:21.605Z",
       "candidates": [
         {
           "concertId": "500418",
@@ -56388,7 +54933,7 @@
       ]
     },
     "2027-04-09": {
-      "checkedAt": "2026-11-28T20:41:08.143Z",
+      "checkedAt": "2026-11-29T16:00:22.805Z",
       "candidates": [
         {
           "concertId": "488675",
@@ -56993,7 +55538,7 @@
       ]
     },
     "2027-04-10": {
-      "checkedAt": "2026-11-28T20:41:09.398Z",
+      "checkedAt": "2026-11-29T16:00:24.041Z",
       "candidates": [
         {
           "concertId": "464608",
@@ -57698,7 +56243,7 @@
       ]
     },
     "2027-04-11": {
-      "checkedAt": "2026-11-28T20:41:10.370Z",
+      "checkedAt": "2026-11-29T16:00:25.155Z",
       "candidates": [
         {
           "concertId": "463024",
@@ -58028,7 +56573,7 @@
       ]
     },
     "2027-04-12": {
-      "checkedAt": "2026-11-28T20:41:11.420Z",
+      "checkedAt": "2026-11-29T16:00:26.198Z",
       "candidates": [
         {
           "concertId": "503155",
@@ -58098,7 +56643,7 @@
       ]
     },
     "2027-04-13": {
-      "checkedAt": "2026-11-28T20:41:12.768Z",
+      "checkedAt": "2026-11-29T16:00:27.365Z",
       "candidates": [
         {
           "concertId": "471286",
@@ -58208,7 +56753,7 @@
       ]
     },
     "2027-04-14": {
-      "checkedAt": "2026-11-28T20:41:13.979Z",
+      "checkedAt": "2026-11-29T16:00:28.611Z",
       "candidates": [
         {
           "concertId": "502144",
@@ -58453,7 +56998,7 @@
       ]
     },
     "2027-04-15": {
-      "checkedAt": "2026-11-28T20:41:15.318Z",
+      "checkedAt": "2026-11-29T16:00:29.936Z",
       "candidates": [
         {
           "concertId": "498405",
@@ -58848,7 +57393,7 @@
       ]
     },
     "2027-04-16": {
-      "checkedAt": "2026-11-28T20:41:16.583Z",
+      "checkedAt": "2026-11-29T16:00:31.244Z",
       "candidates": [
         {
           "concertId": "480102",
@@ -59468,7 +58013,7 @@
       ]
     },
     "2027-04-17": {
-      "checkedAt": "2026-11-28T20:41:17.750Z",
+      "checkedAt": "2026-11-29T16:00:32.403Z",
       "candidates": [
         {
           "concertId": "462674",
@@ -60158,7 +58703,7 @@
       ]
     },
     "2027-04-18": {
-      "checkedAt": "2026-11-28T20:41:18.806Z",
+      "checkedAt": "2026-11-29T16:00:33.622Z",
       "candidates": [
         {
           "concertId": "462673",
@@ -60513,7 +59058,7 @@
       ]
     },
     "2027-04-19": {
-      "checkedAt": "2026-11-28T20:41:19.932Z",
+      "checkedAt": "2026-11-29T16:00:34.566Z",
       "candidates": [
         {
           "concertId": "503918",
@@ -60568,7 +59113,7 @@
       ]
     },
     "2027-04-20": {
-      "checkedAt": "2026-11-28T20:41:21.166Z",
+      "checkedAt": "2026-11-29T16:00:35.788Z",
       "candidates": [
         {
           "concertId": "468610",
@@ -60708,7 +59253,7 @@
       ]
     },
     "2027-04-21": {
-      "checkedAt": "2026-11-28T20:41:22.515Z",
+      "checkedAt": "2026-11-29T16:00:37.152Z",
       "candidates": [
         {
           "concertId": "471550",
@@ -60923,7 +59468,7 @@
       ]
     },
     "2027-04-22": {
-      "checkedAt": "2026-11-28T20:41:23.706Z",
+      "checkedAt": "2026-11-29T16:00:38.384Z",
       "candidates": [
         {
           "concertId": "477114",
@@ -61303,7 +59848,7 @@
       ]
     },
     "2027-04-23": {
-      "checkedAt": "2026-11-28T20:41:24.942Z",
+      "checkedAt": "2026-11-29T16:00:39.541Z",
       "candidates": [
         {
           "concertId": "460104",
@@ -61848,7 +60393,7 @@
       ]
     },
     "2027-04-24": {
-      "checkedAt": "2026-11-28T20:41:26.140Z",
+      "checkedAt": "2026-11-29T16:00:40.834Z",
       "candidates": [
         {
           "concertId": "462675",
@@ -62393,7 +60938,7 @@
       ]
     },
     "2027-04-25": {
-      "checkedAt": "2026-11-28T20:41:27.183Z",
+      "checkedAt": "2026-11-29T16:00:41.928Z",
       "candidates": [
         {
           "concertId": "462901",
@@ -62653,7 +61198,7 @@
       ]
     },
     "2027-04-26": {
-      "checkedAt": "2026-11-28T20:41:28.335Z",
+      "checkedAt": "2026-11-29T16:00:43.298Z",
       "candidates": [
         {
           "concertId": "495147",
@@ -62708,7 +61253,7 @@
       ]
     },
     "2027-04-27": {
-      "checkedAt": "2026-11-28T20:41:29.528Z",
+      "checkedAt": "2026-11-29T16:00:44.132Z",
       "candidates": [
         {
           "concertId": "503110",
@@ -62728,7 +61273,7 @@
       ]
     },
     "2027-04-28": {
-      "checkedAt": "2026-11-28T20:41:30.990Z",
+      "checkedAt": "2026-11-29T16:00:45.399Z",
       "candidates": [
         {
           "concertId": "481922",
@@ -62858,7 +61403,7 @@
       ]
     },
     "2027-04-29": {
-      "checkedAt": "2026-11-28T20:41:32.131Z",
+      "checkedAt": "2026-11-29T16:00:46.753Z",
       "candidates": [
         {
           "concertId": "456824",
@@ -63123,7 +61668,7 @@
       ]
     },
     "2027-04-30": {
-      "checkedAt": "2026-11-28T20:41:33.338Z",
+      "checkedAt": "2026-11-29T16:00:47.982Z",
       "candidates": [
         {
           "concertId": "503526",
@@ -63523,7 +62068,7 @@
       ]
     },
     "2027-05-01": {
-      "checkedAt": "2026-11-28T20:41:34.550Z",
+      "checkedAt": "2026-11-29T16:00:49.152Z",
       "candidates": [
         {
           "concertId": "495553",
@@ -63918,7 +62463,7 @@
       ]
     },
     "2027-05-02": {
-      "checkedAt": "2026-11-28T20:41:35.571Z",
+      "checkedAt": "2026-11-29T16:00:50.199Z",
       "candidates": [
         {
           "concertId": "495350",
@@ -64158,7 +62703,7 @@
       ]
     },
     "2027-05-03": {
-      "checkedAt": "2026-11-28T20:41:36.730Z",
+      "checkedAt": "2026-11-29T16:00:51.368Z",
       "candidates": [
         {
           "concertId": "492891",
@@ -64193,7 +62738,7 @@
       ]
     },
     "2027-05-04": {
-      "checkedAt": "2026-11-28T20:41:37.938Z",
+      "checkedAt": "2026-11-29T16:00:52.580Z",
       "candidates": [
         {
           "concertId": "501305",
@@ -64238,7 +62783,7 @@
       ]
     },
     "2027-05-05": {
-      "checkedAt": "2026-11-28T20:41:39.128Z",
+      "checkedAt": "2026-11-29T16:00:53.747Z",
       "candidates": [
         {
           "concertId": "484996",
@@ -64318,7 +62863,7 @@
       ]
     },
     "2027-05-06": {
-      "checkedAt": "2026-11-28T20:41:40.364Z",
+      "checkedAt": "2026-11-29T16:00:55.006Z",
       "candidates": [
         {
           "concertId": "467148",
@@ -64488,7 +63033,7 @@
       ]
     },
     "2027-05-07": {
-      "checkedAt": "2026-11-28T20:41:41.717Z",
+      "checkedAt": "2026-11-29T16:00:56.335Z",
       "candidates": [
         {
           "concertId": "494861",
@@ -64793,7 +63338,7 @@
       ]
     },
     "2027-05-08": {
-      "checkedAt": "2026-11-28T20:41:42.949Z",
+      "checkedAt": "2026-11-29T16:00:57.577Z",
       "candidates": [
         {
           "concertId": "501194",
@@ -65208,7 +63753,7 @@
       ]
     },
     "2027-05-09": {
-      "checkedAt": "2026-11-28T20:41:43.984Z",
+      "checkedAt": "2026-11-29T16:00:58.578Z",
       "candidates": [
         {
           "concertId": "501195",
@@ -65443,7 +63988,7 @@
       ]
     },
     "2027-05-10": {
-      "checkedAt": "2026-11-28T20:41:45.129Z",
+      "checkedAt": "2026-11-29T16:00:59.769Z",
       "candidates": [
         {
           "concertId": "503021",
@@ -65488,7 +64033,7 @@
       ]
     },
     "2027-05-11": {
-      "checkedAt": "2026-11-28T20:41:46.366Z",
+      "checkedAt": "2026-11-29T16:01:00.991Z",
       "candidates": [
         {
           "concertId": "492136",
@@ -65598,7 +64143,7 @@
       ]
     },
     "2027-05-12": {
-      "checkedAt": "2026-11-28T20:41:47.561Z",
+      "checkedAt": "2026-11-29T16:01:02.669Z",
       "candidates": [
         {
           "concertId": "504767",
@@ -65758,7 +64303,7 @@
       ]
     },
     "2027-05-13": {
-      "checkedAt": "2026-11-28T20:41:48.742Z",
+      "checkedAt": "2026-11-29T16:01:03.591Z",
       "candidates": [
         {
           "concertId": "464543",
@@ -65958,7 +64503,7 @@
       ]
     },
     "2027-05-14": {
-      "checkedAt": "2026-11-28T20:41:50.124Z",
+      "checkedAt": "2026-11-29T16:01:05.312Z",
       "candidates": [
         {
           "concertId": "497019",
@@ -66328,7 +64873,7 @@
       ]
     },
     "2027-05-15": {
-      "checkedAt": "2026-11-28T20:41:51.169Z",
+      "checkedAt": "2026-11-29T16:01:06.224Z",
       "candidates": [
         {
           "concertId": "501576",
@@ -66658,7 +65203,7 @@
       ]
     },
     "2027-05-16": {
-      "checkedAt": "2026-11-28T20:41:52.397Z",
+      "checkedAt": "2026-11-29T16:01:07.175Z",
       "candidates": [
         {
           "concertId": "501250",
@@ -66783,7 +65328,7 @@
       ]
     },
     "2027-05-17": {
-      "checkedAt": "2026-11-28T20:41:53.560Z",
+      "checkedAt": "2026-11-29T16:01:08.281Z",
       "candidates": [
         {
           "concertId": "504357",
@@ -66838,7 +65383,7 @@
       ]
     },
     "2027-05-18": {
-      "checkedAt": "2026-11-28T20:41:54.757Z",
+      "checkedAt": "2026-11-29T16:01:09.520Z",
       "candidates": [
         {
           "concertId": "494227",
@@ -66938,7 +65483,7 @@
       ]
     },
     "2027-05-19": {
-      "checkedAt": "2026-11-28T20:41:55.969Z",
+      "checkedAt": "2026-11-29T16:01:10.702Z",
       "candidates": [
         {
           "concertId": "496706",
@@ -67103,7 +65648,7 @@
       ]
     },
     "2027-05-20": {
-      "checkedAt": "2026-11-28T20:41:57.490Z",
+      "checkedAt": "2026-11-29T16:01:12.126Z",
       "candidates": [
         {
           "concertId": "500087",
@@ -67333,7 +65878,7 @@
       ]
     },
     "2027-05-21": {
-      "checkedAt": "2026-11-28T20:41:58.395Z",
+      "checkedAt": "2026-11-29T16:01:13.310Z",
       "candidates": [
         {
           "concertId": "471995",
@@ -67713,7 +66258,7 @@
       ]
     },
     "2027-05-22": {
-      "checkedAt": "2026-11-28T20:41:59.733Z",
+      "checkedAt": "2026-11-29T16:01:14.601Z",
       "candidates": [
         {
           "concertId": "501823",
@@ -68048,7 +66593,7 @@
       ]
     },
     "2027-05-23": {
-      "checkedAt": "2026-11-28T20:42:00.773Z",
+      "checkedAt": "2026-11-29T16:01:15.492Z",
       "candidates": [
         {
           "concertId": "501252",
@@ -68223,7 +66768,7 @@
       ]
     },
     "2027-05-24": {
-      "checkedAt": "2026-11-28T20:42:02.051Z",
+      "checkedAt": "2026-11-29T16:01:19.834Z",
       "candidates": [
         {
           "concertId": "463582",
@@ -68258,7 +66803,7 @@
       ]
     },
     "2027-05-25": {
-      "checkedAt": "2026-11-28T20:42:03.212Z",
+      "checkedAt": "2026-11-29T16:01:20.364Z",
       "candidates": [
         {
           "concertId": "471016",
@@ -68313,7 +66858,7 @@
       ]
     },
     "2027-05-26": {
-      "checkedAt": "2026-11-28T20:42:04.389Z",
+      "checkedAt": "2026-11-29T16:01:34.550Z",
       "candidates": [
         {
           "concertId": "489544",
@@ -68438,7 +66983,7 @@
       ]
     },
     "2027-05-27": {
-      "checkedAt": "2026-11-28T20:42:05.583Z",
+      "checkedAt": "2026-11-29T16:01:35.873Z",
       "candidates": [
         {
           "concertId": "489011",
@@ -68618,7 +67163,7 @@
       ]
     },
     "2027-05-28": {
-      "checkedAt": "2026-11-28T20:42:06.953Z",
+      "checkedAt": "2026-11-29T16:01:37.921Z",
       "candidates": [
         {
           "concertId": "499355",
@@ -68918,7 +67463,7 @@
       ]
     },
     "2027-05-29": {
-      "checkedAt": "2026-11-28T20:42:08.147Z",
+      "checkedAt": "2026-11-29T16:01:38.507Z",
       "candidates": [
         {
           "concertId": "477123",
@@ -69303,7 +67848,7 @@
       ]
     },
     "2027-05-30": {
-      "checkedAt": "2026-11-28T20:42:09.152Z",
+      "checkedAt": "2026-11-29T16:01:40.074Z",
       "candidates": [
         {
           "concertId": "496127",
@@ -69443,7 +67988,7 @@
       ]
     },
     "2027-05-31": {
-      "checkedAt": "2026-11-28T20:42:10.374Z",
+      "checkedAt": "2026-11-29T16:01:40.743Z",
       "candidates": [
         {
           "concertId": "501871",
@@ -69478,7 +68023,7 @@
       ]
     },
     "2027-06-01": {
-      "checkedAt": "2026-11-28T20:42:11.537Z",
+      "checkedAt": "2026-11-29T16:01:42.472Z",
       "candidates": [
         {
           "concertId": "492258",
@@ -69508,7 +68053,7 @@
       ]
     },
     "2027-06-02": {
-      "checkedAt": "2026-11-28T20:42:12.804Z",
+      "checkedAt": "2026-11-29T16:01:43.313Z",
       "candidates": [
         {
           "concertId": "465972",
@@ -69573,7 +68118,7 @@
       ]
     },
     "2027-06-03": {
-      "checkedAt": "2026-11-28T20:42:13.957Z",
+      "checkedAt": "2026-11-29T16:01:44.494Z",
       "candidates": [
         {
           "concertId": "501419",
@@ -69668,7 +68213,7 @@
       ]
     },
     "2027-06-04": {
-      "checkedAt": "2026-11-28T20:42:15.200Z",
+      "checkedAt": "2026-11-29T16:01:45.724Z",
       "candidates": [
         {
           "concertId": "466986",
@@ -69843,7 +68388,7 @@
       ]
     },
     "2027-06-05": {
-      "checkedAt": "2026-11-28T20:42:16.389Z",
+      "checkedAt": "2026-11-29T16:01:47.279Z",
       "candidates": [
         {
           "concertId": "501253",
@@ -70023,7 +68568,7 @@
       ]
     },
     "2027-06-06": {
-      "checkedAt": "2026-11-28T20:42:17.570Z",
+      "checkedAt": "2026-11-29T16:01:48.421Z",
       "candidates": [
         {
           "concertId": "499470",
@@ -70133,7 +68678,7 @@
       ]
     },
     "2027-06-07": {
-      "checkedAt": "2026-11-28T20:42:18.737Z",
+      "checkedAt": "2026-11-29T16:01:49.154Z",
       "candidates": [
         {
           "concertId": "504515",
@@ -70178,7 +68723,7 @@
       ]
     },
     "2027-06-08": {
-      "checkedAt": "2026-11-28T20:42:19.931Z",
+      "checkedAt": "2026-11-29T16:01:50.708Z",
       "candidates": [
         {
           "concertId": "491309",
@@ -70223,7 +68768,7 @@
       ]
     },
     "2027-06-09": {
-      "checkedAt": "2026-11-28T20:42:21.213Z",
+      "checkedAt": "2026-11-29T16:01:51.908Z",
       "candidates": [
         {
           "concertId": "503094",
@@ -70293,7 +68838,7 @@
       ]
     },
     "2027-06-10": {
-      "checkedAt": "2026-11-28T20:42:22.347Z",
+      "checkedAt": "2026-11-29T16:01:53.701Z",
       "candidates": [
         {
           "concertId": "503940",
@@ -70378,7 +68923,7 @@
       ]
     },
     "2027-06-11": {
-      "checkedAt": "2026-11-28T20:42:23.587Z",
+      "checkedAt": "2026-11-29T16:01:55.324Z",
       "candidates": [
         {
           "concertId": "502593",
@@ -70513,7 +69058,7 @@
       ]
     },
     "2027-06-12": {
-      "checkedAt": "2026-11-28T20:42:24.765Z",
+      "checkedAt": "2026-11-29T16:02:06.507Z",
       "candidates": [
         {
           "concertId": "501255",
@@ -70663,7 +69208,7 @@
       ]
     },
     "2027-06-13": {
-      "checkedAt": "2026-11-28T20:42:25.926Z",
+      "checkedAt": "2026-11-29T16:02:06.930Z",
       "candidates": [
         {
           "concertId": "471905",
@@ -70723,7 +69268,7 @@
       ]
     },
     "2027-06-14": {
-      "checkedAt": "2026-11-28T20:42:27.126Z",
+      "checkedAt": "2026-11-29T16:02:08.099Z",
       "candidates": [
         {
           "concertId": "497752",
@@ -70743,7 +69288,7 @@
       ]
     },
     "2027-06-15": {
-      "checkedAt": "2026-11-28T20:42:28.371Z",
+      "checkedAt": "2026-11-29T16:02:09.286Z",
       "candidates": [
         {
           "concertId": "499882",
@@ -70773,7 +69318,7 @@
       ]
     },
     "2027-06-16": {
-      "checkedAt": "2026-11-28T20:42:29.590Z",
+      "checkedAt": "2026-11-29T16:02:10.597Z",
       "candidates": [
         {
           "concertId": "465973",
@@ -70833,7 +69378,7 @@
       ]
     },
     "2027-06-17": {
-      "checkedAt": "2026-11-28T20:42:30.746Z",
+      "checkedAt": "2026-11-29T16:02:11.689Z",
       "candidates": [
         {
           "concertId": "501772",
@@ -70903,7 +69448,7 @@
       ]
     },
     "2027-06-18": {
-      "checkedAt": "2026-11-28T20:42:31.960Z",
+      "checkedAt": "2026-11-29T16:02:12.908Z",
       "candidates": [
         {
           "concertId": "502579",
@@ -71028,7 +69573,7 @@
       ]
     },
     "2027-06-19": {
-      "checkedAt": "2026-11-28T20:42:33.578Z",
+      "checkedAt": "2026-11-29T16:02:14.085Z",
       "candidates": [
         {
           "concertId": "501196",
@@ -71148,7 +69693,7 @@
       ]
     },
     "2027-06-20": {
-      "checkedAt": "2026-11-28T20:42:34.335Z",
+      "checkedAt": "2026-11-29T16:02:15.299Z",
       "candidates": [
         {
           "concertId": "501197",
@@ -71218,7 +69763,7 @@
       ]
     },
     "2027-06-21": {
-      "checkedAt": "2026-11-28T20:42:35.512Z",
+      "checkedAt": "2026-11-29T16:02:16.467Z",
       "candidates": [
         {
           "concertId": "481428",
@@ -71243,7 +69788,7 @@
       ]
     },
     "2027-06-22": {
-      "checkedAt": "2026-11-28T20:42:36.750Z",
+      "checkedAt": "2026-11-29T16:02:17.658Z",
       "candidates": [
         {
           "concertId": "504248",
@@ -71268,7 +69813,7 @@
       ]
     },
     "2027-06-23": {
-      "checkedAt": "2026-11-28T20:42:37.929Z",
+      "checkedAt": "2026-11-29T16:02:18.866Z",
       "candidates": [
         {
           "concertId": "466989",
@@ -71288,7 +69833,7 @@
       ]
     },
     "2027-06-24": {
-      "checkedAt": "2026-11-28T20:42:39.131Z",
+      "checkedAt": "2026-11-29T16:02:20.108Z",
       "candidates": [
         {
           "concertId": "466990",
@@ -71333,7 +69878,7 @@
       ]
     },
     "2027-06-25": {
-      "checkedAt": "2026-11-28T20:42:40.352Z",
+      "checkedAt": "2026-11-29T16:02:21.411Z",
       "candidates": [
         {
           "concertId": "472790",
@@ -71413,7 +69958,7 @@
       ]
     },
     "2027-06-26": {
-      "checkedAt": "2026-11-28T20:42:41.556Z",
+      "checkedAt": "2026-11-29T16:02:22.623Z",
       "candidates": [
         {
           "concertId": "501198",
@@ -71523,7 +70068,7 @@
       ]
     },
     "2027-06-27": {
-      "checkedAt": "2026-11-28T20:42:42.743Z",
+      "checkedAt": "2026-11-29T16:02:23.843Z",
       "candidates": [
         {
           "concertId": "501199",
@@ -71563,7 +70108,7 @@
       ]
     },
     "2027-06-28": {
-      "checkedAt": "2026-11-28T20:42:43.938Z",
+      "checkedAt": "2026-11-29T16:02:25.009Z",
       "candidates": [
         {
           "concertId": "473796",
@@ -71573,7 +70118,7 @@
       ]
     },
     "2027-06-29": {
-      "checkedAt": "2026-11-28T20:42:45.131Z",
+      "checkedAt": "2026-11-29T16:02:26.226Z",
       "candidates": [
         {
           "concertId": "472793",
@@ -71583,7 +70128,7 @@
       ]
     },
     "2027-06-30": {
-      "checkedAt": "2026-11-28T20:42:46.382Z",
+      "checkedAt": "2026-11-29T16:02:27.446Z",
       "candidates": [
         {
           "concertId": "465974",
@@ -71623,7 +70168,7 @@
       ]
     },
     "2027-07-01": {
-      "checkedAt": "2026-11-28T20:42:47.552Z",
+      "checkedAt": "2026-11-29T16:02:28.620Z",
       "candidates": [
         {
           "concertId": "500300",
@@ -71653,7 +70198,7 @@
       ]
     },
     "2027-07-02": {
-      "checkedAt": "2026-11-28T20:42:48.743Z",
+      "checkedAt": "2026-11-29T16:02:29.816Z",
       "candidates": [
         {
           "concertId": "501902",
@@ -71678,7 +70223,7 @@
       ]
     },
     "2027-07-03": {
-      "checkedAt": "2026-11-28T20:42:49.953Z",
+      "checkedAt": "2026-11-29T16:02:31.038Z",
       "candidates": [
         {
           "concertId": "498286",
@@ -71708,7 +70253,7 @@
       ]
     },
     "2027-07-04": {
-      "checkedAt": "2026-11-28T20:42:51.161Z",
+      "checkedAt": "2026-11-29T16:02:32.239Z",
       "candidates": [
         {
           "concertId": "479457",
@@ -71743,7 +70288,7 @@
       ]
     },
     "2027-07-05": {
-      "checkedAt": "2026-11-28T20:42:52.339Z",
+      "checkedAt": "2026-11-29T16:02:33.420Z",
       "candidates": [
         {
           "concertId": "500628",
@@ -71768,7 +70313,7 @@
       ]
     },
     "2027-07-06": {
-      "checkedAt": "2026-11-28T20:42:53.572Z",
+      "checkedAt": "2026-11-29T16:02:34.629Z",
       "candidates": [
         {
           "concertId": "499962",
@@ -71783,7 +70328,7 @@
       ]
     },
     "2027-07-07": {
-      "checkedAt": "2026-11-28T20:42:54.738Z",
+      "checkedAt": "2026-11-29T16:02:35.832Z",
       "candidates": [
         {
           "concertId": "499963",
@@ -71793,7 +70338,7 @@
       ]
     },
     "2027-07-08": {
-      "checkedAt": "2026-11-28T20:42:55.929Z",
+      "checkedAt": "2026-11-29T16:02:37.031Z",
       "candidates": [
         {
           "concertId": "496502",
@@ -71803,7 +70348,7 @@
       ]
     },
     "2027-07-09": {
-      "checkedAt": "2026-11-28T20:42:57.148Z",
+      "checkedAt": "2026-11-29T16:02:38.230Z",
       "candidates": [
         {
           "concertId": "495557",
@@ -71823,7 +70368,7 @@
       ]
     },
     "2027-07-10": {
-      "checkedAt": "2026-11-28T20:42:58.338Z",
+      "checkedAt": "2026-11-29T16:02:39.427Z",
       "candidates": [
         {
           "concertId": "494143",
@@ -71858,7 +70403,7 @@
       ]
     },
     "2027-07-11": {
-      "checkedAt": "2026-11-28T20:42:59.539Z",
+      "checkedAt": "2026-11-29T16:02:40.630Z",
       "candidates": [
         {
           "concertId": "501201",
@@ -71883,23 +70428,23 @@
       ]
     },
     "2027-07-12": {
-      "checkedAt": "2026-11-28T20:43:00.736Z",
+      "checkedAt": "2026-11-29T16:02:41.835Z",
       "candidates": []
     },
     "2027-07-13": {
-      "checkedAt": "2026-11-28T20:43:01.981Z",
+      "checkedAt": "2026-11-29T16:02:43.051Z",
       "candidates": []
     },
     "2027-07-14": {
-      "checkedAt": "2026-11-28T20:43:03.183Z",
+      "checkedAt": "2026-11-29T16:02:44.211Z",
       "candidates": []
     },
     "2027-07-15": {
-      "checkedAt": "2026-11-28T20:43:04.366Z",
+      "checkedAt": "2026-11-29T16:02:45.414Z",
       "candidates": []
     },
     "2027-07-16": {
-      "checkedAt": "2026-11-28T20:43:05.848Z",
+      "checkedAt": "2026-11-29T16:02:46.655Z",
       "candidates": [
         {
           "concertId": "494067",
@@ -71914,7 +70459,7 @@
       ]
     },
     "2027-07-17": {
-      "checkedAt": "2026-11-28T20:43:06.760Z",
+      "checkedAt": "2026-11-29T16:02:47.825Z",
       "candidates": [
         {
           "concertId": "501202",
@@ -71944,7 +70489,7 @@
       ]
     },
     "2027-07-18": {
-      "checkedAt": "2026-11-28T20:43:07.961Z",
+      "checkedAt": "2026-11-29T16:02:49.007Z",
       "candidates": [
         {
           "concertId": "501203",
@@ -71969,27 +70514,27 @@
       ]
     },
     "2027-07-19": {
-      "checkedAt": "2026-11-28T20:43:09.132Z",
+      "checkedAt": "2026-11-29T16:02:50.203Z",
       "candidates": []
     },
     "2027-07-20": {
-      "checkedAt": "2026-11-28T20:43:10.315Z",
+      "checkedAt": "2026-11-29T16:02:51.398Z",
       "candidates": []
     },
     "2027-07-21": {
-      "checkedAt": "2026-11-28T20:43:11.515Z",
+      "checkedAt": "2026-11-29T16:02:52.608Z",
       "candidates": []
     },
     "2027-07-22": {
-      "checkedAt": "2026-11-28T20:43:12.637Z",
+      "checkedAt": "2026-11-29T16:02:53.853Z",
       "candidates": []
     },
     "2027-07-23": {
-      "checkedAt": "2026-11-28T20:43:13.932Z",
+      "checkedAt": "2026-11-29T16:02:54.997Z",
       "candidates": []
     },
     "2027-07-24": {
-      "checkedAt": "2026-11-28T20:43:15.136Z",
+      "checkedAt": "2026-11-29T16:02:56.240Z",
       "candidates": [
         {
           "concertId": "504249",
@@ -72004,7 +70549,7 @@
       ]
     },
     "2027-07-25": {
-      "checkedAt": "2026-11-28T20:43:16.341Z",
+      "checkedAt": "2026-11-29T16:02:57.421Z",
       "candidates": [
         {
           "concertId": "502337",
@@ -72019,11 +70564,11 @@
       ]
     },
     "2027-07-26": {
-      "checkedAt": "2026-11-28T20:43:17.514Z",
+      "checkedAt": "2026-11-29T16:02:58.618Z",
       "candidates": []
     },
     "2027-07-27": {
-      "checkedAt": "2026-11-28T20:43:18.755Z",
+      "checkedAt": "2026-11-29T16:02:59.805Z",
       "candidates": [
         {
           "concertId": "502208",
@@ -72038,7 +70583,7 @@
       ]
     },
     "2027-07-28": {
-      "checkedAt": "2026-11-28T20:43:19.943Z",
+      "checkedAt": "2026-11-29T16:03:01.026Z",
       "candidates": [
         {
           "concertId": "503450",
@@ -72053,19 +70598,19 @@
       ]
     },
     "2027-07-29": {
-      "checkedAt": "2026-11-28T20:43:21.133Z",
+      "checkedAt": "2026-11-29T16:03:02.405Z",
       "candidates": []
     },
     "2027-07-30": {
-      "checkedAt": "2026-11-28T20:43:22.331Z",
+      "checkedAt": "2026-11-29T16:03:03.450Z",
       "candidates": []
     },
     "2027-07-31": {
-      "checkedAt": "2026-11-28T20:43:23.537Z",
+      "checkedAt": "2026-11-29T16:03:04.613Z",
       "candidates": []
     },
     "2027-08-01": {
-      "checkedAt": "2026-11-28T20:43:24.768Z",
+      "checkedAt": "2026-11-29T16:03:05.833Z",
       "candidates": [
         {
           "concertId": "502338",
@@ -72080,15 +70625,15 @@
       ]
     },
     "2027-08-02": {
-      "checkedAt": "2026-11-28T20:43:25.958Z",
+      "checkedAt": "2026-11-29T16:03:07.023Z",
       "candidates": []
     },
     "2027-08-03": {
-      "checkedAt": "2026-11-28T20:43:27.161Z",
+      "checkedAt": "2026-11-29T16:03:08.213Z",
       "candidates": []
     },
     "2027-08-04": {
-      "checkedAt": "2026-11-28T20:43:28.334Z",
+      "checkedAt": "2026-11-29T16:03:09.456Z",
       "candidates": [
         {
           "concertId": "495608",
@@ -72098,11 +70643,11 @@
       ]
     },
     "2027-08-05": {
-      "checkedAt": "2026-11-28T20:43:29.531Z",
+      "checkedAt": "2026-11-29T16:03:10.607Z",
       "candidates": []
     },
     "2027-08-06": {
-      "checkedAt": "2026-11-28T20:43:30.755Z",
+      "checkedAt": "2026-11-29T16:03:11.817Z",
       "candidates": [
         {
           "concertId": "496658",
@@ -72112,7 +70657,7 @@
       ]
     },
     "2027-08-07": {
-      "checkedAt": "2026-11-28T20:43:31.942Z",
+      "checkedAt": "2026-11-29T16:03:13.041Z",
       "candidates": [
         {
           "concertId": "496860",
@@ -72122,7 +70667,7 @@
       ]
     },
     "2027-08-08": {
-      "checkedAt": "2026-11-28T20:43:33.165Z",
+      "checkedAt": "2026-11-29T16:03:14.243Z",
       "candidates": [
         {
           "concertId": "502339",
@@ -72137,31 +70682,31 @@
       ]
     },
     "2027-08-09": {
-      "checkedAt": "2026-11-28T20:43:34.334Z",
+      "checkedAt": "2026-11-29T16:03:15.400Z",
       "candidates": []
     },
     "2027-08-10": {
-      "checkedAt": "2026-11-28T20:43:35.504Z",
+      "checkedAt": "2026-11-29T16:03:16.610Z",
       "candidates": []
     },
     "2027-08-11": {
-      "checkedAt": "2026-11-28T20:43:36.718Z",
+      "checkedAt": "2026-11-29T16:03:17.802Z",
       "candidates": []
     },
     "2027-08-12": {
-      "checkedAt": "2026-11-28T20:43:37.950Z",
+      "checkedAt": "2026-11-29T16:03:18.988Z",
       "candidates": []
     },
     "2027-08-13": {
-      "checkedAt": "2026-11-28T20:43:39.143Z",
+      "checkedAt": "2026-11-29T16:03:20.267Z",
       "candidates": []
     },
     "2027-08-14": {
-      "checkedAt": "2026-11-28T20:43:40.324Z",
+      "checkedAt": "2026-11-29T16:03:21.435Z",
       "candidates": []
     },
     "2027-08-15": {
-      "checkedAt": "2026-11-28T20:43:41.540Z",
+      "checkedAt": "2026-11-29T16:03:22.689Z",
       "candidates": [
         {
           "concertId": "502340",
@@ -72171,27 +70716,27 @@
       ]
     },
     "2027-08-16": {
-      "checkedAt": "2026-11-28T20:43:42.734Z",
+      "checkedAt": "2026-11-29T16:03:23.808Z",
       "candidates": []
     },
     "2027-08-17": {
-      "checkedAt": "2026-11-28T20:43:43.922Z",
+      "checkedAt": "2026-11-29T16:03:24.989Z",
       "candidates": []
     },
     "2027-08-18": {
-      "checkedAt": "2026-11-28T20:43:45.149Z",
+      "checkedAt": "2026-11-29T16:03:26.216Z",
       "candidates": []
     },
     "2027-08-19": {
-      "checkedAt": "2026-11-28T20:43:46.315Z",
+      "checkedAt": "2026-11-29T16:03:27.405Z",
       "candidates": []
     },
     "2027-08-20": {
-      "checkedAt": "2026-11-28T20:43:47.520Z",
+      "checkedAt": "2026-11-29T16:03:28.617Z",
       "candidates": []
     },
     "2027-08-21": {
-      "checkedAt": "2026-11-28T20:43:48.713Z",
+      "checkedAt": "2026-11-29T16:03:29.810Z",
       "candidates": [
         {
           "concertId": "502595",
@@ -72201,7 +70746,7 @@
       ]
     },
     "2027-08-22": {
-      "checkedAt": "2026-11-28T20:43:49.939Z",
+      "checkedAt": "2026-11-29T16:03:31.021Z",
       "candidates": [
         {
           "concertId": "502341",
@@ -72211,7 +70756,7 @@
       ]
     },
     "2027-08-23": {
-      "checkedAt": "2026-11-28T20:43:51.159Z",
+      "checkedAt": "2026-11-29T16:03:32.291Z",
       "candidates": [
         {
           "concertId": "502342",
@@ -72221,11 +70766,11 @@
       ]
     },
     "2027-08-24": {
-      "checkedAt": "2026-11-28T20:43:52.329Z",
+      "checkedAt": "2026-11-29T16:03:33.433Z",
       "candidates": []
     },
     "2027-08-25": {
-      "checkedAt": "2026-11-28T20:43:53.545Z",
+      "checkedAt": "2026-11-29T16:03:34.619Z",
       "candidates": [
         {
           "concertId": "504547",
@@ -72235,7 +70780,7 @@
       ]
     },
     "2027-08-26": {
-      "checkedAt": "2026-11-28T20:43:54.750Z",
+      "checkedAt": "2026-11-29T16:03:35.803Z",
       "candidates": [
         {
           "concertId": "491655",
@@ -72245,11 +70790,11 @@
       ]
     },
     "2027-08-27": {
-      "checkedAt": "2026-11-28T20:43:55.934Z",
+      "checkedAt": "2026-11-29T16:03:36.995Z",
       "candidates": []
     },
     "2027-08-28": {
-      "checkedAt": "2026-11-28T20:43:57.128Z",
+      "checkedAt": "2026-11-29T16:03:38.211Z",
       "candidates": [
         {
           "concertId": "492080",
@@ -72259,7 +70804,7 @@
       ]
     },
     "2027-08-29": {
-      "checkedAt": "2026-11-28T20:43:58.322Z",
+      "checkedAt": "2026-11-29T16:03:39.712Z",
       "candidates": [
         {
           "concertId": "492081",
@@ -72279,15 +70824,15 @@
       ]
     },
     "2027-08-30": {
-      "checkedAt": "2026-11-28T20:43:59.521Z",
+      "checkedAt": "2026-11-29T16:03:40.610Z",
       "candidates": []
     },
     "2027-08-31": {
-      "checkedAt": "2026-11-28T20:44:00.752Z",
+      "checkedAt": "2026-11-29T16:03:41.810Z",
       "candidates": []
     },
     "2027-09-01": {
-      "checkedAt": "2026-11-28T20:44:02.151Z",
+      "checkedAt": "2026-11-29T16:03:43.037Z",
       "candidates": [
         {
           "concertId": "492477",
@@ -72297,7 +70842,7 @@
       ]
     },
     "2027-09-02": {
-      "checkedAt": "2026-11-28T20:44:03.200Z",
+      "checkedAt": "2026-11-29T16:03:44.250Z",
       "candidates": [
         {
           "concertId": "503271",
@@ -72327,7 +70872,7 @@
       ]
     },
     "2027-09-03": {
-      "checkedAt": "2026-11-28T20:44:04.369Z",
+      "checkedAt": "2026-11-29T16:03:45.427Z",
       "candidates": [
         {
           "concertId": "497131",
@@ -72352,7 +70897,7 @@
       ]
     },
     "2027-09-04": {
-      "checkedAt": "2026-11-28T20:44:05.541Z",
+      "checkedAt": "2026-11-29T16:03:46.627Z",
       "candidates": [
         {
           "concertId": "503128",
@@ -72382,7 +70927,7 @@
       ]
     },
     "2027-09-05": {
-      "checkedAt": "2026-11-28T20:44:06.727Z",
+      "checkedAt": "2026-11-29T16:03:47.813Z",
       "candidates": [
         {
           "concertId": "463028",
@@ -72412,7 +70957,7 @@
       ]
     },
     "2027-09-06": {
-      "checkedAt": "2026-11-28T20:44:07.943Z",
+      "checkedAt": "2026-11-29T16:03:49.013Z",
       "candidates": [
         {
           "concertId": "489651",
@@ -72437,7 +70982,7 @@
       ]
     },
     "2027-09-07": {
-      "checkedAt": "2026-11-28T20:44:09.125Z",
+      "checkedAt": "2026-11-29T16:03:50.208Z",
       "candidates": [
         {
           "concertId": "494646",
@@ -72452,7 +70997,7 @@
       ]
     },
     "2027-09-08": {
-      "checkedAt": "2026-11-28T20:44:10.372Z",
+      "checkedAt": "2026-11-29T16:03:51.433Z",
       "candidates": [
         {
           "concertId": "502858",
@@ -72472,7 +71017,7 @@
       ]
     },
     "2027-09-09": {
-      "checkedAt": "2026-11-28T20:44:11.567Z",
+      "checkedAt": "2026-11-29T16:03:52.605Z",
       "candidates": [
         {
           "concertId": "502859",
@@ -72497,7 +71042,7 @@
       ]
     },
     "2027-09-10": {
-      "checkedAt": "2026-11-28T20:44:12.749Z",
+      "checkedAt": "2026-11-29T16:03:53.853Z",
       "candidates": [
         {
           "concertId": "499216",
@@ -72547,7 +71092,7 @@
       ]
     },
     "2027-09-11": {
-      "checkedAt": "2026-11-28T20:44:13.954Z",
+      "checkedAt": "2026-11-29T16:03:55.041Z",
       "candidates": [
         {
           "concertId": "502117",
@@ -72597,7 +71142,7 @@
       ]
     },
     "2027-09-12": {
-      "checkedAt": "2026-11-28T20:44:15.126Z",
+      "checkedAt": "2026-11-29T16:03:56.227Z",
       "candidates": [
         {
           "concertId": "503537",
@@ -72622,11 +71167,11 @@
       ]
     },
     "2027-09-13": {
-      "checkedAt": "2026-11-28T20:44:16.325Z",
+      "checkedAt": "2026-11-29T16:03:57.402Z",
       "candidates": []
     },
     "2027-09-14": {
-      "checkedAt": "2026-11-28T20:44:17.520Z",
+      "checkedAt": "2026-11-29T16:03:58.623Z",
       "candidates": [
         {
           "concertId": "499533",
@@ -72636,7 +71181,7 @@
       ]
     },
     "2027-09-15": {
-      "checkedAt": "2026-11-28T20:44:18.719Z",
+      "checkedAt": "2026-11-29T16:03:59.850Z",
       "candidates": [
         {
           "concertId": "481830",
@@ -72651,7 +71196,7 @@
       ]
     },
     "2027-09-16": {
-      "checkedAt": "2026-11-28T20:44:19.929Z",
+      "checkedAt": "2026-11-29T16:04:01.033Z",
       "candidates": [
         {
           "concertId": "496714",
@@ -72686,7 +71231,7 @@
       ]
     },
     "2027-09-17": {
-      "checkedAt": "2026-11-28T20:44:21.150Z",
+      "checkedAt": "2026-11-29T16:04:02.720Z",
       "candidates": [
         {
           "concertId": "499217",
@@ -72751,7 +71296,7 @@
       ]
     },
     "2027-09-18": {
-      "checkedAt": "2026-11-28T20:44:22.359Z",
+      "checkedAt": "2026-11-29T16:04:03.487Z",
       "candidates": [
         {
           "concertId": "462677",
@@ -72821,7 +71366,7 @@
       ]
     },
     "2027-09-19": {
-      "checkedAt": "2026-11-28T20:44:23.554Z",
+      "checkedAt": "2026-11-29T16:04:04.644Z",
       "candidates": [
         {
           "concertId": "502346",
@@ -72851,7 +71396,7 @@
       ]
     },
     "2027-09-20": {
-      "checkedAt": "2026-11-28T20:44:24.726Z",
+      "checkedAt": "2026-11-29T16:04:05.861Z",
       "candidates": [
         {
           "concertId": "504066",
@@ -72866,7 +71411,7 @@
       ]
     },
     "2027-09-21": {
-      "checkedAt": "2026-11-28T20:44:25.941Z",
+      "checkedAt": "2026-11-29T16:04:07.059Z",
       "candidates": [
         {
           "concertId": "504056",
@@ -72876,7 +71421,7 @@
       ]
     },
     "2027-09-22": {
-      "checkedAt": "2026-11-28T20:44:27.139Z",
+      "checkedAt": "2026-11-29T16:04:08.262Z",
       "candidates": [
         {
           "concertId": "492298",
@@ -72896,7 +71441,7 @@
       ]
     },
     "2027-09-23": {
-      "checkedAt": "2026-11-28T20:44:28.348Z",
+      "checkedAt": "2026-11-29T16:04:09.427Z",
       "candidates": [
         {
           "concertId": "492387",
@@ -72941,7 +71486,7 @@
       ]
     },
     "2027-09-24": {
-      "checkedAt": "2026-11-28T20:44:29.553Z",
+      "checkedAt": "2026-11-29T16:04:10.762Z",
       "candidates": [
         {
           "concertId": "492388",
@@ -73011,7 +71556,7 @@
       ]
     },
     "2027-09-25": {
-      "checkedAt": "2026-11-28T20:44:30.736Z",
+      "checkedAt": "2026-11-29T16:04:11.848Z",
       "candidates": [
         {
           "concertId": "494569",
@@ -73076,7 +71621,7 @@
       ]
     },
     "2027-09-26": {
-      "checkedAt": "2026-11-28T20:44:31.943Z",
+      "checkedAt": "2026-11-29T16:04:13.049Z",
       "candidates": [
         {
           "concertId": "462678",
@@ -73146,7 +71691,7 @@
       ]
     },
     "2027-09-27": {
-      "checkedAt": "2026-11-28T20:44:33.361Z",
+      "checkedAt": "2026-11-29T16:04:14.241Z",
       "candidates": [
         {
           "concertId": "464788",
@@ -73161,7 +71706,7 @@
       ]
     },
     "2027-09-28": {
-      "checkedAt": "2026-11-28T20:44:34.323Z",
+      "checkedAt": "2026-11-29T16:04:15.418Z",
       "candidates": [
         {
           "concertId": "504396",
@@ -73186,7 +71731,7 @@
       ]
     },
     "2027-09-29": {
-      "checkedAt": "2026-11-28T20:44:35.551Z",
+      "checkedAt": "2026-11-29T16:04:16.626Z",
       "candidates": [
         {
           "concertId": "494390",
@@ -73216,7 +71761,7 @@
       ]
     },
     "2027-09-30": {
-      "checkedAt": "2026-11-28T20:44:36.733Z",
+      "checkedAt": "2026-11-29T16:04:17.850Z",
       "candidates": [
         {
           "concertId": "496812",
@@ -73271,7 +71816,7 @@
       ]
     },
     "2027-10-01": {
-      "checkedAt": "2026-11-28T20:44:37.937Z",
+      "checkedAt": "2026-11-29T16:04:19.061Z",
       "candidates": [
         {
           "concertId": "481957",
@@ -73351,7 +71896,7 @@
       ]
     },
     "2027-10-02": {
-      "checkedAt": "2026-11-28T20:44:39.145Z",
+      "checkedAt": "2026-11-29T16:04:20.257Z",
       "candidates": [
         {
           "concertId": "502861",
@@ -73441,7 +71986,7 @@
       ]
     },
     "2027-10-03": {
-      "checkedAt": "2026-11-28T20:44:40.348Z",
+      "checkedAt": "2026-11-29T16:04:21.433Z",
       "candidates": [
         {
           "concertId": "502111",
@@ -73496,11 +72041,11 @@
       ]
     },
     "2027-10-04": {
-      "checkedAt": "2026-11-28T20:44:41.522Z",
+      "checkedAt": "2026-11-29T16:04:22.639Z",
       "candidates": []
     },
     "2027-10-05": {
-      "checkedAt": "2026-11-28T20:44:42.759Z",
+      "checkedAt": "2026-11-29T16:04:23.824Z",
       "candidates": [
         {
           "concertId": "504058",
@@ -73520,7 +72065,7 @@
       ]
     },
     "2027-10-06": {
-      "checkedAt": "2026-11-28T20:44:43.936Z",
+      "checkedAt": "2026-11-29T16:04:25.076Z",
       "candidates": [
         {
           "concertId": "499364",
@@ -73545,7 +72090,7 @@
       ]
     },
     "2027-10-07": {
-      "checkedAt": "2026-11-28T20:44:45.141Z",
+      "checkedAt": "2026-11-29T16:04:26.244Z",
       "candidates": [
         {
           "concertId": "502580",
@@ -73575,7 +72120,7 @@
       ]
     },
     "2027-10-08": {
-      "checkedAt": "2026-11-28T20:44:46.356Z",
+      "checkedAt": "2026-11-29T16:04:27.440Z",
       "candidates": [
         {
           "concertId": "464614",
@@ -73635,7 +72180,7 @@
       ]
     },
     "2027-10-09": {
-      "checkedAt": "2026-11-28T20:44:47.534Z",
+      "checkedAt": "2026-11-29T16:04:28.679Z",
       "candidates": [
         {
           "concertId": "463029",
@@ -73730,7 +72275,7 @@
       ]
     },
     "2027-10-10": {
-      "checkedAt": "2026-11-28T20:44:48.754Z",
+      "checkedAt": "2026-11-29T16:04:29.822Z",
       "candidates": [
         {
           "concertId": "502350",
@@ -73755,7 +72300,7 @@
       ]
     },
     "2027-10-11": {
-      "checkedAt": "2026-11-28T20:44:49.939Z",
+      "checkedAt": "2026-11-29T16:04:31.036Z",
       "candidates": [
         {
           "concertId": "499362",
@@ -73770,7 +72315,7 @@
       ]
     },
     "2027-10-12": {
-      "checkedAt": "2026-11-28T20:44:51.151Z",
+      "checkedAt": "2026-11-29T16:04:32.267Z",
       "candidates": [
         {
           "concertId": "490118",
@@ -73790,7 +72335,7 @@
       ]
     },
     "2027-10-13": {
-      "checkedAt": "2026-11-28T20:44:52.380Z",
+      "checkedAt": "2026-11-29T16:04:33.415Z",
       "candidates": [
         {
           "concertId": "490468",
@@ -73805,7 +72350,7 @@
       ]
     },
     "2027-10-14": {
-      "checkedAt": "2026-11-28T20:44:53.547Z",
+      "checkedAt": "2026-11-29T16:04:34.623Z",
       "candidates": [
         {
           "concertId": "498804",
@@ -73820,7 +72365,7 @@
       ]
     },
     "2027-10-15": {
-      "checkedAt": "2026-11-28T20:44:54.741Z",
+      "checkedAt": "2026-11-29T16:04:35.832Z",
       "candidates": [
         {
           "concertId": "498644",
@@ -73875,7 +72420,7 @@
       ]
     },
     "2027-10-16": {
-      "checkedAt": "2026-11-28T20:44:56.009Z",
+      "checkedAt": "2026-11-29T16:04:37.025Z",
       "candidates": [
         {
           "concertId": "481141",
@@ -73960,7 +72505,7 @@
       ]
     },
     "2027-10-17": {
-      "checkedAt": "2026-11-28T20:44:57.174Z",
+      "checkedAt": "2026-11-29T16:04:38.236Z",
       "candidates": [
         {
           "concertId": "494506",
@@ -74005,15 +72550,15 @@
       ]
     },
     "2027-10-18": {
-      "checkedAt": "2026-11-28T20:44:58.319Z",
+      "checkedAt": "2026-11-29T16:04:39.401Z",
       "candidates": []
     },
     "2027-10-19": {
-      "checkedAt": "2026-11-28T20:44:59.544Z",
+      "checkedAt": "2026-11-29T16:04:40.604Z",
       "candidates": []
     },
     "2027-10-20": {
-      "checkedAt": "2026-11-28T20:45:00.784Z",
+      "checkedAt": "2026-11-29T16:04:41.824Z",
       "candidates": [
         {
           "concertId": "498721",
@@ -74033,7 +72578,7 @@
       ]
     },
     "2027-10-21": {
-      "checkedAt": "2026-11-28T20:45:03.091Z",
+      "checkedAt": "2026-11-29T16:04:43.025Z",
       "candidates": [
         {
           "concertId": "496288",
@@ -74043,7 +72588,7 @@
       ]
     },
     "2027-10-22": {
-      "checkedAt": "2026-11-28T20:45:04.159Z",
+      "checkedAt": "2026-11-29T16:04:44.239Z",
       "candidates": [
         {
           "concertId": "461377",
@@ -74113,7 +72658,7 @@
       ]
     },
     "2027-10-23": {
-      "checkedAt": "2026-11-28T20:45:05.076Z",
+      "checkedAt": "2026-11-29T16:04:45.463Z",
       "candidates": [
         {
           "concertId": "499871",
@@ -74178,7 +72723,7 @@
       ]
     },
     "2027-10-24": {
-      "checkedAt": "2026-11-28T20:45:06.215Z",
+      "checkedAt": "2026-11-29T16:04:46.614Z",
       "candidates": [
         {
           "concertId": "502353",
@@ -74203,7 +72748,7 @@
       ]
     },
     "2027-10-25": {
-      "checkedAt": "2026-11-28T20:45:07.270Z",
+      "checkedAt": "2026-11-29T16:04:47.820Z",
       "candidates": [
         {
           "concertId": "496720",
@@ -74213,15 +72758,15 @@
       ]
     },
     "2027-10-26": {
-      "checkedAt": "2026-11-28T20:45:08.362Z",
+      "checkedAt": "2026-11-29T16:04:49.016Z",
       "candidates": []
     },
     "2027-10-27": {
-      "checkedAt": "2026-11-28T20:45:09.550Z",
+      "checkedAt": "2026-11-29T16:04:50.224Z",
       "candidates": []
     },
     "2027-10-28": {
-      "checkedAt": "2026-11-28T20:45:10.790Z",
+      "checkedAt": "2026-11-29T16:04:51.417Z",
       "candidates": [
         {
           "concertId": "500683",
@@ -74241,7 +72786,7 @@
       ]
     },
     "2027-10-29": {
-      "checkedAt": "2026-11-28T20:45:11.975Z",
+      "checkedAt": "2026-11-29T16:04:52.623Z",
       "candidates": [
         {
           "concertId": "489512",
@@ -74286,7 +72831,7 @@
       ]
     },
     "2027-10-30": {
-      "checkedAt": "2026-11-28T20:45:13.171Z",
+      "checkedAt": "2026-11-29T16:04:53.833Z",
       "candidates": [
         {
           "concertId": "499410",
@@ -74336,7 +72881,7 @@
       ]
     },
     "2027-10-31": {
-      "checkedAt": "2026-11-28T20:45:14.394Z",
+      "checkedAt": "2026-11-29T16:04:55.043Z",
       "candidates": [
         {
           "concertId": "502433",
@@ -74381,7 +72926,7 @@
       ]
     },
     "2027-11-01": {
-      "checkedAt": "2026-11-28T20:45:15.564Z",
+      "checkedAt": "2026-11-29T16:04:56.226Z",
       "candidates": [
         {
           "concertId": "500945",
@@ -74396,7 +72941,7 @@
       ]
     },
     "2027-11-02": {
-      "checkedAt": "2026-11-28T20:45:16.747Z",
+      "checkedAt": "2026-11-29T16:04:57.406Z",
       "candidates": [
         {
           "concertId": "493444",
@@ -74406,7 +72951,7 @@
       ]
     },
     "2027-11-03": {
-      "checkedAt": "2026-11-28T20:45:17.960Z",
+      "checkedAt": "2026-11-29T16:04:58.619Z",
       "candidates": [
         {
           "concertId": "493445",
@@ -74421,7 +72966,7 @@
       ]
     },
     "2027-11-04": {
-      "checkedAt": "2026-11-28T20:45:19.171Z",
+      "checkedAt": "2026-11-29T16:04:59.838Z",
       "candidates": [
         {
           "concertId": "464557",
@@ -74436,7 +72981,7 @@
       ]
     },
     "2027-11-05": {
-      "checkedAt": "2026-11-28T20:45:20.242Z",
+      "checkedAt": "2026-11-29T16:05:01.086Z",
       "candidates": [
         {
           "concertId": "464558",
@@ -74476,7 +73021,7 @@
       ]
     },
     "2027-11-06": {
-      "checkedAt": "2026-11-28T20:45:21.593Z",
+      "checkedAt": "2026-11-29T16:05:03.169Z",
       "candidates": [
         {
           "concertId": "504527",
@@ -74516,7 +73061,7 @@
       ]
     },
     "2027-11-07": {
-      "checkedAt": "2026-11-28T20:45:22.776Z",
+      "checkedAt": "2026-11-29T16:05:04.195Z",
       "candidates": [
         {
           "concertId": "496000",
@@ -74546,11 +73091,11 @@
       ]
     },
     "2027-11-08": {
-      "checkedAt": "2026-11-28T20:45:23.974Z",
+      "checkedAt": "2026-11-29T16:05:05.127Z",
       "candidates": []
     },
     "2027-11-09": {
-      "checkedAt": "2026-11-28T20:45:25.192Z",
+      "checkedAt": "2026-11-29T16:05:06.151Z",
       "candidates": [
         {
           "concertId": "499067",
@@ -74565,7 +73110,7 @@
       ]
     },
     "2027-11-10": {
-      "checkedAt": "2026-11-28T20:45:26.362Z",
+      "checkedAt": "2026-11-29T16:05:07.332Z",
       "candidates": [
         {
           "concertId": "499474",
@@ -74585,7 +73130,7 @@
       ]
     },
     "2027-11-11": {
-      "checkedAt": "2026-11-28T20:45:27.565Z",
+      "checkedAt": "2026-11-29T16:05:08.491Z",
       "candidates": [
         {
           "concertId": "464560",
@@ -74620,7 +73165,7 @@
       ]
     },
     "2027-11-12": {
-      "checkedAt": "2026-11-28T20:45:28.762Z",
+      "checkedAt": "2026-11-29T16:05:09.699Z",
       "candidates": [
         {
           "concertId": "503038",
@@ -74655,7 +73200,7 @@
       ]
     },
     "2027-11-13": {
-      "checkedAt": "2026-11-28T20:45:29.949Z",
+      "checkedAt": "2026-11-29T16:05:10.918Z",
       "candidates": [
         {
           "concertId": "503040",
@@ -74685,7 +73230,7 @@
       ]
     },
     "2027-11-14": {
-      "checkedAt": "2026-11-28T20:45:31.206Z",
+      "checkedAt": "2026-11-29T16:05:12.138Z",
       "candidates": [
         {
           "concertId": "474431",
@@ -74720,7 +73265,7 @@
       ]
     },
     "2027-11-15": {
-      "checkedAt": "2026-11-28T20:45:32.359Z",
+      "checkedAt": "2026-11-29T16:05:13.281Z",
       "candidates": [
         {
           "concertId": "500690",
@@ -74730,7 +73275,7 @@
       ]
     },
     "2027-11-16": {
-      "checkedAt": "2026-11-28T20:45:33.535Z",
+      "checkedAt": "2026-11-29T16:05:14.466Z",
       "candidates": [
         {
           "concertId": "499958",
@@ -74745,7 +73290,7 @@
       ]
     },
     "2027-11-17": {
-      "checkedAt": "2026-11-28T20:45:34.766Z",
+      "checkedAt": "2026-11-29T16:05:15.695Z",
       "candidates": [
         {
           "concertId": "469349",
@@ -74770,7 +73315,7 @@
       ]
     },
     "2027-11-18": {
-      "checkedAt": "2026-11-28T20:45:36.037Z",
+      "checkedAt": "2026-11-29T16:05:16.865Z",
       "candidates": [
         {
           "concertId": "499960",
@@ -74810,7 +73355,7 @@
       ]
     },
     "2027-11-19": {
-      "checkedAt": "2026-11-28T20:45:37.176Z",
+      "checkedAt": "2026-11-29T16:05:18.064Z",
       "candidates": [
         {
           "concertId": "495016",
@@ -74850,7 +73395,7 @@
       ]
     },
     "2027-11-20": {
-      "checkedAt": "2026-11-28T20:45:38.356Z",
+      "checkedAt": "2026-11-29T16:05:19.271Z",
       "candidates": [
         {
           "concertId": "497049",
@@ -74905,7 +73450,7 @@
       ]
     },
     "2027-11-21": {
-      "checkedAt": "2026-11-28T20:45:39.572Z",
+      "checkedAt": "2026-11-29T16:05:20.487Z",
       "candidates": [
         {
           "concertId": "504288",
@@ -74940,7 +73485,7 @@
       ]
     },
     "2027-11-22": {
-      "checkedAt": "2026-11-28T20:45:40.769Z",
+      "checkedAt": "2026-11-29T16:05:21.682Z",
       "candidates": [
         {
           "concertId": "504420",
@@ -74960,7 +73505,7 @@
       ]
     },
     "2027-11-23": {
-      "checkedAt": "2026-11-28T20:45:41.973Z",
+      "checkedAt": "2026-11-29T16:05:22.875Z",
       "candidates": [
         {
           "concertId": "501955",
@@ -74975,7 +73520,7 @@
       ]
     },
     "2027-11-24": {
-      "checkedAt": "2026-11-28T20:45:43.195Z",
+      "checkedAt": "2026-11-29T16:05:24.091Z",
       "candidates": [
         {
           "concertId": "495017",
@@ -75005,7 +73550,7 @@
       ]
     },
     "2027-11-25": {
-      "checkedAt": "2026-11-28T20:45:44.381Z",
+      "checkedAt": "2026-11-29T16:05:25.312Z",
       "candidates": [
         {
           "concertId": "503096",
@@ -75050,7 +73595,7 @@
       ]
     },
     "2027-11-26": {
-      "checkedAt": "2026-11-28T20:45:45.564Z",
+      "checkedAt": "2026-11-29T16:05:26.559Z",
       "candidates": [
         {
           "concertId": "503541",
@@ -75110,7 +73655,7 @@
       ]
     },
     "2027-11-27": {
-      "checkedAt": "2026-11-28T20:45:46.776Z",
+      "checkedAt": "2026-11-29T16:05:27.666Z",
       "candidates": [
         {
           "concertId": "504062",
@@ -75160,7 +73705,7 @@
       ]
     },
     "2027-11-28": {
-      "checkedAt": "2026-11-28T20:45:47.968Z",
+      "checkedAt": "2026-11-29T16:05:28.879Z",
       "candidates": [
         {
           "concertId": "503060",
@@ -75200,7 +73745,7 @@
       ]
     },
     "2027-11-29": {
-      "checkedAt": "2026-11-28T20:45:49.151Z",
+      "checkedAt": "2026-11-29T16:05:30.081Z",
       "candidates": [
         {
           "concertId": "500452",
@@ -75215,7 +73760,7 @@
       ]
     },
     "2027-11-30": {
-      "checkedAt": "2026-11-28T20:45:50.370Z",
+      "checkedAt": "2026-11-29T16:05:31.320Z",
       "candidates": [
         {
           "concertId": "500047",
@@ -75235,7 +73780,7 @@
       ]
     },
     "2027-12-01": {
-      "checkedAt": "2026-11-28T20:45:51.567Z",
+      "checkedAt": "2026-11-29T16:05:32.498Z",
       "candidates": [
         {
           "concertId": "488497",
@@ -75255,7 +73800,7 @@
       ]
     },
     "2027-12-02": {
-      "checkedAt": "2026-11-28T20:45:52.768Z",
+      "checkedAt": "2026-11-29T16:05:33.713Z",
       "candidates": [
         {
           "concertId": "500442",
@@ -75295,7 +73840,7 @@
       ]
     },
     "2027-12-03": {
-      "checkedAt": "2026-11-28T20:45:53.967Z",
+      "checkedAt": "2026-11-29T16:05:34.880Z",
       "candidates": [
         {
           "concertId": "485592",
@@ -75320,7 +73865,7 @@
       ]
     },
     "2027-12-04": {
-      "checkedAt": "2026-11-28T20:45:55.166Z",
+      "checkedAt": "2026-11-29T16:05:36.087Z",
       "candidates": [
         {
           "concertId": "459626",
@@ -75345,7 +73890,7 @@
       ]
     },
     "2027-12-05": {
-      "checkedAt": "2026-11-28T20:45:56.355Z",
+      "checkedAt": "2026-11-29T16:05:37.287Z",
       "candidates": [
         {
           "concertId": "502360",
@@ -75365,7 +73910,7 @@
       ]
     },
     "2027-12-06": {
-      "checkedAt": "2026-11-28T20:45:57.556Z",
+      "checkedAt": "2026-11-29T16:05:38.458Z",
       "candidates": [
         {
           "concertId": "500694",
@@ -75375,11 +73920,11 @@
       ]
     },
     "2027-12-07": {
-      "checkedAt": "2026-11-28T20:45:58.730Z",
+      "checkedAt": "2026-11-29T16:05:39.678Z",
       "candidates": []
     },
     "2027-12-08": {
-      "checkedAt": "2026-11-28T20:45:59.947Z",
+      "checkedAt": "2026-11-29T16:05:40.868Z",
       "candidates": [
         {
           "concertId": "503937",
@@ -75389,7 +73934,7 @@
       ]
     },
     "2027-12-09": {
-      "checkedAt": "2026-11-28T20:46:01.177Z",
+      "checkedAt": "2026-11-29T16:05:42.104Z",
       "candidates": [
         {
           "concertId": "481960",
@@ -75414,7 +73959,7 @@
       ]
     },
     "2027-12-10": {
-      "checkedAt": "2026-11-28T20:46:02.673Z",
+      "checkedAt": "2026-11-29T16:05:43.272Z",
       "candidates": [
         {
           "concertId": "504570",
@@ -75449,7 +73994,7 @@
       ]
     },
     "2027-12-11": {
-      "checkedAt": "2026-11-28T20:46:03.609Z",
+      "checkedAt": "2026-11-29T16:05:44.485Z",
       "candidates": [
         {
           "concertId": "504530",
@@ -75494,7 +74039,7 @@
       ]
     },
     "2027-12-12": {
-      "checkedAt": "2026-11-28T20:46:04.762Z",
+      "checkedAt": "2026-11-29T16:05:45.660Z",
       "candidates": [
         {
           "concertId": "501779",
@@ -75534,7 +74079,7 @@
       ]
     },
     "2027-12-13": {
-      "checkedAt": "2026-11-28T20:46:05.945Z",
+      "checkedAt": "2026-11-29T16:05:46.863Z",
       "candidates": [
         {
           "concertId": "500861",
@@ -75544,11 +74089,11 @@
       ]
     },
     "2027-12-14": {
-      "checkedAt": "2026-11-28T20:46:07.162Z",
+      "checkedAt": "2026-11-29T16:05:48.048Z",
       "candidates": []
     },
     "2027-12-15": {
-      "checkedAt": "2026-11-28T20:46:08.379Z",
+      "checkedAt": "2026-11-29T16:05:49.252Z",
       "candidates": [
         {
           "concertId": "503807",
@@ -75558,7 +74103,7 @@
       ]
     },
     "2027-12-16": {
-      "checkedAt": "2026-11-28T20:46:09.560Z",
+      "checkedAt": "2026-11-29T16:05:50.455Z",
       "candidates": [
         {
           "concertId": "504142",
@@ -75568,7 +74113,7 @@
       ]
     },
     "2027-12-17": {
-      "checkedAt": "2026-11-28T20:46:10.740Z",
+      "checkedAt": "2026-11-29T16:05:51.673Z",
       "candidates": [
         {
           "concertId": "502777",
@@ -75583,7 +74128,7 @@
       ]
     },
     "2027-12-18": {
-      "checkedAt": "2026-11-28T20:46:11.946Z",
+      "checkedAt": "2026-11-29T16:05:52.870Z",
       "candidates": [
         {
           "concertId": "479327",
@@ -75608,7 +74153,7 @@
       ]
     },
     "2027-12-19": {
-      "checkedAt": "2026-11-28T20:46:13.173Z",
+      "checkedAt": "2026-11-29T16:05:54.073Z",
       "candidates": [
         {
           "concertId": "491368",
@@ -75623,7 +74168,7 @@
       ]
     },
     "2027-12-20": {
-      "checkedAt": "2026-11-28T20:46:14.361Z",
+      "checkedAt": "2026-11-29T16:05:55.267Z",
       "candidates": [
         {
           "concertId": "498108",
@@ -75633,7 +74178,7 @@
       ]
     },
     "2027-12-21": {
-      "checkedAt": "2026-11-28T20:46:15.579Z",
+      "checkedAt": "2026-11-29T16:05:56.459Z",
       "candidates": [
         {
           "concertId": "481961",
@@ -75643,7 +74188,7 @@
       ]
     },
     "2027-12-22": {
-      "checkedAt": "2026-11-28T20:46:16.780Z",
+      "checkedAt": "2026-11-29T16:05:57.681Z",
       "candidates": [
         {
           "concertId": "502114",
@@ -75653,7 +74198,7 @@
       ]
     },
     "2027-12-23": {
-      "checkedAt": "2026-11-28T20:46:18.316Z",
+      "checkedAt": "2026-11-29T16:05:58.858Z",
       "candidates": [
         {
           "concertId": "499079",
@@ -75663,7 +74208,7 @@
       ]
     },
     "2027-12-24": {
-      "checkedAt": "2026-11-28T20:46:19.169Z",
+      "checkedAt": "2026-11-29T16:06:00.062Z",
       "candidates": [
         {
           "concertId": "497053",
@@ -75673,59 +74218,59 @@
       ]
     },
     "2027-12-25": {
-      "checkedAt": "2026-11-28T20:46:20.367Z",
+      "checkedAt": "2026-11-29T16:06:01.294Z",
       "candidates": []
     },
     "2027-12-26": {
-      "checkedAt": "2026-11-28T20:46:21.564Z",
+      "checkedAt": "2026-11-29T16:06:02.563Z",
       "candidates": []
     },
     "2027-12-27": {
-      "checkedAt": "2026-11-28T20:46:22.782Z",
+      "checkedAt": "2026-11-29T16:06:03.672Z",
       "candidates": []
     },
     "2027-12-28": {
-      "checkedAt": "2026-11-28T20:46:23.945Z",
+      "checkedAt": "2026-11-29T16:06:04.854Z",
       "candidates": []
     },
     "2027-12-29": {
-      "checkedAt": "2026-11-28T20:46:25.162Z",
+      "checkedAt": "2026-11-29T16:06:06.048Z",
       "candidates": []
     },
     "2027-12-30": {
-      "checkedAt": "2026-11-28T20:46:26.352Z",
+      "checkedAt": "2026-11-29T16:06:07.252Z",
       "candidates": []
     },
     "2027-12-31": {
-      "checkedAt": "2026-11-28T20:46:27.547Z",
+      "checkedAt": "2026-11-29T16:06:08.466Z",
       "candidates": []
     },
     "2028-01-01": {
-      "checkedAt": "2026-11-28T20:46:28.746Z",
+      "checkedAt": "2026-11-29T16:06:09.660Z",
       "candidates": []
     },
     "2028-01-02": {
-      "checkedAt": "2026-11-28T20:46:29.942Z",
+      "checkedAt": "2026-11-29T16:06:10.857Z",
       "candidates": []
     },
     "2028-01-03": {
-      "checkedAt": "2026-11-28T20:46:31.169Z",
+      "checkedAt": "2026-11-29T16:06:12.083Z",
       "candidates": []
     },
     "2028-01-04": {
-      "checkedAt": "2026-11-28T20:46:32.372Z",
+      "checkedAt": "2026-11-29T16:06:13.270Z",
       "candidates": []
     },
     "2028-01-05": {
-      "checkedAt": "2026-11-28T20:46:33.544Z",
+      "checkedAt": "2026-11-29T16:06:14.471Z",
       "candidates": []
     },
     "2028-01-06": {
-      "checkedAt": "2026-11-28T20:46:34.733Z",
+      "checkedAt": "2026-11-29T16:06:15.665Z",
       "candidates": []
     },
     "2028-01-07": {
-      "checkedAt": "2026-11-28T20:46:35.943Z",
+      "checkedAt": "2026-11-29T16:06:16.888Z",
       "candidates": [
         {
           "concertId": "472281",
@@ -75735,7 +74280,7 @@
       ]
     },
     "2028-01-08": {
-      "checkedAt": "2026-11-28T20:46:37.152Z",
+      "checkedAt": "2026-11-29T16:06:18.060Z",
       "candidates": [
         {
           "concertId": "472233",
@@ -75745,31 +74290,31 @@
       ]
     },
     "2028-01-09": {
-      "checkedAt": "2026-11-28T20:46:38.368Z",
+      "checkedAt": "2026-11-29T16:06:19.242Z",
       "candidates": []
     },
     "2028-01-10": {
-      "checkedAt": "2026-11-28T20:46:39.547Z",
+      "checkedAt": "2026-11-29T16:06:20.453Z",
       "candidates": []
     },
     "2028-01-11": {
-      "checkedAt": "2026-11-28T20:46:40.736Z",
+      "checkedAt": "2026-11-29T16:06:21.646Z",
       "candidates": []
     },
     "2028-01-12": {
-      "checkedAt": "2026-11-28T20:46:41.934Z",
+      "checkedAt": "2026-11-29T16:06:22.863Z",
       "candidates": []
     },
     "2028-01-13": {
-      "checkedAt": "2026-11-28T20:46:43.140Z",
+      "checkedAt": "2026-11-29T16:06:24.069Z",
       "candidates": []
     },
     "2028-01-14": {
-      "checkedAt": "2026-11-28T20:46:44.346Z",
+      "checkedAt": "2026-11-29T16:06:25.251Z",
       "candidates": []
     },
     "2028-01-15": {
-      "checkedAt": "2026-11-28T20:46:45.564Z",
+      "checkedAt": "2026-11-29T16:06:26.463Z",
       "candidates": [
         {
           "concertId": "500629",
@@ -75779,31 +74324,31 @@
       ]
     },
     "2028-01-16": {
-      "checkedAt": "2026-11-28T20:46:46.768Z",
+      "checkedAt": "2026-11-29T16:06:27.637Z",
       "candidates": []
     },
     "2028-01-17": {
-      "checkedAt": "2026-11-28T20:46:47.952Z",
+      "checkedAt": "2026-11-29T16:06:28.861Z",
       "candidates": []
     },
     "2028-01-18": {
-      "checkedAt": "2026-11-28T20:46:49.133Z",
+      "checkedAt": "2026-11-29T16:06:30.057Z",
       "candidates": []
     },
     "2028-01-19": {
-      "checkedAt": "2026-11-28T20:46:50.347Z",
+      "checkedAt": "2026-11-29T16:06:31.253Z",
       "candidates": []
     },
     "2028-01-20": {
-      "checkedAt": "2026-11-28T20:46:51.538Z",
+      "checkedAt": "2026-11-29T16:06:32.482Z",
       "candidates": []
     },
     "2028-01-21": {
-      "checkedAt": "2026-11-28T20:46:52.758Z",
+      "checkedAt": "2026-11-29T16:06:33.671Z",
       "candidates": []
     },
     "2028-01-22": {
-      "checkedAt": "2026-11-28T20:46:53.975Z",
+      "checkedAt": "2026-11-29T16:06:34.875Z",
       "candidates": [
         {
           "concertId": "502274",
@@ -75813,27 +74358,27 @@
       ]
     },
     "2028-01-23": {
-      "checkedAt": "2026-11-28T20:46:55.142Z",
+      "checkedAt": "2026-11-29T16:06:36.041Z",
       "candidates": []
     },
     "2028-01-24": {
-      "checkedAt": "2026-11-28T20:46:56.349Z",
+      "checkedAt": "2026-11-29T16:06:37.240Z",
       "candidates": []
     },
     "2028-01-25": {
-      "checkedAt": "2026-11-28T20:46:57.537Z",
+      "checkedAt": "2026-11-29T16:06:38.434Z",
       "candidates": []
     },
     "2028-01-26": {
-      "checkedAt": "2026-11-28T20:46:58.735Z",
+      "checkedAt": "2026-11-29T16:06:39.647Z",
       "candidates": []
     },
     "2028-01-27": {
-      "checkedAt": "2026-11-28T20:46:59.946Z",
+      "checkedAt": "2026-11-29T16:06:40.880Z",
       "candidates": []
     },
     "2028-01-28": {
-      "checkedAt": "2026-11-28T20:47:01.141Z",
+      "checkedAt": "2026-11-29T16:06:42.066Z",
       "candidates": [
         {
           "concertId": "500444",
@@ -75843,7 +74388,7 @@
       ]
     },
     "2028-01-29": {
-      "checkedAt": "2026-11-28T20:47:02.479Z",
+      "checkedAt": "2026-11-29T16:06:43.351Z",
       "candidates": [
         {
           "concertId": "501858",
@@ -75853,15 +74398,15 @@
       ]
     },
     "2028-01-30": {
-      "checkedAt": "2026-11-28T20:47:03.562Z",
+      "checkedAt": "2026-11-29T16:06:44.452Z",
       "candidates": []
     },
     "2028-01-31": {
-      "checkedAt": "2026-11-28T20:47:04.761Z",
+      "checkedAt": "2026-11-29T16:06:45.671Z",
       "candidates": []
     },
     "2028-02-01": {
-      "checkedAt": "2026-11-28T20:47:05.955Z",
+      "checkedAt": "2026-11-29T16:06:46.860Z",
       "candidates": [
         {
           "concertId": "501600",
@@ -75871,7 +74416,7 @@
       ]
     },
     "2028-02-02": {
-      "checkedAt": "2026-11-28T20:47:07.147Z",
+      "checkedAt": "2026-11-29T16:06:48.062Z",
       "candidates": [
         {
           "concertId": "501708",
@@ -75896,7 +74441,7 @@
       ]
     },
     "2028-02-03": {
-      "checkedAt": "2026-11-28T20:47:08.357Z",
+      "checkedAt": "2026-11-29T16:06:49.258Z",
       "candidates": [
         {
           "concertId": "484927",
@@ -75906,15 +74451,15 @@
       ]
     },
     "2028-02-04": {
-      "checkedAt": "2026-11-28T20:47:09.555Z",
+      "checkedAt": "2026-11-29T16:06:50.447Z",
       "candidates": []
     },
     "2028-02-05": {
-      "checkedAt": "2026-11-28T20:47:10.731Z",
+      "checkedAt": "2026-11-29T16:06:51.687Z",
       "candidates": []
     },
     "2028-02-06": {
-      "checkedAt": "2026-11-28T20:47:11.952Z",
+      "checkedAt": "2026-11-29T16:06:52.926Z",
       "candidates": [
         {
           "concertId": "500869",
@@ -75929,51 +74474,51 @@
       ]
     },
     "2028-02-07": {
-      "checkedAt": "2026-11-28T20:47:13.146Z",
+      "checkedAt": "2026-11-29T16:06:54.049Z",
       "candidates": []
     },
     "2028-02-08": {
-      "checkedAt": "2026-11-28T20:47:14.373Z",
+      "checkedAt": "2026-11-29T16:06:55.273Z",
       "candidates": []
     },
     "2028-02-09": {
-      "checkedAt": "2026-11-28T20:47:15.544Z",
+      "checkedAt": "2026-11-29T16:06:56.458Z",
       "candidates": []
     },
     "2028-02-10": {
-      "checkedAt": "2026-11-28T20:47:16.754Z",
+      "checkedAt": "2026-11-29T16:06:57.655Z",
       "candidates": []
     },
     "2028-02-11": {
-      "checkedAt": "2026-11-28T20:47:17.932Z",
+      "checkedAt": "2026-11-29T16:06:58.853Z",
       "candidates": []
     },
     "2028-02-12": {
-      "checkedAt": "2026-11-28T20:47:19.160Z",
+      "checkedAt": "2026-11-29T16:07:00.036Z",
       "candidates": []
     },
     "2028-02-13": {
-      "checkedAt": "2026-11-28T20:47:20.368Z",
+      "checkedAt": "2026-11-29T16:07:01.258Z",
       "candidates": []
     },
     "2028-02-14": {
-      "checkedAt": "2026-11-28T20:47:21.548Z",
+      "checkedAt": "2026-11-29T16:07:02.591Z",
       "candidates": []
     },
     "2028-02-15": {
-      "checkedAt": "2026-11-28T20:47:22.760Z",
+      "checkedAt": "2026-11-29T16:07:03.661Z",
       "candidates": []
     },
     "2028-02-16": {
-      "checkedAt": "2026-11-28T20:47:23.968Z",
+      "checkedAt": "2026-11-29T16:07:04.854Z",
       "candidates": []
     },
     "2028-02-17": {
-      "checkedAt": "2026-11-28T20:47:25.142Z",
+      "checkedAt": "2026-11-29T16:07:06.055Z",
       "candidates": []
     },
     "2028-02-18": {
-      "checkedAt": "2026-11-28T20:47:26.373Z",
+      "checkedAt": "2026-11-29T16:07:07.288Z",
       "candidates": [
         {
           "concertId": "497610",
@@ -75983,59 +74528,59 @@
       ]
     },
     "2028-02-19": {
-      "checkedAt": "2026-11-28T20:47:27.535Z",
+      "checkedAt": "2026-11-29T16:07:08.460Z",
       "candidates": []
     },
     "2028-02-20": {
-      "checkedAt": "2026-11-28T20:47:28.838Z",
+      "checkedAt": "2026-11-29T16:07:09.642Z",
       "candidates": []
     },
     "2028-02-21": {
-      "checkedAt": "2026-11-28T20:47:29.952Z",
+      "checkedAt": "2026-11-29T16:07:10.877Z",
       "candidates": []
     },
     "2028-02-22": {
-      "checkedAt": "2026-11-28T20:47:31.152Z",
+      "checkedAt": "2026-11-29T16:07:12.071Z",
       "candidates": []
     },
     "2028-02-23": {
-      "checkedAt": "2026-11-28T20:47:32.350Z",
+      "checkedAt": "2026-11-29T16:07:13.289Z",
       "candidates": []
     },
     "2028-02-24": {
-      "checkedAt": "2026-11-28T20:47:33.579Z",
+      "checkedAt": "2026-11-29T16:07:14.463Z",
       "candidates": []
     },
     "2028-02-25": {
-      "checkedAt": "2026-11-28T20:47:34.760Z",
+      "checkedAt": "2026-11-29T16:07:15.652Z",
       "candidates": []
     },
     "2028-02-26": {
-      "checkedAt": "2026-11-28T20:47:36.086Z",
+      "checkedAt": "2026-11-29T16:07:16.853Z",
       "candidates": []
     },
     "2028-02-27": {
-      "checkedAt": "2026-11-28T20:47:37.154Z",
+      "checkedAt": "2026-11-29T16:07:18.046Z",
       "candidates": []
     },
     "2028-02-28": {
-      "checkedAt": "2026-11-28T20:47:38.359Z",
+      "checkedAt": "2026-11-29T16:07:19.273Z",
       "candidates": []
     },
     "2028-02-29": {
-      "checkedAt": "2026-11-28T20:47:39.549Z",
+      "checkedAt": "2026-11-29T16:07:20.441Z",
       "candidates": []
     },
     "2028-03-01": {
-      "checkedAt": "2026-11-28T20:47:40.821Z",
+      "checkedAt": "2026-11-29T16:07:21.637Z",
       "candidates": []
     },
     "2028-03-02": {
-      "checkedAt": "2026-11-28T20:47:41.969Z",
+      "checkedAt": "2026-11-29T16:07:22.858Z",
       "candidates": []
     },
     "2028-03-03": {
-      "checkedAt": "2026-11-28T20:47:43.169Z",
+      "checkedAt": "2026-11-29T16:07:24.075Z",
       "candidates": [
         {
           "concertId": "457833",
@@ -76045,15 +74590,15 @@
       ]
     },
     "2028-03-04": {
-      "checkedAt": "2026-11-28T20:47:44.357Z",
+      "checkedAt": "2026-11-29T16:07:25.278Z",
       "candidates": []
     },
     "2028-03-05": {
-      "checkedAt": "2026-11-28T20:47:45.563Z",
+      "checkedAt": "2026-11-29T16:07:26.462Z",
       "candidates": []
     },
     "2028-03-06": {
-      "checkedAt": "2026-11-28T20:47:46.782Z",
+      "checkedAt": "2026-11-29T16:07:27.673Z",
       "candidates": [
         {
           "concertId": "500698",
@@ -76063,27 +74608,27 @@
       ]
     },
     "2028-03-07": {
-      "checkedAt": "2026-11-28T20:47:47.947Z",
+      "checkedAt": "2026-11-29T16:07:28.864Z",
       "candidates": []
     },
     "2028-03-08": {
-      "checkedAt": "2026-11-28T20:47:49.147Z",
+      "checkedAt": "2026-11-29T16:07:30.059Z",
       "candidates": []
     },
     "2028-03-09": {
-      "checkedAt": "2026-11-28T20:47:50.357Z",
+      "checkedAt": "2026-11-29T16:07:31.280Z",
       "candidates": []
     },
     "2028-03-10": {
-      "checkedAt": "2026-11-28T20:47:51.539Z",
+      "checkedAt": "2026-11-29T16:07:32.444Z",
       "candidates": []
     },
     "2028-03-11": {
-      "checkedAt": "2026-11-28T20:47:52.741Z",
+      "checkedAt": "2026-11-29T16:07:33.718Z",
       "candidates": []
     },
     "2028-03-12": {
-      "checkedAt": "2026-11-28T20:47:53.949Z",
+      "checkedAt": "2026-11-29T16:07:34.852Z",
       "candidates": [
         {
           "concertId": "502724",
@@ -76093,27 +74638,27 @@
       ]
     },
     "2028-03-13": {
-      "checkedAt": "2026-11-28T20:47:55.145Z",
+      "checkedAt": "2026-11-29T16:07:36.021Z",
       "candidates": []
     },
     "2028-03-14": {
-      "checkedAt": "2026-11-28T20:47:56.358Z",
+      "checkedAt": "2026-11-29T16:07:37.270Z",
       "candidates": []
     },
     "2028-03-15": {
-      "checkedAt": "2026-11-28T20:47:57.537Z",
+      "checkedAt": "2026-11-29T16:07:38.452Z",
       "candidates": []
     },
     "2028-03-16": {
-      "checkedAt": "2026-11-28T20:47:58.755Z",
+      "checkedAt": "2026-11-29T16:07:39.620Z",
       "candidates": []
     },
     "2028-03-17": {
-      "checkedAt": "2026-11-28T20:47:59.977Z",
+      "checkedAt": "2026-11-29T16:07:40.855Z",
       "candidates": []
     },
     "2028-03-18": {
-      "checkedAt": "2026-11-28T20:48:01.186Z",
+      "checkedAt": "2026-11-29T16:07:42.039Z",
       "candidates": [
         {
           "concertId": "477910",
@@ -76128,31 +74673,31 @@
       ]
     },
     "2028-03-19": {
-      "checkedAt": "2026-11-28T20:48:02.699Z",
+      "checkedAt": "2026-11-29T16:07:43.230Z",
       "candidates": []
     },
     "2028-03-20": {
-      "checkedAt": "2026-11-28T20:48:03.689Z",
+      "checkedAt": "2026-11-29T16:07:44.462Z",
       "candidates": []
     },
     "2028-03-21": {
-      "checkedAt": "2026-11-28T20:48:04.767Z",
+      "checkedAt": "2026-11-29T16:07:45.633Z",
       "candidates": []
     },
     "2028-03-22": {
-      "checkedAt": "2026-11-28T20:48:06.036Z",
+      "checkedAt": "2026-11-29T16:07:46.846Z",
       "candidates": []
     },
     "2028-03-23": {
-      "checkedAt": "2026-11-28T20:48:07.170Z",
+      "checkedAt": "2026-11-29T16:07:48.042Z",
       "candidates": []
     },
     "2028-03-24": {
-      "checkedAt": "2026-11-28T20:48:08.348Z",
+      "checkedAt": "2026-11-29T16:07:49.231Z",
       "candidates": []
     },
     "2028-03-25": {
-      "checkedAt": "2026-11-28T20:48:09.580Z",
+      "checkedAt": "2026-11-29T16:07:50.462Z",
       "candidates": [
         {
           "concertId": "504786",
@@ -76162,7 +74707,7 @@
       ]
     },
     "2028-03-26": {
-      "checkedAt": "2026-11-28T20:48:10.779Z",
+      "checkedAt": "2026-11-29T16:07:51.656Z",
       "candidates": [
         {
           "concertId": "504787",
@@ -76172,11 +74717,11 @@
       ]
     },
     "2028-03-27": {
-      "checkedAt": "2026-11-28T20:48:12.007Z",
+      "checkedAt": "2026-11-29T16:07:52.840Z",
       "candidates": []
     },
     "2028-03-28": {
-      "checkedAt": "2026-11-28T20:48:13.168Z",
+      "checkedAt": "2026-11-29T16:07:54.060Z",
       "candidates": [
         {
           "concertId": "504788",
@@ -76186,15 +74731,15 @@
       ]
     },
     "2028-03-29": {
-      "checkedAt": "2026-11-28T20:48:14.361Z",
+      "checkedAt": "2026-11-29T16:07:55.235Z",
       "candidates": []
     },
     "2028-03-30": {
-      "checkedAt": "2026-11-28T20:48:15.538Z",
+      "checkedAt": "2026-11-29T16:07:56.462Z",
       "candidates": []
     },
     "2028-03-31": {
-      "checkedAt": "2026-11-28T20:48:16.783Z",
+      "checkedAt": "2026-11-29T16:07:57.653Z",
       "candidates": [
         {
           "concertId": "498954",
@@ -76204,7 +74749,7 @@
       ]
     },
     "2028-04-01": {
-      "checkedAt": "2026-11-28T20:48:17.978Z",
+      "checkedAt": "2026-11-29T16:07:58.837Z",
       "candidates": [
         {
           "concertId": "496508",
@@ -76214,19 +74759,19 @@
       ]
     },
     "2028-04-02": {
-      "checkedAt": "2026-11-28T20:48:19.155Z",
+      "checkedAt": "2026-11-29T16:08:00.050Z",
       "candidates": []
     },
     "2028-04-03": {
-      "checkedAt": "2026-11-28T20:48:20.371Z",
+      "checkedAt": "2026-11-29T16:08:01.284Z",
       "candidates": []
     },
     "2028-04-04": {
-      "checkedAt": "2026-11-28T20:48:21.558Z",
+      "checkedAt": "2026-11-29T16:08:02.764Z",
       "candidates": []
     },
     "2028-04-05": {
-      "checkedAt": "2026-11-28T20:48:22.785Z",
+      "checkedAt": "2026-11-29T16:08:03.691Z",
       "candidates": [
         {
           "concertId": "494871",
@@ -76236,15 +74781,15 @@
       ]
     },
     "2028-04-06": {
-      "checkedAt": "2026-11-28T20:48:23.970Z",
+      "checkedAt": "2026-11-29T16:08:04.851Z",
       "candidates": []
     },
     "2028-04-07": {
-      "checkedAt": "2026-11-28T20:48:25.202Z",
+      "checkedAt": "2026-11-29T16:08:06.053Z",
       "candidates": []
     },
     "2028-04-08": {
-      "checkedAt": "2026-11-28T20:48:26.432Z",
+      "checkedAt": "2026-11-29T16:08:07.280Z",
       "candidates": [
         {
           "concertId": "500048",
@@ -76254,27 +74799,27 @@
       ]
     },
     "2028-04-09": {
-      "checkedAt": "2026-11-28T20:48:27.591Z",
+      "checkedAt": "2026-11-29T16:08:08.477Z",
       "candidates": []
     },
     "2028-04-10": {
-      "checkedAt": "2026-11-28T20:48:28.743Z",
+      "checkedAt": "2026-11-29T16:08:09.653Z",
       "candidates": []
     },
     "2028-04-11": {
-      "checkedAt": "2026-11-28T20:48:29.985Z",
+      "checkedAt": "2026-11-29T16:08:10.858Z",
       "candidates": []
     },
     "2028-04-12": {
-      "checkedAt": "2026-11-28T20:48:31.141Z",
+      "checkedAt": "2026-11-29T16:08:12.039Z",
       "candidates": []
     },
     "2028-04-13": {
-      "checkedAt": "2026-11-28T20:48:32.346Z",
+      "checkedAt": "2026-11-29T16:08:13.257Z",
       "candidates": []
     },
     "2028-04-14": {
-      "checkedAt": "2026-11-28T20:48:33.552Z",
+      "checkedAt": "2026-11-29T16:08:14.472Z",
       "candidates": [
         {
           "concertId": "495031",
@@ -76284,87 +74829,87 @@
       ]
     },
     "2028-04-15": {
-      "checkedAt": "2026-11-28T20:48:34.740Z",
+      "checkedAt": "2026-11-29T16:08:15.747Z",
       "candidates": []
     },
     "2028-04-16": {
-      "checkedAt": "2026-11-28T20:48:35.967Z",
+      "checkedAt": "2026-11-29T16:08:16.868Z",
       "candidates": []
     },
     "2028-04-17": {
-      "checkedAt": "2026-11-28T20:48:37.143Z",
+      "checkedAt": "2026-11-29T16:08:18.081Z",
       "candidates": []
     },
     "2028-04-18": {
-      "checkedAt": "2026-11-28T20:48:38.340Z",
+      "checkedAt": "2026-11-29T16:08:19.238Z",
       "candidates": []
     },
     "2028-04-19": {
-      "checkedAt": "2026-11-28T20:48:39.563Z",
+      "checkedAt": "2026-11-29T16:08:20.460Z",
       "candidates": []
     },
     "2028-04-20": {
-      "checkedAt": "2026-11-28T20:48:40.769Z",
+      "checkedAt": "2026-11-29T16:08:21.637Z",
       "candidates": []
     },
     "2028-04-21": {
-      "checkedAt": "2026-11-28T20:48:41.934Z",
+      "checkedAt": "2026-11-29T16:08:22.834Z",
       "candidates": []
     },
     "2028-04-22": {
-      "checkedAt": "2026-11-28T20:48:43.167Z",
+      "checkedAt": "2026-11-29T16:08:24.033Z",
       "candidates": []
     },
     "2028-04-23": {
-      "checkedAt": "2026-11-28T20:48:44.346Z",
+      "checkedAt": "2026-11-29T16:08:25.230Z",
       "candidates": []
     },
     "2028-04-24": {
-      "checkedAt": "2026-11-28T20:48:45.539Z",
+      "checkedAt": "2026-11-29T16:08:26.424Z",
       "candidates": []
     },
     "2028-04-25": {
-      "checkedAt": "2026-11-28T20:48:46.798Z",
+      "checkedAt": "2026-11-29T16:08:27.626Z",
       "candidates": []
     },
     "2028-04-26": {
-      "checkedAt": "2026-11-28T20:48:47.938Z",
+      "checkedAt": "2026-11-29T16:08:28.843Z",
       "candidates": []
     },
     "2028-04-27": {
-      "checkedAt": "2026-11-28T20:48:49.145Z",
+      "checkedAt": "2026-11-29T16:08:30.031Z",
       "candidates": []
     },
     "2028-04-28": {
-      "checkedAt": "2026-11-28T20:48:50.351Z",
+      "checkedAt": "2026-11-29T16:08:31.239Z",
       "candidates": []
     },
     "2028-04-29": {
-      "checkedAt": "2026-11-28T20:48:51.563Z",
+      "checkedAt": "2026-11-29T16:08:32.446Z",
       "candidates": []
     },
     "2028-04-30": {
-      "checkedAt": "2026-11-28T20:48:52.765Z",
+      "checkedAt": "2026-11-29T16:08:33.628Z",
       "candidates": []
     },
     "2028-05-01": {
-      "checkedAt": "2026-11-28T20:48:53.959Z",
+      "checkedAt": "2026-11-29T16:08:35.144Z",
       "candidates": []
     },
     "2028-05-02": {
-      "checkedAt": "2026-11-28T20:48:55.165Z",
+      "checkedAt": "2026-11-29T16:08:36.029Z",
       "candidates": []
     },
     "2028-05-03": {
-      "checkedAt": "2026-11-28T20:48:56.398Z",
+      "checkedAt": "2026-11-29T16:08:37.267Z",
       "candidates": []
     },
     "2028-05-04": {
-      "checkedAt": "2026-11-28T20:48:57.544Z",
+      "checkedAt": "2026-11-29T16:08:38.446Z",
       "candidates": []
     },
     "2028-05-05": {
-      "checkedAt": "2026-11-28T20:48:58.771Z",
+      "checkedAt": "2026-11-29T16:08:39.645Z",
       "candidates": [
         {
           "concertId": "457835",
@@ -76374,7 +74919,7 @@
       ]
     },
     "2028-05-06": {
-      "checkedAt": "2026-11-28T20:48:59.959Z",
+      "checkedAt": "2026-11-29T16:08:40.851Z",
       "candidates": [
         {
           "concertId": "457838",
@@ -76384,7 +74929,7 @@
       ]
     },
     "2028-05-07": {
-      "checkedAt": "2026-11-28T20:49:01.185Z",
+      "checkedAt": "2026-11-29T16:08:42.037Z",
       "candidates": [
         {
           "concertId": "457839",
@@ -76394,27 +74939,27 @@
       ]
     },
     "2028-05-08": {
-      "checkedAt": "2026-11-28T20:49:02.462Z",
+      "checkedAt": "2026-11-29T16:08:43.253Z",
       "candidates": []
     },
     "2028-05-09": {
-      "checkedAt": "2026-11-28T20:49:03.592Z",
+      "checkedAt": "2026-11-29T16:08:44.433Z",
       "candidates": []
     },
     "2028-05-10": {
-      "checkedAt": "2026-11-28T20:49:04.766Z",
+      "checkedAt": "2026-11-29T16:08:45.636Z",
       "candidates": []
     },
     "2028-05-11": {
-      "checkedAt": "2026-11-28T20:49:05.957Z",
+      "checkedAt": "2026-11-29T16:08:46.881Z",
       "candidates": []
     },
     "2028-05-12": {
-      "checkedAt": "2026-11-28T20:49:07.183Z",
+      "checkedAt": "2026-11-29T16:08:48.035Z",
       "candidates": []
     },
     "2028-05-13": {
-      "checkedAt": "2026-11-28T20:49:08.364Z",
+      "checkedAt": "2026-11-29T16:08:49.239Z",
       "candidates": [
         {
           "concertId": "502421",
@@ -76424,63 +74969,67 @@
       ]
     },
     "2028-05-14": {
-      "checkedAt": "2026-11-28T20:49:09.561Z",
+      "checkedAt": "2026-11-29T16:08:50.453Z",
       "candidates": []
     },
     "2028-05-15": {
-      "checkedAt": "2026-11-28T20:49:10.760Z",
+      "checkedAt": "2026-11-29T16:08:51.628Z",
       "candidates": []
     },
     "2028-05-16": {
-      "checkedAt": "2026-11-28T20:49:11.956Z",
+      "checkedAt": "2026-11-29T16:08:52.831Z",
       "candidates": []
     },
     "2028-05-17": {
-      "checkedAt": "2026-11-28T20:49:13.163Z",
+      "checkedAt": "2026-11-29T16:08:54.056Z",
       "candidates": []
     },
     "2028-05-18": {
-      "checkedAt": "2026-11-28T20:49:14.369Z",
+      "checkedAt": "2026-11-29T16:08:55.328Z",
       "candidates": []
     },
     "2028-05-19": {
-      "checkedAt": "2026-11-28T20:49:15.548Z",
+      "checkedAt": "2026-11-29T16:08:56.426Z",
       "candidates": []
     },
     "2028-05-20": {
-      "checkedAt": "2026-11-28T20:49:16.756Z",
+      "checkedAt": "2026-11-29T16:08:57.642Z",
       "candidates": []
     },
     "2028-05-21": {
-      "checkedAt": "2026-11-28T20:49:17.962Z",
+      "checkedAt": "2026-11-29T16:08:58.819Z",
       "candidates": []
     },
     "2028-05-22": {
-      "checkedAt": "2026-11-28T20:49:19.141Z",
+      "checkedAt": "2026-11-29T16:09:00.043Z",
       "candidates": []
     },
     "2028-05-23": {
-      "checkedAt": "2026-11-28T20:49:20.349Z",
+      "checkedAt": "2026-11-29T16:09:01.257Z",
       "candidates": []
     },
     "2028-05-24": {
-      "checkedAt": "2026-11-28T20:49:21.580Z",
+      "checkedAt": "2026-11-29T16:09:02.746Z",
       "candidates": []
     },
     "2028-05-25": {
-      "checkedAt": "2026-11-28T20:49:22.764Z",
+      "checkedAt": "2026-11-29T16:09:03.736Z",
       "candidates": []
     },
     "2028-05-26": {
-      "checkedAt": "2026-11-28T20:49:23.965Z",
+      "checkedAt": "2026-11-29T16:09:04.878Z",
       "candidates": []
     },
     "2028-05-27": {
-      "checkedAt": "2026-11-28T20:49:25.157Z",
+      "checkedAt": "2026-11-29T16:09:06.073Z",
       "candidates": []
     },
     "2028-05-28": {
-      "checkedAt": "2026-11-28T20:49:26.355Z",
+      "checkedAt": "2026-11-29T16:09:07.256Z",
+      "candidates": []
+    },
+    "2028-05-29": {
+      "checkedAt": "2026-11-29T16:09:08.476Z",
       "candidates": []
     }
   }
