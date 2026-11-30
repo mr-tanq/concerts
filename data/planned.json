@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-11-30T00:30:46.008Z",
+    "lastUpdated": "2026-11-30T23:42:26.717Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -3812,7 +3812,7 @@
           "status": "confirmed",
           "sourceUrl": "https://patronaat.nl/event/terror-02-12-26/",
           "sourceKind": "official",
-          "checkedAt": "2026-11-25T01:59:26.652Z",
+          "checkedAt": "2026-11-30T23:42:24.890Z",
           "evidence": "Deuren open • 18:30",
           "at": "2026-12-02T17:30:00.000Z"
         },
@@ -3823,92 +3823,94 @@
           "status": "confirmed",
           "sourceUrl": "https://patronaat.nl/event/terror-02-12-26/",
           "sourceKind": "official",
-          "checkedAt": "2026-11-25T01:59:26.652Z",
+          "checkedAt": "2026-11-30T23:42:24.890Z",
           "evidence": "Start: 19:00",
-          "at": "2026-12-02T18:00:00.000Z"
+          "at": "2026-12-02T18:00:00.000Z",
+          "unassigned": true
         },
         "support": [
           {
-            "name": "Peace of Mind",
-            "time": "19:00",
+            "name": "Start Today",
+            "time": "19:10",
             "dayOffset": 0,
             "status": "confirmed",
             "sourceUrl": "https://patronaat.nl/event/terror-02-12-26/",
             "sourceKind": "official",
-            "checkedAt": "2026-11-25T01:59:26.652Z",
-            "evidence": "19:00 • Peace of Mind",
-            "at": "2026-12-02T18:00:00.000Z"
+            "checkedAt": "2026-11-30T23:42:24.890Z",
+            "evidence": "19:10 • Start Today",
+            "at": "2026-12-02T18:10:00.000Z"
           },
           {
-            "name": "Magnitude",
-            "time": "19:50",
+            "name": "Peace of Mind",
+            "time": "19:45",
             "dayOffset": 0,
             "status": "confirmed",
             "sourceUrl": "https://patronaat.nl/event/terror-02-12-26/",
             "sourceKind": "official",
-            "checkedAt": "2026-11-25T01:59:26.652Z",
-            "evidence": "19:50 • Magnitude",
-            "at": "2026-12-02T18:50:00.000Z"
+            "checkedAt": "2026-11-30T23:42:24.890Z",
+            "evidence": "19:45 • Peace of Mind",
+            "at": "2026-12-02T18:45:00.000Z"
           },
           {
             "name": "Bane",
-            "time": "20:40",
+            "time": "20:30",
             "dayOffset": 0,
             "status": "confirmed",
             "sourceUrl": "https://patronaat.nl/event/terror-02-12-26/",
             "sourceKind": "official",
-            "checkedAt": "2026-11-25T01:59:26.652Z",
-            "evidence": "20:40 • Bane",
-            "at": "2026-12-02T19:40:00.000Z"
+            "checkedAt": "2026-11-30T23:42:24.890Z",
+            "evidence": "20:30 • Bane",
+            "at": "2026-12-02T19:30:00.000Z"
           }
         ],
         "main": {
           "name": "Terror",
-          "time": "21:40",
+          "time": "21:25",
           "dayOffset": 0,
           "status": "confirmed",
           "sourceUrl": "https://patronaat.nl/event/terror-02-12-26/",
           "sourceKind": "official",
-          "checkedAt": "2026-11-25T01:59:26.652Z",
-          "evidence": "21:40 • Terror",
-          "at": "2026-12-02T20:40:00.000Z"
+          "checkedAt": "2026-11-30T23:42:24.890Z",
+          "evidence": "21:25 • Terror",
+          "at": "2026-12-02T20:25:00.000Z"
         },
         "end": {
           "name": "END",
-          "time": "22:40",
+          "time": "22:10",
           "dayOffset": 0,
           "status": "expected",
           "sourceUrl": "https://patronaat.nl/event/terror-02-12-26/",
           "sourceKind": "official",
-          "checkedAt": "2026-11-25T01:59:26.652Z",
-          "evidence": "Verwacht einde • 22:40",
-          "at": "2026-12-02T21:40:00.000Z"
+          "checkedAt": "2026-11-30T23:42:24.890Z",
+          "evidence": "Verwacht einde • 22:10",
+          "at": "2026-12-02T21:10:00.000Z"
         },
         "sources": [
           {
             "url": "https://www.podiuminfo.nl/concert/486829/Terror-Bane-Start-Today-Peace-of-Mind/Patronaat/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-11-25T01:59:26.652Z"
+            "checkedAt": "2026-11-30T23:42:24.890Z"
           },
           {
             "url": "https://patronaat.nl/event/terror-02-12-26/",
             "kind": "official",
             "label": "patronaat.nl",
-            "checkedAt": "2026-11-25T01:59:26.652Z"
+            "checkedAt": "2026-11-30T23:42:24.890Z"
           }
         ],
-        "lastCheckedAt": "2026-11-25T01:59:26.652Z",
-        "lastAttemptAt": "2026-11-25T01:59:26.652Z",
+        "lastCheckedAt": "2026-11-30T23:42:24.890Z",
+        "lastAttemptAt": "2026-11-30T23:42:24.890Z",
         "checks": {
           "initial": "2026-11-24T16:35:42.436Z",
-          "manual": "2026-11-25T01:59:26.652Z"
+          "manual": "2026-11-25T01:59:26.652Z",
+          "before48h": "2026-11-30T23:42:24.890Z"
         },
         "lastError": null,
         "fullTimetable": true,
         "noSupport": null,
         "refreshRequestedAt": "2026-11-25T01:59:08.095Z",
-        "lastOfficialCheckedAt": "2026-11-25T01:59:26.652Z",
+        "lastOfficialCheckedAt": "2026-11-30T23:42:24.890Z",
         "checkStatus": "official",
         "discovery": {
           "version": 2,
