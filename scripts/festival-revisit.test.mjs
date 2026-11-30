@@ -56,6 +56,13 @@ test('never use cross-festival or stale wrong-year lineup as evidence',()=>{
   assert.equal(festivalLineupRevisit(festival,{...dismissal,source:'podiuminfo'},signals),null);
   assert.equal(festivalLineupRevisit(festival,{...dismissal,lineup:[]},signals),null);
 });
+test('a lineup with no normalized artist names is not a valid dismissal baseline',()=>{
+  const emptyBaseline={...dismissal,lineup:['', '   ', '!!!']};
+  assert.equal(festivalLineupRevisit(festival,emptyBaseline,signals),null);
+  const cached=festivalLineupRevisit(festival,dismissal,signals);
+  assert.equal(canShowFestivalRevisit(asRecommendation(cached),
+    history({dismissed:[emptyBaseline]})),false);
+});
 test('normalization avoids false additions from accent or case changes',()=>{
   const previous={...dismissal,lineup:['Sigur Rós','MONO']};
   const current={...festival,lineup:['sigur ros','mono']};

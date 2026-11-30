@@ -14,6 +14,7 @@ export function festivalLineupRevisit(event,dismissed,signalByName,minPlaycount=
     ||!dismissed.lineup.length||!event.date||!dismissed.date
     ||event.date.slice(0,4)!==dismissed.date.slice(0,4))return null;
   const before=new Set(dismissed.lineup.map(key).filter(Boolean));
+  if(!before.size)return null;
   const fresh=new Map();
   for(const artist of event.lineup) {
     const k=key(artist),signal=signalByName.get(k);
@@ -42,7 +43,8 @@ export function canShowFestivalRevisit(rec,history) {
   const dismissed=(history?.dismissed||[]).find(d=>d.id===rec.id);
   if(!dismissed || dismissed.dismissedAt!==rec.festivalUpdate.dismissedAt
     ||!Array.isArray(dismissed.lineup)||!Array.isArray(rec.lineup))return false;
-  const baseline=new Set(dismissed.lineup.map(key));
+  const baseline=new Set(dismissed.lineup.map(key).filter(Boolean));
+  if(!baseline.size)return false;
   const current=new Set(rec.lineup.map(key));
   return rec.festivalUpdate.newMatchingArtists.every(a=>
     !baseline.has(key(a))&&current.has(key(a)));
