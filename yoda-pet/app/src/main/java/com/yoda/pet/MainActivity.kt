@@ -117,7 +117,7 @@ class MainActivity : Activity() {
         })
 
         val running = YodaService.isRunning
-        list.addView(bigButton(if (running) "Hide Yoda" else "Show Yoda 🐾", enabled = canOverlay || running) {
+        list.addView(bigButton(if (running) "Hide ${Skins.current(this).name}" else "Show ${Skins.current(this).name} 🐾", enabled = canOverlay || running) {
             if (running) YodaService.stop(this) else {
                 if (!hasNotifications && Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 2)
                 YodaService.start(this)
@@ -154,7 +154,7 @@ class MainActivity : Activity() {
             list.addView(text("✓ Connected${prefs.spotifyUser?.let { " as $it" } ?: ""}. Double-tap Yoda to hear a random song from your Liked Songs.", 14f, green))
             list.addView(smallButton("Disconnect Spotify") { spotify.disconnect(); render() })
         } else {
-            list.addView(text("Double-tap Yoda and she plays a random song from your Liked Songs.", 14f, ink))
+            list.addView(text("Double-tap ${Skins.current(this).name} and ${Skins.current(this).he} plays a random song from your Liked Songs.", 14f, ink))
             list.addView(text("One-time setup: in your app on developer.spotify.com, add this Redirect URI and save:\n${SpotifyClient.REDIRECT_URI}", 13f, muted).apply {
                 setTextIsSelectable(true)
                 setPadding(0, dp(6), 0, 0)
@@ -170,7 +170,7 @@ class MainActivity : Activity() {
         list.addView(emailStatusView)
         list.addView(smallButton("Test email bubble") {
             if (!YodaService.isRunning) {
-                Toast.makeText(this, "Show Yoda first.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Show ${Skins.current(this).name} first.", Toast.LENGTH_SHORT).show()
             } else {
                 PetBus.post { it.announceEmail("Yoda (test)", "This is how a new email will look", null, force = true) }
                 Toast.makeText(this, "Look at Yoda 🐾", Toast.LENGTH_SHORT).show()
@@ -278,15 +278,16 @@ class MainActivity : Activity() {
         list.addView(smallButton("Clear") { YodaLog.clear(this); refreshLive() })
 
         section("How to use")
+        val pet = Skins.current(this)
         list.addView(text(
-            "• Tap Yoda: she tells you which song is playing.\n" +
-                "• Double-tap Yoda: she jumps and plays one of your favourite songs.\n" +
-                "• Hold Yoda: email alerts on/off and where she walks.\n" +
-                "• Drag Yoda with your finger and drop her anywhere — she lands on the nearest edge.\n" +
-                "• When music plays on the phone she headbangs 🤘\n" +
-                "• 5 minutes before a meeting she barks and tells you what it is.\n" +
-                "• When new email arrives she brings you an envelope and tells you who it's from, with an Open it button.\n" +
-                "• To hide her: the “Hide Yoda” button above or in her notification.",
+            "• Tap ${pet.name}: ${pet.he} tells you which song is playing.\n" +
+                "• Double-tap ${pet.name}: ${pet.he} jumps and plays one of your favourite songs.\n" +
+                "• Hold ${pet.name}: email alerts on/off and where ${pet.he} walks.\n" +
+                "• Drag ${pet.name} with your finger and drop ${pet.him} anywhere — ${pet.he} lands on the nearest edge.\n" +
+                "• When music plays on the phone ${pet.he} headbangs 🤘\n" +
+                "• 5 minutes before a meeting ${pet.he} barks and tells you what it is.\n" +
+                "• When new email arrives ${pet.he} brings you an envelope and tells you who it's from, with an Open it button.\n" +
+                "• To hide ${pet.him}: the “Hide ${pet.name}” button above or in ${pet.his} notification.",
             14f, ink))
     }
 
@@ -298,7 +299,7 @@ class MainActivity : Activity() {
 
     /** Shows the next meeting today as a reminder bubble, right now. */
     private fun testMeeting() {
-        if (!YodaService.isRunning) { Toast.makeText(this, "Show Yoda first.", Toast.LENGTH_SHORT).show(); return }
+        if (!YodaService.isRunning) { Toast.makeText(this, "Show ${Skins.current(this).name} first.", Toast.LENGTH_SHORT).show(); return }
         if (!hasCalendar) { Toast.makeText(this, "Allow Calendar first.", Toast.LENGTH_SHORT).show(); return }
         val now = System.currentTimeMillis()
         val next = try {

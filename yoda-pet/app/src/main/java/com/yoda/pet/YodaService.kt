@@ -163,10 +163,10 @@ class YodaService : Service() {
         val stopIntent = PendingIntent.getService(this, 1, Intent(this, YodaService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
         val n = Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_paw)
-            .setContentTitle("Yoda is on your screen 🐾")
+            .setContentTitle("${Skins.current(this).name} is on your screen 🐾")
             .setContentText("Tap to open settings")
             .setContentIntent(openApp)
-            .addAction(Notification.Action.Builder(null, "Hide Yoda", stopIntent).build())
+            .addAction(Notification.Action.Builder(null, "Hide ${Skins.current(this).name}", stopIntent).build())
             .setOngoing(true)
             .build()
         if (Build.VERSION.SDK_INT >= 34) {

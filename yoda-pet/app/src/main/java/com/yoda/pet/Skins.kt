@@ -9,9 +9,13 @@ import android.content.Context
  * new skin can be added a few animations at a time.
  */
 object Skins {
-    data class Skin(val id: String, val name: String)
+    /** [he]/[him]/[his] are the pronouns the app's texts use for this pet. */
+    data class Skin(val id: String, val name: String, val he: String, val him: String, val his: String)
 
-    val ALL = listOf(Skin("yoda", "Yoda"), Skin("koton", "Koton"))
+    val ALL = listOf(
+        Skin("yoda", "Yoda", "she", "her", "her"),
+        Skin("koton", "Koton", "he", "him", "his"),
+    )
     private const val BASE = "yoda"
 
     fun current(ctx: Context): Skin = ALL.firstOrNull { it.id == Prefs(ctx).skin } ?: ALL[0]
