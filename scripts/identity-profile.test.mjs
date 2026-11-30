@@ -58,10 +58,22 @@ test('invalid registration dates are rejected', () => {
   assert.throws(() => readIdentityProfile(data, 'errz', previous));
 });
 
-for (const [title, playcount, succeeds, duplicateArtists] of [
+for (const [title, playcount, succeeds, duplicateArtists, tracks = [], albums = [], recent = []] of [
   ['invalid refresh preserves the entire file', '0', false, false],
   ['valid refresh publishes complete JSON', '1235', true, false],
-  ['duplicate artists across pages are deduplicated', '1235', true, true]
+  ['duplicate artists across pages are deduplicated', '1235', true, true],
+  ['invalid top-track count preserves the snapshot', '1235', false, false, [{ name: 'Bad', playcount: 'bad' }]],
+  ['negative album count preserves the snapshot', '1235', false, false, [], [{ name: 'Bad', playcount: -1 }]],
+  ['missing album count preserves the snapshot', '1235', false, false, [], [{ name: 'Bad' }]],
+  ['fractional top-track count preserves the snapshot', '1235', false, false, [{ name: 'Bad', playcount: 1.5 }]],
+  ['valid counts and recent dates are retained', '1235', true, false,
+    [{ name: 'Track', playcount: '0' }], [{ name: 'Album', playcount: '12' }],
+    [
+      { name: 'Valid', artist: { '#text': 'Artist' }, date: { uts: '1700000000' } },
+      { name: 'Invalid', artist: { '#text': 'Artist' }, date: { uts: 'bad' } },
+      { name: 'Out of range', artist: { '#text': 'Artist' }, date: { uts: '999999999999999' } },
+      { name: 'Now playing', artist: { '#text': 'Artist' } }
+    ]]
 ]) test(title, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), 'identity-guard-'));
   try {
@@ -102,11 +114,11 @@ for (const [title, playcount, succeeds, duplicateArtists] of [
             }` : `{ topartists: { artist: [],
               '@attr': { total: '0', totalPages: '0' } } }`}
           : method === 'user.gettoptracks'
-          ? { toptracks: { track: [] } }
+          ? { toptracks: { track: ${JSON.stringify(tracks)} } }
           : method === 'user.gettopalbums'
-          ? { topalbums: { album: [] } }
-          : { recenttracks: { track: [],
-              '@attr': { totalPages: '0' } } };
+          ? { topalbums: { album: ${JSON.stringify(albums)} } }
+          : { recenttracks: { track: ${JSON.stringify(recent)},
+              '@attr': { totalPages: '1' } } };
         return { ok: true, json: async () => json };
       };`;
 
@@ -125,6 +137,12 @@ for (const [title, playcount, succeeds, duplicateArtists] of [
       assert.equal(proc.status, 0, proc.stderr);
       const snapshot = JSON.parse(after);
       assert.equal(snapshot.profile.totalScrobbles, 1235);
+      if (recent.length) {
+        assert.equal(snapshot.topTracks[0].playcount, 0);
+        assert.equal(snapshot.topAlbums[0].playcount, 12);
+        assert.deepEqual(snapshot.recentTracks.map(track => track.name), ['Valid']);
+        assert.deepEqual(snapshot.topTracksByArtist.artist, [{ name: 'Valid', playcount: 1 }]);
+      }
       if (duplicateArtists) {
         assert.equal(snapshot.meta.artistCountsComplete, false);
         assert.deepEqual(snapshot.topArtistsOverall, [

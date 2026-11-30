@@ -15,7 +15,7 @@
 // identity built from listening habits rather than a single instant.
 
 import { readFile, writeFile, rename } from "node:fs/promises";
-import { readIdentityProfile } from "./lib/identity-profile.mjs";
+import { count, readIdentityProfile } from "./lib/identity-profile.mjs";
 import path from "node:path";
 
 const ROOT = path.resolve(new URL(".", import.meta.url).pathname, "..");
@@ -75,8 +75,12 @@ async function lastfm(method, params = {}, attempts = 3) {
 }
 
 function toIso(unixSeconds) {
+  if (!(typeof unixSeconds === "number"
+    || (typeof unixSeconds === "string" && /^\d+$/.test(unixSeconds)))) return null;
   const n = Number(unixSeconds);
-  return n ? new Date(n * 1000).toISOString() : null;
+  const date = new Date(n * 1000);
+  return Number.isSafeInteger(n) && n > 0 && Number.isFinite(date.getTime())
+    ? date.toISOString() : null;
 }
 
 // --- profile ---
@@ -163,7 +167,7 @@ const topTracksArr = topTracksJson?.toptracks?.track;
 const topTracks = (Array.isArray(topTracksArr) ? topTracksArr : topTracksArr ? [topTracksArr] : []).map((t) => ({
   name: t.name,
   artist: t.artist?.name || "",
-  playcount: Number(t.playcount) || 0,
+  playcount: count(t.playcount, "top-track playcount"),
   url: t.url || null,
 }));
 
@@ -178,7 +182,7 @@ const topAlbums = (Array.isArray(topAlbumsArr) ? topAlbumsArr : topAlbumsArr ? [
   return {
     name: a.name,
     artist: a.artist?.name || "",
-    playcount: Number(a.playcount) || 0,
+    playcount: count(a.playcount, "top-album playcount"),
     url: a.url || null,
     image,
   };
@@ -225,14 +229,14 @@ async function fetchRecentScrobbles(maxPages) {
 // --- recent scrobbles: one fetch, used for both recentTracks and the
 // per-artist breakdown ---
 console.log(`Fetching up to ${RECENT_SCROBBLE_PAGES} pages of recent scrobbles...`);
-const allScrobbles = await fetchRecentScrobbles(RECENT_SCROBBLE_PAGES);
+// The currently-playing entry (if any) has no date and an
+// @attr.nowplaying flag — that's what Mirror already shows live, so it's
+// excluded here to avoid saying the same thing twice.
+const allScrobbles = (await fetchRecentScrobbles(RECENT_SCROBBLE_PAGES))
+  .filter((t) => toIso(t.date?.uts));
 console.log(`Fetched ${allScrobbles.length} scrobbles.`);
 
 const recentTracks = allScrobbles
-  // The currently-playing entry (if any) has no date and an
-  // @attr.nowplaying flag — that's what Mirror already shows live, so it's
-  // excluded here to avoid saying the same thing twice.
-  .filter((t) => t.date?.uts)
   .slice(0, 12)
   .map((t) => ({
     name: t.name,
@@ -242,7 +246,6 @@ const recentTracks = allScrobbles
 
 const topTracksByArtistCounts = new Map(); // artistKey -> Map(trackName -> count)
 for (const t of allScrobbles) {
-  if (!t.date?.uts) continue; // skip now-playing
   const artistName = t.artist?.["#text"] || "";
   if (!artistName || !t.name) continue;
   const normalizedKey = normalizeArtistKey(artistName);

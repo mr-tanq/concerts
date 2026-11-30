@@ -1,4 +1,4 @@
-function count(value, field) {
+export function count(value, field) {
   if (!(typeof value === 'number'
     || (typeof value === 'string' && /^\d+$/.test(value)))) {
     throw new Error(`Invalid Last.fm ${field}`);
