@@ -61,19 +61,14 @@ class PetOverlay(private val ctx: Context) {
     private val speed = dp(prefs.petSizeDp * 0.42f).toFloat() // px per second
     private val touchSlop = ViewConfiguration.get(ctx).scaledTouchSlop
 
-    /** yoda_walk_1 … yoda_walk_N — however many frames the art has (4, 8, 12 …). */
-    @SuppressLint("DiscouragedApi")
-    private val walkFrames: IntArray = generateSequence(1) { it + 1 }
-        .map { ctx.resources.getIdentifier("yoda_walk_$it", "drawable", ctx.packageName) }
-        .takeWhile { it != 0 }
-        .toList().toIntArray()
+    private val skin = Skins.current(ctx)
+    /** <skin>_walk_1 … _N — however many frames the art has (4, 8, 12 …). */
+    private val walkFrames: IntArray = Skins.sequence(ctx, skin, "walk")
     /** Distance covered by one full walk cycle, so feet don't slide. */
     private val strideLength = winW * 1.0f // one full 8-frame gait cycle
     private var walked = 0f
     private val choreographer = Choreographer.getInstance()
-    private fun frames(name: String) = intArrayOf(1, 2, 3, 4).map {
-        ctx.resources.getIdentifier("yoda_${name}_$it", "drawable", ctx.packageName)
-    }.toIntArray()
+    private fun frames(name: String) = Skins.sequence(ctx, skin, name)
     private val idleFrames = frames("idle")
     private val headbangFrames = frames("headbang")
     private val jumpFrames = frames("jump")
@@ -84,8 +79,9 @@ class PetOverlay(private val ctx: Context) {
 
     /** Loops [f] at [ms] per frame. */
     private fun loop(f: IntArray, now: Long, ms: Long) = f[((now / ms) % f.size).toInt()]
-    private val mailFrames = intArrayOf(R.drawable.yoda_mail_1, R.drawable.yoda_mail_2, R.drawable.yoda_mail_3, R.drawable.yoda_mail_4)
-    private val barkFrames = intArrayOf(R.drawable.yoda_bark_1, R.drawable.yoda_bark_2, R.drawable.yoda_bark_3, R.drawable.yoda_bark_4)
+    private val mailFrames = frames("mail")
+    private val barkFrames = frames("bark")
+    private val sitSprite = Skins.drawable(ctx, skin, "sit")
 
     // While a bubble is up she can play a short animation (envelope, barking).
     private var talkFrames: IntArray? = null
@@ -173,7 +169,7 @@ class PetOverlay(private val ctx: Context) {
         setMode(Mode.WALK)
         resume()
         PetBus.overlay = this
-        main.postDelayed({ say("Woof! I'm Yoda 🐾", "Tap: what's playing · Double-tap: a favourite song · Hold: settings · Drag me anywhere", autoHideMs = 6000) }, 800)
+        main.postDelayed({ say("Woof! I'm ${skin.name} 🐾", "Tap: what's playing · Double-tap: a favourite song · Hold: settings · Drag me anywhere", autoHideMs = 6000) }, 800)
     }
 
     fun hide() {
@@ -281,7 +277,7 @@ class PetOverlay(private val ctx: Context) {
                 else setSprite(loop(idleFrames, now, 420), side)
             }
             Mode.DANCE -> setSprite(loop(headbangFrames, now, 125), side) // 🤘 two bangs a second
-            Mode.SIT -> setSprite(R.drawable.yoda_sit, false)
+            Mode.SIT -> setSprite(sitSprite, false)
             Mode.SCRATCH -> setSprite(
                 if (since < 250) scratchFrames[0] else scratchFrames[1 + ((since / 140) % 3).toInt()], side)
             Mode.YAWN -> setSprite(yawnFrames[(since / 450).toInt().coerceAtMost(3)], side)

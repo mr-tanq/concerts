@@ -30,6 +30,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("dance_music", true)
         set(v) = sp.edit().putBoolean("dance_music", v).apply()
 
+    /** Which pet is on screen: "yoda" or "koton". */
+    var skin: String
+        get() = sp.getString("skin", "yoda") ?: "yoda"
+        set(v) = sp.edit().putString("skin", v).apply()
+
     /** Yoda's height on screen, in dp. */
     var petSizeDp: Int
         get() = sp.getInt("pet_size_dp", 96)

@@ -108,7 +108,7 @@ class MainActivity : Activity() {
         list.removeAllViews()
 
         list.addView(ImageView(this).apply {
-            setImageResource(R.drawable.yoda_sit)
+            setImageResource(Skins.drawable(this@MainActivity, Skins.current(this@MainActivity), "sit"))
             adjustViewBounds = true
         }, LinearLayout.LayoutParams(dp(110), dp(190)).apply { gravity = Gravity.CENTER_HORIZONTAL })
         list.addView(text("Yoda", 30f, ink, bold = true, center = true))
@@ -232,6 +232,25 @@ class MainActivity : Activity() {
         section("Walking")
         toggle("Walk around the whole screen", "Bottom, up the side, across the top and back down. Off = only along the bottom.", prefs.wholeScreen) { prefs.wholeScreen = it }
         toggle("Headbang when music plays 🤘", "When a song is playing on the phone, Yoda headbangs now and then.", prefs.danceToMusic) { prefs.danceToMusic = it }
+
+        section("Pet")
+        list.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            Skins.ALL.forEach { sk ->
+                val ready = Skins.isReady(this@MainActivity, sk)
+                val selected = Skins.current(this@MainActivity).id == sk.id
+                addView(pill(if (ready) sk.name else "${sk.name} (soon)", selected) {
+                    if (!ready) {
+                        Toast.makeText(this@MainActivity, "${sk.name}'s pictures aren't in the app yet.", Toast.LENGTH_SHORT).show()
+                        return@pill
+                    }
+                    prefs.skin = sk.id
+                    if (YodaService.isRunning) { YodaService.stop(this@MainActivity); YodaService.start(this@MainActivity) }
+                    render()
+                }.apply { alpha = if (ready) 1f else 0.5f },
+                    LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(8) })
+            }
+        })
 
         section("Size")
         val sizes = listOf("Small" to 72, "Medium" to 96, "Large" to 128)
