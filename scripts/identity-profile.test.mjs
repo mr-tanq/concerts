@@ -58,9 +58,10 @@ test('invalid registration dates are rejected', () => {
   assert.throws(() => readIdentityProfile(data, 'errz', previous));
 });
 
-for (const [title, playcount, succeeds] of [
-  ['invalid refresh preserves the entire file', '0', false],
-  ['valid refresh publishes complete JSON', '1235', true]
+for (const [title, playcount, succeeds, duplicateArtists] of [
+  ['invalid refresh preserves the entire file', '0', false, false],
+  ['valid refresh publishes complete JSON', '1235', true, false],
+  ['duplicate artists across pages are deduplicated', '1235', true, true]
 ]) test(title, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), 'identity-guard-'));
   try {
@@ -83,12 +84,23 @@ for (const [title, playcount, succeeds] of [
       globalThis.setTimeout = (fn, ms, ...args) =>
         nativeTimeout(fn, ms >= 10000 ? ms : 0, ...args);
       globalThis.fetch = async url => {
-        const method = new URL(url).searchParams.get('method');
+        const request = new URL(url);
+        const method = request.searchParams.get('method');
         const json = method === 'user.getinfo'
           ? ${JSON.stringify(info(playcount))}
           : method === 'user.gettopartists'
-          ? { topartists: { artist: [],
-              '@attr': { total: '0', totalPages: '0' } } }
+          ? ${duplicateArtists ? `{
+              topartists: {
+                artist: request.searchParams.get('page') === '1'
+                  ? [{ name: 'Air Liquide', playcount: '5' }]
+                  : [
+                      { name: 'Air Liquide', playcount: '1' },
+                      { name: 'Artist B', playcount: '2' }
+                    ],
+                '@attr': { total: '3', totalPages: '2' }
+              }
+            }` : `{ topartists: { artist: [],
+              '@attr': { total: '0', totalPages: '0' } } }`}
           : method === 'user.gettoptracks'
           ? { toptracks: { track: [] } }
           : method === 'user.gettopalbums'
@@ -111,7 +123,16 @@ for (const [title, playcount, succeeds] of [
 
     if (succeeds) {
       assert.equal(proc.status, 0, proc.stderr);
-      assert.equal(JSON.parse(after).profile.totalScrobbles, 1235);
+      const snapshot = JSON.parse(after);
+      assert.equal(snapshot.profile.totalScrobbles, 1235);
+      if (duplicateArtists) {
+        assert.equal(snapshot.meta.artistCountsComplete, false);
+        assert.deepEqual(snapshot.topArtistsOverall, [
+          { name: 'Air Liquide', playcount: 5, url: null },
+          { name: 'Artist B', playcount: 2, url: null }
+        ]);
+        assert.equal(snapshot.artistCounts.overall['air liquide'], 5);
+      }
     } else {
       assert.notEqual(proc.status, 0);
       assert.equal(after, before);
