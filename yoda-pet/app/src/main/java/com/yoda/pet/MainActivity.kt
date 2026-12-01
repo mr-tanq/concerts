@@ -251,7 +251,7 @@ class MainActivity : Activity() {
 
         section("Walking")
         toggle("Walk around the whole screen", "Bottom, up the side, across the top and back down. Off = only along the bottom.", prefs.wholeScreen) { prefs.wholeScreen = it }
-        toggle("Headbang when music plays 🤘", "When a song is playing on the phone, Yoda headbangs now and then.", prefs.danceToMusic) { prefs.danceToMusic = it }
+        toggle("Dance to the music 🎶", "Moves to the genre: headbang for metal, air guitar for rock, dance for pop/electronic/hip-hop, tango for latin, chill for jazz & mellow songs.", prefs.danceToMusic) { prefs.danceToMusic = it }
 
         section("Fun")
         toggle("Both pets on screen 🐶🐶", "Yoda and Koton walk together — when they meet they play and chase each other.", prefs.friendsMode) {
@@ -317,7 +317,7 @@ class MainActivity : Activity() {
                 "• Hold ${pet.name}, then move your finger to carry ${pet.him} anywhere — ${pet.he} lands on the nearest edge.\n" +
                 "• Stroke ${pet.name} with your finger to pet ${pet.him}. Shake the phone and ${pet.he} gets dizzy.\n" +
                 "• Hold ${pet.name} and let go for the menu: throw the ball 🎾, give a treat 🦴.\n" +
-                "• When music plays on the phone ${pet.he} headbangs 🤘\n" +
+                "• When music plays ${pet.he} moves to the genre: headbang, air guitar, dance, tango or chill 🎶\n" +
                 "• 5 minutes before a meeting ${pet.he} barks and tells you what it is.\n" +
                 "• When new email arrives ${pet.he} brings you an envelope and tells you who it's from, with an Open it button.\n" +
                 "• To hide ${pet.him}: the “Hide ${pet.name}” button above or in ${pet.his} notification.",

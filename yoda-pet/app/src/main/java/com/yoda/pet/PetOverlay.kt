@@ -53,7 +53,11 @@ class PetOverlay(
     private enum class Mode {
         WALK, STAND, SIT, SLEEP, JUMP, TALK, DRAG, DANCE, SCRATCH, YAWN,
         PLAY, RUN, FETCH, CARRY, PET, EAT, DIZZY, TIRED, PEEK, SOCK, TAIL, GUITAR,
+        BEAT, TANGO, CHILL,
     }
+
+    /** Modes that are "moving to the music". */
+    private val musicModes = setOf(Mode.DANCE, Mode.GUITAR, Mode.BEAT, Mode.TANGO, Mode.CHILL)
 
     private val wm = ctx.getSystemService(WindowManager::class.java)
     private val main = Handler(Looper.getMainLooper())
@@ -109,6 +113,19 @@ class PetOverlay(
     private val sockFrames = extra("sock")
     private val tailFrames = extra("tail")
     private val guitarFrames = extra("guitar")
+    private val beatFrames = extra("dance")
+    private val tangoFrames = extra("tango")
+    private val chillFrames = extra("chill")
+
+    /** Style of the song playing now (from its genre), and the genre to show in the bubble. */
+    private var musicStyle: com.yoda.pet.logic.MusicStyle? = null
+    private var musicGenre: String? = null
+
+    fun setMusicStyle(style: com.yoda.pet.logic.MusicStyle?, genre: String?) {
+        musicStyle = style
+        musicGenre = genre
+        if (mode in musicModes) setMode(musicMode())
+    }
 
     // Set by the service.
     /** 00:00–07:00: slower, sleepier. */
@@ -351,6 +368,26 @@ class PetOverlay(
                 else setSprite(loop(idleFrames, now, 420), side)
             }
             Mode.DANCE -> setSprite(loop(headbangFrames, now, 125), side) // 🤘 two bangs a second
+            Mode.BEAT -> {
+                val f = beatFrames
+                if (f != null) setSprite(loop(f, now, 240), false)
+                else {
+                    // No dance art yet: bounce to the beat.
+                    setSprite(loop(idleFrames, now, 240), side)
+                    val (jx, jy) = Perimeter.jumpOffset(path.pose(pos).edge, (kotlin.math.abs(sin(PI * since / 260.0)) * jumpHeight * 0.18f).roundToInt())
+                    offX = jx; offY = jy
+                }
+            }
+            Mode.TANGO -> {
+                val f = tangoFrames
+                if (f != null) setSprite(loop(f, now, 320), side)
+                else { setSprite(loop(idleFrames, now, 420), side); wobble = (sin(since / 380.0) * 9).toFloat() }
+            }
+            Mode.CHILL -> {
+                val f = chillFrames
+                if (f != null) setSprite(loop(f, now, 520), side)
+                else { setSprite(sitSprite, false); wobble = (sin(since / 650.0) * 6).toFloat() }
+            }
             Mode.SIT -> setSprite(sitSprite, false)
             Mode.SCRATCH -> setSprite(
                 if (since < 250) scratchFrames[0] else scratchFrames[1 + ((since / 140) % 3).toInt()], side)
@@ -446,13 +483,13 @@ class PetOverlay(
             if (key != lastSongKey) { lastSongKey = key; onSong?.invoke(song) }
         }
         if (started && mode in setOf(Mode.WALK, Mode.STAND, Mode.SIT, Mode.SLEEP, Mode.SCRATCH, Mode.YAWN)) setMode(musicMode())
-        if (!playing && (mode == Mode.DANCE || mode == Mode.GUITAR)) setMode(Mode.WALK)
+        if (!playing && mode in musicModes) setMode(Mode.WALK)
     }
 
     private fun nextMode() {
         val idleFor = SystemClock.uptimeMillis() - lastInteraction
         val sleepy = idleFor > 3 * 60_000 || night || charging
-        if (musicPlaying && mode != Mode.DANCE && mode != Mode.GUITAR && mode != Mode.CARRY && Random.nextFloat() < 0.6f) {
+        if (musicPlaying && mode !in musicModes && mode != Mode.CARRY && Random.nextFloat() < 0.6f) {
             setMode(musicMode()); return
         }
         when (mode) {
@@ -493,7 +530,15 @@ class PetOverlay(
         else -> Mode.SIT
     }
 
-    private fun musicMode() = if (guitarFrames != null && Random.nextFloat() < 0.4f) Mode.GUITAR else Mode.DANCE
+    /** Headbang for metal, air guitar for rock, dance for pop/electronic/hip-hop, tango for latin, chill for jazz & co. */
+    private fun musicMode(): Mode = when (musicStyle) {
+        com.yoda.pet.logic.MusicStyle.HEADBANG -> Mode.DANCE
+        com.yoda.pet.logic.MusicStyle.GUITAR -> if (guitarFrames != null) Mode.GUITAR else Mode.DANCE
+        com.yoda.pet.logic.MusicStyle.DANCE -> Mode.BEAT
+        com.yoda.pet.logic.MusicStyle.TANGO -> Mode.TANGO
+        com.yoda.pet.logic.MusicStyle.CHILL -> Mode.CHILL
+        null -> if (guitarFrames != null && Random.nextFloat() < 0.4f) Mode.GUITAR else Mode.DANCE
+    }
 
     /** Now and then, if this pet has the pictures for it: peek, steal a sock or chase its tail. */
     private fun mischief(): Boolean {
@@ -530,6 +575,7 @@ class PetOverlay(
             Mode.SOCK -> Random.nextLong(5_000, 8_000)
             Mode.TAIL -> 3_000L
             Mode.GUITAR -> Random.nextLong(8_000, 14_000)
+            Mode.BEAT, Mode.TANGO, Mode.CHILL -> Random.nextLong(8_000, 16_000)
             Mode.JUMP, Mode.TALK, Mode.DRAG, Mode.FETCH, Mode.PET -> Long.MAX_VALUE
         }
         // "Until something else happens": never add to MAX_VALUE — it overflows to the past
@@ -686,7 +732,9 @@ class PetOverlay(
             song.app?.let { append("\n").append(if (song.playing) "on " else "paused · ").append(it) }
         }
         val going = song.artist?.let { goingLine?.invoke(it) }
-        say(if (song.playing) "🎵 Now playing" else "⏸ Paused", if (going != null) "$body\n$going" else body, autoHideMs = 7000)
+        val genre = if (song.playing) musicGenre?.let { "🎶 $it" } else null
+        val text = listOfNotNull(body, genre, going).joinToString("\n")
+        say(if (song.playing) "🎵 Now playing" else "⏸ Paused", text, autoHideMs = 7000)
     }
 
     private fun nothingPlaying() {

@@ -191,8 +191,26 @@ class YodaService : Service() {
         overlay?.announceConcert(r.title, r.body, ConcertFeed.APP_URL)
     }
 
-    /** A song is playing by a band on the Going list → "You're seeing them in 12 days!" (once a day per concert). */
+    private var genreLookup: GenreLookup? = null
+
+    /** New song: find its genre (for the dance style), then check the Going list. */
     private fun onSong(song: NowPlaying.Song) {
+        val artist = song.artist
+        if (artist != null) {
+            genreLookup?.lookup(artist, song.title) { r ->
+                main.post {
+                    pets().forEach { it.setMusicStyle(r.style, r.genre) }
+                    YodaLog.add(this, "🎶 ${song.title} — ${r.genre ?: "genre unknown"}${r.style?.let { " → ${it.name.lowercase()}" } ?: ""}")
+                }
+            }
+        } else {
+            pets().forEach { it.setMusicStyle(null, null) }
+        }
+        goingSong(song)
+    }
+
+    /** A song is playing by a band on the Going list → "You're seeing them in 12 days!" (once a day per concert). */
+    private fun goingSong(song: NowPlaying.Song) {
         val w = goingWatcher ?: return
         if (!prefs.goingAlerts) return
         val artist = song.artist ?: return
@@ -234,6 +252,7 @@ class YodaService : Service() {
         }
         isRunning = true
         goingWatcher = GoingWatcher(this)
+        genreLookup = GenreLookup(this)
         overlay = PetOverlay(overlayContext()).also {
             it.onSong = { song -> main.post { onSong(song) } }
             it.goingLine = { artist -> goingLine(artist) }
