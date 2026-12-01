@@ -213,7 +213,7 @@ class PetOverlay(
         resume()
         if (primary) {
             PetBus.overlay = this
-            main.postDelayed({ say("Woof! I'm ${skin.name} 🐾", "Tap: what's playing · Double-tap: a favourite song · Hold: menu · Rub me for pets · Drag me anywhere", autoHideMs = 6000) }, 800)
+            main.postDelayed({ say("Woof! I'm ${skin.name} 🐾", "Tap: what's playing · Double-tap: a favourite song · Stroke me for pets · Hold: menu · Hold & move: carry me", autoHideMs = 6000) }, 800)
         }
     }
 
@@ -553,11 +553,9 @@ class PetOverlay(
 
     // ---------------------------------------------------------------- touch
 
-    // Touch: 0 = tap/press, 1 = finger moving (undecided), 2 = dragging, 3 = petting.
+    // Touch: 0 = tap/press, 2 = dragging, 3 = petting, 4 = held down (menu shown, finger still on her).
+    // Moving the finger over her straight away = petting; hold first, then move = pick her up.
     private var gesture = 0
-    private var rubLastX = 0f
-    private var rubSign = 0
-    private var rubTurns = 0
 
     @SuppressLint("ClickableViewAccessibility")
     private fun attachGestures() {
@@ -565,48 +563,42 @@ class PetOverlay(
             override fun onDown(e: MotionEvent) = true
             override fun onSingleTapConfirmed(e: MotionEvent): Boolean { onTap(); return true }
             override fun onDoubleTap(e: MotionEvent): Boolean { onDoubleTap(); return true }
-            override fun onLongPress(e: MotionEvent) { if (gesture == 0) onLongPress() }
+            override fun onLongPress(e: MotionEvent) {
+                if (gesture == 0) { gesture = 4; onLongPress() }
+            }
         })
         root.setOnTouchListener { _, e ->
+            val moved = hypot(e.rawX - downX, e.rawY - downY) > touchSlop
             when (e.actionMasked) {
-                MotionEvent.ACTION_DOWN -> {
-                    downX = e.rawX; downY = e.rawY; gesture = 0
-                    rubLastX = e.rawX; rubSign = 0; rubTurns = 0
-                }
-                MotionEvent.ACTION_MOVE -> {
-                    if (gesture == 0 && hypot(e.rawX - downX, e.rawY - downY) > touchSlop) {
-                        gesture = 1
+                MotionEvent.ACTION_DOWN -> { downX = e.rawX; downY = e.rawY; gesture = 0 }
+                MotionEvent.ACTION_MOVE -> when {
+                    gesture == 0 && moved -> {
+                        // Finger slides over her before the long-press: that's petting.
+                        gesture = 3
                         val cancel = MotionEvent.obtain(e).apply { action = MotionEvent.ACTION_CANCEL }
                         detector.onTouchEvent(cancel)
                         cancel.recycle()
+                        startPet()
                     }
-                    if (gesture == 1) {
-                        // Rubbing back and forth over her = petting; moving away = picking her up.
-                        val dx = e.rawX - rubLastX
-                        if (kotlin.math.abs(dx) > touchSlop / 2f) {
-                            val sign = if (dx > 0) 1 else -1
-                            if (rubSign != 0 && sign != rubSign) rubTurns++
-                            rubSign = sign; rubLastX = e.rawX
-                        }
-                        when {
-                            rubTurns >= 2 -> { gesture = 3; startPet() }
-                            hypot(e.rawX - downX, e.rawY - downY) > winW * 0.45f -> { gesture = 2; startDrag() }
-                        }
+                    gesture == 4 && moved -> {
+                        // Held down, now moving: pick her up (and close the menu).
+                        gesture = 2
+                        startDrag()
                     }
                 }
             }
             when (gesture) {
-                0 -> detector.onTouchEvent(e)
+                0, 4 -> detector.onTouchEvent(e)
                 2 -> when (e.actionMasked) {
                     MotionEvent.ACTION_MOVE -> moveDrag(e.rawX, e.rawY)
-                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { endDrag(e.rawX, e.rawY); gesture = 0 }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> endDrag(e.rawX, e.rawY)
                 }
                 3 -> when (e.actionMasked) {
                     MotionEvent.ACTION_MOVE -> lastInteraction = SystemClock.uptimeMillis()
-                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { endPet(); gesture = 0 }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> endPet()
                 }
-                1 -> if (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL) gesture = 0
             }
+            if (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL) gesture = 0
             true
         }
     }

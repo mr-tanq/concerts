@@ -314,9 +314,9 @@ class MainActivity : Activity() {
             "• Tap ${pet.name}: ${pet.he} tells you which song is playing.\n" +
                 "• Double-tap ${pet.name}: ${pet.he} jumps and plays one of your favourite songs.\n" +
                 "• Hold ${pet.name}: email alerts on/off and where ${pet.he} walks.\n" +
-                "• Drag ${pet.name} with your finger and drop ${pet.him} anywhere — ${pet.he} lands on the nearest edge.\n" +
-                "• Rub ${pet.name} back and forth to pet ${pet.him}. Shake the phone and ${pet.he} gets dizzy.\n" +
-                "• Hold ${pet.name} for the menu: throw the ball 🎾, give a treat 🦴.\n" +
+                "• Hold ${pet.name}, then move your finger to carry ${pet.him} anywhere — ${pet.he} lands on the nearest edge.\n" +
+                "• Stroke ${pet.name} with your finger to pet ${pet.him}. Shake the phone and ${pet.he} gets dizzy.\n" +
+                "• Hold ${pet.name} and let go for the menu: throw the ball 🎾, give a treat 🦴.\n" +
                 "• When music plays on the phone ${pet.he} headbangs 🤘\n" +
                 "• 5 minutes before a meeting ${pet.he} barks and tells you what it is.\n" +
                 "• When new email arrives ${pet.he} brings you an envelope and tells you who it's from, with an Open it button.\n" +
