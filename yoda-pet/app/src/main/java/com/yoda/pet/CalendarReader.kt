@@ -53,7 +53,7 @@ object CalendarReader {
         // reject extra columns, which used to make the whole query fail.
         val projection = arrayOf(
             Instances.EVENT_ID, Instances.BEGIN, Instances.TITLE, Instances.EVENT_LOCATION,
-            Instances.ALL_DAY, Instances.STATUS, Instances.SELF_ATTENDEE_STATUS, Instances.CALENDAR_ID,
+            Instances.ALL_DAY, Instances.STATUS, Instances.SELF_ATTENDEE_STATUS, Instances.CALENDAR_ID, Instances.END,
         )
         val cursor = ctx.contentResolver.query(uri, projection, null, null, Instances.BEGIN + " ASC")
             ?: throw IllegalStateException("calendar provider returned nothing")
@@ -69,6 +69,7 @@ object CalendarReader {
                     allDay = c.getInt(4) == 1,
                     canceled = !c.isNull(5) && c.getInt(5) == CalendarContract.Events.STATUS_CANCELED,
                     declined = !c.isNull(6) && c.getInt(6) == CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED,
+                    end = if (c.isNull(8)) c.getLong(1) else c.getLong(8),
                 )
             }
         }

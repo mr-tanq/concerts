@@ -30,6 +30,40 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("dance_music", true)
         set(v) = sp.edit().putBoolean("dance_music", v).apply()
 
+    /** Christmas hat in December (when the art exists). */
+    var seasonal: Boolean
+        get() = sp.getBoolean("seasonal", true)
+        set(v) = sp.edit().putBoolean("seasonal", v).apply()
+
+    /** Both pets on screen at once. */
+    var friendsMode: Boolean
+        get() = sp.getBoolean("friends", false)
+        set(v) = sp.edit().putBoolean("friends", v).apply()
+
+    /** Say hello when the phone is unlocked after a while. */
+    var greetOnUnlock: Boolean
+        get() = sp.getBoolean("greet_unlock", true)
+        set(v) = sp.edit().putBoolean("greet_unlock", v).apply()
+
+    /** Listening Mirror Going list: song-by-a-band-you'll-see and concert-day reminders. */
+    var goingAlerts: Boolean
+        get() = sp.getBoolean("going_alerts", true)
+        set(v) = sp.edit().putBoolean("going_alerts", v).apply()
+    var goingJson: String?
+        get() = sp.getString("going_json", null)
+        set(v) = sp.edit().putString("going_json", v).apply()
+    var goingEtag: String?
+        get() = sp.getString("going_etag", null)
+        set(v) = sp.edit().putString("going_etag", v).apply()
+    var goingSent: Set<String>
+        get() = sp.getStringSet("going_sent", emptySet())?.toSet() ?: emptySet()
+        set(v) = sp.edit().putStringSet("going_sent", v).apply()
+
+    /** Optional: someone else's Spotify app Client ID (e.g. a friend using this app). */
+    var spotifyClientId: String?
+        get() = sp.getString("sp_client_id", null)?.takeIf { it.isNotBlank() }
+        set(v) = sp.edit().putString("sp_client_id", v?.trim()).apply()
+
     /** Which pet is on screen: "yoda" or "koton". */
     var skin: String
         get() = sp.getString("skin", "yoda") ?: "yoda"

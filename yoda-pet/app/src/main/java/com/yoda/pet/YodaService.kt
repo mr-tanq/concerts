@@ -25,6 +25,7 @@ import android.provider.Settings
 import android.view.Display
 import android.view.WindowManager
 import com.yoda.pet.logic.CalendarEvent
+import com.yoda.pet.logic.ConcertFeed
 import com.yoda.pet.logic.Meetings
 import java.text.DateFormat
 import java.util.Date
@@ -55,12 +56,24 @@ class YodaService : Service() {
     private val main = Handler(Looper.getMainLooper())
     private lateinit var prefs: Prefs
     private var overlay: PetOverlay? = null
+    /** The other pet, when "both pets on screen" is on. */
+    private var friend: PetOverlay? = null
+    private fun pets() = listOfNotNull(overlay, friend)
+
+    private var screenOffAt = 0L
+    private var lastGreet = 0L
+    /** For the unlock hello: the next meeting today, e.g. "Next: Standup at 14:00". */
+    private var nextMeetingToday: String? = null
+    private var inMeeting = false
+    private var lowBatteryWarned = false
+    private var goingWatcher: GoingWatcher? = null
 
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
             when (i.action) {
-                Intent.ACTION_SCREEN_OFF -> overlay?.pause()
-                Intent.ACTION_USER_PRESENT, Intent.ACTION_SCREEN_ON -> { overlay?.resume(); checkMeetings() }
+                Intent.ACTION_SCREEN_OFF -> { pets().forEach { it.pause() }; screenOffAt = System.currentTimeMillis() }
+                Intent.ACTION_SCREEN_ON -> { pets().forEach { it.resume() }; checkMeetings() }
+                Intent.ACTION_USER_PRESENT -> { pets().forEach { it.resume() }; checkMeetings(); maybeGreet() }
             }
         }
     }
@@ -88,6 +101,119 @@ class YodaService : Service() {
         concertWatcher?.check { fresh -> main.post { overlay?.announceConcerts(fresh) } }
     }
 
+    // ---------------------------------------------------------------- battery
+
+    private val batteryReceiver = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            val level = i.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1)
+            val scale = i.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100)
+            val pct = if (level >= 0 && scale > 0) level * 100 / scale else 100
+            val charging = i.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) != 0
+            val low = !charging && pct <= 15
+            pets().forEach { it.charging = charging; it.batteryLow = low }
+            if (low && !lowBatteryWarned) { lowBatteryWarned = true; overlay?.lowBattery(pct) }
+            if (charging || pct > 20) lowBatteryWarned = false
+        }
+    }
+
+    // ---------------------------------------------------------------- night, both pets
+
+    /** Once a second: night time, and whether the two pets bump into each other. */
+    private var nextPlayAt = 0L
+    private val stateLoop = object : Runnable {
+        override fun run() {
+            val hour = java.time.LocalTime.now().hour
+            pets().forEach { it.night = hour < 7; it.calm = inMeeting }
+            maybePlayTogether()
+            main.postDelayed(this, 1000)
+        }
+    }
+
+    private fun maybePlayTogether() {
+        val a = overlay ?: return
+        val b = friend ?: return
+        val now = System.currentTimeMillis()
+        if (now < nextPlayAt || !a.isFree || !b.isFree || inMeeting) return
+        val len = a.pathLength()
+        var d = kotlin.math.abs(a.centerAlongPath() - b.centerAlongPath())
+        if (prefs.wholeScreen && len > 0) d = minOf(d, len - d)
+        if (d > resources.displayMetrics.density * prefs.petSizeDp * 1.1f) return
+        nextPlayAt = now + 90_000
+        // Play bow at each other, then one runs off and the other chases.
+        a.faceToward(b.centerAlongPath()); b.faceToward(a.centerAlongPath())
+        a.startPlay(); b.startPlay()
+        main.postDelayed({
+            val away = if (kotlin.random.Random.nextBoolean()) 1 else -1
+            a.startRun(away, 4_000)
+            main.postDelayed({ b.startRun(away, 3_800) }, 350)
+        }, 2_700)
+    }
+
+    private fun startFriend() {
+        if (friend != null || !prefs.friendsMode) return
+        friend = PetOverlay(overlayContext(), Skins.other(this), primary = false).also { it.show() }
+    }
+
+    // ---------------------------------------------------------------- hello after unlock
+
+    private fun maybeGreet() {
+        val now = System.currentTimeMillis()
+        if (!prefs.greetOnUnlock || screenOffAt == 0L) return
+        if (now - screenOffAt < 20 * 60_000L || now - lastGreet < 60 * 60_000L) return
+        lastGreet = now
+        val tonight = goingWatcher?.concerts?.firstOrNull { it.date == java.time.LocalDate.now() && it.ticket }
+        val body = listOfNotNull(tonight?.let { "🤘 Tonight: ${it.artist}!" }, nextMeetingToday).joinToString("\n").ifEmpty { null }
+        main.postDelayed({ overlay?.greet(body) }, 600)
+    }
+
+    // ---------------------------------------------------------------- Listening Mirror: Going list
+
+    private val goingLoop = object : Runnable {
+        override fun run() {
+            goingWatcher?.refresh { main.post { checkGoingReminders() } }
+            main.postDelayed(this, 30 * 60_000L)
+        }
+    }
+    private val reminderLoop = object : Runnable {
+        override fun run() {
+            checkGoingReminders()
+            main.postDelayed(this, 5 * 60_000L)
+        }
+    }
+
+    private fun checkGoingReminders() {
+        val w = goingWatcher ?: return
+        if (!prefs.goingAlerts) return
+        val due = com.yoda.pet.logic.Going.reminders(w.concerts, System.currentTimeMillis(), java.time.ZoneId.systemDefault(), prefs.goingSent)
+        val r = due.firstOrNull() ?: return
+        prefs.goingSent = (prefs.goingSent.toList().takeLast(100) + due.map { it.key }).toSet()
+        YodaLog.add(this, "🎟️ ${r.title}")
+        overlay?.announceConcert(r.title, r.body, ConcertFeed.APP_URL)
+    }
+
+    /** A song is playing by a band on the Going list → "You're seeing them in 12 days!" (once a day per concert). */
+    private fun onSong(song: NowPlaying.Song) {
+        val w = goingWatcher ?: return
+        if (!prefs.goingAlerts) return
+        val artist = song.artist ?: return
+        val today = java.time.LocalDate.now()
+        val c = com.yoda.pet.logic.Going.match(artist, w.concerts, today) ?: return
+        val key = "song:${c.id}:$today"
+        if (key in prefs.goingSent) return
+        prefs.goingSent = (prefs.goingSent.toList().takeLast(100) + key).toSet()
+        val title = if (c.date == today) "🤘 You're seeing ${c.artist} TONIGHT!" else "🎟️ You're seeing ${c.artist} ${com.yoda.pet.logic.Going.whenText(c, today)}!"
+        YodaLog.add(this, "🎟️ ${song.title} → ${c.artist} ${com.yoda.pet.logic.Going.whenText(c, today)}")
+        overlay?.announceConcert(title, "🎵 ${song.title}\n${com.yoda.pet.logic.Going.where(c)}", ConcertFeed.APP_URL)
+    }
+
+    private fun goingLine(artist: String): String? {
+        val w = goingWatcher ?: return null
+        if (!prefs.goingAlerts) return null
+        val today = java.time.LocalDate.now()
+        val c = com.yoda.pet.logic.Going.match(artist, w.concerts, today) ?: return null
+        return "🎟️ You're seeing them ${com.yoda.pet.logic.Going.whenText(c, today)} — ${com.yoda.pet.logic.Going.where(c)}"
+    }
+
     private val meetingLoop = object : Runnable {
         override fun run() {
             checkMeetings()
@@ -107,7 +233,17 @@ class YodaService : Service() {
             return
         }
         isRunning = true
-        overlay = PetOverlay(overlayContext()).also { it.show() }
+        goingWatcher = GoingWatcher(this)
+        overlay = PetOverlay(overlayContext()).also {
+            it.onSong = { song -> main.post { onSong(song) } }
+            it.goingLine = { artist -> goingLine(artist) }
+            it.show()
+        }
+        startFriend()
+        registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        main.post(stateLoop)
+        main.postDelayed(goingLoop, 10_000)
+        main.postDelayed(reminderLoop, 60_000)
         registerReceiver(screenReceiver, IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_SCREEN_ON)
@@ -130,7 +266,7 @@ class YodaService : Service() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        overlay?.onScreenSizeChanged()
+        pets().forEach { it.onScreenSizeChanged() }
     }
 
     override fun onDestroy() {
@@ -138,6 +274,12 @@ class YodaService : Service() {
         main.removeCallbacks(meetingLoop)
         main.removeCallbacks(concertLoop)
         main.removeCallbacks(checkNow)
+        main.removeCallbacks(stateLoop)
+        main.removeCallbacks(goingLoop)
+        main.removeCallbacks(reminderLoop)
+        runCatching { unregisterReceiver(batteryReceiver) }
+        friend?.hide()
+        friend = null
         runCatching { contentResolver.unregisterContentObserver(calendarObserver) }
         YodaLog.add(this, "🐾 Yoda stopped")
         runCatching { unregisterReceiver(screenReceiver) }
@@ -195,6 +337,9 @@ class YodaService : Service() {
         }
         val upcoming = events.filter { !it.allDay && !it.canceled && !it.declined && it.begin > now }
         val fmt = DateFormat.getTimeInstance(DateFormat.SHORT)
+        inMeeting = events.any { !it.allDay && !it.canceled && !it.declined && it.begin <= now && now < it.end }
+        nextMeetingToday = upcoming.firstOrNull { java.time.Instant.ofEpochMilli(it.begin).atZone(java.time.ZoneId.systemDefault()).toLocalDate() == java.time.LocalDate.now() }
+            ?.let { "📅 Next: ${Meetings.displayTitle(it.title)} at ${fmt.format(Date(it.begin))}" }
         prefs.calendarStatus = "✓ Checked at ${fmt.format(Date(now))}. " + (upcoming.firstOrNull()
             ?.let { "Next meeting: ${Meetings.displayTitle(it.title)} at ${fmt.format(Date(it.begin))}" }
             ?: "No meetings in the next 24 hours.")

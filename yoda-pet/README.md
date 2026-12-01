@@ -12,6 +12,16 @@ screen (or just along the bottom), on top of other apps.
 | — | 5 minutes before a Google Calendar meeting: speech bubble with the meeting, time and place (**Open** / **Got it**) |
 | — | New Gmail: "New email from …" with the subject and an **Open it** button |
 | Nothing for a while | Stands, sits, and eventually naps |
+| Rub her back and forth | Gets petted (happy face) |
+| Shake the phone | Gets dizzy |
+| Hold → 🎾 / 🦴 | Throw a ball (she fetches it) / give a treat |
+| A song by a band on your Going list | "You're seeing them in 12 days!" |
+| Concert with a ticket | Reminder the evening before and 2 h before doors |
+| Unlock after 20+ min | "You're back!" with your next meeting |
+| Night, meetings, charging, low battery | Sleepier at night, quiet in meetings, naps while charging, tired below 15 % |
+| Both pets on | Yoda and Koton walk together, play-bow and chase when they meet |
+
+Skins: Yoda and Koton (`<skin>_<pose>_N` images). Extras (`play`, `run`, `runball`, `pet`, `eat`, `dizzy`, `tired`, `peek`, `sock`, `tail`, `guitar`) are used once a pet has its own pictures for them, with a fallback until then; `<skin>_xmas_<pose>` (Santa hat) is preferred 1 Dec – 6 Jan.
 
 ## Install
 

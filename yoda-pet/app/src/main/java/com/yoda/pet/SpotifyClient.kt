@@ -37,8 +37,11 @@ class SpotifyClient(context: Context) {
         private const val SCOPES = "user-library-read user-top-read user-read-playback-state user-modify-playback-state"
         private const val API = "https://api.spotify.com/v1"
         private val io = Executors.newSingleThreadExecutor()
-        private val clientId get() = BuildConfig.SPOTIFY_CLIENT_ID
+        private const val DEFAULT_CLIENT_ID = BuildConfig.SPOTIFY_CLIENT_ID
     }
+
+    /** A friend can use their own Spotify app; otherwise the built-in one. */
+    private val clientId get() = prefs.spotifyClientId ?: DEFAULT_CLIENT_ID
 
     val isConnected: Boolean get() = prefs.spotifyRefresh != null
 

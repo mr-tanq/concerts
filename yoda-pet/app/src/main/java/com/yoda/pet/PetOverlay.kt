@@ -20,6 +20,10 @@ import android.view.GestureDetector
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.view.Choreographer
 import android.view.ViewConfiguration
 import android.view.WindowInsets
@@ -39,9 +43,17 @@ import kotlin.random.Random
  * on top of other apps (or just along the bottom), can be picked up and
  * dropped with a finger, plus a speech-bubble window that floats next to her.
  */
-class PetOverlay(private val ctx: Context) {
+class PetOverlay(
+    private val ctx: Context,
+    skinOverride: Skins.Skin? = null,
+    /** The main pet gets the alerts; a second pet (both-pets mode) just plays along. */
+    val primary: Boolean = true,
+) : SensorEventListener {
 
-    private enum class Mode { WALK, STAND, SIT, SLEEP, JUMP, TALK, DRAG, DANCE, SCRATCH, YAWN }
+    private enum class Mode {
+        WALK, STAND, SIT, SLEEP, JUMP, TALK, DRAG, DANCE, SCRATCH, YAWN,
+        PLAY, RUN, FETCH, CARRY, PET, EAT, DIZZY, TIRED, PEEK, SOCK, TAIL, GUITAR,
+    }
 
     private val wm = ctx.getSystemService(WindowManager::class.java)
     private val main = Handler(Looper.getMainLooper())
@@ -61,7 +73,8 @@ class PetOverlay(private val ctx: Context) {
     private val speed = dp(prefs.petSizeDp * 0.42f).toFloat() // px per second
     private val touchSlop = ViewConfiguration.get(ctx).scaledTouchSlop
 
-    private val skin = Skins.current(ctx)
+    private val skin = skinOverride ?: Skins.current(ctx)
+    val skinName: String get() = skin.name
     /** <skin>_walk_1 … _N — however many frames the art has (4, 8, 12 …). */
     private val walkFrames: IntArray = Skins.sequence(ctx, skin, "walk")
     /** Distance covered by one full walk cycle, so feet don't slide. */
@@ -83,6 +96,33 @@ class PetOverlay(private val ctx: Context) {
     private val barkFrames = frames("bark")
     private val sitSprite = Skins.drawable(ctx, skin, "sit")
 
+    // Extras: only this pet's own art (null until its pictures are added; each has a fallback).
+    private fun extra(name: String) = Skins.own(ctx, skin, name).takeIf { it.isNotEmpty() }
+    private val playFrames = extra("play")
+    private val runFrames = extra("run")
+    private val runBallFrames = extra("runball")
+    private val petFrames = extra("pet")
+    private val eatFrames = extra("eat")
+    private val dizzyFrames = extra("dizzy")
+    private val tiredFrames = extra("tired")
+    private val peekFrames = extra("peek")
+    private val sockFrames = extra("sock")
+    private val tailFrames = extra("tail")
+    private val guitarFrames = extra("guitar")
+
+    // Set by the service.
+    /** 00:00–07:00: slower, sleepier. */
+    var night = false
+    /** A meeting is going on: sit quietly, no mischief. */
+    var calm = false
+    var charging = false
+    var batteryLow = false
+    /** Called (main pet only) when a new song starts playing on the phone. */
+    var onSong: ((NowPlaying.Song) -> Unit)? = null
+    /** Extra line for the "Now playing" bubble, e.g. "🎟️ You're seeing them in 12 days". */
+    var goingLine: ((String) -> String?)? = null
+    private var lastSongKey: String? = null
+
     // While a bubble is up she can play a short animation (envelope, barking).
     private var talkFrames: IntArray? = null
     private var talkFrameMs = 200L
@@ -97,6 +137,7 @@ class PetOverlay(private val ctx: Context) {
     private inner class PetView : View(ctx) {
         var sprite: Drawable? = null
         var rotationDeg = 0f
+        var wobble = 0f
         var flip = false
 
         override fun onDraw(c: Canvas) {
@@ -105,7 +146,7 @@ class PetOverlay(private val ctx: Context) {
             val dh = d.intrinsicHeight * scale
             c.save()
             c.translate(width / 2f, height / 2f)
-            c.rotate(rotationDeg)
+            c.rotate(rotationDeg + wobble)
             if (flip) c.scale(-1f, 1f)
             // In the art's own frame the window is winW x winH; feet on its bottom line.
             d.setBounds((-dw / 2).roundToInt(), (winH / 2f - dh).roundToInt(), (dw / 2).roundToInt(), (winH / 2f).roundToInt())
@@ -140,7 +181,6 @@ class PetOverlay(private val ctx: Context) {
     private var lastInteraction = SystemClock.uptimeMillis()
 
     // Dragging
-    private var dragging = false
     private var downX = 0f
     private var downY = 0f
     private var frameOffX = 0
@@ -168,13 +208,16 @@ class PetOverlay(private val ctx: Context) {
         attached = true
         setMode(Mode.WALK)
         resume()
-        PetBus.overlay = this
-        main.postDelayed({ say("Woof! I'm ${skin.name} 🐾", "Tap: what's playing · Double-tap: a favourite song · Hold: settings · Drag me anywhere", autoHideMs = 6000) }, 800)
+        if (primary) {
+            PetBus.overlay = this
+            main.postDelayed({ say("Woof! I'm ${skin.name} 🐾", "Tap: what's playing · Double-tap: a favourite song · Hold: menu · Rub me for pets · Drag me anywhere", autoHideMs = 6000) }, 800)
+        }
     }
 
     fun hide() {
         pause()
         dismissBubble()
+        removeBall()
         if (attached) runCatching { wm.removeView(root) }
         attached = false
         if (PetBus.overlay === this) PetBus.overlay = null
@@ -183,6 +226,7 @@ class PetOverlay(private val ctx: Context) {
     fun pause() {
         running = false
         choreographer.removeFrameCallback(frame)
+        runCatching { sensors?.unregisterListener(this) }
     }
 
     fun resume() {
@@ -190,6 +234,7 @@ class PetOverlay(private val ctx: Context) {
         running = true
         lastFrameNanos = 0L
         choreographer.postFrameCallback(frame)
+        sensors?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let { sensors.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }
     }
 
     fun onScreenSizeChanged() {
@@ -257,19 +302,45 @@ class PetOverlay(private val ctx: Context) {
         val path = path()
         var offX = 0
         var offY = 0
+        var wobble = 0f
 
         when (mode) {
-            Mode.WALK -> {
-                pos += dir * speed * dt
-                walked += speed * dt
-                if (!path.wholeScreen) {
-                    if (pos <= 0f) { pos = 0f; dir = 1 }
-                    if (pos >= path.length) { pos = path.length; dir = -1 }
-                }
-                val n = walkFrames.size
-                val i = (((walked % strideLength) / strideLength) * n).toInt().coerceIn(0, n - 1)
-                setSprite(walkFrames[i], flip = dir < 0)
+            Mode.WALK -> { moveAlong(path, speed * pace(), dt); strideSprite(walkFrames, strideLength) }
+            Mode.RUN -> { moveAlong(path, speed * 2.4f, dt); runSprite(runFrames) }
+            Mode.FETCH -> {
+                val delta = shortest(path, fetchTarget - pos)
+                dir = if (delta >= 0) 1 else -1
+                val stepLen = speed * 2.4f * dt
+                if (kotlin.math.abs(delta) <= stepLen + 2f) { pos = fetchTarget; pickUpBall() }
+                else moveAlong(path, speed * 2.4f, dt)
+                runSprite(runFrames)
             }
+            Mode.CARRY -> { moveAlong(path, speed * 1.6f, dt); runSprite(runBallFrames ?: runFrames) }
+            Mode.SOCK -> { moveAlong(path, speed * 0.9f, dt); strideSprite(sockFrames ?: walkFrames, strideLength * 0.5f) }
+            Mode.PLAY -> {
+                val f = playFrames
+                if (f != null) setSprite(loop(f, now, 180), side)
+                else {
+                    // No play art yet: happy little hops.
+                    setSprite(loop(idleFrames, now, 200), side)
+                    val (jx, jy) = Perimeter.jumpOffset(path.pose(pos).edge, (kotlin.math.abs(sin(PI * since / 330.0)) * jumpHeight * 0.3f).roundToInt())
+                    offX = jx; offY = jy
+                }
+            }
+            Mode.PET -> setSprite(loop(petFrames ?: idleFrames, now, 320), side)
+            Mode.EAT -> {
+                val f = eatFrames
+                if (f != null) setSprite(f[(since / 900).toInt().coerceAtMost(f.size - 1)], side) else setSprite(sitSprite, false)
+            }
+            Mode.DIZZY -> {
+                val f = dizzyFrames
+                if (f != null) setSprite(loop(f, now, 200), false)
+                else { setSprite(sitSprite, false); wobble = (sin(since / 90.0) * 16).toFloat() }
+            }
+            Mode.TIRED -> setSprite(loop(tiredFrames ?: sleepFrames, now, 900), side)
+            Mode.PEEK -> peekFrames?.let { setSprite(it[(since / 450).toInt().coerceAtMost(it.size - 1)], false) }
+            Mode.TAIL -> tailFrames?.let { setSprite(loop(it, now, 110), false) }
+            Mode.GUITAR -> setSprite(loop(guitarFrames ?: headbangFrames, now, 150), side)
             Mode.STAND -> setSprite(loop(idleFrames, now, 420), side)
             Mode.TALK -> {
                 val frames = talkFrames
@@ -304,11 +375,48 @@ class PetOverlay(private val ctx: Context) {
             Mode.DRAG -> Unit
         }
         pos = path.normalize(pos)
+        if (root.wobble != wobble) { root.wobble = wobble; root.invalidate() }
+        if (ball != null) placeBall(path, now)
 
         if (now >= nextMusicCheck) checkMusic(now)
         if (mode != Mode.TALK && mode != Mode.JUMP && now >= modeUntil) nextMode()
         applyPose(path.pose(pos), offX, offY)
         turnTowardTarget(dt)
+    }
+
+    private fun pace() = when {
+        night -> 0.6f
+        calm -> 0.7f
+        else -> 1f
+    }
+
+    /** Moves along the path; on the bottom-only path she turns around at the ends. */
+    private fun moveAlong(path: Perimeter, spd: Float, dt: Float) {
+        pos += dir * spd * dt
+        walked += spd * dt
+        if (!path.wholeScreen) {
+            if (pos <= 0f) { pos = 0f; dir = 1 }
+            if (pos >= path.length) { pos = path.length; dir = -1 }
+        }
+    }
+
+    /** Picks the frame from the distance covered, so paws don't slide. */
+    private fun strideSprite(frames: IntArray, stride: Float) {
+        val n = frames.size
+        val i = (((walked % stride) / stride) * n).toInt().coerceIn(0, n - 1)
+        setSprite(frames[i], flip = dir < 0)
+    }
+
+    private fun runSprite(frames: IntArray?) =
+        if (frames != null) strideSprite(frames, winW * 1.1f) else strideSprite(walkFrames, strideLength * 0.8f)
+
+    /** Signed shortest distance along the path (wraps around on the whole-screen path). */
+    private fun shortest(path: Perimeter, d: Float): Float {
+        if (!path.wholeScreen || path.length <= 0f) return d
+        var x = d % path.length
+        if (x > path.length / 2) x -= path.length
+        if (x < -path.length / 2) x += path.length
+        return x
     }
 
     /** Turn gradually (about a fifth of a second per corner) instead of snapping. */
@@ -326,39 +434,79 @@ class PetOverlay(private val ctx: Context) {
     private fun checkMusic(now: Long) {
         nextMusicCheck = now + 4000
         if (!prefs.danceToMusic) { musicPlaying = false; return }
-        val playing = runCatching { NowPlaying.onThisPhone(ctx)?.playing == true }.getOrDefault(false)
+        val song = runCatching { NowPlaying.onThisPhone(ctx) }.getOrNull()
+        val playing = song?.playing == true
         val started = playing && !musicPlaying
         musicPlaying = playing
-        if (started && mode in setOf(Mode.WALK, Mode.STAND, Mode.SIT, Mode.SLEEP, Mode.SCRATCH, Mode.YAWN)) setMode(Mode.DANCE)
-        if (!playing && mode == Mode.DANCE) setMode(Mode.WALK)
+        if (primary && playing && song != null) {
+            val key = "${song.title}|${song.artist}"
+            if (key != lastSongKey) { lastSongKey = key; onSong?.invoke(song) }
+        }
+        if (started && mode in setOf(Mode.WALK, Mode.STAND, Mode.SIT, Mode.SLEEP, Mode.SCRATCH, Mode.YAWN)) setMode(musicMode())
+        if (!playing && (mode == Mode.DANCE || mode == Mode.GUITAR)) setMode(Mode.WALK)
     }
 
     private fun nextMode() {
         val idleFor = SystemClock.uptimeMillis() - lastInteraction
-        if (musicPlaying && mode != Mode.DANCE && Random.nextFloat() < 0.6f) { setMode(Mode.DANCE); return }
+        val sleepy = idleFor > 3 * 60_000 || night || charging
+        if (musicPlaying && mode != Mode.DANCE && mode != Mode.GUITAR && mode != Mode.CARRY && Random.nextFloat() < 0.6f) {
+            setMode(musicMode()); return
+        }
         when (mode) {
-            Mode.WALK -> setMode(if (Random.nextFloat() < 0.6f) Mode.STAND else Mode.SIT)
+            Mode.WALK, Mode.RUN, Mode.SOCK -> setMode(restMode())
+            Mode.CARRY -> dropBall()
             Mode.SIT -> when {
-                idleFor > 3 * 60_000 && Random.nextFloat() < 0.4f -> setMode(Mode.YAWN) // then sleeps
-                Random.nextFloat() < 0.3f -> setMode(Mode.SCRATCH)
-                Random.nextFloat() < 0.15f -> setMode(Mode.YAWN)
+                batteryLow && Random.nextFloat() < 0.5f -> setMode(Mode.TIRED)
+                sleepy && Random.nextFloat() < (if (night || charging) 0.6f else 0.4f) -> setMode(Mode.YAWN) // then sleeps
+                calm && Random.nextFloat() < 0.75f -> setMode(Mode.SIT) // stay put during meetings
+                !calm && Random.nextFloat() < 0.25f -> setMode(Mode.SCRATCH)
+                !calm && !night && Random.nextFloat() < 0.2f && mischief() -> Unit
+                Random.nextFloat() < 0.12f -> setMode(Mode.YAWN)
                 else -> { if (Random.nextFloat() < 0.35f) dir = -dir; setMode(Mode.WALK) }
             }
             Mode.SCRATCH -> setMode(if (Random.nextFloat() < 0.5f) Mode.SIT else Mode.WALK)
-            Mode.YAWN -> setMode(if (idleFor > 3 * 60_000) Mode.SLEEP else Mode.SIT)
+            Mode.YAWN -> setMode(if (sleepy) Mode.SLEEP else Mode.SIT)
             Mode.STAND -> when {
-                idleFor > 3 * 60_000 && Random.nextFloat() < 0.35f -> setMode(Mode.YAWN)
+                batteryLow && Random.nextFloat() < 0.5f -> setMode(Mode.TIRED)
+                sleepy && Random.nextFloat() < 0.35f -> setMode(Mode.YAWN)
+                calm -> setMode(Mode.SIT)
+                !night && Random.nextFloat() < 0.15f && mischief() -> Unit
                 else -> {
                     if (Random.nextFloat() < 0.35f) dir = -dir
                     setMode(Mode.WALK)
                 }
             }
-            Mode.SLEEP -> setMode(Mode.SIT)
+            Mode.TIRED -> setMode(if (batteryLow) Mode.TIRED else Mode.SIT)
+            Mode.SLEEP -> setMode(if (night && Random.nextFloat() < 0.7f) Mode.SLEEP else Mode.SIT)
+            Mode.PET, Mode.EAT, Mode.DIZZY, Mode.PEEK, Mode.TAIL, Mode.PLAY -> setMode(Mode.SIT)
             else -> setMode(Mode.WALK)
         }
     }
 
+    private fun restMode() = when {
+        batteryLow && Random.nextFloat() < 0.5f -> Mode.TIRED
+        calm -> Mode.SIT
+        Random.nextFloat() < 0.6f -> Mode.STAND
+        else -> Mode.SIT
+    }
+
+    private fun musicMode() = if (guitarFrames != null && Random.nextFloat() < 0.4f) Mode.GUITAR else Mode.DANCE
+
+    /** Now and then, if this pet has the pictures for it: peek, steal a sock or chase its tail. */
+    private fun mischief(): Boolean {
+        val options = listOfNotNull(
+            if (peekFrames != null) Mode.PEEK else null,
+            if (sockFrames != null) Mode.SOCK else null,
+            if (tailFrames != null) Mode.TAIL else null,
+        )
+        if (options.isEmpty()) return false
+        setMode(options.random())
+        return true
+    }
+
     private fun setMode(m: Mode) {
+        // Anything other than fetching/carrying ends the ball game.
+        if (ball != null && m != Mode.FETCH && m != Mode.CARRY) removeBall()
         mode = m
         val now = SystemClock.uptimeMillis()
         modeUntil = now + when (m) {
@@ -369,7 +517,17 @@ class PetOverlay(private val ctx: Context) {
             Mode.DANCE -> Random.nextLong(8_000, 16_000)
             Mode.SCRATCH -> Random.nextLong(2_000, 3_200)
             Mode.YAWN -> 1_900L
-            Mode.JUMP, Mode.TALK, Mode.DRAG -> Long.MAX_VALUE
+            Mode.PLAY -> 2_600L
+            Mode.RUN -> 4_000L
+            Mode.CARRY -> 3_500L
+            Mode.EAT -> 3_600L
+            Mode.DIZZY -> 3_000L
+            Mode.TIRED -> 60_000L
+            Mode.PEEK -> 3_600L
+            Mode.SOCK -> Random.nextLong(5_000, 8_000)
+            Mode.TAIL -> 3_000L
+            Mode.GUITAR -> Random.nextLong(8_000, 14_000)
+            Mode.JUMP, Mode.TALK, Mode.DRAG, Mode.FETCH, Mode.PET -> Long.MAX_VALUE
         }
         if (m == Mode.JUMP) jumpStart = now
         modeStart = now
@@ -392,40 +550,79 @@ class PetOverlay(private val ctx: Context) {
 
     // ---------------------------------------------------------------- touch
 
+    // Touch: 0 = tap/press, 1 = finger moving (undecided), 2 = dragging, 3 = petting.
+    private var gesture = 0
+    private var rubLastX = 0f
+    private var rubSign = 0
+    private var rubTurns = 0
+
     @SuppressLint("ClickableViewAccessibility")
     private fun attachGestures() {
         val detector = GestureDetector(ctx, object : GestureDetector.SimpleOnGestureListener() {
             override fun onDown(e: MotionEvent) = true
             override fun onSingleTapConfirmed(e: MotionEvent): Boolean { onTap(); return true }
             override fun onDoubleTap(e: MotionEvent): Boolean { onDoubleTap(); return true }
-            override fun onLongPress(e: MotionEvent) { if (!dragging) onLongPress() }
+            override fun onLongPress(e: MotionEvent) { if (gesture == 0) onLongPress() }
         })
         root.setOnTouchListener { _, e ->
             when (e.actionMasked) {
-                MotionEvent.ACTION_DOWN -> { downX = e.rawX; downY = e.rawY; dragging = false }
-                MotionEvent.ACTION_MOVE -> if (!dragging && hypot(e.rawX - downX, e.rawY - downY) > touchSlop) {
-                    dragging = true
-                    val cancel = MotionEvent.obtain(e).apply { action = MotionEvent.ACTION_CANCEL }
-                    detector.onTouchEvent(cancel)
-                    cancel.recycle()
-                    startDrag()
+                MotionEvent.ACTION_DOWN -> {
+                    downX = e.rawX; downY = e.rawY; gesture = 0
+                    rubLastX = e.rawX; rubSign = 0; rubTurns = 0
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    if (gesture == 0 && hypot(e.rawX - downX, e.rawY - downY) > touchSlop) {
+                        gesture = 1
+                        val cancel = MotionEvent.obtain(e).apply { action = MotionEvent.ACTION_CANCEL }
+                        detector.onTouchEvent(cancel)
+                        cancel.recycle()
+                    }
+                    if (gesture == 1) {
+                        // Rubbing back and forth over her = petting; moving away = picking her up.
+                        val dx = e.rawX - rubLastX
+                        if (kotlin.math.abs(dx) > touchSlop / 2f) {
+                            val sign = if (dx > 0) 1 else -1
+                            if (rubSign != 0 && sign != rubSign) rubTurns++
+                            rubSign = sign; rubLastX = e.rawX
+                        }
+                        when {
+                            rubTurns >= 2 -> { gesture = 3; startPet() }
+                            hypot(e.rawX - downX, e.rawY - downY) > winW * 0.45f -> { gesture = 2; startDrag() }
+                        }
+                    }
                 }
             }
-            if (dragging) {
-                when (e.actionMasked) {
+            when (gesture) {
+                0 -> detector.onTouchEvent(e)
+                2 -> when (e.actionMasked) {
                     MotionEvent.ACTION_MOVE -> moveDrag(e.rawX, e.rawY)
-                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { endDrag(e.rawX, e.rawY); dragging = false }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { endDrag(e.rawX, e.rawY); gesture = 0 }
                 }
-            } else {
-                detector.onTouchEvent(e)
+                3 -> when (e.actionMasked) {
+                    MotionEvent.ACTION_MOVE -> lastInteraction = SystemClock.uptimeMillis()
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { endPet(); gesture = 0 }
+                }
+                1 -> if (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL) gesture = 0
             }
             true
         }
     }
 
+    private fun startPet() {
+        lastInteraction = SystemClock.uptimeMillis()
+        dismissBubble()
+        setMode(Mode.PET)
+    }
+
+    private fun endPet() {
+        lastInteraction = SystemClock.uptimeMillis()
+        setMode(Mode.SIT)
+    }
+
     private fun startDrag() {
         lastInteraction = SystemClock.uptimeMillis()
         dismissBubble()
+        removeBall()
         // Calibrate screen (raw) coordinates against the overlay frame.
         val loc = IntArray(2)
         root.getLocationOnScreen(loc)
@@ -490,7 +687,8 @@ class PetOverlay(private val ctx: Context) {
             song.artist?.let { append("\n").append(it) }
             song.app?.let { append("\n").append(if (song.playing) "on " else "paused · ").append(it) }
         }
-        say(if (song.playing) "🎵 Now playing" else "⏸ Paused", body, autoHideMs = 7000)
+        val going = song.artist?.let { goingLine?.invoke(it) }
+        say(if (song.playing) "🎵 Now playing" else "⏸ Paused", if (going != null) "$body\n$going" else body, autoHideMs = 7000)
     }
 
     private fun nothingPlaying() {
@@ -528,24 +726,192 @@ class PetOverlay(private val ctx: Context) {
     }
 
     private fun showMenu() {
-        val emailLabel = if (prefs.emailAlerts) "📧 Email alerts: ON" else "📧 Email alerts: OFF"
-        val walkLabel = if (prefs.wholeScreen) "🐾 Walk: whole screen" else "🐾 Walk: bottom only"
-        say(
-            "Yoda 🐾", null,
-            buttons = listOf(
-                emailLabel to {
-                    prefs.emailAlerts = !prefs.emailAlerts
-                    say("📧", if (prefs.emailAlerts) "Email alerts are ON. I'll tell you when mail arrives." else "Email alerts are OFF. I'll keep quiet about email.", autoHideMs = 4000)
-                },
-                walkLabel to {
-                    prefs.wholeScreen = !prefs.wholeScreen
-                    say("🐾", if (prefs.wholeScreen) "I'll walk around the whole screen." else "I'll stay on the bottom.", autoHideMs = 3500)
-                },
-                "✕ Close" to {},
-            ),
-            vertical = true,
-            autoHideMs = 15_000,
+        val play = listOf<Pair<String, () -> Unit>>(
+            "🎾 Throw the ball" to { throwBall() },
+            "🦴 Give a treat" to { giveTreat() },
         )
+        val settings = if (!primary) emptyList() else listOf<Pair<String, () -> Unit>>(
+            (if (prefs.emailAlerts) "📧 Email alerts: ON" else "📧 Email alerts: OFF") to {
+                prefs.emailAlerts = !prefs.emailAlerts
+                say("📧", if (prefs.emailAlerts) "Email alerts are ON. I'll tell you when mail arrives." else "Email alerts are OFF. I'll keep quiet about email.", autoHideMs = 4000)
+            },
+            (if (prefs.wholeScreen) "🐾 Walk: whole screen" else "🐾 Walk: bottom only") to {
+                prefs.wholeScreen = !prefs.wholeScreen
+                say("🐾", if (prefs.wholeScreen) "I'll walk around the whole screen." else "I'll stay on the bottom.", autoHideMs = 3500)
+            },
+        )
+        say("${skin.name} 🐾", null, buttons = play + settings + ("✕ Close" to {}), vertical = true, autoHideMs = 15_000)
+    }
+
+    private fun giveTreat() {
+        lastInteraction = SystemClock.uptimeMillis()
+        removeBall()
+        if (eatFrames == null) say("🦴 Yum yum!", null, autoHideMs = 2500)
+        setMode(Mode.EAT)
+    }
+
+    // ---------------------------------------------------------------- ball
+
+    private val ballSize = dp(prefs.petSizeDp * 0.2f).coerceAtLeast(dp(14))
+    private var ball: View? = null
+    private var ballParams: WindowManager.LayoutParams? = null
+    private var ballFrom = 0f
+    private var ballTo = 0f
+    private var ballStart = 0L
+    private var fetchTarget = 0f
+
+    private inner class BallView : View(ctx) {
+        private val red = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#E53935") }
+        private val shine = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(150, 255, 255, 255) }
+        override fun onDraw(c: Canvas) {
+            val r = width / 2f
+            c.drawCircle(r, r, r * 0.95f, red)
+            c.drawCircle(r * 0.7f, r * 0.65f, r * 0.25f, shine)
+        }
+    }
+
+    /** Rolls a ball ahead of her; she runs after it and brings it back. */
+    fun throwBall() {
+        if (!attached || mode == Mode.DRAG) return
+        lastInteraction = SystemClock.uptimeMillis()
+        dismissBubble()
+        removeBall()
+        val path = path()
+        val center = pos + winW / 2f
+        val dist = areaWidth() * (0.45f + Random.nextFloat() * 0.25f)
+        var target = center + dir * dist
+        if (!path.wholeScreen) {
+            val lo = winW / 2f; val hi = path.length + winW / 2f
+            if (target !in lo..hi) target = (center - dir * dist).coerceIn(lo, hi)
+        }
+        ballFrom = center
+        ballTo = target
+        ballStart = SystemClock.uptimeMillis()
+        val v = BallView()
+        val lp = WindowManager.LayoutParams(
+            ballSize, ballSize,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            setTitle("Yoda ball")
+            if (Build.VERSION.SDK_INT >= 30) fitInsetsTypes = WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
+        }
+        ball = v; ballParams = lp
+        placeBall(path, ballStart)
+        wm.addView(v, lp)
+        fetchTarget = path.normalize(target - winW / 2f)
+        setMode(Mode.FETCH)
+    }
+
+    /** Ball on the ground: rolling out at first, then in her mouth while she carries it back. */
+    private fun placeBall(path: Perimeter, now: Long) {
+        val v = ball ?: return
+        val lp = ballParams ?: return
+        val centerAlongPath = if (mode == Mode.CARRY) {
+            pos + winW / 2f + dir * winW * 0.42f
+        } else {
+            val t = ((now - ballStart) / 900f).coerceIn(0f, 1f)
+            val ease = 1f - (1f - t) * (1f - t)
+            ballFrom + (ballTo - ballFrom) * ease
+        }
+        val p = path.pose(path.normalize(centerAlongPath - winW / 2f))
+        val b = ballSize
+        val lift = if (mode == Mode.CARRY) (winW * 0.28f).roundToInt() else 0
+        val (x, y) = when (p.edge) {
+            Perimeter.Edge.BOTTOM -> (p.x + winW / 2 - b / 2) to (p.y + winW - b - lift)
+            Perimeter.Edge.RIGHT -> (p.x + winW - b - lift) to (p.y + winW / 2 - b / 2)
+            Perimeter.Edge.TOP -> (p.x + winW / 2 - b / 2) to (p.y + lift)
+            Perimeter.Edge.LEFT -> (p.x + lift) to (p.y + winW / 2 - b / 2)
+        }
+        if (lp.x != x || lp.y != y) {
+            lp.x = x; lp.y = y
+            if (v.isAttachedToWindow) wm.updateViewLayout(v, lp)
+        }
+    }
+
+    private fun pickUpBall() {
+        dir = -dir
+        // With "running with the ball" art the ball is in the picture; otherwise keep drawing it at her mouth.
+        if (runBallFrames != null) removeBall()
+        setMode(Mode.CARRY)
+    }
+
+    private fun dropBall() {
+        removeBall()
+        setMode(Mode.SIT)
+        say("🎾", "Again?", buttons = listOf("Throw again" to { throwBall() }, "Done" to {}), autoHideMs = 8000)
+    }
+
+    private fun removeBall() {
+        ball?.let { runCatching { wm.removeView(it) } }
+        ball = null
+        ballParams = null
+    }
+
+    // ---------------------------------------------------------------- shake → dizzy
+
+    private val sensors = ctx.getSystemService(SensorManager::class.java)
+    private val shakes = ArrayDeque<Long>()
+    private var dizzyUntil = 0L
+
+    override fun onSensorChanged(e: SensorEvent) {
+        val g = kotlin.math.sqrt(e.values[0] * e.values[0] + e.values[1] * e.values[1] + e.values[2] * e.values[2])
+        if (g < 24f) return // about 2.5 g: a real shake, not walking
+        val now = SystemClock.uptimeMillis()
+        shakes.addLast(now)
+        while (shakes.isNotEmpty() && now - shakes.first() > 1200) shakes.removeFirst()
+        if (shakes.size >= 3 && now > dizzyUntil && mode != Mode.DRAG) {
+            shakes.clear()
+            dizzyUntil = now + 6000
+            removeBall()
+            if (bubble == null) setMode(Mode.DIZZY)
+        }
+    }
+
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+
+    // ---------------------------------------------------------------- used by the service
+
+    /** Middle of the pet along the path, and the path's length (to see if two pets meet). */
+    fun centerAlongPath(): Float = pos + winW / 2f
+    fun pathLength(): Float = path().length
+    val isFree: Boolean get() = attached && bubble == null && mode in setOf(Mode.WALK, Mode.STAND, Mode.SIT)
+
+    fun faceToward(otherCenter: Float) {
+        dir = if (shortest(path(), otherCenter - centerAlongPath()) >= 0) 1 else -1
+    }
+
+    fun startPlay() { if (attached) setMode(Mode.PLAY) }
+
+    fun startRun(direction: Int, ms: Long) {
+        if (!attached) return
+        dir = if (direction >= 0) 1 else -1
+        setMode(Mode.RUN)
+        modeUntil = SystemClock.uptimeMillis() + ms
+    }
+
+    /** Hello after the phone was put away for a while. */
+    fun greet(body: String?) {
+        if (!attached) return
+        jump()
+        say("You're back! 🐾", body, autoHideMs = 6000)
+    }
+
+    /** A Listening Mirror reminder or "you're seeing them soon" note. */
+    fun announceConcert(title: String, body: String, url: String?) {
+        if (!attached) return
+        val buttons = if (url != null) listOf("Open" to { openUrl(url) }, "Nice!" to {}) else emptyList()
+        say(title, body, buttons = buttons, autoHideMs = 20_000, dismissOnOutside = buttons.isEmpty())
+        playWhileTalking(headbangFrames, frameMs = 125, forMs = 3_000)
+    }
+
+    /** Once when the battery gets low. */
+    fun lowBattery(level: Int) {
+        if (!attached) return
+        say("🔋 $level%", "I'm getting so tired… charge me?", autoHideMs = 6000)
+        playWhileTalking(tiredFrames ?: sleepFrames, frameMs = 900, forMs = 6_000)
     }
 
     // ---------------------------------------------------------------- alerts

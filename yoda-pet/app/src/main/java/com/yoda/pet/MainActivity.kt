@@ -163,6 +163,25 @@ class MainActivity : Activity() {
                 startActivity(Intent(Intent.ACTION_VIEW, spotify.authorizeUri()))
             })
         }
+        // For a friend using the app: their own Spotify app's Client ID (optional).
+        list.addView(text("Own Spotify app (optional, e.g. for a friend): paste its Client ID. Leave empty to use the built-in one.", 12f, muted).apply { setPadding(0, dp(10), 0, dp(2)) })
+        list.addView(android.widget.EditText(this).apply {
+            hint = "Spotify Client ID"
+            setText(prefs.spotifyClientId.orEmpty())
+            setSingleLine()
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            setOnFocusChangeListener { _, has ->
+                if (!has) {
+                    val v = text.toString().trim()
+                    if (v != prefs.spotifyClientId.orEmpty()) {
+                        prefs.spotifyClientId = v
+                        spotify.disconnect() // a different app needs a fresh sign-in
+                        Toast.makeText(this@MainActivity, if (v.isEmpty()) "Using the built-in Spotify app." else "Saved — now tap Connect Spotify.", Toast.LENGTH_SHORT).show()
+                        render()
+                    }
+                }
+            }
+        })
 
         section("Alerts")
         toggle("Email alerts", "Tell me who new Gmail is from.", prefs.emailAlerts) { prefs.emailAlerts = it }
@@ -183,6 +202,7 @@ class MainActivity : Activity() {
 
         section("Listening Mirror")
         toggle("New concerts 🎸", "When a new concert lands in your Deciding deck, Yoda tells you (checks every 15 min).", prefs.concertAlerts) { prefs.concertAlerts = it }
+        toggle("Going list 🎟️", "“You're seeing them in 12 days!” when a song by a band you'll see plays, the evening before, and 2 hours before doors.", prefs.goingAlerts) { prefs.goingAlerts = it }
 
         section("Other notifications")
         list.addView(text("Pick apps whose notifications Yoda reads out — Listening Mirror Companion, Paper World, GitHub… An app shows up here after it has sent at least one notification. Websites in Chrome appear by their address.", 13f, muted).apply { setPadding(0, 0, 0, dp(6)) })
@@ -232,6 +252,17 @@ class MainActivity : Activity() {
         section("Walking")
         toggle("Walk around the whole screen", "Bottom, up the side, across the top and back down. Off = only along the bottom.", prefs.wholeScreen) { prefs.wholeScreen = it }
         toggle("Headbang when music plays 🤘", "When a song is playing on the phone, Yoda headbangs now and then.", prefs.danceToMusic) { prefs.danceToMusic = it }
+
+        section("Fun")
+        toggle("Both pets on screen 🐶🐶", "Yoda and Koton walk together — when they meet they play and chase each other.", prefs.friendsMode) {
+            prefs.friendsMode = it
+            if (YodaService.isRunning) { YodaService.stop(this); YodaService.start(this) }
+        }
+        toggle("Say hello when I unlock", "After the phone was put away for 20+ minutes (at most once an hour), with your next meeting.", prefs.greetOnUnlock) { prefs.greetOnUnlock = it }
+        toggle("Christmas hat 🎄", "1 December – 6 January, once the Santa-hat pictures are in the app.", prefs.seasonal) {
+            prefs.seasonal = it
+            if (YodaService.isRunning) { YodaService.stop(this); YodaService.start(this) }
+        }
 
         section("Pet")
         list.addView(LinearLayout(this).apply {
@@ -284,6 +315,8 @@ class MainActivity : Activity() {
                 "• Double-tap ${pet.name}: ${pet.he} jumps and plays one of your favourite songs.\n" +
                 "• Hold ${pet.name}: email alerts on/off and where ${pet.he} walks.\n" +
                 "• Drag ${pet.name} with your finger and drop ${pet.him} anywhere — ${pet.he} lands on the nearest edge.\n" +
+                "• Rub ${pet.name} back and forth to pet ${pet.him}. Shake the phone and ${pet.he} gets dizzy.\n" +
+                "• Hold ${pet.name} for the menu: throw the ball 🎾, give a treat 🦴.\n" +
                 "• When music plays on the phone ${pet.he} headbangs 🤘\n" +
                 "• 5 minutes before a meeting ${pet.he} barks and tells you what it is.\n" +
                 "• When new email arrives ${pet.he} brings you an envelope and tells you who it's from, with an Open it button.\n" +

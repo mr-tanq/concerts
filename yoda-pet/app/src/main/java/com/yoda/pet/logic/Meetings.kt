@@ -9,6 +9,7 @@ data class CalendarEvent(
     val allDay: Boolean,
     val canceled: Boolean,
     val declined: Boolean,
+    val end: Long = begin,
 ) {
     val key: String get() = "$eventId@$begin"
 }
