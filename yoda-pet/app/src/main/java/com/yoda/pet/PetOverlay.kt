@@ -142,8 +142,11 @@ class PetOverlay(
 
         override fun onDraw(c: Canvas) {
             val d = sprite ?: return
-            val dw = d.intrinsicWidth * scale
-            val dh = d.intrinsicHeight * scale
+            // Same scale for every pose; a pose wider/taller than the window (long play bow,
+            // stretched-out nap, dizzy stars) is shrunk just enough to fit instead of being cut off.
+            val fit = minOf(1f, winW / (d.intrinsicWidth * scale), winH / (d.intrinsicHeight * scale))
+            val dw = d.intrinsicWidth * scale * fit
+            val dh = d.intrinsicHeight * scale * fit
             c.save()
             c.translate(width / 2f, height / 2f)
             c.rotate(rotationDeg + wobble)
