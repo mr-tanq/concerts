@@ -1,14 +1,14 @@
 {
   "$schema": "Listening Mirror Recommendations Schema v2",
   "meta": {
-    "lastUpdated": "2026-12-01T01:56:05.749Z",
+    "lastUpdated": "2026-12-01T03:19:06.979Z",
     "generatedBy": "discover-concerts.mjs",
-    "runStatus": "DEGRADED",
+    "runStatus": "SUCCESS",
     "crawl": {
-      "daysTotal": 548,
-      "daysFresh": 547,
-      "daysCached": 0,
-      "daysStale": 1,
+      "daysTotal": 549,
+      "daysFresh": 3,
+      "daysCached": 546,
+      "daysStale": 0,
       "daysMissing": 0,
       "concertsFailed": 0,
       "concertsOpened": 3,
@@ -21,12 +21,12 @@
       "editionsFailed": 0,
       "editionsStale": 0,
       "watchedUrls": 16,
-      "watchedRecovered": 4,
+      "watchedRecovered": 3,
       "revisited": 0,
       "official": {
         "sources": 2,
-        "verified": 2,
-        "reused": 0,
+        "verified": 0,
+        "reused": 2,
         "failed": 0,
         "published": 2,
         "merge": {
@@ -37,5 +37,163 @@
       }
     }
   },
-  "concerts": []
+  "concerts": [
+    {
+      "id": "rec-podiuminfo-504773",
+      "source": "podiuminfo",
+      "sourceId": "504773",
+      "artist": "Prong",
+      "lineup": [
+        "Prong"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Prong"
+      ],
+      "date": "2027-09-02",
+      "time": null,
+      "venue": "TivoliVredenburg",
+      "city": "Utrecht",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/3905/100_Prong_1.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/145908/cd/Prong/TivoliVredenburg/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/504773/Prong/TivoliVredenburg/",
+      "match": {
+        "score": 37,
+        "label": "Possible match",
+        "matchedBy": "similar",
+        "reason": "Similar to Pro-Pain",
+        "matchedArtists": [
+          "Prong"
+        ],
+        "similarVia": "Pro-Pain"
+      },
+      "discoveredAt": "2026-12-01T03:19:06.979Z",
+      "lastSeenAt": "2026-12-01T03:19:06.979Z"
+    },
+    {
+      "id": "rec-podiuminfo-504221",
+      "source": "podiuminfo",
+      "sourceId": "504221",
+      "artist": "Born From Pain",
+      "lineup": [
+        "Born From Pain"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Born From Pain"
+      ],
+      "date": "2027-02-19",
+      "time": null,
+      "venue": "Baroeg",
+      "city": "Rotterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/605/100_Born_From_Pain_1.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/504221/Born-From-Pain/Baroeg/",
+      "match": {
+        "score": 34,
+        "label": "Possible match",
+        "matchedBy": "similar",
+        "reason": "Similar to Pro-Pain",
+        "matchedArtists": [
+          "Born From Pain"
+        ],
+        "similarVia": "Pro-Pain"
+      },
+      "discoveredAt": "2026-12-01T03:19:06.979Z",
+      "lastSeenAt": "2026-12-01T03:19:06.979Z"
+    },
+    {
+      "id": "rec-podiuminfo-504223",
+      "source": "podiuminfo",
+      "sourceId": "504223",
+      "artist": "Born From Pain",
+      "lineup": [
+        "Born From Pain"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Born From Pain"
+      ],
+      "date": "2027-02-26",
+      "time": null,
+      "venue": "Iduna",
+      "city": "Drachten",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/605/100_Born_From_Pain_1.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/145925/cd/Born-from-Pain-Inherited-support-Rise-or-Die-tour/Iduna/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/504223/Born-From-Pain/Iduna/",
+      "match": {
+        "score": 34,
+        "label": "Possible match",
+        "matchedBy": "similar",
+        "reason": "Similar to Pro-Pain",
+        "matchedArtists": [
+          "Born From Pain"
+        ],
+        "similarVia": "Pro-Pain"
+      },
+      "discoveredAt": "2026-12-01T03:19:06.979Z",
+      "lastSeenAt": "2026-12-01T03:19:06.979Z"
+    },
+    {
+      "id": "rec-festivalinfo-37616",
+      "source": "festivalinfo",
+      "sourceId": "37616",
+      "artist": "True Spirit Fest",
+      "festivalName": "True Spirit Fest",
+      "endDate": "2027-03-06",
+      "lineup": [
+        "Born From Pain",
+        "No Turning Back",
+        "Inherited",
+        "Curselifter",
+        "Peace Of Mind",
+        "Dagger Threat",
+        "Deathwish",
+        "Leave Me Out"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Born From Pain"
+      ],
+      "date": "2027-03-06",
+      "time": null,
+      "venue": "True Spirit Fest",
+      "city": "Tilburg",
+      "country": "NL",
+      "isFestival": true,
+      "image": null,
+      "ticketUrl": "https://www.festivalinfo.nl/ticket/145928/df/True-Spirit-Fest-No-Turning-Back-Born-From-Pain-Dagger-Threat-Peace-of-Mind-and-many-more/",
+      "sourceApis": [
+        "festivalinfo"
+      ],
+      "sourceUrl": "https://www.festivalinfo.nl/festival/37616/True-Spirit-Fest/2027/",
+      "match": {
+        "score": 34,
+        "label": "Possible match",
+        "matchedBy": "similar",
+        "reason": "Similar to Pro-Pain",
+        "matchedArtists": [
+          "Born From Pain"
+        ],
+        "similarVia": "Pro-Pain"
+      },
+      "discoveredAt": "2026-12-01T03:19:06.979Z",
+      "lastSeenAt": "2026-12-01T03:19:06.979Z"
+    }
+  ]
 }
