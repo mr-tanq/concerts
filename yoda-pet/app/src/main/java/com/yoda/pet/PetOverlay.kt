@@ -512,7 +512,7 @@ class PetOverlay(
         if (ball != null && m != Mode.FETCH && m != Mode.CARRY) removeBall()
         mode = m
         val now = SystemClock.uptimeMillis()
-        modeUntil = now + when (m) {
+        val duration = when (m) {
             Mode.WALK -> Random.nextLong(6_000, 14_000)
             Mode.STAND -> Random.nextLong(2_500, 5_000)
             Mode.SIT -> Random.nextLong(4_000, 8_000)
@@ -532,6 +532,9 @@ class PetOverlay(
             Mode.GUITAR -> Random.nextLong(8_000, 14_000)
             Mode.JUMP, Mode.TALK, Mode.DRAG, Mode.FETCH, Mode.PET -> Long.MAX_VALUE
         }
+        // "Until something else happens": never add to MAX_VALUE — it overflows to the past
+        // and the mode would end on the very next frame (that broke fetching and petting).
+        modeUntil = if (duration == Long.MAX_VALUE) Long.MAX_VALUE else now + duration
         if (m == Mode.JUMP) jumpStart = now
         modeStart = now
     }

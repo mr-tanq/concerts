@@ -11,8 +11,8 @@ android {
         applicationId = "com.yoda.pet"
         minSdk = 26
         targetSdk = 35
-        versionCode = 16
-        versionName = "3.2"
+        versionCode = 17
+        versionName = "3.3"
 
         // Spotify app Client ID. Not a secret: the app signs in with PKCE,
         // which never uses a client secret.
@@ -60,7 +60,7 @@ dependencies {
     // No libraries: plain platform views, HttpURLConnection and org.json.
     testImplementation(kotlin("test"))
     // Runs the real pet code (windows, touch, frames) on a simulated Android in unit tests.
-    testImplementation("org.robolectric:robolectric:4.9.2")
+    testImplementation("org.robolectric:robolectric:4.11.1")
     testImplementation("junit:junit:4.13.2")
     testImplementation("androidx.test:core:1.6.1")
 }
