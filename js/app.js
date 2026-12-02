@@ -2430,11 +2430,12 @@ function seasonOverview(concerts) {
 }
 
 function nextNight(concert) {
+  const days = daysUntil(concert.date);
   const node = el(`<section class="next-night" aria-label="Next night">
     <button type="button" class="next-night-open" aria-label="Open ${esc(displayPlannedArtist(concert.artist, concert))}: times and essentials">
       <span class="next-night-photo" aria-hidden="true"></span>
       <span class="next-night-copy">
-        <span class="next-night-count" aria-hidden="true"><b>${Math.max(0, daysUntil(concert.date))}</b><span>${daysUntil(concert.date) <= 0 ? 'Tonight' : daysUntil(concert.date) === 1 ? 'Night to go' : 'Nights to go'}</span></span>
+        <span class="next-night-count" aria-hidden="true">${days > 0 ? `<b>${days}</b>` : ""}<span>${days <= 0 ? 'Tonight' : days === 1 ? 'Night to go' : 'Nights to go'}</span></span>
         <span class="next-night-date">${weekdayShort(concert.date)} · ${fullDate(concert.date)}</span>
         <strong>${esc(displayPlannedArtist(concert.artist, concert))}${ticketMark(concert)}</strong>
         <span class="next-night-venue">${esc([concert.venue,concert.city].filter(Boolean).join(', '))}</span>
