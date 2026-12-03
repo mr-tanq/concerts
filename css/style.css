@@ -3538,3 +3538,5 @@ details.season-overview .season-chart { border-top: 0; margin-top: 10px; padding
   .ti-price .ti-facts { grid-template-columns: minmax(0, 1fr); }
   .ti-watch-embedded form { grid-template-columns: minmax(0, 1fr); }
 }
+.warmup-spotify { gap:8px; background:none; border:0; color:inherit; cursor:pointer; padding:0; }
+.warmup-spotify:disabled { opacity:.5; cursor:default; }

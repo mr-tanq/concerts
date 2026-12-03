@@ -2,6 +2,7 @@ import {selectWarmupReference,sameTourReference,referenceURL,warmupArtistKey,war
 import {requestWarmupSetlist} from './warmup-setlist-request.js?v=festival-discovery-20261031';
 import {getGithubConfig,getFile} from './github-api.js';
 import {buildSetlistGuide} from './setlist-prediction.js?v=setlist-guide-20261111';
+import {playlistTrackNames,createSetlistPlaylist} from './warmup-spotify-playlist.js';
 let snapshot,snapshotAt=0;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Amsterdam',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
@@ -59,6 +60,20 @@ export function mountWarmupSetlist(host,concert,artist,archive) {
       body.innerHTML=html;
     }
     refresh.hidden=false;
+    body.querySelector('.warmup-spotify')?.remove();
+    const names=playlistTrackNames(guide,artist);
+    if(names.length) {
+      const btn=document.createElement('button');btn.type='button';btn.className='plain-act warmup-spotify';
+      btn.setAttribute('aria-label','Create Spotify playlist from this setlist');
+      btn.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#1db954"/><path d="M5.5 9.2c4.2-1.2 9-.9 13 1.4M6.2 12.6c3.5-1 7.3-.7 10.5 1.2M7 15.8c2.8-.8 5.6-.5 8.2.9" fill="none" stroke="#000" stroke-width="1.6" stroke-linecap="round"/></svg> <span>Spotify playlist</span>';
+      btn.addEventListener('click',async event=>{
+        event.stopPropagation();btn.disabled=true;status.textContent='Creating Spotify playlist…';
+        try{const r=await createSetlistPlaylist(names,artist);status.textContent='Playlist created with '+r.added+' of '+names.length+' songs.';if(r.url)window.open(r.url,'_blank','noopener');}
+        catch(e){status.textContent=e.message;}
+        finally{btn.disabled=false;}
+      });
+      body.append(btn);
+    }
   };
   async function poll(until=Date.now()+10*60000) {
     clearTimeout(timer);
