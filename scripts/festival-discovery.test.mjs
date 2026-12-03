@@ -5,6 +5,7 @@ import {readFile} from 'node:fs/promises';
 import {parseFestivalEvents,festivalMonthKeys,festivalURL,discoverFestivals,watchedFestivalUrls} from './sources/festivalinfo.mjs';
 import {normalizeArtistName} from './sources/podiuminfo.mjs';
 import {warmupArtists} from '../js/warmup-setlist-model.js';
+import {hasVisitedFestival} from '../js/festival-revisit-model.js';
 const url='https://www.festivalinfo.nl/festival/36695/Roadburn/2027/';
 const festival={ '@type':'Festival',url,name:'Roadburn',startDate:'2027-04-15',endDate:'2027-04-18',location:{name:'Roadburn',address:{addressLocality:'Tilburg',addressCountry:'NL'}},performer:[{name:'Neurosis'},{name:'Emma Ruth Rundle'},{name:'Neurosis'}]};
 const html=(e=festival)=>`<script type="application/ld+json">${JSON.stringify(e)}</script>`;
@@ -65,6 +66,16 @@ test('overlapping editions remain discoverable until the last day; country rules
 });
 test('festivals use billed bands in Warm-up and not the festival title',()=>{
   assert.deepEqual(warmupArtists({isFestival:true,artist:'Roadburn',lineup:['Neurosis','Neurosis','Emma Ruth Rundle']}),['Neurosis','Emma Ruth Rundle']);
+});
+test('festival discovery displays prior attendance without changing selection',async()=>{
+  const result=await discoverFestivals({...options,cache:{},fetcher:async u=>u===url?html():month(festival)});
+  const event=result.events[0];
+  assert.equal(hasVisitedFestival(event,[{isFestival:true,festivalName:'Roadburn 2026',date:'2026-04-16'}]),true);
+  assert.equal(hasVisitedFestival(event,[{isFestival:true,festivalName:'Another festival',date:'2026-04-16'}]),false);
+  assert.equal(result.events.length,1);
+  const app=await readFile(new URL('../js/app.js',import.meta.url),'utf8');
+  assert.match(app,/festival-visit-notice[^`]*hasVisitedFestival\(c, archiveConcerts\)/);
+  assert.match(app,/visitNotice\.style\.display = hasVisitedFestival\(deckQueue\[0\], archiveConcerts\)/);
 });
 const source=await readFile(new URL('./discover-concerts.mjs',import.meta.url),'utf8');
 const helpers=source.slice(source.indexOf('const slug ='),source.indexOf('// ---------- 3. Scoring'));

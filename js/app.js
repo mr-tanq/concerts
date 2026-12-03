@@ -1,7 +1,7 @@
 import { clearWatchConnection, readWatchConnection, saveWatchConnection } from './ticket-watch-store.js';
 import { renderTicketWatchList } from './ticket-watch-panel.js';
 import { warmupArtists } from "./warmup-setlist-model.js?v=festival-discovery-20261031";
-import {canShowFestivalRevisit} from "./festival-revisit-model.js?v=festival-revisit-20261111";
+import {canShowFestivalRevisit,hasVisitedFestival} from "./festival-revisit-model.js?v=festival-visit-20261203";
 import {festivalArtworkMatchesEdition} from "./festival-artwork.js?v=festival-images-20261111";
 import {usableConcertImage} from "./concert-image-quality.js?v=source-logo-20261111";
 import { mountWarmupSetlist } from "./warmup-setlists.js?v=setlist-guide-20261111";
@@ -849,6 +849,8 @@ function refreshArchiveViews(archiveData) {
 
 function renderArchive(archiveData) {
   archiveConcerts = archiveData.concerts || [];
+  const visitNotice = document.querySelector("#panel-concerts .stage .festival-visit-notice");
+  if (visitNotice) visitNotice.style.display = hasVisitedFestival(deckQueue[0], archiveConcerts) ? "" : "none";
   archiveView = buildArchiveView(archiveConcerts, new Date(dutchToday() + "T12:00:00"));
   const root = document.getElementById("panel-archive");
   root.innerHTML = "";
@@ -1958,6 +1960,7 @@ function stageCard(c) {
       <div class="stage-copy">
         <div class="stage-when">${weekdayShort(c.date)} ${dayMonth(c.date)} ${yearOf(c.date)}${c.isFestival && c.endDate && c.endDate !== c.date ? ` → ${fullDate(c.endDate)}` : ""}${time}</div>
         <h2 class="stage-artist">${esc(displayPlannedArtist(c.artist, c))}</h2>
+        ${c.isFestival ? `<div class="festival-revisit-notice festival-visit-notice" role="note" style="display:${hasVisitedFestival(c, archiveConcerts) ? "flex" : "none"}"><strong>FESTIVAL REVISIT</strong><span>You've visited this festival before.</span></div>` : ""}
         ${added.length ? `<div class="festival-revisit-notice" role="note"><strong>BACK IN DECIDING · LINEUP UPDATED</strong><span>New since you passed: ${esc(newNames)}</span></div>` : ""}
         ${stageSupport.length ? `<div class="stage-with">${c.isFestival ? "Your matches:" : "with"} ${esc(stageSupport.slice(0, 3).join(", "))}${stageSupport.length > 3 ? ` +${stageSupport.length - 3}` : ""}</div>` : ""}
         <div class="stage-venue">${esc(placeLine(c, displayPlannedArtist(c.artist, c)))}</div>
