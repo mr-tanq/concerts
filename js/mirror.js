@@ -65,7 +65,10 @@ export function renderMirror(root) {
   root.innerHTML = "";
 
   completeSpotifyLoginIfRedirected().then((result) => {
-    if (result.handled) renderMirror(root); // re-render once the redirect round-trip resolves
+    if (result.handled) {
+      renderMirror(root); // re-render once the redirect round-trip resolves
+      if (!result.ok) root.prepend(el(`<p class="status bad">Spotify login: ${esc(result.error || "Authorization failed")}. Try again in Settings → Spotify.</p>`));
+    }
   }).catch((err) => {
     console.error(err);
     root.appendChild(el(`<p class="status bad">Login check failed: ${esc(err.message)}</p>`));
@@ -84,6 +87,7 @@ export function renderMirror(root) {
   // other way.
   try {
     if (!spotifyAvailable && !androidAvailable) {
+      stopPolling();
       // Neither path configured -- fall back to the original Spotify
       // onboarding, since that's still the primary source we'd want set up.
       const stage = !getSpotifyConfig()?.clientId ? "clientId" : "connect";
