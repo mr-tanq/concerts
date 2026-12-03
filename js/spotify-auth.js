@@ -18,6 +18,7 @@ const SCOPES = [
   "user-read-currently-playing",
   "user-read-playback-state",
   "user-modify-playback-state",
+  "playlist-modify-private",
 ].join(" ");
 
 export function getSpotifyConfig() {
