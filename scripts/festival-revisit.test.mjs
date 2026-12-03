@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {festivalLineupRevisit,canShowFestivalRevisit,sameFestivalUpdate} from '../js/festival-revisit-model.js';
+import {festivalLineupRevisit,canShowFestivalRevisit,sameFestivalUpdate,hasVisitedFestival} from '../js/festival-revisit-model.js';
 
 const id='rec-festivalinfo-36695';
 const dismissal={id,source:'festivalinfo',sourceId:'36695',isFestival:true,
@@ -15,6 +15,24 @@ const asRecommendation=update=>({id,source:'festivalinfo',isFestival:true,
   lineup:festival.lineup,festivalUpdate:update});
 const history=({dismissed=[dismissal],plannedIds=[]}={})=>({
   dismissedIds:[id],dismissed,plannedIds
+});
+
+test('only an earlier archived edition of the same festival counts as a visit',()=>{
+  const event={isFestival:true,festivalName:'Róadburn',date:'2027-04-15'};
+  const attended={isFestival:true,festivalName:'Roadburn 2025',date:'2025-04-17'};
+  assert.equal(hasVisitedFestival(event,[attended]),true);
+  assert.equal(hasVisitedFestival({...event,festivalName:'Roadburn 2027'},[attended]),true);
+  assert.equal(hasVisitedFestival(event,[]),false);
+  for(const other of [
+    {...attended,isFestival:false},
+    {...attended,festivalName:'Roadburn Afterparty 2025'},
+    {...attended,festivalName:'Roadburn 2026'},
+    {...attended,date:'2027-04-15',festivalName:'Roadburn'},
+    {...attended,date:'2028-04-15',festivalName:'Roadburn'},
+    {...attended,date:null}
+  ]) assert.equal(hasVisitedFestival(event,[other]),false);
+  assert.equal(hasVisitedFestival({...event,isFestival:false},[attended]),false);
+  assert.equal(hasVisitedFestival({...event,festivalName:'',artist:''},[attended]),false);
 });
 
 test('new favorite bands on a confirmed edition bring a passed festival back',()=>{

@@ -5,6 +5,18 @@ const supportedSource=s=>['festivalinfo','officialfestival'].includes(s);
 const key=value=>String(value||'').normalize('NFKD')
   .replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 
+export function hasVisitedFestival(event,archive) {
+  if(event?.isFestival!==true||!/^\d{4}-\d{2}-\d{2}$/.test(event.date||''))return false;
+  const festivalKey=c=>{
+    const name=key(c.festivalName||c.artist),year=c.date?.slice(0,4);
+    return year&&name.endsWith(` ${year}`)?name.slice(0,-5).trim():name;
+  };
+  const name=festivalKey(event);
+  return !!name&&(archive||[]).some(c=>c.isFestival===true
+    &&/^\d{4}-\d{2}-\d{2}$/.test(c.date||'')&&c.date<event.date
+    &&festivalKey(c)===name);
+}
+
 export function festivalLineupRevisit(event,dismissed,signalByName,minPlaycount=5) {
   if(event?.isFestival!==true||!supportedSource(event.source)
     ||!event.concertId||!dismissed || dismissed.source!==event.source
