@@ -18,6 +18,7 @@ const SCOPES = [
   "user-read-currently-playing",
   "user-read-playback-state",
   "user-modify-playback-state",
+  "playlist-modify-private",
 ].join(" ");
 
 export function getSpotifyConfig() {
@@ -36,6 +37,12 @@ function saveTokens(tokens) {
 
 export function isSpotifyConnected() {
   return !!getTokens()?.refreshToken;
+}
+
+export function hasSpotifyScopes(scopes) {
+  const granted = getTokens()?.scope;
+  return typeof granted === "string"
+    && scopes.every((scope) => granted.split(/\s+/).includes(scope));
 }
 
 export function disconnectSpotify() {
@@ -144,6 +151,7 @@ export async function completeSpotifyLoginIfRedirected() {
       accessToken: json.access_token,
       refreshToken: json.refresh_token,
       expiresAt: Date.now() + json.expires_in * 1000,
+      scope: json.scope || "",
     });
     return { handled: true, ok: true };
   } catch (err) {
@@ -193,6 +201,7 @@ async function refreshAccessToken() {
     // if a new one wasn't issued.
     refreshToken: json.refresh_token || tokens.refreshToken,
     expiresAt: Date.now() + json.expires_in * 1000,
+    scope: json.scope || tokens.scope || "",
   });
   return json.access_token;
 }

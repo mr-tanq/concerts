@@ -1,7 +1,9 @@
-import {selectWarmupReference,sameTourReference,referenceURL,warmupArtistKey,warmupIdentity} from './warmup-setlist-model.js?v=festival-discovery-20261031';
-import {requestWarmupSetlist} from './warmup-setlist-request.js?v=festival-discovery-20261031';
+import {selectWarmupReference,sameTourReference,referenceURL,warmupArtistKey,warmupIdentity,warmupPlaylistEligible,warmupPlaylistSongs} from './warmup-setlist-model.js?v=spotify-warmup-20261203';
+import {requestWarmupSetlist} from './warmup-setlist-request.js?v=spotify-warmup-20261203';
 import {getGithubConfig,getFile} from './github-api.js';
 import {buildSetlistGuide} from './setlist-prediction.js?v=setlist-guide-20261111';
+import {beginSpotifyLogin,getSpotifyConfig,hasSpotifyScopes,isSpotifyConnected} from './spotify-auth.js';
+import {createSpotifyPlaylist,spotifyPlaylistScopes} from './spotify-playlist.js?v=spotify-warmup-20261203';
 let snapshot,snapshotAt=0;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Amsterdam',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
@@ -56,7 +58,41 @@ export function mountWarmupSetlist(host,concert,artist,archive) {
         html+='<li><a href="'+esc(referenceURL(ref.sourceUrl))+'" target="_blank" rel="noopener noreferrer">'+esc(title||'Source show')+'</a>'+(event.tour?' · '+esc(event.tour):'')+'</li>';
       }
       html+='</ul></details>';
+      if(guide.songs.length)html+='<div class="warmup-playlist"><button type="button" class="plain-act warmup-playlist-button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M6.5 9.2c4.1-1.2 8.6-.8 12 1.5M7.3 12.2c3.4-1 7.1-.6 10.1 1.3M8.2 15.1c2.8-.8 5.7-.4 8.1 1.1"></path></svg>Create Spotify playlist</button><span class="warmup-playlist-status" role="status" aria-live="polite"></span></div>';
       body.innerHTML=html;
+      const playlistButton=body.querySelector('.warmup-playlist-button');
+      if(playlistButton) {
+        const playlistStatus=body.querySelector('.warmup-playlist-status');
+        const configured=!!getSpotifyConfig()?.clientId;
+        const connected=configured&&isSpotifyConnected();
+        const scoped=warmupPlaylistEligible(reference,concert,artist,guide,today());
+        const authorized=scoped&&connected&&hasSpotifyScopes(spotifyPlaylistScopes);
+        playlistButton.disabled=!authorized;
+        if(!scoped)playlistStatus.textContent=reference?.sourceEvent?.isFestival
+          ?'Playlist creation is unavailable for a festival setlist.'
+          :'A playlist is available only for a setlist saved for this exact concert.';
+        else if(!configured||!connected)playlistStatus.textContent='Connect Spotify in Mirror to create a playlist.';
+        else if(!authorized) {
+          playlistStatus.textContent='Reconnect Spotify to grant private-playlist access. ';
+          const reconnect=document.createElement('button');
+          reconnect.type='button';reconnect.className='plain-act';reconnect.textContent='Reconnect Spotify';
+          reconnect.addEventListener('click',()=>beginSpotifyLogin().catch(error=>{playlistStatus.textContent=error.message;}));
+          playlistStatus.append(reconnect);
+        }
+        playlistButton.addEventListener('click',async()=>{
+          playlistButton.disabled=true;playlistStatus.textContent='Finding songs and creating playlist…';
+          try {
+            const url=await createSpotifyPlaylist(artist,concert,warmupPlaylistSongs(reference));
+            playlistStatus.textContent='';
+            const link=document.createElement('a');
+            link.className='plain-act';link.href=url;link.target='_blank';link.rel='noopener noreferrer';
+            link.textContent='Open playlist ↗';playlistStatus.append(link);
+          } catch(error) {
+            playlistStatus.textContent=error.message;
+            playlistButton.disabled=false;
+          }
+        });
+      }
     }
     refresh.hidden=false;
   };
