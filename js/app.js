@@ -1,10 +1,10 @@
 import { clearWatchConnection, readWatchConnection, saveWatchConnection } from './ticket-watch-store.js';
 import { renderTicketWatchList } from './ticket-watch-panel.js';
-import { warmupArtists } from "./warmup-setlist-model.js?v=festival-discovery-20261031";
+import { warmupArtists } from "./warmup-setlist-model.js?v=spotify-warmup-20261203";
 import {canShowFestivalRevisit} from "./festival-revisit-model.js?v=festival-revisit-20261111";
 import {festivalArtworkMatchesEdition} from "./festival-artwork.js?v=festival-images-20261111";
 import {usableConcertImage} from "./concert-image-quality.js?v=source-logo-20261111";
-import { mountWarmupSetlist } from "./warmup-setlists.js?v=setlist-guide-20261111";
+import { mountWarmupSetlist } from "./warmup-setlists.js?v=spotify-warmup-20261203";
 import { removeArchiveRecord, mountArchiveRemoval } from "./archive-remove.js?v=archive-remove-20261025";
 import { mutateJSONFiles } from "./github-transaction.js?v=atomic-concerts-20261016";
 import { mountSupportDiscovery } from "./concert-discovery.js?v=image-share-20261015";

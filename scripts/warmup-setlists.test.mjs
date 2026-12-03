@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {warmupArtists,warmupArtistKey,referenceDate,validWarmupReference,selectWarmupReference,sameTourReference,automaticWarmupCandidates} from '../js/warmup-setlist-model.js';
+import {warmupArtists,warmupArtistKey,referenceDate,validWarmupReference,selectWarmupReference,sameTourReference,automaticWarmupCandidates,warmupPlaylistEligible,warmupPlaylistSongs} from '../js/warmup-setlist-model.js';
 import {buildSetlistGuide} from '../js/setlist-prediction.js';
+import {cleanPlaylistSongs,createSpotifyPlaylist} from '../js/spotify-playlist.js';
+import {hasSpotifyScopes} from '../js/spotify-auth.js';
 import {resolveWarmupSetlist} from './lib/warmup-setlist-resolver.mjs';
 const now=Date.parse('2026-10-29T12:00Z'),today='2026-10-29';
 const c={id:'going-one',artist:'Band + Guest Band',date:'2027-01-15',venue:'Room',city:'Utrecht',country:'NL',schedule:{date:'2027-01-15',main:{name:'Band'},support:[{name:'Guest Band'},{name:'GUEST BAND'}]}};
@@ -33,6 +35,22 @@ test('archived setlists become clearly labelled recent references, not evidence 
 test('only verified matching tour evidence enables same-tour label',()=>{
  assert.equal(sameTourReference({...record(),matchType:'tour-reference',tourEvidence:{kind:'concert-tour',tour:'Recent Tour'}}),true);
  assert.equal(sameTourReference({...record(),matchType:'tour-reference',tourEvidence:{kind:'concert-tour',tour:'Different Tour'}}),false);
+});
+test('playlists use one exact-concert setlist and exclude unrelated and festival references',()=>{
+ const ref={...record(),references:[record('Band','2026-10-27'),record('Guest Band')]};
+ const guide={songs:[{name:'Song one'}]};
+ assert.equal(warmupPlaylistEligible(ref,c,'Band',guide,today),true);
+ assert.deepEqual(warmupPlaylistSongs(ref),['Song one','Song two']);
+ assert.equal(warmupPlaylistEligible({...ref,targetIdentity:'other'},c,'Band',guide,today),false);
+ assert.equal(warmupPlaylistEligible(ref,c,'Guest Band',guide,today),false);
+ assert.equal(warmupPlaylistEligible({...ref,sourceEvent:{...ref.sourceEvent,isFestival:true}},c,'Band',guide,today),false);
+ assert.equal(warmupPlaylistEligible({...ref,sets:[]},c,'Band',guide,today),false);
+ assert.equal(warmupPlaylistEligible(ref,c,'Band',{songs:[]},today),false);
+ const touring={...c,tourName:'Current Tour'};
+ assert.equal(warmupPlaylistEligible(ref,touring,'Band',guide,today),false);
+ assert.equal(warmupPlaylistEligible({...ref,matchType:'tour-reference',
+  sourceEvent:{...ref.sourceEvent,tour:'Current Tour'},
+  tourEvidence:{kind:'concert-tour',tour:'Current Tour'}},touring,'Band',guide,today),true);
 });
 test('upcoming shows use latest completed recent show, not a future or differently named act',async()=>{
  const get=async raw=>{
@@ -114,4 +132,56 @@ test('multiple known tour shows take priority over unrelated festivals',async()=
  assert.equal(result.references.length,2);
  assert.equal(result.references[0].setlistFmId,'current-1');
  assert.equal(sameTourReference(result),true);
+});
+test('Spotify playlist songs drop blank and duplicate names without changing order',()=>{
+ assert.deepEqual(cleanPlaylistSongs([' First song ','','first song','Second song','  ', 'Third song']),
+  ['First song','Second song','Third song']);
+});
+test('Spotify playlist matches the exact artist and adds found songs in setlist order',async()=>{
+ const requests=[];
+ const fetcher=async(url,options={})=>{
+  const parsed=new URL(url);requests.push({url:parsed,options});
+  if(parsed.pathname==='/v1/search') {
+   const trackName=parsed.searchParams.get('q').match(/^track:(.*?) artist:/)[1];
+   return {ok:true,status:200,json:async()=>({tracks:{items:[
+    {uri:`spotify:track:wrong-${trackName}`,artists:[{name:'Another Band'}]},
+    {uri:`spotify:track:${trackName}`,artists:[{name:'Bánd'}]}
+   ]}})};
+  }
+  if(parsed.pathname==='/v1/me/playlists')
+   return {ok:true,status:201,json:async()=>({id:'playlist-id',external_urls:{spotify:'https://open.spotify.com/playlist/playlist-id'}})};
+  return {ok:true,status:201,json:async()=>({})};
+ };
+ const url=await createSpotifyPlaylist('Band',{
+  date:'2027-01-15',venue:'Room',city:'Utrecht'
+ },['Second song','','First song','second song'],{token:'test-token',fetcher});
+ assert.equal(url,'https://open.spotify.com/playlist/playlist-id');
+ const searches=requests.filter(r=>r.url.pathname==='/v1/search');
+ assert.deepEqual(searches.map(r=>r.url.searchParams.get('q')),
+  ['track:Second song artist:Band','track:First song artist:Band']);
+ const create=requests.find(r=>r.url.pathname==='/v1/me/playlists');
+ assert.equal(JSON.parse(create.options.body).name,'Band — 2027-01-15 setlist');
+ assert.equal(JSON.parse(create.options.body).public,false);
+ const add=requests.find(r=>r.url.pathname.endsWith('/items'));
+ assert.deepEqual(JSON.parse(add.options.body).uris,['spotify:track:Second song','spotify:track:First song']);
+});
+test('Spotify playlist creation makes no API calls for an empty setlist',async()=>{
+ let called=false;
+ await assert.rejects(createSpotifyPlaylist('Band',{date:c.date},['','  '],{
+  token:'test-token',fetcher:async()=>{called=true;return {ok:true,status:200,json:async()=>({})};}
+ }),/no songs/);
+ assert.equal(called,false);
+});
+test('existing Spotify sessions without playlist permission need reauthorization',()=>{
+ const previous=globalThis.localStorage;
+ const values=new Map([['lm_spotify_tokens',JSON.stringify({scope:'user-read-playback-state'})]]);
+ globalThis.localStorage={getItem:key=>values.get(key)||null};
+ try {
+  assert.equal(hasSpotifyScopes(['playlist-modify-private']),false);
+  values.set('lm_spotify_tokens',JSON.stringify({scope:'playlist-modify-private user-read-playback-state'}));
+  assert.equal(hasSpotifyScopes(['playlist-modify-private']),true);
+ } finally {
+  if(previous===undefined)delete globalThis.localStorage;
+  else globalThis.localStorage=previous;
+ }
 });

@@ -2389,6 +2389,12 @@ a.plain-act { text-decoration:none; }
 .warmup-setlist-content { padding:0 0 16px; overflow-wrap:anywhere; }
 .warmup-setlist-content .footnote { margin:8px 0 12px; line-height:1.6; }
 .warmup-setlist-content .plain-act { display:inline-flex; align-items:center; min-height:44px; }
+.warmup-playlist { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin:4px 0 12px; }
+.warmup-playlist-button { gap:8px; }
+.warmup-playlist-button svg { width:20px; height:20px; fill:#1ed760; stroke:#1ed760; stroke-width:1.6; }
+.warmup-playlist-button svg path { fill:none; stroke:#08080a; stroke-linecap:round; }
+.warmup-playlist-button:disabled { opacity:.55; cursor:not-allowed; }
+.warmup-playlist-status { display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:var(--fs-label); color:var(--bone-dim); }
 
 .warmup-setlist > [role="status"]:empty { display:none; }
 .warmup-setlist > button[hidden] { display:none; }

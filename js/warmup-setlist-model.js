@@ -45,6 +45,21 @@ export function selectWarmupReference(c,artist,snapshot,archive,today) {
 
 export const warmupIdentity=(c,artist)=>JSON.stringify([artist,c.date,c.venue,c.city,c.country]);
 export const warmupRequestKey=(c,artist)=>c.id+'::'+warmupArtistKey(artist);
+export function warmupPlaylistSongs(reference) {
+  return (Array.isArray(reference?.sets)?reference.sets:[])
+    .flatMap(set=>Array.isArray(set?.songs)?set.songs:[]);
+}
+export function warmupPlaylistEligible(reference,concert,artist,guide,today) {
+  const sourceDate=referenceDate(reference?.sourceEvent?.date);
+  return !!guide?.songs?.length&&warmupPlaylistSongs(reference).some(song=>String(song||'').trim())
+    && reference?.targetIdentity===warmupIdentity(concert,artist)
+    && warmupArtistKey(reference.artist)===warmupArtistKey(artist)
+    && warmupArtistKey(reference.sourceEvent?.artist)===warmupArtistKey(artist)
+    && validWarmupReference(reference,artist,today)
+    && !!sourceDate&&sourceDate<concert.date
+    && !reference.sourceEvent?.isFestival
+    && (!warmupArtistKey(concert.tourName||concert.tour?.name)||sameTourReference(reference));
+}
 export function pendingWarmupRequests(planned,requests,store,now=Date.now()) {
   const today=new Date(now).toISOString().slice(0,10),out=[];
   for(const [requestKey,r]of Object.entries(requests.requests||{})) {
