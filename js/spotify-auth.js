@@ -13,6 +13,7 @@
 const CONFIG_KEY = "lm_spotify_config";     // { clientId }
 const TOKEN_KEY = "lm_spotify_tokens";      // { accessToken, refreshToken, expiresAt }
 const VERIFIER_KEY = "lm_spotify_pkce_verifier"; // transient, only during the redirect round-trip
+let authGeneration = 0;
 
 const SCOPES = [
   "user-read-currently-playing",
@@ -40,6 +41,7 @@ export function isSpotifyConnected() {
 }
 
 export function disconnectSpotify() {
+  authGeneration++;
   localStorage.removeItem(TOKEN_KEY);
 }
 
@@ -155,6 +157,7 @@ export async function completeSpotifyLoginIfRedirected() {
 // --- Step 3: keep the access token fresh -------------------------------
 
 async function refreshAccessToken() {
+  const generation = authGeneration;
   const config = getSpotifyConfig();
   const tokens = getTokens();
   if (!config?.clientId || !tokens?.refreshToken) {
@@ -172,6 +175,15 @@ async function refreshAccessToken() {
       client_id: config.clientId,
     }),
   });
+  // A refresh already in flight must not undo an explicit disconnect.
+  const assertCurrent = () => {
+    if (generation !== authGeneration || !getTokens()?.refreshToken) {
+      const err = new Error("Spotify disconnected.");
+      err.code = "reauth-required";
+      throw err;
+    }
+  };
+  assertCurrent();
   if (!res.ok) {
     // A refresh token can be revoked (e.g. the user removed the app's
     // access from their Spotify account) — treat that as "needs to log in
@@ -188,6 +200,7 @@ async function refreshAccessToken() {
     throw new Error(`Spotify token refresh failed: HTTP ${res.status} ${body.slice(0, 200)}`);
   }
   const json = await res.json();
+  assertCurrent();
   saveTokens({
     accessToken: json.access_token,
     // Spotify doesn't always rotate the refresh token — keep the old one
