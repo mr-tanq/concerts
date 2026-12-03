@@ -32,6 +32,7 @@ import { mountSchedule, clearScheduleClock, syncScheduleClock, scheduleCountdown
 import { buildArchiveView, filterConcerts, searchArchiveConcerts, artistsOf, actuallySeenArtistsOf, venueKey, venueSearchNames } from "./archive-stats.js?v=archive-search-20261016";
 import { getGithubConfig, saveGithubConfig, getFile, putFile, testConnection, isConflictError } from "./github-api.js";
 import { getReadSecret, saveReadSecret, clearReadSecret } from "./relay-config.js";
+import { getSpotifyConfig, saveSpotifyConfig, isSpotifyConnected, beginSpotifyLogin, disconnectSpotify } from "./spotify-auth.js";
 import { fetchRelayState } from "./relay-client.js";
 import { openConcertSearch } from "./concert-search.js?v=festival-browse-20261031";
 import { concertSearchState, sameSearchConcert } from "./concert-search-model.js?v=festival-browse-20261031";
@@ -3128,6 +3129,11 @@ function openSettings() {
           </div>
           <p class="status" id="watch-storage-status" role="status"></p>
         </div>
+        <div class="settings-section">
+          <p class="whisper">Spotify</p>
+          <div id="spotify-settings-box"></div>
+          <p class="status" id="spotify-settings-status" role="status"></p>
+        </div>
         <div class="settings-relay">
           <p class="whisper">Android companion</p>
           <p class="footnote">
@@ -3172,6 +3178,7 @@ function openSettings() {
     watchRepo.value = watchToken.value = "";
     watchStatus.textContent = "Private Watch storage disconnected.";
   });
+  mountSpotifySettings(veil.querySelector("#spotify-settings-box"), veil.querySelector("#spotify-settings-status"));
   mountRelaySettings(veil.querySelector("#relay-box"), veil.querySelector("#relay-status"));
   veil.querySelector("#set-close").addEventListener("click", () => { root.innerHTML = ""; });
   veil.addEventListener("click", (e) => { if (e.target === veil) root.innerHTML = ""; });
@@ -3214,6 +3221,64 @@ function openSettings() {
       e.target.disabled = false; e.target.textContent = "Connect";
     }
   });
+}
+
+// Spotify account authorization is separate from the Android relay.
+function mountSpotifySettings(box, status) {
+  const draw = () => {
+    status.textContent = "";
+    status.className = "status";
+    const config = getSpotifyConfig();
+    const connected = !!config?.clientId && isSpotifyConnected();
+    box.innerHTML = `
+      <p class="settings-connected">${connected ? '<span class="settings-ok" aria-hidden="true"></span>Connected' : 'Not connected'}</p>
+      ${config?.clientId ? '' : `
+        <p class="footnote">Use the Client ID from your <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener noreferrer">Spotify developer dashboard</a>. Register this exact Redirect URI:</p>
+        <p class="footnote" id="spotify-settings-redirect" style="font-family:var(--mono);word-break:break-all"></p>
+        <div class="field"><label for="spotify-settings-client">Client ID</label><input id="spotify-settings-client" type="text" autocomplete="off" /></div>`}
+      <div class="act-row" style="padding-left:0;padding-right:0;gap:28px">
+        <button type="button" class="plain-act is-primary" id="spotify-settings-connect">${connected ? 'Reconnect' : 'Connect Spotify'}</button>
+        ${connected ? '<button type="button" class="plain-act" id="spotify-settings-disconnect">Disconnect</button>' : ''}
+      </div>
+      <p class="footnote">Spotify account access is independent of the Android companion.</p>`;
+    const redirect = box.querySelector("#spotify-settings-redirect");
+    if (redirect) redirect.textContent = location.origin + location.pathname;
+    const connect = box.querySelector("#spotify-settings-connect");
+    const disconnect = box.querySelector("#spotify-settings-disconnect");
+    connect.addEventListener("click", async () => {
+      status.textContent = ""; status.className = "status";
+      const clientId = config?.clientId || box.querySelector("#spotify-settings-client")?.value.trim();
+      if (!clientId) {
+        status.textContent = "Paste the Client ID first.";
+        status.className = "status bad";
+        return;
+      }
+      connect.disabled = true;
+      if (disconnect) disconnect.disabled = true;
+      try {
+        if (!config?.clientId) saveSpotifyConfig({ clientId });
+        // Keep the existing tokens until a new authorization succeeds.
+        await beginSpotifyLogin();
+      } catch (error) {
+        status.textContent = error?.message || "Couldn't start Spotify login.";
+        status.className = "status bad";
+        connect.disabled = false;
+        if (disconnect) disconnect.disabled = false;
+      }
+    });
+    disconnect?.addEventListener("click", () => {
+      try {
+        disconnectSpotify();
+        refreshMirrorIfOpen();
+        draw();
+        status.textContent = "Spotify disconnected. Android companion unchanged.";
+      } catch (error) {
+        status.textContent = error?.message || "Couldn't disconnect Spotify.";
+        status.className = "status bad";
+      }
+    });
+  };
+  draw();
 }
 
 // The relay read secret used to be enterable only on the hidden
@@ -3384,7 +3449,8 @@ async function init() {
   // Spotify's login redirect lands back on whichever tab happens to be
   // active by default; if that round-trip is in progress, land on Mirror
   // so the person sees the result immediately instead of Concerts.
-  const firstTab = new URLSearchParams(location.search).has("code") ? "mirror" : "concerts";
+  const loginParams = new URLSearchParams(location.search);
+  const firstTab = loginParams.has("code") || (loginParams.has("error") && loginParams.get("state") === "mirror") ? "mirror" : "concerts";
   setActiveTab(firstTab);
   // Phone Back: overlays close first, then earlier tabs / Live views.
   watchSheetRoot(document.getElementById("settings-modal-root"));
