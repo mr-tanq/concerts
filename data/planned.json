@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-12-03T23:51:07.096Z",
+    "lastUpdated": "2026-12-04T00:24:07.740Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -3820,129 +3820,6 @@
       "planning": {
         "plannedAt": "2026-11-24T17:08:46.240Z",
         "originalScore": 31
-      }
-    },
-    {
-      "id": "planned-podiuminfo-453524",
-      "source": "podiuminfo",
-      "sourceId": "453524",
-      "artist": "SYML",
-      "lineup": [
-        "SYML"
-      ],
-      "supportingArtists": [],
-      "date": "2026-12-03",
-      "time": null,
-      "venue": "TivoliVredenburg",
-      "city": "Utrecht",
-      "country": "NL",
-      "isFestival": false,
-      "image": "https://www.festivalinfo.nl/img/review/small/10221/etxu4cq3aogezg82lc.jpg",
-      "ticketUrl": "https://www.podiuminfo.nl/ticket/130937/cd/Syml-Metropole-Orkest/TivoliVredenburg/",
-      "sourceUrl": "https://www.podiuminfo.nl/concert/453524/SYML/TivoliVredenburg/",
-      "recommendationId": "rec-podiuminfo-453524",
-      "planning": {
-        "plannedAt": "2026-11-25T16:05:56.481Z",
-        "originalScore": 45
-      },
-      "practical": {
-        "ticketBought": false
-      },
-      "schedule": {
-        "version": 1,
-        "date": "2026-12-03",
-        "timeZone": "Europe/Amsterdam",
-        "doors": {
-          "name": "DOORS",
-          "time": "19:30",
-          "dayOffset": 0,
-          "status": "confirmed",
-          "sourceUrl": "https://www.tivolivredenburg.nl/agenda/16293544/syml-metropole-orkest-03-12-2026",
-          "sourceKind": "official",
-          "checkedAt": "2026-12-03T13:24:21.340Z",
-          "evidence": "Deuren open 19:30",
-          "at": "2026-12-03T18:30:00.000Z"
-        },
-        "start": {
-          "name": "PROGRAMME START",
-          "time": null
-        },
-        "support": [],
-        "main": {
-          "name": "SYML",
-          "time": "20:30",
-          "dayOffset": 0,
-          "status": "confirmed",
-          "sourceUrl": "https://www.tivolivredenburg.nl/agenda/16293544/syml-metropole-orkest-03-12-2026",
-          "sourceKind": "official",
-          "checkedAt": "2026-12-03T13:24:21.340Z",
-          "evidence": "Aanvang 20:30",
-          "at": "2026-12-03T19:30:00.000Z"
-        },
-        "end": {
-          "name": "END",
-          "time": "22:25",
-          "dayOffset": 0,
-          "status": "confirmed",
-          "sourceUrl": "https://www.tivolivredenburg.nl/agenda/16293544/syml-metropole-orkest-03-12-2026",
-          "sourceKind": "official",
-          "checkedAt": "2026-12-03T13:24:21.340Z",
-          "evidence": "endDate: 2026-12-03T22:25",
-          "at": "2026-12-03T21:25:00.000Z"
-        },
-        "sources": [
-          {
-            "url": "https://www.podiuminfo.nl/concert/453524/SYML/TivoliVredenburg/",
-            "kind": "secondary",
-            "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-03T13:24:21.340Z"
-          },
-          {
-            "url": "https://www.tivolivredenburg.nl/agenda/16293544/syml-metropole-orkest-03-12-2026",
-            "kind": "official",
-            "label": "tivolivredenburg.nl",
-            "checkedAt": "2026-12-03T13:24:21.340Z"
-          }
-        ],
-        "lastCheckedAt": "2026-12-03T13:24:21.340Z",
-        "lastAttemptAt": "2026-12-03T13:24:21.340Z",
-        "checks": {
-          "initial": "2026-11-26T12:32:49.589Z",
-          "before48h": "2026-12-02T03:36:50.519Z",
-          "sameDay": "2026-12-03T13:24:21.340Z"
-        },
-        "lastError": null,
-        "noSupport": {
-          "url": "https://www.tivolivredenburg.nl/agenda/16293544/syml-metropole-orkest-03-12-2026",
-          "kind": "official",
-          "label": "tivolivredenburg.nl",
-          "checkedAt": "2026-12-03T13:24:21.340Z"
-        },
-        "refreshRequestedAt": null,
-        "lastOfficialCheckedAt": "2026-12-03T13:24:21.340Z",
-        "checkStatus": "official",
-        "discovery": {
-          "version": 2,
-          "attempts": [
-            {
-              "url": "https://www.podiuminfo.nl/concert/453524/SYML/TivoliVredenburg/",
-              "status": "fetched"
-            },
-            {
-              "url": "https://www.tivolivredenburg.nl/agenda/16293544/syml-metropole-orkest-03-12-2026",
-              "status": "fetched"
-            },
-            {
-              "url": "https://www.tivolivredenburg.nl/agenda/16293544/syml-metropole-orkest-03-12-2026",
-              "status": "verified"
-            }
-          ],
-          "configured": [
-            "tivolivredenburg.nl"
-          ],
-          "requests": 2
-        },
-        "availability": "published"
       }
     },
     {
