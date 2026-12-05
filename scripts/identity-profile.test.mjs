@@ -62,7 +62,10 @@ test('invalid registration dates are rejected', () => {
   assert.throws(() => readIdentityProfile(data, 'errz', previous));
 });
 
-test('user.getinfo encodes parameters, identifies the client, and reports a safe 403 reason', async () => {
+for (const [code, message, reason] of [
+  [10, 'Invalid API key: secret + &; another-private-value', /Last\.fm error 10: Invalid API key/],
+  [33, 'Invalid User-Agent: secret + &; another-private-value', /Last\.fm error 33: Last\.fm rejected the User-Agent/]
+]) test(`user.getinfo reports a safe 403 reason for error ${code}`, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), 'identity-request-'));
   try {
     await mkdir(path.join(dir, 'scripts/lib'), { recursive: true });
@@ -83,7 +86,7 @@ test('user.getinfo encodes parameters, identifies the client, and reports a safe
           || !options.headers['User-Agent']?.includes('concerts-identity'))
           throw new Error('Bad request');
         return { ok: false, status: 403, json: async () => ({
-          error: 10, message: 'Invalid API key: secret + &; another-private-value'
+          error: ${code}, message: ${JSON.stringify(message)}
         }) };
       };`;
     const proc = spawnSync(process.execPath, [
@@ -95,7 +98,8 @@ test('user.getinfo encodes parameters, identifies the client, and reports a safe
     });
     assert.ifError(proc.error);
     assert.notEqual(proc.status, 0);
-    assert.match(proc.stderr, /user\.getinfo: HTTP 403, Last\.fm error 10: Invalid API key/);
+    assert.match(proc.stderr, /user\.getinfo: HTTP 403/);
+    assert.match(proc.stderr, reason);
     assert.match(proc.stderr, /::error title=Identity fetch::Identity fetch:/);
     assert.doesNotMatch(proc.stderr + proc.stdout, /secret \+ &|another-private-value|retrying/);
     assert.equal(await readFile(target, 'utf8'), before);
@@ -114,6 +118,7 @@ for (const [title, playcount, succeeds, duplicateArtists, tracks = [], albums = 
   ['empty incomplete pages retain previous artist data', '1235', true, 'empty'],
   ['recent fetch failure preserves the snapshot', '1235', false, false, [], [], [], true],
   ['403 preserves the snapshot and is not retried', '1235', false, false, [], [], [], 403],
+  ['408 preserves the snapshot and is retried', '1235', false, false, [], [], [], 408],
   ['stalled 403 body times out and preserves the snapshot', '1235', false, false, [], [], [], 'stalled'],
   ['invalid top-track count preserves the snapshot', '1235', false, false, [{ name: 'Bad', playcount: 'bad' }]],
   ['negative album count preserves the snapshot', '1235', false, false, [], [{ name: 'Bad', playcount: -1 }]],
@@ -152,7 +157,7 @@ for (const [title, playcount, succeeds, duplicateArtists, tracks = [], albums = 
         const request = new URL(url);
         const method = request.searchParams.get('method');
         if (${Boolean(failRecent)} && method === 'user.getrecenttracks')
-          return { ok: false, status: ${failRecent === 403 || failRecent === 'stalled' ? 403 : 500},
+          return { ok: false, status: ${failRecent === 403 || failRecent === 'stalled' ? 403 : failRecent === 408 ? 408 : 500},
             json: ${failRecent === 'stalled'
     ? `() => new Promise((resolve, reject) => options.signal.addEventListener('abort', () => reject(new Error('aborted'))))`
     : `async () => ({ error: 10, message: 'do not log this' })`} };
@@ -247,6 +252,10 @@ for (const [title, playcount, succeeds, duplicateArtists, tracks = [], albums = 
       if (failRecent === 403) {
         assert.match(proc.stderr, /HTTP 403, Last.fm error 10/);
         assert.doesNotMatch(proc.stderr, /retrying|do not log this/);
+      }
+      if (failRecent === 408) {
+        assert.match(proc.stderr, /HTTP 408, Last.fm error 10/);
+        assert.equal((proc.stderr.match(/retrying/g) || []).length, 2);
       }
       if (failRecent === 'stalled') assert.match(proc.stderr, /HTTP 403/);
     }

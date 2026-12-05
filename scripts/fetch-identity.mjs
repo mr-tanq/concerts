@@ -59,9 +59,16 @@ const LASTFM_ERRORS = {
 function responseError(status, body) {
   const code = body?.error;
   const validCode = Number.isSafeInteger(code) && code > 0 && code < 1000;
+  const message = typeof body?.message === "string" ? body.message : "";
+  const bodyReason = /api key.{0,30}suspend|suspend.{0,30}api key/i.test(message) ? "API key suspended by Last.fm"
+    : /invalid api key/i.test(message) ? "Invalid API key; check LASTFM_API_KEY in GitHub secrets"
+    : /user.agent/i.test(message) ? "Last.fm rejected the User-Agent"
+    : /user not found/i.test(message) ? "Last.fm user not found"
+    : /rate limit/i.test(message) ? "Last.fm rate limit exceeded"
+    : null;
   const detail = validCode
-    ? `, Last.fm error ${code}: ${LASTFM_ERRORS[code] || "unrecognized Last.fm error"}`
-    : ", response reason unavailable";
+    ? `, Last.fm error ${code}: ${bodyReason || LASTFM_ERRORS[code] || "unrecognized Last.fm error"}`
+    : `, ${bodyReason || "response reason unavailable"}`;
   return `${status ? `HTTP ${status}` : "Last.fm response"}${detail}`;
 }
 
@@ -94,7 +101,7 @@ async function lastfm(method, params = {}, attempts = 3) {
       }
       if (!res.ok) {
         const error = new Error(responseError(res.status, body));
-        error.nonRetryable = res.status >= 400 && res.status < 500 && res.status !== 429;
+        error.nonRetryable = res.status === 403;
         error.safe = true;
         throw error;
       }
