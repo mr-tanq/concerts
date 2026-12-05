@@ -12,6 +12,9 @@ import { initIdentity, renderHero } from '../js/identity.js';
 const previous = {
   meta: { lastfmUser: 'errz', lastUpdated: 'old' },
   profile: { totalScrobbles: 1234 },
+  topArtistsOverall: [{ name: 'Previous', playcount: 10, url: null }],
+  topArtistsMonth: [{ name: 'Previous', playcount: 4, url: null }],
+  artistCounts: { overall: { previous: 10 }, month: { previous: 4 } },
   marker: 'keep this snapshot'
 };
 const info = value => ({
@@ -66,6 +69,7 @@ for (const [title, playcount, succeeds, duplicateArtists, tracks = [], albums = 
   ['incomplete artist totals are published as lower bounds', '1235', true, 'incomplete'],
   ['invalid artist counts preserve the snapshot', '1235', false, 'invalid'],
   ['repeated artist pages are published as lower bounds', '1235', true, 'repeated'],
+  ['empty incomplete pages retain previous artist data', '1235', true, 'empty'],
   ['recent fetch failure preserves the snapshot', '1235', false, false, [], [], [], true],
   ['invalid top-track count preserves the snapshot', '1235', false, false, [{ name: 'Bad', playcount: 'bad' }]],
   ['negative album count preserves the snapshot', '1235', false, false, [], [{ name: 'Bad', playcount: -1 }]],
@@ -120,7 +124,7 @@ for (const [title, playcount, succeeds, duplicateArtists, tracks = [], albums = 
               }
             }` : duplicateArtists ? `{
               topartists: {
-                artist: [{ name: 'Artist', playcount: ${duplicateArtists === 'invalid' ? 'true' : "'5'"} }],
+                artist: ${duplicateArtists === 'empty' ? '[]' : `[{ name: 'Artist', playcount: ${duplicateArtists === 'invalid' ? 'true' : "'5'"} }]`},
                 '@attr': { total: '${duplicateArtists === 'repeated' ? 2 : 3}', totalPages: '${duplicateArtists === 'repeated' ? 2 : 1}' }
               }
             }` : `{ topartists: { artist: [],
@@ -169,6 +173,12 @@ for (const [title, playcount, succeeds, duplicateArtists, tracks = [], albums = 
         assert.equal(snapshot.meta.artistCountsComplete, false);
         assert.equal(snapshot.artistCounts.overall.artist, 5);
       }
+      if (duplicateArtists === 'empty') {
+        assert.equal(snapshot.meta.artistCountsComplete, false);
+        assert.deepEqual(snapshot.meta.artistCountsStale, ['overall', 'month']);
+        assert.deepEqual(snapshot.topArtistsOverall, previous.topArtistsOverall);
+        assert.deepEqual(snapshot.artistCounts, previous.artistCounts);
+      }
 
       snapshot.meta.lastUpdated = '2020-01-01T00:00:00.000Z';
       snapshot.meta.lastFetchedAt = '2020-01-02T00:00:00.000Z';
@@ -203,6 +213,9 @@ test('Self displays the fetch time separately and falls back for older snapshots
   assert.equal(renderHero(root, data), true);
   assert.match(root.html, /fetched Now/);
   assert.match(root.html, /data updated 1 Jan/);
+  data.meta.artistCountsStale = ['month'];
+  renderHero(root, data);
+  assert.match(root.html, /some artist rankings are from an earlier fetch/);
   delete data.meta.lastFetchedAt;
   renderHero(root, data);
   assert.match(root.html, /updated 1 Jan/);

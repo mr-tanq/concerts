@@ -113,11 +113,6 @@ async function main() {
     meta: { lastUpdated: null, weeksFetched: 0, weeksAvailable: 0, backfillComplete: false, doneWeeks: [], weekStarts: [] },
     artists: {},
   });
-  const withoutTimestamps = () => {
-    const { lastUpdated, lastFetchedAt, ...meta } = store.meta;
-    return JSON.stringify({ ...store, meta });
-  };
-  const before = withoutTimestamps();
   if (!Array.isArray(store.meta.doneWeeks)) store.meta.doneWeeks = [];
   if (!Array.isArray(store.meta.weekStarts)) store.meta.weekStarts = [];
 
@@ -157,7 +152,7 @@ async function main() {
   store.meta.backfillComplete = store.meta.weeksFetched >= allWeeks.length;
   store.meta.weekStarts = [...new Set(store.meta.weekStarts)].sort();
   const now = new Date().toISOString();
-  if (before !== withoutTimestamps() || !store.meta.lastUpdated) store.meta.lastUpdated = now;
+  if (fetched > 0) store.meta.lastUpdated = now;
   if (!failed) store.meta.lastFetchedAt = now;
 
   await writeFile(OUT, JSON.stringify(store, null, 2) + "\n");

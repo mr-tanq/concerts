@@ -41,7 +41,7 @@ for (const failWeek of [false, true]) {
         meta: {
           lastUpdated: "2020-01-01T00:00:00.000Z",
           lastFetchedAt: "2020-01-02T00:00:00.000Z",
-          weeksFetched: failWeek ? 0 : 1, weeksAvailable: 1, backfillComplete: !failWeek,
+          weeksFetched: failWeek ? 0 : 1, weeksAvailable: failWeek ? 0 : 1, backfillComplete: !failWeek,
           doneWeeks: failWeek ? [] : ["1700000000"], weekStarts: failWeek ? [] : ["2023-11-14"]
         },
         artists: {}

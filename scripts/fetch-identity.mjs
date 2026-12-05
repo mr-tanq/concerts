@@ -158,8 +158,22 @@ function artistCountIndex(artists) {
 
 const overallArtistData = await fetchAllArtists("overall");
 const monthArtistData = await fetchAllArtists("1month");
-const topArtistsOverall = overallArtistData.artists;
-const topArtistsMonth = monthArtistData.artists;
+const samePreviousUser = String(previousSnapshot?.meta?.lastfmUser || "").toLowerCase() === USER.toLowerCase();
+function artistData(data, period, ranking) {
+  if (!data.complete && !data.artists.length && samePreviousUser &&
+    (previousSnapshot?.[ranking]?.length || previousSnapshot?.artistCounts?.[period])) {
+    return {
+      artists: previousSnapshot?.[ranking] || [],
+      counts: previousSnapshot?.artistCounts?.[period] || {},
+      stale: true,
+    };
+  }
+  return { artists: data.artists, counts: artistCountIndex(data.artists) };
+}
+const overall = artistData(overallArtistData, "overall", "topArtistsOverall");
+const month = artistData(monthArtistData, "month", "topArtistsMonth");
+const topArtistsOverall = overall.artists;
+const topArtistsMonth = month.artists;
 
 function mapArtists(json) {
   const arr = json?.topartists?.artist;
@@ -273,13 +287,14 @@ const output = {
   meta: {
     lastUpdated: now, lastFetchedAt: now, lastfmUser: USER,
     artistCountsComplete: overallArtistData.complete && monthArtistData.complete,
+    ...((overall.stale || month.stale) && { artistCountsStale: [overall.stale && "overall", month.stale && "month"].filter(Boolean) }),
   },
   profile,
   topArtistsOverall: topArtistsOverall.slice(0, 12),
   topArtistsMonth: topArtistsMonth.slice(0, 8),
   artistCounts: {
-    overall: artistCountIndex(topArtistsOverall),
-    month: artistCountIndex(topArtistsMonth),
+    overall: overall.counts,
+    month: month.counts,
   },
   topTracksByArtist,
   topTracks,
