@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-12-05T21:50:52.952Z",
+    "lastUpdated": "2026-12-05T21:50:58.940Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -4483,13 +4483,13 @@
             "url": "https://www.podiuminfo.nl/concert/479036/Razorlight/Nieuwe-Nor/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-05T21:50:40.392Z"
+            "checkedAt": "2026-12-05T21:50:56.276Z"
           }
         ],
-        "lastCheckedAt": "2026-12-05T21:50:40.392Z",
-        "lastAttemptAt": "2026-12-05T21:50:40.392Z",
+        "lastCheckedAt": "2026-12-05T21:50:56.276Z",
+        "lastAttemptAt": "2026-12-05T21:50:56.276Z",
         "checks": {
-          "initial": "2026-12-05T21:50:40.392Z"
+          "initial": "2026-12-05T21:50:56.276Z"
         },
         "lastError": null,
         "noSupport": null,
@@ -4532,6 +4532,115 @@
       "planning": {
         "plannedAt": "2026-12-05T21:50:31.985Z",
         "originalScore": 45
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2026-12-10",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": "19:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.tivolivredenburg.nl/agenda/81052663/kodaline-10-12-2026",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-05T21:50:56.276Z",
+          "evidence": "Deuren open 19:00",
+          "at": "2026-12-10T18:00:00.000Z"
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [
+          {
+            "name": "Bertie Newman",
+            "time": "20:00",
+            "dayOffset": 0,
+            "status": "confirmed",
+            "sourceUrl": "https://www.tivolivredenburg.nl/agenda/81052663/kodaline-10-12-2026",
+            "sourceKind": "official",
+            "checkedAt": "2026-12-05T21:50:56.276Z",
+            "evidence": "Bertie Newman 20:00",
+            "at": "2026-12-10T19:00:00.000Z"
+          }
+        ],
+        "main": {
+          "name": "Kodaline",
+          "time": "21:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.tivolivredenburg.nl/agenda/81052663/kodaline-10-12-2026",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-05T21:50:56.276Z",
+          "evidence": "Kodaline 21:00",
+          "at": "2026-12-10T20:00:00.000Z"
+        },
+        "end": {
+          "name": "END",
+          "time": "22:30",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.tivolivredenburg.nl/agenda/81052663/kodaline-10-12-2026",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-05T21:50:56.276Z",
+          "evidence": "endDate: 2026-12-10T22:30",
+          "at": "2026-12-10T21:30:00.000Z"
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/456839/Kodaline/TivoliVredenburg/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-05T21:50:56.276Z"
+          },
+          {
+            "url": "https://www.tivolivredenburg.nl/agenda/81052663/kodaline-10-12-2026",
+            "kind": "official",
+            "label": "tivolivredenburg.nl",
+            "checkedAt": "2026-12-05T21:50:56.276Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-05T21:50:56.276Z",
+        "lastAttemptAt": "2026-12-05T21:50:56.276Z",
+        "checks": {
+          "initial": "2026-12-05T21:50:56.276Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-05T21:50:56.276Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/456839/Kodaline/TivoliVredenburg/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://tivolivredenburg.nl/agenda/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.tivolivredenburg.nl/agenda/page/2/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.tivolivredenburg.nl/agenda/81052663/kodaline-10-12-2026",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.tivolivredenburg.nl/agenda/81052663/kodaline-10-12-2026",
+              "status": "verified"
+            }
+          ],
+          "configured": [
+            "tivolivredenburg.nl"
+          ],
+          "requests": 4
+        },
+        "availability": "published"
       }
     },
     {
