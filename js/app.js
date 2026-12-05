@@ -91,6 +91,7 @@ const TABS = ["mirror", "realm", "concerts", "identity", "archive"];
 // three sequential API round-trips made the deck feel broken. If a commit
 // fails we surface it and push the card back onto the deck.
 let deckQueue = [];
+let discoveryMeta = null;
 let plannedConcerts = [];
 function loadGoingLayout() {
   try {
@@ -1888,6 +1889,7 @@ function renderSetlist(host, c) {
 // ==========================================================================
 
 function renderConcerts(recsData, plannedData, historyData) {
+  discoveryMeta = recsData.meta || null;
   deckQueue = filterStaleRecommendations(recsData.concerts || [], historyData);
   plannedConcerts = [...(plannedData.concerts || [])];
   const savedDismissed = [...(historyData?.dismissed || [])];
@@ -1941,6 +1943,13 @@ function renderConcertsShell(view = "stage") {
 
 function renderStage(body) {
   body.innerHTML = "";
+  if (discoveryMeta?.listening) {
+    const format = value => typeof value === "string" && Number.isFinite(Date.parse(value))
+      ? new Date(value).toLocaleString(undefined, {dateStyle:"medium",timeStyle:"short"}) : "unknown";
+    const listening = discoveryMeta.listening;
+    const note = el(`<p class="footnote" role="status">Concert discovery: ${esc(format(discoveryMeta.discoveryFetchedAt))} · Listening data: ${esc(format(listening.fetchedAt))}${listening.source === "snapshot" ? " (saved profile; recent listening unavailable)" : " (live)"}${listening.similarComplete === false ? " · Similar artists incomplete" : ""}${discoveryMeta.runStatus === "DEGRADED" ? " · Partial results possible" : ""}</p>`);
+    body.appendChild(note);
+  }
   if (deckQueue.length === 0) { body.appendChild(caughtUp()); return; }
   body.appendChild(stageCard(deckQueue[0]));
 }
@@ -1971,6 +1980,7 @@ function stageCard(c) {
       <div class="stage-copy">
         <div class="stage-when">${weekdayShort(c.date)} ${dayMonth(c.date)} ${yearOf(c.date)}${c.isFestival && c.endDate && c.endDate !== c.date ? ` → ${fullDate(c.endDate)}` : ""}${time}</div>
         <h2 class="stage-artist">${esc(displayPlannedArtist(c.artist, c))}</h2>
+        ${c.discoveryStale === true ? `<div class="festival-revisit-notice" role="note"><strong>PREVIOUS SUGGESTION</strong><span>Not reverified during this refresh.</span></div>` : ""}
         ${c.isFestival ? `<div class="festival-revisit-notice festival-visit-notice" role="note" style="display:${hasVisitedFestival(c, archiveConcerts) ? "flex" : "none"}"><strong>FESTIVAL REVISIT</strong><span>You've visited this festival before.</span></div>` : ""}
         ${added.length ? `<div class="festival-revisit-notice" role="note"><strong>BACK IN DECIDING · LINEUP UPDATED</strong><span>New since you passed: ${esc(newNames)}</span></div>` : ""}
         ${stageSupport.length ? `<div class="stage-with">${c.isFestival ? "Your matches:" : "with"} ${esc(stageSupport.slice(0, 3).join(", "))}${stageSupport.length > 3 ? ` +${stageSupport.length - 3}` : ""}</div>` : ""}

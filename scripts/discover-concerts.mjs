@@ -6,7 +6,7 @@
 // an explicit user decision (swipe in the app, or the Plan concert Action).
 //
 // Pipeline:
-//   1. Last.fm listening signal (artists above minPlaycountToTrack)
+//   1. Live Last.fm or validated saved listening signal (artists above minPlaycountToTrack)
 //   2. Crawl Podiuminfo per-day agenda pages over the lookahead window
 //   3. One recommendation per Podiuminfo concert id, matched against ALL
 //      tracked artists at once
@@ -14,7 +14,7 @@
 //
 // PUBLICATION SAFETY — the run ends in one of three states:
 //   SUCCESS  — crawl essentially complete; publish.
-//   DEGRADED — some days served stale or a few concerts failed; publish,
+//   DEGRADED — listening snapshot, incomplete similar matches, or incomplete crawl; publish,
 //              but say so loudly in the log.
 //   FAILED   — the listening signal is unavailable, or too much of the
 //              crawl is missing to trust the result. DO NOT publish; the
@@ -36,6 +36,7 @@
 import { concertSearchEnd } from '../js/concert-search-window.js';
 import { discoverFestivals,watchedFestivalUrls } from './sources/festivalinfo.mjs';
 import {discoverOfficialFestivals} from './sources/official-festivals.mjs';
+import {lastfmFetchJson, weightArtists, resolveListeningSignal} from "./lib/discovery-listening-signal.mjs";
 import {mergeOfficialFestivalEvents} from './lib/merge-official-festivals.mjs';
 import {festivalLineupRevisit,sameFestivalUpdate} from '../js/festival-revisit-model.js';
 import { readFile, writeFile, rename } from "node:fs/promises";
@@ -97,69 +98,6 @@ if (FORCE_REFRESH) {
 
 // ---------- 1. Listening signal ----------
 
-function backoffWithJitter(attempt, baseMs = 1000) {
-  return Math.round(baseMs * 2 ** attempt * (0.7 + Math.random() * 0.6));
-}
-
-function parseRetryAfter(headerValue) {
-  if (!headerValue) return null;
-  const secs = Number(headerValue);
-  if (Number.isFinite(secs) && secs > 0) return secs * 1000;
-  const date = Date.parse(headerValue);
-  if (!Number.isNaN(date)) {
-    const delta = date - Date.now();
-    return delta > 0 ? delta : null;
-  }
-  return null;
-}
-
-const RETRYABLE_STATUS = new Set([429, 500, 502, 503, 504]);
-
-// Retries transport errors AND retryable HTTP statuses, validates res.ok
-// before parsing, and surfaces Last.fm's own JSON error payloads.
-async function lastfmFetchJson(url, maxAttempts = 4) {
-  let lastError;
-  for (let attempt = 0; attempt < maxAttempts; attempt++) {
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 15000);
-      let res;
-      try {
-        res = await fetch(url, { signal: controller.signal });
-      } finally {
-        clearTimeout(timeoutId);
-      }
-
-      if (!res.ok) {
-        if (RETRYABLE_STATUS.has(res.status) && attempt < maxAttempts - 1) {
-          const delay = parseRetryAfter(res.headers.get("retry-after")) ?? backoffWithJitter(attempt);
-          console.warn(`Last.fm HTTP ${res.status}, retrying in ${delay}ms (${attempt + 1}/${maxAttempts})`);
-          await new Promise((r) => setTimeout(r, delay));
-          continue;
-        }
-        throw new Error(`Last.fm HTTP ${res.status}`);
-      }
-
-      const json = await res.json();
-      if (json && json.error) {
-        throw new Error(`Last.fm API error ${json.error}: ${json.message || "unknown"}`);
-      }
-      return json;
-    } catch (err) {
-      lastError = err;
-      const transient = err.name === "AbortError" || err.name === "TypeError" || /HTTP 5|HTTP 429|fetch failed|network/i.test(err.message);
-      if (transient && attempt < maxAttempts - 1) {
-        const delay = backoffWithJitter(attempt);
-        console.warn(`Last.fm request failed (${err.message}), retrying in ${delay}ms (${attempt + 1}/${maxAttempts})`);
-        await new Promise((r) => setTimeout(r, delay));
-        continue;
-      }
-      break;
-    }
-  }
-  throw new Error(`Last.fm request failed after ${maxAttempts} attempts: ${lastError?.message || "unknown"}`);
-}
-
 async function getLastfmWeightedArtists() {
   const key = process.env.LASTFM_API_KEY;
   const user = process.env.LASTFM_USER;
@@ -170,8 +108,10 @@ async function getLastfmWeightedArtists() {
 
   const [top, recent] = await Promise.all([lastfmFetchJson(topUrl), lastfmFetchJson(recentUrl)]);
 
+  if (!Array.isArray(top?.topartists?.artist) || !top.topartists.artist.length || !Array.isArray(recent?.recenttracks?.track)) throw new Error("Invalid live listening response");
   const weighted = new Map();
   for (const a of top?.topartists?.artist || []) {
+    if (typeof a?.name !== "string" || !a.name.trim() || !/^\d+$/.test(String(a.playcount)) || !Number.isSafeInteger(Number(a.playcount))) throw new Error("Invalid live artist counts");
     weighted.set(normalizeArtistName(a.name), {
       name: a.name,
       playcount: Number(a.playcount) || 0,
@@ -190,13 +130,7 @@ async function getLastfmWeightedArtists() {
   const list = [...weighted.values()];
   if (list.length === 0) throw new Error("Last.fm returned no artists — refusing to treat that as a real empty library");
 
-  const maxPlay = Math.max(1, ...list.map((a) => a.playcount));
-  const maxRecent = Math.max(1, ...list.map((a) => a.recentPlays));
-  return list.map((a) => ({
-    ...a,
-    frequencyScore: a.playcount / maxPlay,
-    recencyScore: a.recentPlays / maxRecent,
-  }));
+  return weightArtists(list);
 }
 
 // ---------- 1b. Similar artists ----------
@@ -243,6 +177,7 @@ async function getSimilarArtists(topArtists, cfg) {
     } catch (err) {
       failures++;
       console.warn(`similar-artists lookup failed for "${seed.name}": ${err.message}`);
+      if (err.permanent) return {artists: similar, complete: false};
     }
   }
 
@@ -251,11 +186,11 @@ async function getSimilarArtists(topArtists, cfg) {
     // Discovery still works on direct matches alone, so this degrades rather
     // than aborting.
     console.warn("All similar-artist lookups failed — continuing with direct matches only.");
-    return new Map();
+    return {artists: new Map(), complete: false};
   }
 
   console.log(`Similar artists: ${similar.size} candidates from ${seeds.length} seeds (${failures} lookups failed).`);
-  return similar;
+  return {artists: similar, complete: failures === 0};
 }
 
 // ---------- 2. Identity & migration ----------
@@ -395,17 +330,22 @@ async function main() {
   const today = new Date().toISOString().slice(0, 10);
   const lookaheadEnd = concertSearchEnd(today, CONFIG.discovery);
 
-  // --- Listening signal: a failure here is fatal, never "no artists" ---
-  let signals;
+  // Live provider is optional; only failure of both sources is fatal.
+  let listening;
   try {
-    signals = await getLastfmWeightedArtists();
+    listening = await resolveListeningSignal({loadLive: getLastfmWeightedArtists,
+      loadSnapshot: () => loadJsonSafe(path.join(ROOT, "data/identity.json"), null),
+      expectedUser: process.env.LASTFM_USER});
   } catch (err) {
     console.error(`FAILED: could not load the listening signal — ${err.message}`);
-    console.error("Refusing to publish: an upstream Last.fm outage must not be recorded as an empty library.");
+    console.error("Refusing to publish: neither live listening data nor a valid snapshot is available.");
     console.error("data/recommendations.json left untouched.");
     process.exit(1);
   }
 
+  const {signals, ...listeningMeta} = listening;
+  if (listeningMeta.providerFailure) console.warn(listeningMeta.providerFailure);
+  console.log(`Listening source: ${listeningMeta.source}; fetched ${listeningMeta.fetchedAt}; recency available: ${listeningMeta.recencyAvailable}`);
   const signalByName = new Map(signals.map((s) => [normalizeArtistName(s.name), s]));
   const minPlaycount = CONFIG.discovery.minPlaycountToTrack ?? 0;
   const listenedNames = signals.filter((s) => s.playcount > minPlaycount).map((s) => s.name);
@@ -414,16 +354,21 @@ async function main() {
   // favourites. Failure here is non-fatal — discovery still works on direct
   // matches, so a Last.fm hiccup degrades the results rather than the run.
   let similarByName = new Map();
-  if (CONFIG.discovery.includeSimilarArtists) {
+  let similarComplete = !CONFIG.discovery.includeSimilarArtists;
+  if (CONFIG.discovery.includeSimilarArtists && listening.source === "live") {
     try {
-      similarByName = await getSimilarArtists(
+      const expansion = await getSimilarArtists(
         signals.filter((s) => s.playcount > minPlaycount),
         CONFIG
       );
+      similarByName = expansion.artists;
+      similarComplete = expansion.complete;
     } catch (err) {
       console.warn(`Similar-artist expansion skipped: ${err.message}`);
     }
   }
+
+  if (!similarComplete) console.warn("Similar-artist expansion incomplete; continuing with available matches.");
 
   // An artist you actually listen to is never demoted to "similar", so the
   // direct signal always wins when a name appears in both.
@@ -498,7 +443,7 @@ async function main() {
 
   // --- Decide run status ---
   const missingFraction = stats.daysTotal ? stats.daysMissing / stats.daysTotal : 1;
-  let status = "SUCCESS";
+  let status = listening.source === "snapshot" || !similarComplete ? "DEGRADED" : "SUCCESS";
   if (missingFraction > MAX_MISSING_DAY_FRACTION) {
     status = "FAILED";
   } else if (stats.daysMissing > 0 || stats.daysStale > 0 || stats.concertsFailed > 0) {
@@ -658,6 +603,21 @@ async function main() {
       results.push(c);
     }
   }
+  // When expansion is unavailable, retain previously discovered similar-only recommendations
+  // as unverified, without refreshing lastSeenAt or resurrecting handled events.
+  if (!similarComplete) {
+    for (const prior of EXISTING_RECS.concerts || []) {
+      if (prior.match?.matchedBy !== "similar" || prior.manualSearch || !prior.date ||
+          (prior.endDate || prior.date) < today || prior.date > lookaheadEnd ||
+          results.some(r => r.id === prior.id || sameSearchConcert(r, prior)) ||
+          excludedIds.has(prior.id) ||
+          events.some(e => makeRecId(e.concertId, e.source) === prior.id) ||
+          [...(HISTORY.dismissed || []), ...(PLANNED.concerts || []), ...(ARCHIVE.concerts || [])].some(c => sameSearchConcert(c, prior))) continue;
+      const cached = prior.source === "festivalinfo" ? Object.values(FESTIVAL_CACHE.editions || {}).find(e => String(e.event?.concertId) === String(prior.sourceId))?.event : CONCERT_CACHE.entries[String(prior.sourceId)];
+      if (cached?.cancelled) continue;
+      results.push({...prior, discoveryStale: true});
+    }
+  }
   results = preserveManualConcerts(results, EXISTING_RECS.concerts || [], { today, history: HISTORY, archive: ARCHIVE.concerts });
   results.sort((a, b) => Number(!!b.manualSearch) - Number(!!a.manualSearch) || Number(!!b.festivalUpdate)-Number(!!a.festivalUpdate) || b.match.score - a.match.score || a.date.localeCompare(b.date));
 
@@ -677,6 +637,8 @@ async function main() {
     $schema: "Listening Mirror Recommendations Schema v2",
     meta: {
       lastUpdated: nowIso,
+      discoveryFetchedAt: nowIso,
+      listening: {...listeningMeta, similarComplete},
       generatedBy: "discover-concerts.mjs",
       runStatus: status,
       crawl: stats,

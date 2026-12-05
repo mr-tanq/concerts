@@ -160,7 +160,7 @@ for (const [title, playcount, succeeds, duplicateArtists, tracks = [], albums = 
           return { ok: false, status: ${failRecent === 403 || failRecent === 'stalled' ? 403 : failRecent === 408 ? 408 : 500},
             json: ${failRecent === 'stalled'
     ? `() => new Promise((resolve, reject) => options.signal.addEventListener('abort', () => reject(new Error('aborted'))))`
-    : `async () => ({ error: 10, message: 'do not log this' })`} };
+    : `async () => ({ error: ${failRecent === 408 ? 16 : 10}, message: 'do not log this' })`} };
         const json = method === 'user.getinfo'
           ? ${JSON.stringify(info(playcount))}
           : method === 'user.gettopartists'
@@ -254,7 +254,7 @@ for (const [title, playcount, succeeds, duplicateArtists, tracks = [], albums = 
         assert.doesNotMatch(proc.stderr, /retrying|do not log this/);
       }
       if (failRecent === 408) {
-        assert.match(proc.stderr, /HTTP 408, Last.fm error 10/);
+        assert.match(proc.stderr, /HTTP 408, Last.fm error 16/);
         assert.equal((proc.stderr.match(/retrying/g) || []).length, 2);
       }
       if (failRecent === 'stalled') assert.match(proc.stderr, /HTTP 403/);
