@@ -72,6 +72,7 @@ for (const [title, playcount, succeeds, duplicateArtists, tracks = [], albums = 
   ['empty incomplete pages retain previous artist data', '1235', true, 'empty'],
   ['recent fetch failure preserves the snapshot', '1235', false, false, [], [], [], true],
   ['403 preserves the snapshot and is not retried', '1235', false, false, [], [], [], 403],
+  ['stalled 403 body times out and preserves the snapshot', '1235', false, false, [], [], [], 'stalled'],
   ['invalid top-track count preserves the snapshot', '1235', false, false, [{ name: 'Bad', playcount: 'bad' }]],
   ['negative album count preserves the snapshot', '1235', false, false, [], [{ name: 'Bad', playcount: -1 }]],
   ['missing album count preserves the snapshot', '1235', false, false, [], [{ name: 'Bad' }]],
@@ -104,13 +105,15 @@ for (const [title, playcount, succeeds, duplicateArtists, tracks = [], albums = 
     const mock = `
       const nativeTimeout = globalThis.setTimeout;
       globalThis.setTimeout = (fn, ms, ...args) =>
-        nativeTimeout(fn, ms >= 10000 ? ms : 0, ...args);
-      globalThis.fetch = async url => {
+        nativeTimeout(fn, ms >= 10000 ? ${failRecent === 'stalled' ? 5 : 'ms'} : 0, ...args);
+      globalThis.fetch = async (url, options) => {
         const request = new URL(url);
         const method = request.searchParams.get('method');
         if (${Boolean(failRecent)} && method === 'user.getrecenttracks')
-          return { ok: false, status: ${failRecent === 403 ? 403 : 500},
-            json: async () => ({ error: 10, message: 'do not log this' }) };
+          return { ok: false, status: ${failRecent === 403 || failRecent === 'stalled' ? 403 : 500},
+            json: ${failRecent === 'stalled'
+    ? `() => new Promise((resolve, reject) => options.signal.addEventListener('abort', () => reject(new Error('aborted'))))`
+    : `async () => ({ error: 10, message: 'do not log this' })`} };
         const json = method === 'user.getinfo'
           ? ${JSON.stringify(info(playcount))}
           : method === 'user.gettopartists'
@@ -203,6 +206,7 @@ for (const [title, playcount, succeeds, duplicateArtists, tracks = [], albums = 
         assert.match(proc.stderr, /HTTP 403, Last.fm error 10/);
         assert.doesNotMatch(proc.stderr, /retrying|do not log this/);
       }
+      if (failRecent === 'stalled') assert.match(proc.stderr, /HTTP 403/);
     }
   } finally {
     await rm(dir, { recursive: true, force: true });

@@ -138,6 +138,16 @@ let goingCalendarSelectedDate = null;
 let archiveConcerts = [];
 let archiveView = null;
 let archiveViewData = null;
+let identityStatusRequest = null;
+function refreshIdentityFetchStatus() {
+  if (!archiveViewData || identityStatusRequest) return;
+  identityStatusRequest = identityFetchStatus().then(status => {
+    if (!archiveViewData) return;
+    archiveViewData.identityData.fetchStatus = status;
+    const heroRoot = document.getElementById("self-hero-root");
+    if (heroRoot) renderHero(heroRoot, archiveViewData.identityData);
+  }).finally(() => { identityStatusRequest = null; });
+}
 let exploreFilter = { mode: "all", value: null };
 let archiveExploreQuery = "";
 let dismissedConcerts = [];
@@ -3544,6 +3554,7 @@ async function init() {
 
   document.addEventListener("visibilitychange", () => {
     syncScheduleClock();
+    if (!document.hidden) refreshIdentityFetchStatus();
     if (!document.hidden && concertsReady) askWorkArrangements();
     if(!document.hidden&&concertsReady&&hasPendingPlannedPhoto()){
       watchForNewArtistPhotos();
@@ -3574,12 +3585,10 @@ async function init() {
       timeseriesData: timeseriesResult.value || { meta: { weekStarts: [] }, artists: {} },
     };
     archiveViewData.identityData.fetchStatus = "checking";
-    void identityFetchStatus().then(status => {
-      if (!archiveViewData) return;
-      archiveViewData.identityData.fetchStatus = status;
-      const heroRoot = document.getElementById("self-hero-root");
-      if (heroRoot) renderHero(heroRoot, archiveViewData.identityData);
-    });
+    refreshIdentityFetchStatus();
+    setInterval(() => {
+      if (!document.hidden) refreshIdentityFetchStatus();
+    }, 15 * 60 * 1000);
 
     let archiveReady = false;
     if (archiveResult.status === "fulfilled") {

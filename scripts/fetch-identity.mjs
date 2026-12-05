@@ -56,15 +56,16 @@ async function lastfm(method, params = {}, attempts = 3) {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 12000);
       let res;
+      let forbiddenBody = null;
       try {
         res = await fetch(url, { signal: controller.signal });
+        if (res.status === 403) forbiddenBody = await res.json().catch(() => null);
       } finally {
         clearTimeout(timeout);
       }
       if (!res.ok) {
         if (res.status === 403) {
-          const body = await res.json().catch(() => null);
-          const code = body?.error;
+          const code = forbiddenBody?.error;
           const detail = Number.isSafeInteger(code) && code > 0 && code < 1000
             ? `, Last.fm error ${code}` : "";
           const error = new Error(`HTTP 403${detail}`);
