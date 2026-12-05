@@ -4,13 +4,11 @@ name: Fetch identity
 # plays) from Last.fm. Runs server-side because Last.fm's API has no CORS
 # support — the app only ever reads the resulting static file.
 #
-# Same schedule as discovery: this is a "who are you" page built from
-# habits, not a live "what's happening now" page, so twice a day is more
-# than fresh enough.
+# Refresh every eight hours, offset from the concert discovery jobs.
 
 on:
   schedule:
-    - cron: "15 6,18 * * *"   # twice daily, offset from the discovery job
+    - cron: "15 6,14,22 * * *"   # every eight hours (UTC)
   workflow_dispatch: {}
 
 permissions:
