@@ -17,6 +17,8 @@ export async function lastfmFetchJson(url, maxAttempts = 4, {fetchImpl = fetch, 
       if (res.ok && json && !json.error) return json;
       error = new Error("Last.fm " + (res.ok ? "response" : "HTTP " + res.status) +
         (code === 33 ? ", error 33 (Pro required for API reads)" : code ? ", API error " + code : ""));
+      error.providerCode = code;
+      error.httpStatus = res.status;
       error.permanent = [401, 403].includes(res.status) || PERMANENT_CODES.has(code);
       error.retryable = !error.permanent && (RETRYABLE.has(res.status) || TRANSIENT_CODES.has(code));
       const raw = res.headers?.get("retry-after");
@@ -84,8 +86,10 @@ export async function resolveListeningSignal({loadLive, loadSnapshot, expectedUs
     const signals = await loadLive();
     if (!Array.isArray(signals) || !signals.length) throw new Error("Empty live listening signal");
     return {signals, source: "live", fetchedAt: now(), recencyAvailable: true};
-  } catch {
-    // The live provider is unavailable; the snapshot remains untouched.
-    return snapshotSignal(await loadSnapshot(), expectedUser);
+  } catch (error) {
+    // Only numeric provider diagnostics; never raw provider messages or URLs.
+    const reason = error?.providerCode === 33 ? "Last.fm error 33 (Pro required for API reads)" :
+      Number.isSafeInteger(error?.httpStatus) ? "Last.fm HTTP " + error.httpStatus : "Live listening data unavailable";
+    return {...snapshotSignal(await loadSnapshot(), expectedUser), providerFailure: reason};
   }
 }
