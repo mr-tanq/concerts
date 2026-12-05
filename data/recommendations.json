@@ -1,17 +1,26 @@
 {
   "$schema": "Listening Mirror Recommendations Schema v2",
   "meta": {
-    "lastUpdated": "2026-12-02T03:40:23.683Z",
+    "lastUpdated": "2026-12-05T21:44:14.088Z",
+    "discoveryFetchedAt": "2026-12-05T21:44:14.088Z",
+    "listening": {
+      "source": "snapshot",
+      "fetchedAt": "2026-11-30T19:10:07.264Z",
+      "recencyAvailable": false,
+      "artistCountsComplete": false,
+      "providerFailure": "Last.fm error 33 (Pro required for API reads)",
+      "similarComplete": false
+    },
     "generatedBy": "discover-concerts.mjs",
-    "runStatus": "SUCCESS",
+    "runStatus": "DEGRADED",
     "crawl": {
       "daysTotal": 549,
-      "daysFresh": 3,
-      "daysCached": 546,
+      "daysFresh": 549,
+      "daysCached": 0,
       "daysStale": 0,
       "daysMissing": 0,
       "concertsFailed": 0,
-      "concertsOpened": 3,
+      "concertsOpened": 182,
       "rejectedByLineup": 0
     },
     "festivals": {
@@ -20,13 +29,13 @@
       "monthsStale": 0,
       "editionsFailed": 0,
       "editionsStale": 0,
-      "watchedUrls": 16,
-      "watchedRecovered": 3,
+      "watchedUrls": 17,
+      "watchedRecovered": 5,
       "revisited": 0,
       "official": {
         "sources": 2,
-        "verified": 0,
-        "reused": 2,
+        "verified": 2,
+        "reused": 0,
         "failed": 0,
         "published": 2,
         "merge": {
@@ -37,5 +46,5077 @@
       }
     }
   },
-  "concerts": []
+  "concerts": [
+    {
+      "id": "rec-festivalinfo-36896",
+      "source": "festivalinfo",
+      "sourceId": "36896",
+      "artist": "Wilde Weide",
+      "festivalName": "Wilde Weide",
+      "endDate": "2027-07-04",
+      "lineup": [
+        "Boys Noize",
+        "Joost van Bellen",
+        "Modeselektor",
+        "Chuckie",
+        "Weval",
+        "Personal Trainer",
+        "Tramhaus",
+        "Naaz",
+        "Merol",
+        "Zwangere Guy",
+        "Lambrini Girls",
+        "Gotu Jim",
+        "Los Bitchos",
+        "Adult DVD",
+        "IJsland",
+        "Thijs Boontjes",
+        "Politie Warnsveld",
+        "Lemonsuckr",
+        "Hondenfokker",
+        "Faisal",
+        "Songhoy Blues",
+        "Maddie Ashman",
+        "De Gestampte Meisjes",
+        "Mad Miran",
+        "Psychedelic Porn Crumpets",
+        "Ratkapje",
+        "Lucky Done Gone",
+        "Jersey",
+        "Oceanic",
+        "Susobrino",
+        "Lammer",
+        "French II",
+        "Rolando Bruno",
+        "Logic1000",
+        "BED",
+        "Alice Olsthoorn",
+        "Big Wett",
+        "DJ Travella",
+        "Helena Lauwaert",
+        "Strongboi",
+        "Sam Girling",
+        "Radio Z",
+        "Roi Turbo",
+        "ring noord",
+        "De Het Boaz"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Modeselektor",
+        "Weval",
+        "Songhoy Blues"
+      ],
+      "date": "2027-07-02",
+      "time": null,
+      "venue": "Wilde Weide",
+      "city": "Kraggenburg",
+      "country": "NL",
+      "isFestival": true,
+      "image": null,
+      "ticketUrl": "https://www.festivalinfo.nl/ticket/144671/df/Wilde-Weide-2027/",
+      "sourceApis": [
+        "festivalinfo"
+      ],
+      "sourceUrl": "https://www.festivalinfo.nl/festival/36896/Wilde-Weide/2027/",
+      "match": {
+        "score": 53,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Weval · 3 tracked artists on this bill",
+        "matchedArtists": [
+          "Weval",
+          "Modeselektor",
+          "Songhoy Blues"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-festivalinfo-36897",
+      "source": "festivalinfo",
+      "sourceId": "36897",
+      "artist": "Reggae Roots Rotterdam",
+      "festivalName": "Reggae Roots Rotterdam",
+      "endDate": "2027-07-03",
+      "lineup": [
+        "Alpha Blondy",
+        "Capleton"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Alpha Blondy",
+        "Capleton"
+      ],
+      "date": "2027-07-03",
+      "time": null,
+      "venue": "Reggae Roots Rotterdam",
+      "city": "Rotterdam",
+      "country": "NL",
+      "isFestival": true,
+      "image": null,
+      "ticketUrl": "https://www.festivalinfo.nl/ticket/145941/df/Reggae-Roots-Rotterdam-2027/",
+      "sourceApis": [
+        "festivalinfo"
+      ],
+      "sourceUrl": "https://www.festivalinfo.nl/festival/36897/Reggae-Roots-Rotterdam/2027/",
+      "match": {
+        "score": 50,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Alpha Blondy · 2 tracked artists on this bill",
+        "matchedArtists": [
+          "Alpha Blondy",
+          "Capleton"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-festivalinfo-37662",
+      "source": "festivalinfo",
+      "sourceId": "37662",
+      "artist": "Dekmantel",
+      "festivalName": "Dekmantel",
+      "endDate": "2027-08-01",
+      "lineup": [
+        "Carl Craig",
+        "Mad Professor",
+        "Hunee",
+        "Dam-Funk",
+        "Antal",
+        "Rødhåd",
+        "Djrum",
+        "Cobblestone Jazz",
+        "Tikiman",
+        "Sister Nancy",
+        "CCL",
+        "Suzanne Ciani",
+        "The Egyptian Lover",
+        "Sara Clarke",
+        "Peryl",
+        "Barker",
+        "Lyder",
+        "Mark Ernestus",
+        "Claudette Brown",
+        "Arthur",
+        ".VRIL",
+        "ZIP"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Mad Professor",
+        "Sister Nancy"
+      ],
+      "date": "2027-07-30",
+      "time": null,
+      "venue": "Dekmantel",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": true,
+      "image": null,
+      "ticketUrl": "https://www.festivalinfo.nl/ticket/146098/df/Dekmantel-2027/",
+      "sourceApis": [
+        "festivalinfo"
+      ],
+      "sourceUrl": "https://www.festivalinfo.nl/festival/37662/Dekmantel/2027/",
+      "match": {
+        "score": 49,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Sister Nancy · 2 tracked artists on this bill",
+        "matchedArtists": [
+          "Sister Nancy",
+          "Mad Professor"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-505106",
+      "source": "podiuminfo",
+      "sourceId": "505106",
+      "artist": "Angus & Julia Stone",
+      "lineup": [
+        "Angus & Julia Stone"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Angus & Julia Stone"
+      ],
+      "date": "2027-07-06",
+      "time": null,
+      "venue": "Paradiso",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/34334/100_Angus___Julia_Stone_1.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/145947/cd/Angus-Julia-Stone/Paradiso/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/505106/Angus-Julia-Stone/Paradiso/",
+      "match": {
+        "score": 47,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Angus & Julia Stone",
+        "matchedArtists": [
+          "Angus & Julia Stone"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-505107",
+      "source": "podiuminfo",
+      "sourceId": "505107",
+      "artist": "Angus & Julia Stone",
+      "lineup": [
+        "Angus & Julia Stone"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Angus & Julia Stone"
+      ],
+      "date": "2027-07-07",
+      "time": null,
+      "venue": "Paradiso",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/34334/100_Angus___Julia_Stone_1.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/145948/cd/Angus-Julia-Stone/Paradiso/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/505107/Angus-Julia-Stone/Paradiso/",
+      "match": {
+        "score": 47,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Angus & Julia Stone",
+        "matchedArtists": [
+          "Angus & Julia Stone"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-505582",
+      "source": "podiuminfo",
+      "sourceId": "505582",
+      "artist": "HAEVN",
+      "lineup": [
+        "HAEVN"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "HAEVN"
+      ],
+      "date": "2027-11-05",
+      "time": null,
+      "venue": "AFAS Live",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/96210/100_HAEVN_5.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/146089/cd/HAEVN-ANIMA-Symphonic-Colours/AFAS-Live/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/505582/HAEVN/AFAS-Live/",
+      "match": {
+        "score": 47,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: HAEVN",
+        "matchedArtists": [
+          "HAEVN"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-505583",
+      "source": "podiuminfo",
+      "sourceId": "505583",
+      "artist": "HAEVN",
+      "lineup": [
+        "HAEVN"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "HAEVN"
+      ],
+      "date": "2027-11-06",
+      "time": null,
+      "venue": "AFAS Live",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/96210/100_HAEVN_6.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/146090/cd/HAEVN-ANIMA-Symphonic-Colours/AFAS-Live/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/505583/HAEVN/AFAS-Live/",
+      "match": {
+        "score": 47,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: HAEVN",
+        "matchedArtists": [
+          "HAEVN"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-505811",
+      "source": "podiuminfo",
+      "sourceId": "505811",
+      "artist": "WhoMadeWho",
+      "lineup": [
+        "WhoMadeWho"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "WhoMadeWho"
+      ],
+      "date": "2027-02-26",
+      "time": null,
+      "venue": "Hemkade 48",
+      "city": "Zaandam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/15086/100_Editors_7.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/505811/WhoMadeWho/Hemkade-48/",
+      "match": {
+        "score": 46,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: WhoMadeWho",
+        "matchedArtists": [
+          "WhoMadeWho"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-505808",
+      "source": "podiuminfo",
+      "sourceId": "505808",
+      "artist": "Crippled Black Phoenix",
+      "lineup": [
+        "Crippled Black Phoenix"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Crippled Black Phoenix"
+      ],
+      "date": "2027-05-21",
+      "time": null,
+      "venue": "Boerderij",
+      "city": "Zoetermeer",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/29255/100_Crippled_Black_Phoenix_1.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/505808/Crippled-Black-Phoenix/Boerderij/",
+      "match": {
+        "score": 46,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Crippled Black Phoenix",
+        "matchedArtists": [
+          "Crippled Black Phoenix"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-505714",
+      "source": "podiuminfo",
+      "sourceId": "505714",
+      "artist": "Crippled Black Phoenix",
+      "lineup": [
+        "Crippled Black Phoenix"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Crippled Black Phoenix"
+      ],
+      "date": "2027-05-22",
+      "time": null,
+      "venue": "Vera",
+      "city": "Groningen",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/29255/100_Crippled_Black_Phoenix_1.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/505714/Crippled-Black-Phoenix/Vera/",
+      "match": {
+        "score": 46,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Crippled Black Phoenix",
+        "matchedArtists": [
+          "Crippled Black Phoenix"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-505067",
+      "source": "podiuminfo",
+      "sourceId": "505067",
+      "artist": "Crippled Black Phoenix",
+      "lineup": [
+        "Crippled Black Phoenix"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Crippled Black Phoenix"
+      ],
+      "date": "2027-05-23",
+      "time": null,
+      "venue": "Podium 't Beest",
+      "city": "Goes",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/29255/100_Crippled_Black_Phoenix_1.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/505067/Crippled-Black-Phoenix/Podium-t-Beest/",
+      "match": {
+        "score": 46,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Crippled Black Phoenix",
+        "matchedArtists": [
+          "Crippled Black Phoenix"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-490791",
+      "source": "podiuminfo",
+      "sourceId": "490791",
+      "artist": "The Wanderer",
+      "lineup": [
+        "The Wanderer"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "The Wanderer"
+      ],
+      "date": "2026-12-06",
+      "time": null,
+      "venue": "Martiniplaza",
+      "city": "Groningen",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/15086/100_Editors_1.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/490791/The-Wanderer/Martiniplaza/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: The Wanderer",
+        "matchedArtists": [
+          "The Wanderer"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-479035",
+      "source": "podiuminfo",
+      "sourceId": "479035",
+      "artist": "Razorlight",
+      "lineup": [
+        "Razorlight"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Razorlight"
+      ],
+      "date": "2026-12-08",
+      "time": null,
+      "venue": "Hedon",
+      "city": "Zwolle",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/10381/100_Razorlight_2.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/137461/cd/RAZORLIGHT/Hedon/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/479035/Razorlight/Hedon/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Razorlight",
+        "matchedArtists": [
+          "Razorlight"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-479036",
+      "source": "podiuminfo",
+      "sourceId": "479036",
+      "artist": "Razorlight",
+      "lineup": [
+        "Razorlight"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Razorlight"
+      ],
+      "date": "2026-12-09",
+      "time": null,
+      "venue": "Nieuwe Nor",
+      "city": "Heerlen",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/10381/100_Razorlight_1.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/137462/cd/Razorlight-Veronica-Fusaro/Nieuwe-Nor/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/479036/Razorlight/Nieuwe-Nor/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Razorlight",
+        "matchedArtists": [
+          "Razorlight"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-479028",
+      "source": "podiuminfo",
+      "sourceId": "479028",
+      "artist": "J. Bernardt",
+      "lineup": [
+        "J. Bernardt"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "J. Bernardt"
+      ],
+      "date": "2026-12-10",
+      "time": null,
+      "venue": "Melkweg",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/106744/100_J._Bernardt_4.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/137455/cd/J-Bernardt/Melkweg/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/479028/J-Bernardt/Melkweg/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: J. Bernardt",
+        "matchedArtists": [
+          "J. Bernardt"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-456839",
+      "source": "podiuminfo",
+      "sourceId": "456839",
+      "artist": "Kodaline",
+      "lineup": [
+        "Kodaline"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Kodaline"
+      ],
+      "date": "2026-12-10",
+      "time": null,
+      "venue": "TivoliVredenburg",
+      "city": "Utrecht",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/72432/100_Kodaline_5.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/131697/cd/Kodaline-Farewell-Tour/TivoliVredenburg/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/456839/Kodaline/TivoliVredenburg/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Kodaline",
+        "matchedArtists": [
+          "Kodaline"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-479029",
+      "source": "podiuminfo",
+      "sourceId": "479029",
+      "artist": "J. Bernardt",
+      "lineup": [
+        "J. Bernardt"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "J. Bernardt"
+      ],
+      "date": "2026-12-11",
+      "time": null,
+      "venue": "Doornroosje",
+      "city": "Nijmegen",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/106744/100_J._Bernardt_3.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/137456/cd/J-Bernardt/Doornroosje/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/479029/J-Bernardt/Doornroosje/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: J. Bernardt",
+        "matchedArtists": [
+          "J. Bernardt"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-475002",
+      "source": "podiuminfo",
+      "sourceId": "475002",
+      "artist": "Sabrina Starke",
+      "lineup": [
+        "Sabrina Starke"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Sabrina Starke"
+      ],
+      "date": "2026-12-11",
+      "time": null,
+      "venue": "Posttheater",
+      "city": "Arnhem",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/23593/100_Sabrina_Starke_2.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/475002/Sabrina-Starke-Weather-the-Storm/Posttheater/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Sabrina Starke",
+        "matchedArtists": [
+          "Sabrina Starke"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-472606",
+      "source": "podiuminfo",
+      "sourceId": "472606",
+      "artist": "Beardyman",
+      "lineup": [
+        "Beardyman"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Beardyman"
+      ],
+      "date": "2026-12-12",
+      "time": null,
+      "venue": "Bitterzoet",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/34905/100_Beardyman_2.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/135699/cd/Beardyman/Bitterzoet/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/472606/Beardyman/Bitterzoet/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Beardyman",
+        "matchedArtists": [
+          "Beardyman"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-festivalinfo-35678",
+      "source": "festivalinfo",
+      "sourceId": "35678",
+      "artist": "MOMfest",
+      "festivalName": "MOMfest",
+      "endDate": "2026-12-13",
+      "lineup": [
+        "Rattlesnake Shake",
+        "Temple Fang",
+        "An Evening With Knives",
+        "Cesar Zuiderwijk (& The Clarks)",
+        "The Clarks",
+        "The Zac Schulze Gang",
+        "Green Crow Collective",
+        "Scummy Men",
+        "The Red Baron & His Flying Circus",
+        "Roestige plaatjes DJ collectief",
+        "Rearviewmirror",
+        "Hotter than Hell",
+        "Refuzzer",
+        "Gorage",
+        "Maria Iskariot"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Temple Fang"
+      ],
+      "date": "2026-12-12",
+      "time": null,
+      "venue": "MOMfest",
+      "city": "Veghel",
+      "country": "NL",
+      "isFestival": true,
+      "image": null,
+      "ticketUrl": "https://www.festivalinfo.nl/ticket/130872/df/MOMfest-2026/",
+      "sourceApis": [
+        "festivalinfo"
+      ],
+      "sourceUrl": "https://www.festivalinfo.nl/festival/35678/MOMfest/2026/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Temple Fang",
+        "matchedArtists": [
+          "Temple Fang"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-478989",
+      "source": "podiuminfo",
+      "sourceId": "478989",
+      "artist": "Jungle by Night",
+      "lineup": [
+        "Jungle by Night"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Jungle by Night"
+      ],
+      "date": "2026-12-16",
+      "time": null,
+      "venue": "Paradiso",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/53027/100_Jungle_By_Night_2.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/137424/cd/Jungle-by-Night/Paradiso/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/478989/Jungle-by-Night/Paradiso/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Jungle by Night",
+        "matchedArtists": [
+          "Jungle by Night"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-478990",
+      "source": "podiuminfo",
+      "sourceId": "478990",
+      "artist": "Jungle By Night",
+      "lineup": [
+        "Jungle By Night"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Jungle By Night"
+      ],
+      "date": "2026-12-18",
+      "time": null,
+      "venue": "Inter-City",
+      "city": "Den Haag",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/53027/100_Jungle_By_Night_4.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/137486/cd/JUNGLE-BY-NIGHT/Inter-City/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/478990/Jungle-By-Night/Inter-City/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Jungle By Night",
+        "matchedArtists": [
+          "Jungle By Night"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-479030",
+      "source": "podiuminfo",
+      "sourceId": "479030",
+      "artist": "Jungle By Night",
+      "lineup": [
+        "Jungle By Night"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Jungle By Night"
+      ],
+      "date": "2026-12-22",
+      "time": null,
+      "venue": "Doornroosje",
+      "city": "Nijmegen",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/53027/100_Jungle_By_Night_4.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/137457/cd/Jungle-by-Night/Doornroosje/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/479030/Jungle-By-Night/Doornroosje/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Jungle By Night",
+        "matchedArtists": [
+          "Jungle By Night"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-480748",
+      "source": "podiuminfo",
+      "sourceId": "480748",
+      "artist": "Sabrina Starke",
+      "lineup": [
+        "Sabrina Starke"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Sabrina Starke"
+      ],
+      "date": "2027-01-07",
+      "time": null,
+      "venue": "Cultura",
+      "city": "Ede",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/23593/100_Sabrina_Starke_3.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/480748/Sabrina-Starke-Weather-the-Storm/Cultura/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Sabrina Starke",
+        "matchedArtists": [
+          "Sabrina Starke"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-483615",
+      "source": "podiuminfo",
+      "sourceId": "483615",
+      "artist": "Sabrina Starke",
+      "lineup": [
+        "Sabrina Starke"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Sabrina Starke"
+      ],
+      "date": "2027-01-08",
+      "time": null,
+      "venue": "Schouwburg Odeon",
+      "city": "Zwolle",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/23593/100_Sabrina_Starke_2.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/483615/Sabrina-Starke-Weather-the-Storm/Schouwburg-Odeon/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Sabrina Starke",
+        "matchedArtists": [
+          "Sabrina Starke"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-481882",
+      "source": "podiuminfo",
+      "sourceId": "481882",
+      "artist": "Sabrina Starke",
+      "lineup": [
+        "Sabrina Starke"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Sabrina Starke"
+      ],
+      "date": "2027-01-16",
+      "time": null,
+      "venue": "PHIL",
+      "city": "Haarlem",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/23593/100_Sabrina_Starke_2.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/481882/Sabrina-Starke-Weather-the-Storm/PHIL/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Sabrina Starke",
+        "matchedArtists": [
+          "Sabrina Starke"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-478994",
+      "source": "podiuminfo",
+      "sourceId": "478994",
+      "artist": "J. Bernardt",
+      "lineup": [
+        "J. Bernardt"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "J. Bernardt"
+      ],
+      "date": "2027-01-21",
+      "time": null,
+      "venue": "Vera",
+      "city": "Groningen",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/106744/100_J._Bernardt_3.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/137433/cd/J-Bernardt-BEL-support/Vera/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/478994/J-Bernardt/Vera/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: J. Bernardt",
+        "matchedArtists": [
+          "J. Bernardt"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-479073",
+      "source": "podiuminfo",
+      "sourceId": "479073",
+      "artist": "J. Bernardt",
+      "lineup": [
+        "J. Bernardt"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "J. Bernardt"
+      ],
+      "date": "2027-01-22",
+      "time": null,
+      "venue": "Muziekgieterij",
+      "city": "Maastricht",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/106744/100_J._Bernardt_3.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/137488/cd/J-Bernardt/Muziekgieterij/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/479073/J-Bernardt/Muziekgieterij/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: J. Bernardt",
+        "matchedArtists": [
+          "J. Bernardt"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-479020",
+      "source": "podiuminfo",
+      "sourceId": "479020",
+      "artist": "J. Bernardt",
+      "lineup": [
+        "J. Bernardt"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "J. Bernardt"
+      ],
+      "date": "2027-01-23",
+      "time": null,
+      "venue": "Mezz",
+      "city": "Breda",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/106744/100_J._Bernardt_1.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/137435/cd/J-Bernardt/Mezz/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/479020/J-Bernardt/Mezz/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: J. Bernardt",
+        "matchedArtists": [
+          "J. Bernardt"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-460650",
+      "source": "podiuminfo",
+      "sourceId": "460650",
+      "artist": "Sabrina Starke",
+      "lineup": [
+        "Sabrina Starke"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Sabrina Starke"
+      ],
+      "date": "2027-01-30",
+      "time": null,
+      "venue": "TivoliVredenburg",
+      "city": "Utrecht",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/23593/100_Sabrina_Starke_2.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/139648/cd/Sabrina-Starke/TivoliVredenburg/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/460650/Sabrina-Starke-Weather-the-Storm/TivoliVredenburg/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Sabrina Starke",
+        "matchedArtists": [
+          "Sabrina Starke"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-496993",
+      "source": "podiuminfo",
+      "sourceId": "496993",
+      "artist": "Temple Fang",
+      "lineup": [
+        "Temple Fang",
+        "Heath"
+      ],
+      "supportingArtists": [
+        "Heath"
+      ],
+      "matchedArtists": [
+        "Temple Fang"
+      ],
+      "date": "2027-01-30",
+      "time": null,
+      "venue": "Gebouw-T",
+      "city": "Bergen op Zoom",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/122797/100_Temple_Fang_2.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/496993/Temple-Fang-Heath/Gebouw-T/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Temple Fang",
+        "matchedArtists": [
+          "Temple Fang"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-461618",
+      "source": "podiuminfo",
+      "sourceId": "461618",
+      "artist": "Two Door Cinema Club",
+      "lineup": [
+        "Two Door Cinema Club"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Two Door Cinema Club"
+      ],
+      "date": "2027-01-31",
+      "time": null,
+      "venue": "013",
+      "city": "Tilburg",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/41216/100_Two_Door_Cinema_Club_9.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/132449/cd/Two-Door-Cinema-Club/013/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/461618/Two-Door-Cinema-Club/013/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Two Door Cinema Club",
+        "matchedArtists": [
+          "Two Door Cinema Club"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-501690",
+      "source": "podiuminfo",
+      "sourceId": "501690",
+      "artist": "Ontaard",
+      "lineup": [
+        "Ontaard"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Ontaard"
+      ],
+      "date": "2027-02-03",
+      "time": null,
+      "venue": "Musicon",
+      "city": "Den Haag",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/141741/100_ONtaard_1.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/501690/Ontaard/Musicon/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Ontaard",
+        "matchedArtists": [
+          "Ontaard"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-493472",
+      "source": "podiuminfo",
+      "sourceId": "493472",
+      "artist": "The Tallest Man On Earth",
+      "lineup": [
+        "The Tallest Man On Earth"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "The Tallest Man On Earth"
+      ],
+      "date": "2027-02-05",
+      "time": null,
+      "venue": "SPOT / De Oosterpoort",
+      "city": "Groningen",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/39575/100_The_Tallest_Man_on_Earth_5.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/141581/cd/The-Tallest-Man-On-Earth/SPOT-De-Oosterpoort/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/493472/The-Tallest-Man-On-Earth-Just-Beyond-Endless-Mountain/SPOT-De-Oosterpoort/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: The Tallest Man On Earth",
+        "matchedArtists": [
+          "The Tallest Man On Earth"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-482850",
+      "source": "podiuminfo",
+      "sourceId": "482850",
+      "artist": "Sabrina Starke",
+      "lineup": [
+        "Sabrina Starke"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Sabrina Starke"
+      ],
+      "date": "2027-02-05",
+      "time": null,
+      "venue": "Stadstheater Zoetermeer",
+      "city": "Zoetermeer",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/23593/100_Sabrina_Starke_2.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/482850/Sabrina-Starke-Weather-the-Storm/Stadstheater-Zoetermeer/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Sabrina Starke",
+        "matchedArtists": [
+          "Sabrina Starke"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-493351",
+      "source": "podiuminfo",
+      "sourceId": "493351",
+      "artist": "The Tallest Man on Earth",
+      "lineup": [
+        "The Tallest Man on Earth"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "The Tallest Man on Earth"
+      ],
+      "date": "2027-02-09",
+      "time": null,
+      "venue": "TivoliVredenburg",
+      "city": "Utrecht",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/39575/100_The_Tallest_Man_on_Earth_1.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/141541/cd/The-Tallest-Man-On-Earth/TivoliVredenburg/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/493351/The-Tallest-Man-on-Earth/TivoliVredenburg/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: The Tallest Man on Earth",
+        "matchedArtists": [
+          "The Tallest Man on Earth"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-499807",
+      "source": "podiuminfo",
+      "sourceId": "499807",
+      "artist": "Marissa Nadler",
+      "lineup": [
+        "Marissa Nadler"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Marissa Nadler"
+      ],
+      "date": "2027-02-11",
+      "time": null,
+      "venue": "Vera",
+      "city": "Groningen",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/30704/100_Marissa_Nadler_3.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/499807/Marissa-Nadler/Vera/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Marissa Nadler",
+        "matchedArtists": [
+          "Marissa Nadler"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-499444",
+      "source": "podiuminfo",
+      "sourceId": "499444",
+      "artist": "Vive la Fête",
+      "lineup": [
+        "Vive la Fête"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Vive la Fête"
+      ],
+      "date": "2027-02-12",
+      "time": null,
+      "venue": "Burgerweeshuis",
+      "city": "Deventer",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/1886/100_Vive_La_F__te_1.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/143965/cd/Vive-La-Fete-Support/Burgerweeshuis/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/499444/Vive-la-Fete/Burgerweeshuis/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Vive la Fête",
+        "matchedArtists": [
+          "Vive la Fête"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-festivalinfo-35799",
+      "source": "festivalinfo",
+      "sourceId": "35799",
+      "artist": "Grauzone",
+      "festivalName": "Grauzone",
+      "endDate": "2027-02-14",
+      "lineup": [
+        "Iceage",
+        "Marissa Nadler",
+        "Cold Cave",
+        "Au Pairs",
+        "She Past Away",
+        "Ora Cogan",
+        "Ductape",
+        "Curses",
+        "The Woman",
+        "Cardiel",
+        "Béton Armé",
+        "Rosa Anschütz",
+        "The Velveteers",
+        "Jakuzi",
+        "Martin Dupont",
+        "Buzz Kull",
+        "Mareux",
+        "MAYE TAAI",
+        "BANDE A PART PRIMITIVE RING",
+        "SHE CAN’T AFFORD MASCARA DANA",
+        "Ofra",
+        "Night in Athens",
+        "Katie Bitchcoin",
+        "Theo Vandenhoff Grenzkontrolle Annie Claude Deschenes",
+        "Ghost Cop",
+        "Unhuman",
+        "Laura Krieg",
+        "Aurat",
+        "Mother Mary",
+        "Petra Flurr",
+        "Phase Fatale",
+        "Holy Motors",
+        "Esther Dune",
+        "Destiny Bond",
+        "Zonbi",
+        "Dina Summer",
+        "Mercy Girl"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Marissa Nadler"
+      ],
+      "date": "2027-02-12",
+      "time": null,
+      "venue": "Grauzone",
+      "city": "Den Haag",
+      "country": "NL",
+      "isFestival": true,
+      "image": null,
+      "ticketUrl": "https://www.festivalinfo.nl/ticket/130236/df/Grauzone-Festival-2027/",
+      "sourceApis": [
+        "festivalinfo"
+      ],
+      "sourceUrl": "https://www.festivalinfo.nl/festival/35799/Grauzone/2027/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Marissa Nadler",
+        "matchedArtists": [
+          "Marissa Nadler"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-503740",
+      "source": "podiuminfo",
+      "sourceId": "503740",
+      "artist": "hubris.",
+      "lineup": [
+        "hubris."
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "hubris."
+      ],
+      "date": "2027-02-16",
+      "time": null,
+      "venue": "Cinetol",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/15086/100_Editors_7.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/145612/cd/hubris-/Cinetol/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/503740/hubris-/Cinetol/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: hubris.",
+        "matchedArtists": [
+          "hubris."
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-497396",
+      "source": "podiuminfo",
+      "sourceId": "497396",
+      "artist": "Beth Orton",
+      "lineup": [
+        "Beth Orton"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Beth Orton"
+      ],
+      "date": "2027-02-23",
+      "time": null,
+      "venue": "TivoliVredenburg",
+      "city": "Utrecht",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/7141/100_Beth_Orton_1.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/143000/cd/Beth-Orton/TivoliVredenburg/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/497396/Beth-Orton/TivoliVredenburg/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Beth Orton",
+        "matchedArtists": [
+          "Beth Orton"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-494421",
+      "source": "podiuminfo",
+      "sourceId": "494421",
+      "artist": "Kakkmaddafakka",
+      "lineup": [
+        "Kakkmaddafakka"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Kakkmaddafakka"
+      ],
+      "date": "2027-02-24",
+      "time": null,
+      "venue": "SPOT / De Oosterpoort",
+      "city": "Groningen",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/46274/100_Kakkmaddafakka_10.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/141981/cd/Kakkmaddafakka/SPOT-De-Oosterpoort/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/494421/Kakkmaddafakka/SPOT-De-Oosterpoort/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Kakkmaddafakka",
+        "matchedArtists": [
+          "Kakkmaddafakka"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-499692",
+      "source": "podiuminfo",
+      "sourceId": "499692",
+      "artist": "Marissa Nadler",
+      "lineup": [
+        "Marissa Nadler"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Marissa Nadler"
+      ],
+      "date": "2027-02-24",
+      "time": null,
+      "venue": "Mezz",
+      "city": "Breda",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/30704/100_Marissa_Nadler_3.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/499692/Marissa-Nadler/Mezz/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Marissa Nadler",
+        "matchedArtists": [
+          "Marissa Nadler"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-495108",
+      "source": "podiuminfo",
+      "sourceId": "495108",
+      "artist": "Chase & Status",
+      "lineup": [
+        "Chase & Status"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Chase & Status"
+      ],
+      "date": "2027-02-25",
+      "time": null,
+      "venue": "AFAS Live",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/32183/100_Chase___Status_3.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/142361/cd/Chase-Status-Live-World-Tour/AFAS-Live/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/495108/Chase-Status/AFAS-Live/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Chase & Status",
+        "matchedArtists": [
+          "Chase & Status"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-472122",
+      "source": "podiuminfo",
+      "sourceId": "472122",
+      "artist": "Spinvis",
+      "lineup": [
+        "Spinvis"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Spinvis"
+      ],
+      "date": "2027-02-25",
+      "time": null,
+      "venue": "ECI Cultuurfabriek",
+      "city": "Roermond",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/4329/100_Spinvis_1.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/472122/Spinvis-Neveldieren-MOM/ECI-Cultuurfabriek/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Spinvis",
+        "matchedArtists": [
+          "Spinvis"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-479043",
+      "source": "podiuminfo",
+      "sourceId": "479043",
+      "artist": "Ozric Tentacles",
+      "lineup": [
+        "Ozric Tentacles"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Ozric Tentacles"
+      ],
+      "date": "2027-02-26",
+      "time": null,
+      "venue": "De Pul",
+      "city": "Uden",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/6754/100_Ozric_Tentacles_1.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/137490/cd/Ozric-Tentacles/De-Pul/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/479043/Ozric-Tentacles/De-Pul/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Ozric Tentacles",
+        "matchedArtists": [
+          "Ozric Tentacles"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-494420",
+      "source": "podiuminfo",
+      "sourceId": "494420",
+      "artist": "Kakkmaddafakka",
+      "lineup": [
+        "Kakkmaddafakka"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Kakkmaddafakka"
+      ],
+      "date": "2027-02-26",
+      "time": null,
+      "venue": "Doornroosje",
+      "city": "Nijmegen",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/46274/100_Kakkmaddafakka_5.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/141980/cd/Kakkmaddafakka/Doornroosje/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/494420/Kakkmaddafakka/Doornroosje/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Kakkmaddafakka",
+        "matchedArtists": [
+          "Kakkmaddafakka"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-494422",
+      "source": "podiuminfo",
+      "sourceId": "494422",
+      "artist": "Kakkmaddafakka",
+      "lineup": [
+        "Kakkmaddafakka"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Kakkmaddafakka"
+      ],
+      "date": "2027-02-27",
+      "time": null,
+      "venue": "Melkweg",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/46274/100_Kakkmaddafakka_2.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/141982/cd/Kakkmaddafakka/Melkweg/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/494422/Kakkmaddafakka/Melkweg/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Kakkmaddafakka",
+        "matchedArtists": [
+          "Kakkmaddafakka"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-472126",
+      "source": "podiuminfo",
+      "sourceId": "472126",
+      "artist": "Pieter de Graaf",
+      "lineup": [
+        "Pieter de Graaf"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Pieter de Graaf"
+      ],
+      "date": "2027-02-27",
+      "time": null,
+      "venue": "ECI Cultuurfabriek",
+      "city": "Roermond",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/53912/100_Pieter_de_Graaf_3.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/472126/Pieter-de-Graaf-Ligconcert/ECI-Cultuurfabriek/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Pieter de Graaf",
+        "matchedArtists": [
+          "Pieter de Graaf"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-499332",
+      "source": "podiuminfo",
+      "sourceId": "499332",
+      "artist": "Vive La Fête",
+      "lineup": [
+        "Vive La Fête"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Vive La Fête"
+      ],
+      "date": "2027-02-27",
+      "time": null,
+      "venue": "Mezz",
+      "city": "Breda",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/1886/100_Vive_La_F__te_2.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/143923/cd/Vive-La-Fete/Mezz/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/499332/Vive-La-Fete/Mezz/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Vive La Fête",
+        "matchedArtists": [
+          "Vive La Fête"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-501344",
+      "source": "podiuminfo",
+      "sourceId": "501344",
+      "artist": "Spain",
+      "lineup": [
+        "Spain"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Spain"
+      ],
+      "date": "2027-02-27",
+      "time": null,
+      "venue": "dB's",
+      "city": "Utrecht",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/67649/100_Spain_1.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/144586/cd/SPAIN-plays-The-Blue-Moods-of-Spain-This-Leo-Sunrise/dBs/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/501344/Spain-The-Blue-Moods-of-Spain/dBs/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Spain",
+        "matchedArtists": [
+          "Spain"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-479044",
+      "source": "podiuminfo",
+      "sourceId": "479044",
+      "artist": "Ozric Tentacles",
+      "lineup": [
+        "Ozric Tentacles"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Ozric Tentacles"
+      ],
+      "date": "2027-02-27",
+      "time": null,
+      "venue": "Boerderij",
+      "city": "Zoetermeer",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/6754/100_Ozric_Tentacles_1.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/137491/cd/Ozric-Tentacles-support/Boerderij/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/479044/Ozric-Tentacles/Boerderij/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Ozric Tentacles",
+        "matchedArtists": [
+          "Ozric Tentacles"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-501698",
+      "source": "podiuminfo",
+      "sourceId": "501698",
+      "artist": "NTO",
+      "lineup": [
+        "NTO"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "NTO"
+      ],
+      "date": "2027-03-04",
+      "time": null,
+      "venue": "Melkweg",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/15086/100_Editors_2.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/144690/cd/NTO/Melkweg/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/501698/NTO/Melkweg/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: NTO",
+        "matchedArtists": [
+          "NTO"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-499372",
+      "source": "podiuminfo",
+      "sourceId": "499372",
+      "artist": "Vive La Fête",
+      "lineup": [
+        "Vive La Fête"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Vive La Fête"
+      ],
+      "date": "2027-03-04",
+      "time": null,
+      "venue": "Luxor Live",
+      "city": "Arnhem",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/1886/100_Vive_La_F__te_1.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/143918/cd/Vive-La-Fete/Luxor-Live/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/499372/Vive-La-Fete/Luxor-Live/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Vive La Fête",
+        "matchedArtists": [
+          "Vive La Fête"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-505318",
+      "source": "podiuminfo",
+      "sourceId": "505318",
+      "artist": "The Wanderer",
+      "lineup": [
+        "The Wanderer"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "The Wanderer"
+      ],
+      "date": "2027-03-05",
+      "time": null,
+      "venue": "Het Zonnehuis",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/103878/100_The_Wanderer_1.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/505318/The-Wanderer/Het-Zonnehuis/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: The Wanderer",
+        "matchedArtists": [
+          "The Wanderer"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-492965",
+      "source": "podiuminfo",
+      "sourceId": "492965",
+      "artist": "Shantel",
+      "lineup": [
+        "Shantel"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Shantel"
+      ],
+      "date": "2027-03-07",
+      "time": null,
+      "venue": "Patronaat",
+      "city": "Haarlem",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/69122/100_Shantel_1.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/141500/cd/Shantel/Patronaat/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/492965/Shantel/Patronaat/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Shantel",
+        "matchedArtists": [
+          "Shantel"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-496698",
+      "source": "podiuminfo",
+      "sourceId": "496698",
+      "artist": "Youn Sun Nah",
+      "lineup": [
+        "Youn Sun Nah"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Youn Sun Nah"
+      ],
+      "date": "2027-03-08",
+      "time": null,
+      "venue": "LantarenVenster",
+      "city": "Rotterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/109177/100_Youn_Sun_Nah_1.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/496698/Youn-Sun-Nah-Lost-Pieces/LantarenVenster/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Youn Sun Nah",
+        "matchedArtists": [
+          "Youn Sun Nah"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-500786",
+      "source": "podiuminfo",
+      "sourceId": "500786",
+      "artist": "ROME",
+      "lineup": [
+        "ROME",
+        "Of The Wand & The Moon"
+      ],
+      "supportingArtists": [
+        "Of The Wand & The Moon"
+      ],
+      "matchedArtists": [
+        "ROME"
+      ],
+      "date": "2027-03-10",
+      "time": null,
+      "venue": "Stadsklooster Utrecht",
+      "city": "Utrecht",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/24118/100_Rome_1.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/144589/cd/ROME-Of-The-Wand-The-Moon/Stadsklooster-Utrecht/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/500786/ROME-Of-The-Wand-The-Moon/Stadsklooster-Utrecht/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: ROME",
+        "matchedArtists": [
+          "ROME"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-499381",
+      "source": "podiuminfo",
+      "sourceId": "499381",
+      "artist": "Vive La Fête",
+      "lineup": [
+        "Vive La Fête"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Vive La Fête"
+      ],
+      "date": "2027-03-11",
+      "time": null,
+      "venue": "TivoliVredenburg",
+      "city": "Utrecht",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/1886/100_Vive_La_F__te_2.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/143932/cd/Vive-La-Fete/TivoliVredenburg/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/499381/Vive-La-Fete/TivoliVredenburg/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Vive La Fête",
+        "matchedArtists": [
+          "Vive La Fête"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-499587",
+      "source": "podiuminfo",
+      "sourceId": "499587",
+      "artist": "Alvin Youngblood Hart",
+      "lineup": [
+        "Alvin Youngblood Hart"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Alvin Youngblood Hart"
+      ],
+      "date": "2027-03-14",
+      "time": null,
+      "venue": "Groene Engel",
+      "city": "Oss",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/182624/100_Alvin_Youngblood_Hart_1.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/499587/Alvin-Youngblood-Hart/Groene-Engel/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Alvin Youngblood Hart",
+        "matchedArtists": [
+          "Alvin Youngblood Hart"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-497216",
+      "source": "podiuminfo",
+      "sourceId": "497216",
+      "artist": "Alvin Youngblood Hart",
+      "lineup": [
+        "Alvin Youngblood Hart"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Alvin Youngblood Hart"
+      ],
+      "date": "2027-03-15",
+      "time": null,
+      "venue": "SPOT / De Oosterpoort",
+      "city": "Groningen",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/182624/100_Alvin_Youngblood_Hart_1.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/143188/cd/Alvin-Youngblood-Hart/SPOT-De-Oosterpoort/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/497216/Alvin-Youngblood-Hart/SPOT-De-Oosterpoort/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Alvin Youngblood Hart",
+        "matchedArtists": [
+          "Alvin Youngblood Hart"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-497217",
+      "source": "podiuminfo",
+      "sourceId": "497217",
+      "artist": "Alvin Youngblood Hart",
+      "lineup": [
+        "Alvin Youngblood Hart"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Alvin Youngblood Hart"
+      ],
+      "date": "2027-03-19",
+      "time": null,
+      "venue": "Metropool",
+      "city": "Hengelo",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/182624/100_Alvin_Youngblood_Hart_1.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/143189/cd/Alvin-Youngblood-Hart/Metropool/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/497217/Alvin-Youngblood-Hart/Metropool/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Alvin Youngblood Hart",
+        "matchedArtists": [
+          "Alvin Youngblood Hart"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-505970",
+      "source": "podiuminfo",
+      "sourceId": "505970",
+      "artist": "She Keeps Bees",
+      "lineup": [
+        "She Keeps Bees"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "She Keeps Bees"
+      ],
+      "date": "2027-03-22",
+      "time": null,
+      "venue": "Paradiso",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/15086/100_Editors_1.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/505970/She-Keeps-Bees/Paradiso/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: She Keeps Bees",
+        "matchedArtists": [
+          "She Keeps Bees"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-452332",
+      "source": "podiuminfo",
+      "sourceId": "452332",
+      "artist": "Tash Sultana",
+      "lineup": [
+        "Tash Sultana"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Tash Sultana"
+      ],
+      "date": "2027-03-26",
+      "time": null,
+      "venue": "Ziggo Dome",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/105508/100_Tash_Sultana_15.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/122752/cd/Tash-Sultana-Return-To-The-Roots-Euuk-Tour-2026-Vip-Packages/Ziggo-Dome/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/452332/Tash-Sultana/Ziggo-Dome/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Tash Sultana",
+        "matchedArtists": [
+          "Tash Sultana"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-499481",
+      "source": "podiuminfo",
+      "sourceId": "499481",
+      "artist": "Vive La Fête",
+      "lineup": [
+        "Vive La Fête"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Vive La Fête"
+      ],
+      "date": "2027-03-31",
+      "time": null,
+      "venue": "Melkweg",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/1886/100_Vive_La_F__te_1.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/143964/cd/Vive-La-Fete/Melkweg/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/499481/Vive-La-Fete/Melkweg/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Vive La Fête",
+        "matchedArtists": [
+          "Vive La Fête"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-501347",
+      "source": "podiuminfo",
+      "sourceId": "501347",
+      "artist": "Sabrina Starke",
+      "lineup": [
+        "Sabrina Starke"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Sabrina Starke"
+      ],
+      "date": "2027-04-02",
+      "time": null,
+      "venue": "Vorstin",
+      "city": "Hilversum",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/23593/100_Sabrina_Starke_2.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/501347/Sabrina-Starke/Vorstin/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Sabrina Starke",
+        "matchedArtists": [
+          "Sabrina Starke"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-503514",
+      "source": "podiuminfo",
+      "sourceId": "503514",
+      "artist": "Amina",
+      "lineup": [
+        "Amina"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Amina"
+      ],
+      "date": "2027-04-03",
+      "time": null,
+      "venue": "Paard",
+      "city": "Den Haag",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/16657/100_Amina_2.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/145482/cd/AMINA/Paard/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/503514/Amina/Paard/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Amina",
+        "matchedArtists": [
+          "Amina"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-499368",
+      "source": "podiuminfo",
+      "sourceId": "499368",
+      "artist": "Vive La Fête",
+      "lineup": [
+        "Vive La Fête"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Vive La Fête"
+      ],
+      "date": "2027-04-03",
+      "time": null,
+      "venue": "Muziekgieterij",
+      "city": "Maastricht",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/1886/100_Vive_La_F__te_2.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/143912/cd/Vive-la-Fete/Muziekgieterij/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/499368/Vive-La-Fete/Muziekgieterij/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Vive La Fête",
+        "matchedArtists": [
+          "Vive La Fête"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-502043",
+      "source": "podiuminfo",
+      "sourceId": "502043",
+      "artist": "Modeselektor",
+      "lineup": [
+        "Modeselektor"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Modeselektor"
+      ],
+      "date": "2027-04-07",
+      "time": null,
+      "venue": "Paradiso",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/29699/100_Modeselektor_1.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/144825/cd/Modeselektor/Paradiso/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/502043/Modeselektor/Paradiso/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Modeselektor",
+        "matchedArtists": [
+          "Modeselektor"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-501522",
+      "source": "podiuminfo",
+      "sourceId": "501522",
+      "artist": "Sabrina Starke",
+      "lineup": [
+        "Sabrina Starke"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Sabrina Starke"
+      ],
+      "date": "2027-04-09",
+      "time": null,
+      "venue": "Gigant",
+      "city": "Apeldoorn",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/23593/100_Sabrina_Starke_2.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/501522/Sabrina-Starke/Gigant/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Sabrina Starke",
+        "matchedArtists": [
+          "Sabrina Starke"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-498015",
+      "source": "podiuminfo",
+      "sourceId": "498015",
+      "artist": "16 Horsepower",
+      "lineup": [
+        "16 Horsepower"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "16 Horsepower"
+      ],
+      "date": "2027-04-14",
+      "time": null,
+      "venue": "013",
+      "city": "Tilburg",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/15086/100_Editors_4.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/143420/cd/16-Horsepower-Grand-Opening-Roadburn-2027/013/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/498015/16-Horsepower-Grand-Opening-Roadburn-2027/013/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: 16 Horsepower",
+        "matchedArtists": [
+          "16 Horsepower"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-478997",
+      "source": "podiuminfo",
+      "sourceId": "478997",
+      "artist": "Rodrigo y Gabriela",
+      "lineup": [
+        "Rodrigo y Gabriela"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Rodrigo y Gabriela"
+      ],
+      "date": "2027-04-14",
+      "time": null,
+      "venue": "Paradiso",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/19206/100_Rodrigo_Y_Gabriela_1.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/137440/cd/Rodrigo-y-Gabriela/Paradiso/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/478997/Rodrigo-y-Gabriela/Paradiso/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Rodrigo y Gabriela",
+        "matchedArtists": [
+          "Rodrigo y Gabriela"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-503003",
+      "source": "podiuminfo",
+      "sourceId": "503003",
+      "artist": "The Slow Show",
+      "lineup": [
+        "The Slow Show"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "The Slow Show"
+      ],
+      "date": "2027-04-15",
+      "time": null,
+      "venue": "Mezz",
+      "city": "Breda",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/90096/100_The_Slow_Show_1.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/503003/The-Slow-Show/Mezz/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: The Slow Show",
+        "matchedArtists": [
+          "The Slow Show"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-479041",
+      "source": "podiuminfo",
+      "sourceId": "479041",
+      "artist": "Thomas Azier",
+      "lineup": [
+        "Thomas Azier"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Thomas Azier"
+      ],
+      "date": "2027-04-15",
+      "time": null,
+      "venue": "Paradiso",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/25753/100_Thomas_Azier_1.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/137495/cd/Thomas-Azier/Paradiso/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/479041/Thomas-Azier-Panorama/Paradiso/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Thomas Azier",
+        "matchedArtists": [
+          "Thomas Azier"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-503005",
+      "source": "podiuminfo",
+      "sourceId": "503005",
+      "artist": "The Slow Show",
+      "lineup": [
+        "The Slow Show"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "The Slow Show"
+      ],
+      "date": "2027-04-16",
+      "time": null,
+      "venue": "Burgerweeshuis",
+      "city": "Deventer",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/90096/100_The_Slow_Show_5.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/145226/cd/The-Slow-Show/Burgerweeshuis/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/503005/The-Slow-Show/Burgerweeshuis/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: The Slow Show",
+        "matchedArtists": [
+          "The Slow Show"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-487640",
+      "source": "podiuminfo",
+      "sourceId": "487640",
+      "artist": "Say Yes Dog",
+      "lineup": [
+        "Say Yes Dog"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Say Yes Dog"
+      ],
+      "date": "2027-04-16",
+      "time": null,
+      "venue": "Tolhuistuin",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/80628/100_Say_yes_dog_1.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/140056/cd/Say-Yes-Dog/Tolhuistuin/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/487640/Say-Yes-Dog/Tolhuistuin/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Say Yes Dog",
+        "matchedArtists": [
+          "Say Yes Dog"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-504132",
+      "source": "podiuminfo",
+      "sourceId": "504132",
+      "artist": "Skinshape",
+      "lineup": [
+        "Skinshape"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Skinshape"
+      ],
+      "date": "2027-04-17",
+      "time": null,
+      "venue": "TivoliVredenburg",
+      "city": "Utrecht",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/157188/100_Skinshape_1.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/145637/cd/Skinshape/TivoliVredenburg/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/504132/Skinshape/TivoliVredenburg/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Skinshape",
+        "matchedArtists": [
+          "Skinshape"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-499944",
+      "source": "podiuminfo",
+      "sourceId": "499944",
+      "artist": "Daniel Norgren",
+      "lineup": [
+        "Daniel Norgren"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Daniel Norgren"
+      ],
+      "date": "2027-04-17",
+      "time": null,
+      "venue": "SPOT / De Oosterpoort",
+      "city": "Groningen",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/46390/100_Daniel_Norgren_7.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/144110/cd/Daniel-Norgren/SPOT-De-Oosterpoort/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/499944/Daniel-Norgren/SPOT-De-Oosterpoort/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Daniel Norgren",
+        "matchedArtists": [
+          "Daniel Norgren"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-503012",
+      "source": "podiuminfo",
+      "sourceId": "503012",
+      "artist": "The Slow Show",
+      "lineup": [
+        "The Slow Show"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "The Slow Show"
+      ],
+      "date": "2027-04-18",
+      "time": null,
+      "venue": "Paard",
+      "city": "Den Haag",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/90096/100_The_Slow_Show_2.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/145487/cd/THE-SLOW-SHOW/Paard/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/503012/The-Slow-Show/Paard/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: The Slow Show",
+        "matchedArtists": [
+          "The Slow Show"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-505240",
+      "source": "podiuminfo",
+      "sourceId": "505240",
+      "artist": "Yoke Lore",
+      "lineup": [
+        "Yoke Lore"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Yoke Lore"
+      ],
+      "date": "2027-04-19",
+      "time": null,
+      "venue": "Club Annie",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/110557/100_Yoke_Lore_1.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/505240/Yoke-Lore/Club-Annie/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Yoke Lore",
+        "matchedArtists": [
+          "Yoke Lore"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-499945",
+      "source": "podiuminfo",
+      "sourceId": "499945",
+      "artist": "Daniel Norgren",
+      "lineup": [
+        "Daniel Norgren"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Daniel Norgren"
+      ],
+      "date": "2027-04-20",
+      "time": null,
+      "venue": "TivoliVredenburg",
+      "city": "Utrecht",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/46390/100_Daniel_Norgren_4.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/144086/cd/Daniel-Norgren/TivoliVredenburg/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/499945/Daniel-Norgren/TivoliVredenburg/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Daniel Norgren",
+        "matchedArtists": [
+          "Daniel Norgren"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-502790",
+      "source": "podiuminfo",
+      "sourceId": "502790",
+      "artist": "The Slow Show",
+      "lineup": [
+        "The Slow Show"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "The Slow Show"
+      ],
+      "date": "2027-04-20",
+      "time": null,
+      "venue": "TivoliVredenburg",
+      "city": "Utrecht",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/90096/100_The_Slow_Show_5.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/145394/cd/The-Slow-Show/TivoliVredenburg/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/502790/The-Slow-Show/TivoliVredenburg/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: The Slow Show",
+        "matchedArtists": [
+          "The Slow Show"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-498468",
+      "source": "podiuminfo",
+      "sourceId": "498468",
+      "artist": "Richard Thompson",
+      "lineup": [
+        "Richard Thompson"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Richard Thompson"
+      ],
+      "date": "2027-04-23",
+      "time": null,
+      "venue": "Metropool",
+      "city": "Hengelo",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/16717/100_Richard_Thompson_2.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/143497/cd/Richard-Thompson/Metropool/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/498468/Richard-Thompson/Metropool/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Richard Thompson",
+        "matchedArtists": [
+          "Richard Thompson"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-498290",
+      "source": "podiuminfo",
+      "sourceId": "498290",
+      "artist": "Richard Thompson",
+      "lineup": [
+        "Richard Thompson"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Richard Thompson"
+      ],
+      "date": "2027-04-24",
+      "time": null,
+      "venue": "Melkweg",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/16717/100_Richard_Thompson_2.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/143468/cd/Richard-Thompson/Melkweg/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/498290/Richard-Thompson/Melkweg/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Richard Thompson",
+        "matchedArtists": [
+          "Richard Thompson"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-497331",
+      "source": "podiuminfo",
+      "sourceId": "497331",
+      "artist": "Stereo Mc's",
+      "lineup": [
+        "Stereo Mc's"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Stereo Mc's"
+      ],
+      "date": "2027-05-06",
+      "time": null,
+      "venue": "Melkweg",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/264/100_Stereo_Mc_s_1.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/142969/cd/Stereo-Mcs/Melkweg/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/497331/Stereo-Mcs/Melkweg/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Stereo Mc's",
+        "matchedArtists": [
+          "Stereo Mc's"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-497332",
+      "source": "podiuminfo",
+      "sourceId": "497332",
+      "artist": "Stereo Mc's",
+      "lineup": [
+        "Stereo Mc's"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Stereo Mc's"
+      ],
+      "date": "2027-05-07",
+      "time": null,
+      "venue": "Luxor Live",
+      "city": "Arnhem",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/264/100_Stereo_Mc_s_1.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/142970/cd/Stereo-Mcs/Luxor-Live/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/497332/Stereo-Mcs/Luxor-Live/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Stereo Mc's",
+        "matchedArtists": [
+          "Stereo Mc's"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-497333",
+      "source": "podiuminfo",
+      "sourceId": "497333",
+      "artist": "Stereo Mc's",
+      "lineup": [
+        "Stereo Mc's"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Stereo Mc's"
+      ],
+      "date": "2027-05-08",
+      "time": null,
+      "venue": "SPOT / De Oosterpoort",
+      "city": "Groningen",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/264/100_Stereo_Mc_s_1.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/142971/cd/Stereo-Mcs/SPOT-De-Oosterpoort/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/497333/Stereo-Mcs/SPOT-De-Oosterpoort/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Stereo Mc's",
+        "matchedArtists": [
+          "Stereo Mc's"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-501952",
+      "source": "podiuminfo",
+      "sourceId": "501952",
+      "artist": "Roo Panes",
+      "lineup": [
+        "Roo Panes"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Roo Panes"
+      ],
+      "date": "2027-05-12",
+      "time": null,
+      "venue": "Evangelisch−Lutherse Kerk",
+      "city": "Groningen",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/73051/100_Roo_Panes_2.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/144777/cd/Roo-Panes/Evangelisch-Lutherse-Kerk/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/501952/Roo-Panes/Evangelisch-Lutherse-Kerk/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Roo Panes",
+        "matchedArtists": [
+          "Roo Panes"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-502004",
+      "source": "podiuminfo",
+      "sourceId": "502004",
+      "artist": "Roo Panes",
+      "lineup": [
+        "Roo Panes"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Roo Panes"
+      ],
+      "date": "2027-05-13",
+      "time": null,
+      "venue": "De Nieuwe Kerk",
+      "city": "Den Haag",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/73051/100_Roo_Panes_2.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/144833/cd/ROO-PANES-in-de-nieuwe-kerk/De-Nieuwe-Kerk/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/502004/Roo-Panes/De-Nieuwe-Kerk/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Roo Panes",
+        "matchedArtists": [
+          "Roo Panes"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-493471",
+      "source": "podiuminfo",
+      "sourceId": "493471",
+      "artist": "Sophie Hunger",
+      "lineup": [
+        "Sophie Hunger"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Sophie Hunger"
+      ],
+      "date": "2027-05-13",
+      "time": null,
+      "venue": "Het Zonnehuis",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/41442/100_Sophie_Hunger_1.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/141580/cd/Sophie-Hunger/Het-Zonnehuis/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/493471/Sophie-Hunger/Het-Zonnehuis/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Sophie Hunger",
+        "matchedArtists": [
+          "Sophie Hunger"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-502005",
+      "source": "podiuminfo",
+      "sourceId": "502005",
+      "artist": "Roo Panes",
+      "lineup": [
+        "Roo Panes"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Roo Panes"
+      ],
+      "date": "2027-05-14",
+      "time": null,
+      "venue": "Waalse Kerk Breda",
+      "city": "Breda",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/73051/100_Roo_Panes_1.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/144832/cd/Waalse-Kerk-x-MEZZ-Roo-Panes/Waalse-Kerk-Breda/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/502005/Roo-Panes/Waalse-Kerk-Breda/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Roo Panes",
+        "matchedArtists": [
+          "Roo Panes"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-504419",
+      "source": "podiuminfo",
+      "sourceId": "504419",
+      "artist": "The Black Seeds",
+      "lineup": [
+        "The Black Seeds"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "The Black Seeds"
+      ],
+      "date": "2027-05-17",
+      "time": null,
+      "venue": "De Helling",
+      "city": "Utrecht",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/29184/100_The_Black_Seeds_2.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/145806/cd/The-Black-Seeds/De-Helling/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/504419/The-Black-Seeds/De-Helling/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: The Black Seeds",
+        "matchedArtists": [
+          "The Black Seeds"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-504509",
+      "source": "podiuminfo",
+      "sourceId": "504509",
+      "artist": "The Black Seeds",
+      "lineup": [
+        "The Black Seeds"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "The Black Seeds"
+      ],
+      "date": "2027-05-18",
+      "time": null,
+      "venue": "Paard",
+      "city": "Den Haag",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/29184/100_The_Black_Seeds_2.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/146063/cd/THE-BLACK-SEEDS/Paard/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/504509/The-Black-Seeds/Paard/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: The Black Seeds",
+        "matchedArtists": [
+          "The Black Seeds"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-493480",
+      "source": "podiuminfo",
+      "sourceId": "493480",
+      "artist": "Yellowjackets",
+      "lineup": [
+        "Yellowjackets"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Yellowjackets"
+      ],
+      "date": "2027-05-19",
+      "time": null,
+      "venue": "Luxor Live",
+      "city": "Arnhem",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/15086/100_Editors_5.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/141591/cd/Yellowjackets/Luxor-Live/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/493480/Yellowjackets/Luxor-Live/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Yellowjackets",
+        "matchedArtists": [
+          "Yellowjackets"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-504510",
+      "source": "podiuminfo",
+      "sourceId": "504510",
+      "artist": "The Black Seeds",
+      "lineup": [
+        "The Black Seeds"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "The Black Seeds"
+      ],
+      "date": "2027-05-19",
+      "time": null,
+      "venue": "SPOT / De Oosterpoort",
+      "city": "Groningen",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/29184/100_The_Black_Seeds_1.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/145807/cd/The-Black-Seeds/SPOT-De-Oosterpoort/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/504510/The-Black-Seeds/SPOT-De-Oosterpoort/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: The Black Seeds",
+        "matchedArtists": [
+          "The Black Seeds"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-503756",
+      "source": "podiuminfo",
+      "sourceId": "503756",
+      "artist": "Yellowjackets",
+      "lineup": [
+        "Yellowjackets"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Yellowjackets"
+      ],
+      "date": "2027-05-20",
+      "time": null,
+      "venue": "Boerderij",
+      "city": "Zoetermeer",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/15086/100_Editors_3.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/145650/cd/Yellowjackets/Boerderij/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/503756/Yellowjackets/Boerderij/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Yellowjackets",
+        "matchedArtists": [
+          "Yellowjackets"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-505496",
+      "source": "podiuminfo",
+      "sourceId": "505496",
+      "artist": "Fabrizio Paterlini",
+      "lineup": [
+        "Fabrizio Paterlini"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Fabrizio Paterlini"
+      ],
+      "date": "2027-05-26",
+      "time": null,
+      "venue": "De Doelen",
+      "city": "Rotterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/15086/100_Editors_6.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/505496/Fabrizio-Paterlini/De-Doelen/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Fabrizio Paterlini",
+        "matchedArtists": [
+          "Fabrizio Paterlini"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-496205",
+      "source": "podiuminfo",
+      "sourceId": "496205",
+      "artist": "Rod Stewart",
+      "lineup": [
+        "Rod Stewart"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Rod Stewart"
+      ],
+      "date": "2027-05-28",
+      "time": null,
+      "venue": "Ziggo Dome",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/12585/100_Rod_Stewart_1.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/142564/cd/Rod-Stewart-The-Final-Encore/Ziggo-Dome/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/496205/Rod-Stewart/Ziggo-Dome/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Rod Stewart",
+        "matchedArtists": [
+          "Rod Stewart"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-501705",
+      "source": "podiuminfo",
+      "sourceId": "501705",
+      "artist": "Allah-Las",
+      "lineup": [
+        "Allah-Las"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Allah-Las"
+      ],
+      "date": "2027-05-30",
+      "time": null,
+      "venue": "Melkweg",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/72229/100_Allah-Las_3.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/144705/cd/Allah-Las/Melkweg/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/501705/Allah-Las/Melkweg/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Allah-Las",
+        "matchedArtists": [
+          "Allah-Las"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-505099",
+      "source": "podiuminfo",
+      "sourceId": "505099",
+      "artist": "Bon Jovi",
+      "lineup": [
+        "Bon Jovi"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Bon Jovi"
+      ],
+      "date": "2027-06-01",
+      "time": null,
+      "venue": "Goffertpark",
+      "city": "Nijmegen",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/17302/100_Bon_Jovi_1.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/145944/cd/Bon-Jovi-Forever-Tour/Goffertpark/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/505099/Bon-Jovi/Goffertpark/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Bon Jovi",
+        "matchedArtists": [
+          "Bon Jovi"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-495096",
+      "source": "podiuminfo",
+      "sourceId": "495096",
+      "artist": "Anouk",
+      "lineup": [
+        "Anouk"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Anouk"
+      ],
+      "date": "2027-06-04",
+      "time": null,
+      "venue": "Ziggo Dome",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/19/100_Anouk_2.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/142224/cd/Anouk-Met-Het-Metropole-Orkest/Ziggo-Dome/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/495096/Anouk-Met-het-Metropole-Orkest/Ziggo-Dome/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Anouk",
+        "matchedArtists": [
+          "Anouk"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-495097",
+      "source": "podiuminfo",
+      "sourceId": "495097",
+      "artist": "Anouk",
+      "lineup": [
+        "Anouk"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Anouk"
+      ],
+      "date": "2027-06-06",
+      "time": null,
+      "venue": "Ziggo Dome",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/19/100_Anouk_10.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/142225/cd/Anouk-Met-Het-Metropole-Orkest/Ziggo-Dome/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/495097/Anouk-Met-het-Metropole-Orkest/Ziggo-Dome/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Anouk",
+        "matchedArtists": [
+          "Anouk"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-festivalinfo-37518",
+      "source": "festivalinfo",
+      "sourceId": "37518",
+      "artist": "Central Park",
+      "festivalName": "Central Park",
+      "endDate": "2027-06-13",
+      "lineup": [
+        "Guus Meeuwis",
+        "Van Dik Hout",
+        "Kraantje Pappie",
+        "Jeroen van der Boom",
+        "Het Goede Doel",
+        "Froukje",
+        "Loïs Lane",
+        "Peter Koelewijn",
+        "Suzan & Freek",
+        "Toontje Lager",
+        "VOF De Kunst",
+        "Bente",
+        "Flemming",
+        "Gotu Jim",
+        "Roxy Dekker",
+        "Antoon",
+        "Frenna",
+        "Jazzpolitie",
+        "Hans de Booij",
+        "Amina",
+        "Mart Hoogkamer",
+        "Outsiders",
+        "Thijs Boontjes",
+        "Isabèl Usher",
+        "Kadanz",
+        "Stuk Live",
+        "Kimberly Fransens",
+        "Jet van der Steen",
+        "Russo",
+        "Flaire",
+        "Turfy & The Gang",
+        "Samuel Welten",
+        "juwls",
+        "Milo Laat Het Lukken",
+        "Mike Peterson",
+        "LUUK",
+        "L’Ve Kleine",
+        "Sterre Jasmine"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Amina"
+      ],
+      "date": "2027-06-10",
+      "time": null,
+      "venue": "Central Park",
+      "city": "Utrecht",
+      "country": "NL",
+      "isFestival": true,
+      "image": null,
+      "ticketUrl": "https://www.festivalinfo.nl/ticket/145029/df/Central-Park-2027/",
+      "sourceApis": [
+        "festivalinfo"
+      ],
+      "sourceUrl": "https://www.festivalinfo.nl/festival/37518/Central-Park/2027/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Amina",
+        "matchedArtists": [
+          "Amina"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-505493",
+      "source": "podiuminfo",
+      "sourceId": "505493",
+      "artist": "Iron & Wine",
+      "lineup": [
+        "Iron & Wine"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Iron & Wine"
+      ],
+      "date": "2027-06-16",
+      "time": null,
+      "venue": "TivoliVredenburg",
+      "city": "Utrecht",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/7732/100_Iron___Wine_1.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/146163/cd/Iron-Wine/TivoliVredenburg/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/505493/Iron-Wine-The-Shepherd-s-Dog/TivoliVredenburg/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Iron & Wine",
+        "matchedArtists": [
+          "Iron & Wine"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-500838",
+      "source": "podiuminfo",
+      "sourceId": "500838",
+      "artist": "Scorpions",
+      "lineup": [
+        "Scorpions"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Scorpions"
+      ],
+      "date": "2027-06-20",
+      "time": null,
+      "venue": "Ahoy",
+      "city": "Rotterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/8439/100_Scorpions_3.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/144521/cd/Scorpions/Ahoy/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/500838/Scorpions/Ahoy/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Scorpions",
+        "matchedArtists": [
+          "Scorpions"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-festivalinfo-37530",
+      "source": "festivalinfo",
+      "sourceId": "37530",
+      "artist": "Live At Spoorpark",
+      "festivalName": "Live At Spoorpark",
+      "endDate": "2027-06-26",
+      "lineup": [
+        "Pendulum",
+        "Die Antwoord",
+        "Drake Milligan",
+        "Sam Barber",
+        "The Jack Wharff Band",
+        "Vincent Mason",
+        "Mountain Grass Unit"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Pendulum"
+      ],
+      "date": "2027-06-20",
+      "time": null,
+      "venue": "Live At Spoorpark",
+      "city": "Tilburg",
+      "country": "NL",
+      "isFestival": true,
+      "image": null,
+      "ticketUrl": "https://www.festivalinfo.nl/ticket/145283/df/Live-At-Spoorpark-2027/",
+      "sourceApis": [
+        "festivalinfo"
+      ],
+      "sourceUrl": "https://www.festivalinfo.nl/festival/37530/Live-At-Spoorpark/2027/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Pendulum",
+        "matchedArtists": [
+          "Pendulum"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-499066",
+      "source": "podiuminfo",
+      "sourceId": "499066",
+      "artist": "Jack Johnson",
+      "lineup": [
+        "Jack Johnson"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Jack Johnson"
+      ],
+      "date": "2027-06-27",
+      "time": null,
+      "venue": "Ziggo Dome",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/9085/100_Jack_Johnson_2.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/143661/cd/Jack-Johnson-Surfilmusic-Tour-2027/Ziggo-Dome/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/499066/Jack-Johnson-SURFILMUSIC-Tour/Ziggo-Dome/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Jack Johnson",
+        "matchedArtists": [
+          "Jack Johnson"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-498286",
+      "source": "podiuminfo",
+      "sourceId": "498286",
+      "artist": "TOTO",
+      "lineup": [
+        "TOTO"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "TOTO"
+      ],
+      "date": "2027-07-03",
+      "time": null,
+      "venue": "Stadspark Groningen",
+      "city": "Groningen",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/1853/100_Toto_3.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/143449/cd/Toto-50th-Anniversary-Tour/Stadspark-Groningen/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/498286/TOTO-50th-Anniversary-Tour/Stadspark-Groningen/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: TOTO",
+        "matchedArtists": [
+          "TOTO"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-501880",
+      "source": "podiuminfo",
+      "sourceId": "501880",
+      "artist": "Jamiroquai",
+      "lineup": [
+        "Jamiroquai"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Jamiroquai"
+      ],
+      "date": "2027-07-05",
+      "time": null,
+      "venue": "Ziggo Dome",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/1477/100_Jamiroquai_2.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/144749/cd/Jamiroquai/Ziggo-Dome/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/501880/Jamiroquai/Ziggo-Dome/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Jamiroquai",
+        "matchedArtists": [
+          "Jamiroquai"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-501879",
+      "source": "podiuminfo",
+      "sourceId": "501879",
+      "artist": "Jamiroquai",
+      "lineup": [
+        "Jamiroquai"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Jamiroquai"
+      ],
+      "date": "2027-07-06",
+      "time": null,
+      "venue": "Ziggo Dome",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/1477/100_Jamiroquai_2.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/144750/cd/Jamiroquai/Ziggo-Dome/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/501879/Jamiroquai/Ziggo-Dome/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Jamiroquai",
+        "matchedArtists": [
+          "Jamiroquai"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-493443",
+      "source": "podiuminfo",
+      "sourceId": "493443",
+      "artist": "Agnes Obel",
+      "lineup": [
+        "Agnes Obel"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Agnes Obel"
+      ],
+      "date": "2027-09-27",
+      "time": null,
+      "venue": "Koninklijk Theater Carré",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/54729/100_Agnes_Obel_4.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/141549/cd/Agnes-Obel/Koninklijk-Theater-Carre/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/493443/Agnes-Obel/Koninklijk-Theater-Carre/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Agnes Obel",
+        "matchedArtists": [
+          "Agnes Obel"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-493446",
+      "source": "podiuminfo",
+      "sourceId": "493446",
+      "artist": "Agnes Obel",
+      "lineup": [
+        "Agnes Obel"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Agnes Obel"
+      ],
+      "date": "2027-09-28",
+      "time": null,
+      "venue": "Muziekgebouw Eindhoven",
+      "city": "Eindhoven",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/54729/100_Agnes_Obel_4.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/141551/cd/Agnes-Obel/Muziekgebouw-Eindhoven/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/493446/Agnes-Obel/Muziekgebouw-Eindhoven/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Agnes Obel",
+        "matchedArtists": [
+          "Agnes Obel"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-494390",
+      "source": "podiuminfo",
+      "sourceId": "494390",
+      "artist": "Jain",
+      "lineup": [
+        "Jain"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Jain"
+      ],
+      "date": "2027-09-29",
+      "time": null,
+      "venue": "Melkweg",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/92599/100_Jain_4.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/141995/cd/Jain/Melkweg/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/494390/Jain/Melkweg/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Jain",
+        "matchedArtists": [
+          "Jain"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-493447",
+      "source": "podiuminfo",
+      "sourceId": "493447",
+      "artist": "Agnes Obel",
+      "lineup": [
+        "Agnes Obel"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Agnes Obel"
+      ],
+      "date": "2027-09-29",
+      "time": null,
+      "venue": "TivoliVredenburg",
+      "city": "Utrecht",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/54729/100_Agnes_Obel_2.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/141550/cd/Agnes-Obel/TivoliVredenburg/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/493447/Agnes-Obel/TivoliVredenburg/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Agnes Obel",
+        "matchedArtists": [
+          "Agnes Obel"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-499473",
+      "source": "podiuminfo",
+      "sourceId": "499473",
+      "artist": "Imarhan",
+      "lineup": [
+        "Imarhan"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Imarhan"
+      ],
+      "date": "2027-10-15",
+      "time": null,
+      "venue": "Paradiso",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/99288/100_Imarhan_1.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/143984/cd/Imarhan/Paradiso/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/499473/Imarhan/Paradiso/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Imarhan",
+        "matchedArtists": [
+          "Imarhan"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-505090",
+      "source": "podiuminfo",
+      "sourceId": "505090",
+      "artist": "Dream Theater",
+      "lineup": [
+        "Dream Theater"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Dream Theater"
+      ],
+      "date": "2027-10-16",
+      "time": null,
+      "venue": "Ziggo Dome",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/2271/100_Dream_Theater_1.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/145942/cd/An-Evening-With-Dream-Theater/Ziggo-Dome/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/505090/Dream-Theater/Ziggo-Dome/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Dream Theater",
+        "matchedArtists": [
+          "Dream Theater"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-500683",
+      "source": "podiuminfo",
+      "sourceId": "500683",
+      "artist": "Frazey Ford",
+      "lineup": [
+        "Frazey Ford"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Frazey Ford"
+      ],
+      "date": "2027-10-28",
+      "time": null,
+      "venue": "Annabel",
+      "city": "Rotterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/93119/100_Frazey_Ford_3.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/500683/Frazey-Ford/Annabel/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Frazey Ford",
+        "matchedArtists": [
+          "Frazey Ford"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-504815",
+      "source": "podiuminfo",
+      "sourceId": "504815",
+      "artist": "UB40",
+      "lineup": [
+        "UB40"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "UB40"
+      ],
+      "date": "2027-11-05",
+      "time": null,
+      "venue": "Ziggo Dome",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/1679/100_UB40_12.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/145864/cd/Ub40/Ziggo-Dome/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/504815/UB40/Ziggo-Dome/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: UB40",
+        "matchedArtists": [
+          "UB40"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-505345",
+      "source": "podiuminfo",
+      "sourceId": "505345",
+      "artist": "DakhaBrakha",
+      "lineup": [
+        "DakhaBrakha"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "DakhaBrakha"
+      ],
+      "date": "2027-11-28",
+      "time": null,
+      "venue": "Amare",
+      "city": "Den Haag",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/66494/100_DakhaBrakha_1.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/505345/DakhaBrakha-The-Sound-of-Free-Ukraine/Amare/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: DakhaBrakha",
+        "matchedArtists": [
+          "DakhaBrakha"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-501036",
+      "source": "podiuminfo",
+      "sourceId": "501036",
+      "artist": "Camel Power Club",
+      "lineup": [
+        "Camel Power Club"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Camel Power Club"
+      ],
+      "date": "2027-12-09",
+      "time": null,
+      "venue": "Melkweg",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/15086/100_Editors_4.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/144605/cd/Camel-Power-Club/Melkweg/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/501036/Camel-Power-Club/Melkweg/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Camel Power Club",
+        "matchedArtists": [
+          "Camel Power Club"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-504531",
+      "source": "podiuminfo",
+      "sourceId": "504531",
+      "artist": "Heilung",
+      "lineup": [
+        "Heilung"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Heilung"
+      ],
+      "date": "2027-12-12",
+      "time": null,
+      "venue": "Ahoy",
+      "city": "Rotterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/114581/100_Heilung_2.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/145722/cd/Heilung-Eld-Geit-Fardha-European-Tour-2027/Ahoy/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/504531/Heilung/Ahoy/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Heilung",
+        "matchedArtists": [
+          "Heilung"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-467925",
+      "source": "podiuminfo",
+      "sourceId": "467925",
+      "artist": "Miles Davis",
+      "lineup": [
+        "Miles Davis"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Miles Davis"
+      ],
+      "date": "2026-12-11",
+      "time": null,
+      "venue": "Kennemer Theater",
+      "city": "Beverwijk",
+      "country": "??",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/15086/100_Editors_1.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/137118/cd/Michael-Varekamp-The-Legends-Miles-Davis-Celebrating-100-Years/Kennemer-Theater/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/467925/Miles-Davis-Celebrating-100-Years/Kennemer-Theater/",
+      "match": {
+        "score": 40,
+        "label": "Possible match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Miles Davis",
+        "matchedArtists": [
+          "Miles Davis"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-488656",
+      "source": "podiuminfo",
+      "sourceId": "488656",
+      "artist": "Sabrina Starke",
+      "lineup": [
+        "Sabrina Starke"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Sabrina Starke"
+      ],
+      "date": "2027-01-23",
+      "time": null,
+      "venue": "Theaterkerk Bemmel",
+      "city": "Bemmel",
+      "country": "??",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/23593/100_Sabrina_Starke_1.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/488656/Sabrina-Starke/Theaterkerk-Bemmel/",
+      "match": {
+        "score": 40,
+        "label": "Possible match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Sabrina Starke",
+        "matchedArtists": [
+          "Sabrina Starke"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-504126",
+      "source": "podiuminfo",
+      "sourceId": "504126",
+      "artist": "Alvin Youngblood Hart",
+      "lineup": [
+        "Alvin Youngblood Hart"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Alvin Youngblood Hart"
+      ],
+      "date": "2027-03-11",
+      "time": null,
+      "venue": "Poppodium Cpunt",
+      "city": "Hoofddorp",
+      "country": "??",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/182624/100_Alvin_Youngblood_Hart_1.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/145701/cd/Alvin-Youngblood-Hart-/Poppodium-Cpunt/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/504126/Alvin-Youngblood-Hart/Poppodium-Cpunt/",
+      "match": {
+        "score": 40,
+        "label": "Possible match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Alvin Youngblood Hart",
+        "matchedArtists": [
+          "Alvin Youngblood Hart"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-505971",
+      "source": "podiuminfo",
+      "sourceId": "505971",
+      "artist": "She Keeps Bees",
+      "lineup": [
+        "She Keeps Bees"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "She Keeps Bees"
+      ],
+      "date": "2027-03-23",
+      "time": null,
+      "venue": "Willem Twee poppodium",
+      "city": "Den Bosch",
+      "country": "??",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/15086/100_Editors_5.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/505971/She-Keeps-Bees/Willem-Twee-poppodium/",
+      "match": {
+        "score": 40,
+        "label": "Possible match",
+        "matchedBy": "direct",
+        "reason": "Known artist: She Keeps Bees",
+        "matchedArtists": [
+          "She Keeps Bees"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-501816",
+      "source": "podiuminfo",
+      "sourceId": "501816",
+      "artist": "Sabrina Starke",
+      "lineup": [
+        "Sabrina Starke"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Sabrina Starke"
+      ],
+      "date": "2027-04-03",
+      "time": null,
+      "venue": "Metropool Almelo (Studio15)",
+      "city": "Almelo",
+      "country": "??",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/23593/100_Sabrina_Starke_3.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/144739/cd/Sabrina-Starke/Metropool-Almelo-Studio15-/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/501816/Sabrina-Starke/Metropool-Almelo-Studio15-/",
+      "match": {
+        "score": 40,
+        "label": "Possible match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Sabrina Starke",
+        "matchedArtists": [
+          "Sabrina Starke"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-501998",
+      "source": "podiuminfo",
+      "sourceId": "501998",
+      "artist": "Sabrina Starke",
+      "lineup": [
+        "Sabrina Starke"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Sabrina Starke"
+      ],
+      "date": "2027-04-08",
+      "time": null,
+      "venue": "Willem Twee poppodium",
+      "city": "Den Bosch",
+      "country": "??",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/23593/100_Sabrina_Starke_1.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/501998/Sabrina-Starke-The-Soul-Archives/Willem-Twee-poppodium/",
+      "match": {
+        "score": 40,
+        "label": "Possible match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Sabrina Starke",
+        "matchedArtists": [
+          "Sabrina Starke"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-498044",
+      "source": "podiuminfo",
+      "sourceId": "498044",
+      "artist": "16 Horsepower",
+      "lineup": [
+        "16 Horsepower"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "16 Horsepower"
+      ],
+      "date": "2027-04-12",
+      "time": null,
+      "venue": "De Zwerver",
+      "city": "Leffinge",
+      "country": "??",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/15086/100_Editors_5.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/143364/cd/Sixteen-Horsepower/De-Zwerver/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/498044/16-Horsepower/De-Zwerver/",
+      "match": {
+        "score": 40,
+        "label": "Possible match",
+        "matchedBy": "direct",
+        "reason": "Known artist: 16 Horsepower",
+        "matchedArtists": [
+          "16 Horsepower"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-502476",
+      "source": "podiuminfo",
+      "sourceId": "502476",
+      "artist": "Sabrina Starke",
+      "lineup": [
+        "Sabrina Starke"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Sabrina Starke"
+      ],
+      "date": "2027-04-16",
+      "time": null,
+      "venue": "P60",
+      "city": "Amstelveen",
+      "country": "??",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/23593/100_Sabrina_Starke_1.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/144933/cd/Sabrina-Starke/P60/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/502476/Sabrina-Starke/P60/",
+      "match": {
+        "score": 40,
+        "label": "Possible match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Sabrina Starke",
+        "matchedArtists": [
+          "Sabrina Starke"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-501848",
+      "source": "podiuminfo",
+      "sourceId": "501848",
+      "artist": "Sabrina Starke",
+      "lineup": [
+        "Sabrina Starke"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Sabrina Starke"
+      ],
+      "date": "2027-04-17",
+      "time": null,
+      "venue": "Kroepoekfabriek",
+      "city": "Vlaardingen",
+      "country": "??",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/23593/100_Sabrina_Starke_1.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/144740/cd/SABRINA-STARKE/Kroepoekfabriek/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/501848/Sabrina-Starke/Kroepoekfabriek/",
+      "match": {
+        "score": 40,
+        "label": "Possible match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Sabrina Starke",
+        "matchedArtists": [
+          "Sabrina Starke"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-502000",
+      "source": "podiuminfo",
+      "sourceId": "502000",
+      "artist": "Sabrina Starke",
+      "lineup": [
+        "Sabrina Starke"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Sabrina Starke"
+      ],
+      "date": "2027-04-18",
+      "time": null,
+      "venue": "P60",
+      "city": "Amstelveen",
+      "country": "??",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/23593/100_Sabrina_Starke_1.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/502000/Sabrina-Starke/P60/",
+      "match": {
+        "score": 40,
+        "label": "Possible match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Sabrina Starke",
+        "matchedArtists": [
+          "Sabrina Starke"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    },
+    {
+      "id": "rec-podiuminfo-497328",
+      "source": "podiuminfo",
+      "sourceId": "497328",
+      "artist": "Stereo Mc's",
+      "lineup": [
+        "Stereo Mc's"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Stereo Mc's"
+      ],
+      "date": "2027-04-24",
+      "time": null,
+      "venue": "Zaal Lux",
+      "city": "Herenthout",
+      "country": "??",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/264/100_Stereo_Mc_s_1.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/142966/cd/Stereo-Mcs/Zaal-Lux/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/497328/Stereo-Mcs/Zaal-Lux/",
+      "match": {
+        "score": 40,
+        "label": "Possible match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Stereo Mc's",
+        "matchedArtists": [
+          "Stereo Mc's"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-05T21:44:14.088Z",
+      "lastSeenAt": "2026-12-05T21:44:14.088Z"
+    }
+  ]
 }
