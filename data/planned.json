@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-12-05T21:48:46.425Z",
+    "lastUpdated": "2026-12-05T21:48:52.397Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -1881,20 +1881,13 @@
           "status": "confirmed",
           "sourceUrl": "https://www.013.nl/programma/145171/queensr%C3%BFche",
           "sourceKind": "official",
-          "checkedAt": "2026-10-26T20:19:24.376Z",
-          "evidence": "19:00 Zaal open",
+          "checkedAt": "2026-12-05T21:48:50.955Z",
+          "evidence": "19:00 Zaal Open",
           "at": "2026-12-07T18:00:00.000Z"
         },
         "start": {
           "name": "PROGRAMME START",
-          "time": "20:00",
-          "dayOffset": 0,
-          "status": "confirmed",
-          "sourceUrl": "https://www.013.nl/programma/145171/queensr%C3%BFche",
-          "sourceKind": "official",
-          "checkedAt": "2026-10-26T20:19:24.376Z",
-          "evidence": "20:00 Aanvang",
-          "at": "2026-12-07T19:00:00.000Z"
+          "time": null
         },
         "support": [
           {
@@ -1904,15 +1897,38 @@
             "status": "confirmed",
             "sourceUrl": "https://www.013.nl/programma/145171/queensr%C3%BFche",
             "sourceKind": "official",
-            "checkedAt": "2026-10-26T20:19:24.376Z",
-            "evidence": "20:00 Aanvang",
-            "at": "2026-12-07T19:00:00.000Z",
-            "derivedFrom": "programme-start"
+            "checkedAt": "2026-12-05T21:48:50.955Z",
+            "evidence": "20:00 - 20:45 Ambush",
+            "endTime": "20:45",
+            "endDayOffset": 0,
+            "at": "2026-12-07T19:00:00.000Z"
           }
         ],
         "main": {
           "name": "Queensrÿche",
-          "time": null
+          "time": "21:15",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.013.nl/programma/145171/queensr%C3%BFche",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-05T21:48:50.955Z",
+          "evidence": "21:15 - 23:00 Queensrÿche",
+          "sets": [
+            {
+              "name": "Queensrÿche",
+              "time": "21:15",
+              "dayOffset": 0,
+              "status": "confirmed",
+              "sourceUrl": "https://www.013.nl/programma/145171/queensr%C3%BFche",
+              "sourceKind": "official",
+              "checkedAt": "2026-12-05T21:48:50.955Z",
+              "evidence": "21:15 - 23:00 Queensrÿche",
+              "endTime": "23:00",
+              "endDayOffset": 0
+            }
+          ],
+          "breaks": [],
+          "at": "2026-12-07T20:15:00.000Z"
         },
         "end": {
           "name": "END",
@@ -1921,8 +1937,8 @@
           "status": "confirmed",
           "sourceUrl": "https://www.013.nl/programma/145171/queensr%C3%BFche",
           "sourceKind": "official",
-          "checkedAt": "2026-10-26T20:19:24.376Z",
-          "evidence": "endDate: 2026-12-07T23:00:00+01:00",
+          "checkedAt": "2026-12-05T21:48:50.955Z",
+          "evidence": "21:15 - 23:00 Queensrÿche",
           "at": "2026-12-07T22:00:00.000Z"
         },
         "sources": [
@@ -1930,34 +1946,31 @@
             "url": "https://www.podiuminfo.nl/concert/484045/Queensryche/013/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-10-26T20:19:24.376Z"
+            "checkedAt": "2026-12-05T21:48:50.955Z"
           },
           {
             "url": "https://www.013.nl/programma/145171/queensr%C3%BFche",
             "kind": "official",
             "label": "013.nl",
-            "checkedAt": "2026-10-26T20:19:24.376Z"
+            "checkedAt": "2026-12-05T21:48:50.955Z"
           }
         ],
-        "lastCheckedAt": "2026-10-26T20:19:24.376Z",
-        "lastAttemptAt": "2026-10-26T20:19:24.376Z",
+        "lastCheckedAt": "2026-12-05T21:48:50.955Z",
+        "lastAttemptAt": "2026-12-05T21:48:50.955Z",
         "checks": {
-          "manual": "2026-10-26T20:19:24.376Z"
+          "manual": "2026-10-26T20:19:24.376Z",
+          "before48h": "2026-12-05T21:48:50.955Z"
         },
         "lastError": null,
         "noSupport": null,
         "refreshRequestedAt": "2026-10-26T20:19:11.512Z",
-        "lastOfficialCheckedAt": "2026-10-26T20:19:24.376Z",
+        "lastOfficialCheckedAt": "2026-12-05T21:48:50.955Z",
         "checkStatus": "official",
         "discovery": {
           "version": 2,
           "attempts": [
             {
               "url": "https://www.podiuminfo.nl/concert/484045/Queensryche/013/",
-              "status": "fetched"
-            },
-            {
-              "url": "https://013.nl/programma",
               "status": "fetched"
             },
             {
@@ -1972,7 +1985,7 @@
           "configured": [
             "013.nl"
           ],
-          "requests": 3
+          "requests": 2
         },
         "availability": "published"
       }
