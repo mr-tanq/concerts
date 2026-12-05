@@ -59,13 +59,14 @@ test('invalid registration dates are rejected', () => {
   assert.throws(() => readIdentityProfile(data, 'errz', previous));
 });
 
-for (const [title, playcount, succeeds, duplicateArtists, tracks = [], albums = [], recent = []] of [
+for (const [title, playcount, succeeds, duplicateArtists, tracks = [], albums = [], recent = [], failRecent = false] of [
   ['invalid refresh preserves the entire file', '0', false, false],
   ['valid refresh publishes complete JSON', '1235', true, false],
   ['duplicate artists across pages are deduplicated', '1235', true, true],
   ['incomplete artist totals are published as lower bounds', '1235', true, 'incomplete'],
   ['invalid artist counts preserve the snapshot', '1235', false, 'invalid'],
   ['repeated artist pages are published as lower bounds', '1235', true, 'repeated'],
+  ['recent fetch failure preserves the snapshot', '1235', false, false, [], [], [], true],
   ['invalid top-track count preserves the snapshot', '1235', false, false, [{ name: 'Bad', playcount: 'bad' }]],
   ['negative album count preserves the snapshot', '1235', false, false, [], [{ name: 'Bad', playcount: -1 }]],
   ['missing album count preserves the snapshot', '1235', false, false, [], [{ name: 'Bad' }]],
@@ -102,6 +103,8 @@ for (const [title, playcount, succeeds, duplicateArtists, tracks = [], albums = 
       globalThis.fetch = async url => {
         const request = new URL(url);
         const method = request.searchParams.get('method');
+        if (${failRecent} && method === 'user.getrecenttracks')
+          return { ok: false, status: 500 };
         const json = method === 'user.getinfo'
           ? ${JSON.stringify(info(playcount))}
           : method === 'user.gettopartists'
@@ -147,6 +150,7 @@ for (const [title, playcount, succeeds, duplicateArtists, tracks = [], albums = 
       const snapshot = JSON.parse(after);
       assert.equal(snapshot.profile.totalScrobbles, 1235);
       assert.ok(Number.isFinite(Date.parse(snapshot.meta.lastFetchedAt)));
+      assert.notEqual(snapshot.meta.lastUpdated, previous.meta.lastUpdated);
       if (recent.length) {
         assert.equal(snapshot.topTracks[0].playcount, 0);
         assert.equal(snapshot.topAlbums[0].playcount, 12);

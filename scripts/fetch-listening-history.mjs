@@ -113,10 +113,17 @@ async function main() {
     meta: { lastUpdated: null, weeksFetched: 0, weeksAvailable: 0, backfillComplete: false, doneWeeks: [], weekStarts: [] },
     artists: {},
   });
+  const withoutTimestamps = () => {
+    const { lastUpdated, lastFetchedAt, ...meta } = store.meta;
+    return JSON.stringify({ ...store, meta });
+  };
+  const before = withoutTimestamps();
   if (!Array.isArray(store.meta.doneWeeks)) store.meta.doneWeeks = [];
   if (!Array.isArray(store.meta.weekStarts)) store.meta.weekStarts = [];
 
   const chartListRes = await call("user.getweeklychartlist");
+  if (!Array.isArray(chartListRes?.weeklychartlist?.chart))
+    throw new Error("Invalid weekly chart list");
   const allWeeks = (chartListRes.weeklychartlist?.chart || []).map((c) => ({
     from: Number(c.from), to: Number(c.to),
   }));
@@ -127,6 +134,7 @@ async function main() {
 
   const batch = pending.slice(0, MAX_WEEKS_PER_RUN);
   let fetched = 0;
+  let failed = false;
 
   for (const week of batch) {
     const weekStartIso = new Date(week.from * 1000).toISOString().slice(0, 10);
@@ -139,6 +147,7 @@ async function main() {
       fetched++;
     } catch (err) {
       console.warn(`Week starting ${weekStartIso} failed: ${err.message} — will retry next run.`);
+      failed = true;
       break; // stop cleanly on first failure this run; resume from here next time
     }
   }
@@ -147,7 +156,9 @@ async function main() {
   store.meta.weeksFetched = store.meta.doneWeeks.length;
   store.meta.backfillComplete = store.meta.weeksFetched >= allWeeks.length;
   store.meta.weekStarts = [...new Set(store.meta.weekStarts)].sort();
-  store.meta.lastUpdated = new Date().toISOString();
+  const now = new Date().toISOString();
+  if (before !== withoutTimestamps() || !store.meta.lastUpdated) store.meta.lastUpdated = now;
+  if (!failed) store.meta.lastFetchedAt = now;
 
   await writeFile(OUT, JSON.stringify(store, null, 2) + "\n");
   console.log(
