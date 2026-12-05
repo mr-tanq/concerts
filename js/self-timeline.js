@@ -67,10 +67,10 @@ export function computeListeningLife(timeseries, archiveConcerts, options = {}) 
   const maxTraces = options.maxTraces ?? 10;
   const storyWeek = listeningStoryWeek(options.now);
   const weekStarts = timeseries?.meta?.weekStarts || [];
-  if (!weekStarts.length) return { years: [], traces: [], allTraces: [], lastUpdated: timeseries?.meta?.lastUpdated };
+  if (!weekStarts.length) return { years: [], traces: [], allTraces: [], lastUpdated: timeseries?.meta?.lastUpdated, lastFetchedAt: timeseries?.meta?.lastFetchedAt };
 
   const years = [...new Set(weekStarts.map((w) => Number(w.slice(0, 4))))].sort((a, b) => a - b);
-  if (!years.length) return { years: [], traces: [], allTraces: [], lastUpdated: timeseries?.meta?.lastUpdated };
+  if (!years.length) return { years: [], traces: [], allTraces: [], lastUpdated: timeseries?.meta?.lastUpdated, lastFetchedAt: timeseries?.meta?.lastFetchedAt };
   const currentYear = years[years.length - 1];
 
   const artists = timeseries.artists || {};
@@ -189,7 +189,7 @@ export function computeListeningLife(timeseries, archiveConcerts, options = {}) 
 
   traces.sort((a, b) => a.firstYear - b.firstYear || b.totalPlays - a.totalPlays);
   const allTraces = [...candidates].sort((a, b) => b.totalPlays - a.totalPlays || a.name.localeCompare(b.name));
-  return { years, traces, allTraces, storyWeek, lastUpdated: timeseries?.meta?.lastUpdated, backfillComplete: timeseries?.meta?.backfillComplete };
+  return { years, traces, allTraces, storyWeek, lastUpdated: timeseries?.meta?.lastUpdated, lastFetchedAt: timeseries?.meta?.lastFetchedAt, backfillComplete: timeseries?.meta?.backfillComplete };
 }
 
 // The 3 strongest, most different stories among the CURATED traces (not a
@@ -312,13 +312,22 @@ export function renderListeningLife(root, life, deps, onViewArtist) {
   root.innerHTML = "";
   const { years, traces } = life;
   const allTraces = life.allTraces || traces;
+  const dateLabel = value => {
+    if (!value) return null;
+    const date = new Date(value);
+    return Number.isFinite(date.getTime()) ? date.toISOString().replace("T", " ").slice(0, 16) + " UTC" : null;
+  };
+  const fetched = dateLabel(life.lastFetchedAt);
+  const updated = dateLabel(life.lastUpdated);
+  const freshness = fetched ? `<p class="life-note">History fetched ${esc(fetched)}${updated ? ` · data updated ${esc(updated)}` : ""}</p>` : "";
 
   if (!years.length || !traces.length) {
-    root.appendChild(el('<div class="life-wrap"><p class="life-note">Still gathering — more weekly listening history is needed.</p></div>'));
+    root.appendChild(el(`<div class="life-wrap"><p class="life-note">Still gathering — more weekly listening history is needed.</p>${freshness}</div>`));
     return;
   }
 
   const wrap = el('<div class="life-wrap"></div>');
+  if (freshness) wrap.appendChild(el(freshness));
   const controls = el('<div class="life-controls" role="group" aria-label="Listening life view"></div>');
   const storiesButton = el('<button type="button" class="life-mode" aria-pressed="true">Stories</button>');
   const moreButton = el('<button type="button" class="life-mode" aria-pressed="false">More artists</button>');
@@ -329,8 +338,6 @@ export function renderListeningLife(root, life, deps, onViewArtist) {
   controls.hidden = true;
   wrap.appendChild(controls);
 
-  // The Self hero already says when Last.fm was last read, so the strand
-  // view carries no second "Updated …" line and no standing instructions.
   const explanation = el('<p class="life-note"></p>');
   wrap.appendChild(explanation);
 

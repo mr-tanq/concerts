@@ -80,6 +80,8 @@ function artistKeys(name) {
 }
 
 function artistCountFor(name, period) {
+  if (currentData?.meta?.artistCountsStale?.includes(period))
+    return { count: null, complete: false };
   const keys = artistKeys(name);
   const index = currentData?.artistCounts?.[period];
   if (index) {
@@ -170,7 +172,7 @@ export function renderHero(root, data) {
         ${top ? `<div><dt>Most played</dt><dd><b>${esc(top.name)}</b><span>${withCommas(top.playcount)}×</span></dd></div>` : ""}
         ${month ? `<div><dt>This month</dt><dd><b>${esc(month.name)}</b><span>${withCommas(month.playcount)}×</span></dd></div>` : ""}
       </dl>
-      <p class="hero-footnote">${data.profile?.url ? `<a href="${esc(data.profile.url)}" target="_blank" rel="noopener">Last.fm ↗</a>` : "Last.fm"} · updated ${esc(timeAgo(data.meta.lastUpdated))} · days ≈ 4 min a song</p>
+      <p class="hero-footnote">${data.profile?.url ? `<a href="${esc(data.profile.url)}" target="_blank" rel="noopener">Last.fm ↗</a>` : "Last.fm"} · ${data.meta.lastFetchedAt ? `fetched ${esc(timeAgo(data.meta.lastFetchedAt))} · data updated ${esc(timeAgo(data.meta.lastUpdated))}` : `updated ${esc(timeAgo(data.meta.lastUpdated))}`} · ${data.meta.artistCountsStale?.length ? "some artist rankings are from an earlier fetch · " : ""}days ≈ 4 min a song</p>
     </div>
   `));
   return true;

@@ -94,6 +94,7 @@ async function fetchAllArtists(period) {
   const artists = new Map();
   const pages = new Set();
   let rowsRead = 0;
+  let incomplete = false;
   for (let page = 1; ; page++) {
     const json = await lastfm("user.gettopartists", { period, limit: 500, page });
     const attrs = json?.topartists?.["@attr"];
@@ -105,9 +106,16 @@ async function fetchAllArtists(period) {
       || (total > 0 && totalPages < 1))
       throw new Error(`Invalid artist pagination for ${period}`);
     const batch = mapArtists(json);
-    if (!batch.length && total > 0)
-      throw new Error(`Incomplete artist page ${page} for ${period}`);
+    if (!batch.length && total > 0) {
+      incomplete = true;
+      break;
+    }
     for (const artist of batch) {
+      try {
+        artist.playcount = count(artist.playcount, "artist playcount");
+      } catch {
+        artist.playcount = NaN;
+      }
       if (typeof artist.name !== "string" || !artist.name.trim()
         || !Number.isSafeInteger(artist.playcount) || artist.playcount < 0)
         throw new Error(`Artist validation failed: ${JSON.stringify({
@@ -122,20 +130,21 @@ async function fetchAllArtists(period) {
         artists.set(artist.name, artist);
     }
     const signature = JSON.stringify(batch.map((artist) => [artist.name, artist.playcount]));
-    if (pages.has(signature))
-      throw new Error(`Repeated entire artist page ${page} for ${period}`);
+    if (pages.has(signature)) {
+      incomplete = true;
+      break;
+    }
     pages.add(signature);
     if (page >= Math.max(1, totalPages)) {
-      if (rowsRead !== total)
-        throw new Error(`Incomplete artist totals for ${period}`);
-      const complete = artists.size === rowsRead;
-      if (!complete) console.warn(`${period}: repeated artist rows deduplicated; counts are lower bounds.`);
-      return {
-        artists: [...artists.values()].sort((a, b) => b.playcount - a.playcount),
-        complete,
-      };
+      incomplete = rowsRead !== total || artists.size !== rowsRead;
+      break;
     }
   }
+  if (incomplete) console.warn(`${period}: incomplete artist counts; counts are lower bounds.`);
+  return {
+    artists: [...artists.values()].sort((a, b) => b.playcount - a.playcount),
+    complete: !incomplete,
+  };
 }
 
 function artistCountIndex(artists) {
@@ -149,14 +158,28 @@ function artistCountIndex(artists) {
 
 const overallArtistData = await fetchAllArtists("overall");
 const monthArtistData = await fetchAllArtists("1month");
-const topArtistsOverall = overallArtistData.artists;
-const topArtistsMonth = monthArtistData.artists;
+const samePreviousUser = String(previousSnapshot?.meta?.lastfmUser || "").toLowerCase() === USER.toLowerCase();
+function artistData(data, period, ranking) {
+  if (!data.complete && !data.artists.length && samePreviousUser &&
+    (previousSnapshot?.[ranking]?.length || previousSnapshot?.artistCounts?.[period])) {
+    return {
+      artists: previousSnapshot?.[ranking] || [],
+      counts: previousSnapshot?.artistCounts?.[period] || {},
+      stale: true,
+    };
+  }
+  return { artists: data.artists, counts: artistCountIndex(data.artists) };
+}
+const overall = artistData(overallArtistData, "overall", "topArtistsOverall");
+const month = artistData(monthArtistData, "month", "topArtistsMonth");
+const topArtistsOverall = overall.artists;
+const topArtistsMonth = month.artists;
 
 function mapArtists(json) {
   const arr = json?.topartists?.artist;
   return (Array.isArray(arr) ? arr : arr ? [arr] : []).map((a) => ({
     name: a.name,
-    playcount: a.playcount == null || String(a.playcount).trim() === "" ? NaN : Number(a.playcount),
+    playcount: a.playcount,
     url: a.url || null,
   }));
 }
@@ -211,11 +234,7 @@ function normalizeArtistKey(name) {
 async function fetchRecentScrobbles(maxPages) {
   const scrobbles = [];
   for (let page = 1; page <= maxPages; page++) {
-    const json = await lastfm("user.getrecenttracks", { limit: 200, page }).catch((err) => {
-      console.warn(`getRecentTracks page ${page} failed: ${err.message}`);
-      return null;
-    });
-    if (!json) break;
+    const json = await lastfm("user.getrecenttracks", { limit: 200, page });
     const arr = json?.recenttracks?.track;
     const tracks = Array.isArray(arr) ? arr : arr ? [arr] : [];
     if (!tracks.length) break;
@@ -262,24 +281,36 @@ for (const [key, trackMap] of topTracksByArtistCounts) {
     .slice(0, 8);
 }
 
+const now = new Date().toISOString();
 const output = {
   $schema: "Listening Mirror Identity v1",
   meta: {
-    lastUpdated: new Date().toISOString(), lastfmUser: USER,
+    lastUpdated: now, lastFetchedAt: now, lastfmUser: USER,
     artistCountsComplete: overallArtistData.complete && monthArtistData.complete,
+    ...((overall.stale || month.stale) && { artistCountsStale: [overall.stale && "overall", month.stale && "month"].filter(Boolean) }),
   },
   profile,
   topArtistsOverall: topArtistsOverall.slice(0, 12),
   topArtistsMonth: topArtistsMonth.slice(0, 8),
   artistCounts: {
-    overall: artistCountIndex(topArtistsOverall),
-    month: artistCountIndex(topArtistsMonth),
+    overall: overall.counts,
+    month: month.counts,
   },
   topTracksByArtist,
   topTracks,
   topAlbums,
   recentTracks,
 };
+
+function withoutTimestamps(snapshot) {
+  if (!snapshot) return null;
+  const { lastUpdated, lastFetchedAt, ...meta } = snapshot.meta || {};
+  return { ...snapshot, meta };
+}
+if (previousSnapshot?.meta?.lastUpdated &&
+  JSON.stringify(withoutTimestamps(previousSnapshot)) === JSON.stringify(withoutTimestamps(output))) {
+  output.meta.lastUpdated = previousSnapshot.meta.lastUpdated;
+}
 
 await writeFile(OUT + ".tmp", JSON.stringify(output, null, 2) + "\n");
 await rename(OUT + ".tmp", OUT);
