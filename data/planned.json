@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-12-04T00:24:07.740Z",
+    "lastUpdated": "2026-12-05T16:36:46.670Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -546,6 +546,116 @@
       "planning": {
         "plannedAt": "2026-08-03T16:34:57.531Z",
         "originalScore": 45
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2026-12-12",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": "19:15",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.tivolivredenburg.nl/agenda/89286088/dewolff-12-12-2026",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-05T16:36:43.576Z",
+          "evidence": "Deuren open 19:15",
+          "at": "2026-12-12T18:15:00.000Z"
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [],
+        "main": {
+          "name": "DeWolff",
+          "time": "20:15",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.tivolivredenburg.nl/agenda/89286088/dewolff-12-12-2026",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-05T16:36:43.576Z",
+          "evidence": "Aanvang 20:15",
+          "at": "2026-12-12T19:15:00.000Z"
+        },
+        "end": {
+          "name": "END",
+          "time": "22:15",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.tivolivredenburg.nl/agenda/89286088/dewolff-12-12-2026",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-05T16:36:43.576Z",
+          "evidence": "endDate: 2026-12-12T22:15",
+          "at": "2026-12-12T21:15:00.000Z"
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/457138/DeWolff-Full-Moon-Ritual/TivoliVredenburg/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-05T16:36:43.576Z"
+          },
+          {
+            "url": "https://www.tivolivredenburg.nl/agenda/89286088/dewolff-12-12-2026",
+            "kind": "official",
+            "label": "tivolivredenburg.nl",
+            "checkedAt": "2026-12-05T16:36:43.576Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-05T16:36:43.576Z",
+        "lastAttemptAt": "2026-12-05T16:36:43.576Z",
+        "checks": {
+          "initial": "2026-12-05T16:36:43.576Z"
+        },
+        "lastError": null,
+        "noSupport": {
+          "url": "https://www.tivolivredenburg.nl/agenda/89286088/dewolff-12-12-2026",
+          "kind": "official",
+          "label": "tivolivredenburg.nl",
+          "checkedAt": "2026-12-05T16:36:43.576Z"
+        },
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-05T16:36:43.576Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/457138/DeWolff-Full-Moon-Ritual/TivoliVredenburg/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://tivolivredenburg.nl/agenda/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.tivolivredenburg.nl/agenda/page/2/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://tivolivredenburg.nl/agenda/page/2/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://tivolivredenburg.nl/agenda/page/3/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.tivolivredenburg.nl/agenda/89286088/dewolff-12-12-2026",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.tivolivredenburg.nl/agenda/89286088/dewolff-12-12-2026",
+              "status": "verified"
+            }
+          ],
+          "configured": [
+            "tivolivredenburg.nl"
+          ],
+          "requests": 6
+        },
+        "availability": "published"
       }
     },
     {
