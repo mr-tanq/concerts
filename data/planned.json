@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-12-05T21:50:31.985Z",
+    "lastUpdated": "2026-12-05T21:50:41.456Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -4407,13 +4407,13 @@
             "url": "https://www.podiuminfo.nl/concert/479035/Razorlight/Hedon/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-05T21:50:22.604Z"
+            "checkedAt": "2026-12-05T21:50:40.392Z"
           }
         ],
-        "lastCheckedAt": "2026-12-05T21:50:22.604Z",
-        "lastAttemptAt": "2026-12-05T21:50:22.604Z",
+        "lastCheckedAt": "2026-12-05T21:50:40.392Z",
+        "lastAttemptAt": "2026-12-05T21:50:40.392Z",
         "checks": {
-          "initial": "2026-12-05T21:50:22.604Z"
+          "initial": "2026-12-05T21:50:40.392Z"
         },
         "lastError": null,
         "noSupport": null,
@@ -4456,6 +4456,58 @@
       "planning": {
         "plannedAt": "2026-12-05T21:50:12.554Z",
         "originalScore": 45
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2026-12-09",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [],
+        "main": {
+          "name": "Razorlight",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/479036/Razorlight/Nieuwe-Nor/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-05T21:50:40.392Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-05T21:50:40.392Z",
+        "lastAttemptAt": "2026-12-05T21:50:40.392Z",
+        "checks": {
+          "initial": "2026-12-05T21:50:40.392Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": null,
+        "checkStatus": "secondary-only",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/479036/Razorlight/Nieuwe-Nor/",
+              "status": "fetched"
+            }
+          ],
+          "configured": [],
+          "requests": 1
+        },
+        "availability": "unsupported-venue"
       }
     },
     {
