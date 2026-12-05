@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { readIdentityProfile } from './lib/identity-profile.mjs';
-import { initIdentity, renderHero } from '../js/identity.js';
+import { initIdentity, renderHero, identityFetchStatus } from '../js/identity.js';
 
 const previous = {
   meta: { lastfmUser: 'errz', lastUpdated: 'old' },
@@ -71,6 +71,8 @@ for (const [title, playcount, succeeds, duplicateArtists, tracks = [], albums = 
   ['repeated artist pages are published as lower bounds', '1235', true, 'repeated'],
   ['empty incomplete pages retain previous artist data', '1235', true, 'empty'],
   ['recent fetch failure preserves the snapshot', '1235', false, false, [], [], [], true],
+  ['403 preserves the snapshot and is not retried', '1235', false, false, [], [], [], 403],
+  ['stalled 403 body times out and preserves the snapshot', '1235', false, false, [], [], [], 'stalled'],
   ['invalid top-track count preserves the snapshot', '1235', false, false, [{ name: 'Bad', playcount: 'bad' }]],
   ['negative album count preserves the snapshot', '1235', false, false, [], [{ name: 'Bad', playcount: -1 }]],
   ['missing album count preserves the snapshot', '1235', false, false, [], [{ name: 'Bad' }]],
@@ -103,12 +105,15 @@ for (const [title, playcount, succeeds, duplicateArtists, tracks = [], albums = 
     const mock = `
       const nativeTimeout = globalThis.setTimeout;
       globalThis.setTimeout = (fn, ms, ...args) =>
-        nativeTimeout(fn, ms >= 10000 ? ms : 0, ...args);
-      globalThis.fetch = async url => {
+        nativeTimeout(fn, ms >= 10000 ? ${failRecent === 'stalled' ? 5 : 'ms'} : 0, ...args);
+      globalThis.fetch = async (url, options) => {
         const request = new URL(url);
         const method = request.searchParams.get('method');
-        if (${failRecent} && method === 'user.getrecenttracks')
-          return { ok: false, status: 500 };
+        if (${Boolean(failRecent)} && method === 'user.getrecenttracks')
+          return { ok: false, status: ${failRecent === 403 || failRecent === 'stalled' ? 403 : 500},
+            json: ${failRecent === 'stalled'
+    ? `() => new Promise((resolve, reject) => options.signal.addEventListener('abort', () => reject(new Error('aborted'))))`
+    : `async () => ({ error: 10, message: 'do not log this' })`} };
         const json = method === 'user.getinfo'
           ? ${JSON.stringify(info(playcount))}
           : method === 'user.gettopartists'
@@ -197,6 +202,11 @@ for (const [title, playcount, succeeds, duplicateArtists, tracks = [], albums = 
     } else {
       assert.notEqual(proc.status, 0);
       assert.equal(after, before);
+      if (failRecent === 403) {
+        assert.match(proc.stderr, /HTTP 403, Last.fm error 10/);
+        assert.doesNotMatch(proc.stderr, /retrying|do not log this/);
+      }
+      if (failRecent === 'stalled') assert.match(proc.stderr, /HTTP 403/);
     }
   } finally {
     await rm(dir, { recursive: true, force: true });
@@ -211,12 +221,45 @@ test('Self displays the fetch time separately and falls back for older snapshots
     profile: { totalScrobbles: 1 }
   };
   assert.equal(renderHero(root, data), true);
-  assert.match(root.html, /fetched Now/);
+  assert.match(root.html, /last successful fetch Now/);
   assert.match(root.html, /data updated 1 Jan/);
   data.meta.artistCountsStale = ['month'];
   renderHero(root, data);
   assert.match(root.html, /some artist rankings are from an earlier fetch/);
   delete data.meta.lastFetchedAt;
   renderHero(root, data);
-  assert.match(root.html, /updated 1 Jan/);
+  assert.match(root.html, /data updated 1 Jan/);
+});
+
+test('Self reports the latest failed workflow separately from the preserved snapshot', async () => {
+  const originalFetch = globalThis.fetch;
+  try {
+    initIdentity({ el: html => html, esc: String });
+    const root = { innerHTML: '', appendChild(html) { this.html = html; } };
+    const data = {
+      meta: { lastUpdated: '2020-01-01T00:00:00.000Z', lastFetchedAt: '2020-01-02T00:00:00.000Z' },
+      profile: { totalScrobbles: 1 }
+    };
+    globalThis.fetch = async () => ({
+      ok: true, json: async () => ({ workflow_runs: [{ status: 'completed', conclusion: 'failure' }] })
+    });
+    data.fetchStatus = await identityFetchStatus();
+    renderHero(root, data);
+    assert.match(root.html, /Latest identity fetch failed/);
+    assert.match(root.html, /last successful fetch 2 Jan/);
+    assert.match(root.html, /data updated 1 Jan/);
+
+    globalThis.fetch = async () => ({
+      ok: true, json: async () => ({ workflow_runs: [{ status: 'completed', conclusion: 'success' }] })
+    });
+    data.fetchStatus = await identityFetchStatus();
+    renderHero(root, data);
+    assert.doesNotMatch(root.html, /Latest identity fetch failed/);
+    globalThis.fetch = async () => ({ ok: false, status: 403 });
+    assert.equal(await identityFetchStatus(), 'unknown');
+    globalThis.fetch = async () => { throw new Error('offline'); };
+    assert.equal(await identityFetchStatus(), 'unknown');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
