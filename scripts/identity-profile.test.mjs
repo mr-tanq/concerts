@@ -62,6 +62,52 @@ test('invalid registration dates are rejected', () => {
   assert.throws(() => readIdentityProfile(data, 'errz', previous));
 });
 
+for (const [code, message, reason] of [
+  [10, 'Invalid API key: secret + &; another-private-value', /Last\.fm error 10: Invalid API key/],
+  [33, 'Invalid User-Agent: secret + &; another-private-value', /Last\.fm error 33: Last\.fm rejected the User-Agent/]
+]) test(`user.getinfo reports a safe 403 reason for error ${code}`, async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'identity-request-'));
+  try {
+    await mkdir(path.join(dir, 'scripts/lib'), { recursive: true });
+    await mkdir(path.join(dir, 'data'));
+    for (const file of ['fetch-identity.mjs', 'lib/identity-profile.mjs']) {
+      await copyFile(new URL(file, import.meta.url), path.join(dir, 'scripts', file));
+    }
+    const target = path.join(dir, 'data/identity.json');
+    const before = JSON.stringify(previous);
+    await writeFile(target, before);
+    const mock = `
+      globalThis.fetch = async (url, options) => {
+        const request = new URL(url);
+        if (request.searchParams.get('method') !== 'user.getinfo'
+          || request.searchParams.get('user') !== 'name + &'
+          || request.searchParams.get('api_key') !== 'secret + &'
+          || request.searchParams.get('format') !== 'json'
+          || !options.headers['User-Agent']?.includes('concerts-identity'))
+          throw new Error('Bad request');
+        return { ok: false, status: 403, json: async () => ({
+          error: ${code}, message: ${JSON.stringify(message)}
+        }) };
+      };`;
+    const proc = spawnSync(process.execPath, [
+      '--import', 'data:text/javascript,' + encodeURIComponent(mock),
+      path.join(dir, 'scripts/fetch-identity.mjs')
+    ], {
+      encoding: 'utf8', timeout: 15000,
+      env: { LASTFM_USER: 'name + &', LASTFM_API_KEY: 'secret + &' }
+    });
+    assert.ifError(proc.error);
+    assert.notEqual(proc.status, 0);
+    assert.match(proc.stderr, /user\.getinfo: HTTP 403/);
+    assert.match(proc.stderr, reason);
+    assert.match(proc.stderr, /::error title=Identity fetch::Identity fetch:/);
+    assert.doesNotMatch(proc.stderr + proc.stdout, /secret \+ &|another-private-value|retrying/);
+    assert.equal(await readFile(target, 'utf8'), before);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 for (const [title, playcount, succeeds, duplicateArtists, tracks = [], albums = [], recent = [], failRecent = false] of [
   ['invalid refresh preserves the entire file', '0', false, false],
   ['valid refresh publishes complete JSON', '1235', true, false],
@@ -72,6 +118,7 @@ for (const [title, playcount, succeeds, duplicateArtists, tracks = [], albums = 
   ['empty incomplete pages retain previous artist data', '1235', true, 'empty'],
   ['recent fetch failure preserves the snapshot', '1235', false, false, [], [], [], true],
   ['403 preserves the snapshot and is not retried', '1235', false, false, [], [], [], 403],
+  ['408 preserves the snapshot and is retried', '1235', false, false, [], [], [], 408],
   ['stalled 403 body times out and preserves the snapshot', '1235', false, false, [], [], [], 'stalled'],
   ['invalid top-track count preserves the snapshot', '1235', false, false, [{ name: 'Bad', playcount: 'bad' }]],
   ['negative album count preserves the snapshot', '1235', false, false, [], [{ name: 'Bad', playcount: -1 }]],
@@ -110,7 +157,7 @@ for (const [title, playcount, succeeds, duplicateArtists, tracks = [], albums = 
         const request = new URL(url);
         const method = request.searchParams.get('method');
         if (${Boolean(failRecent)} && method === 'user.getrecenttracks')
-          return { ok: false, status: ${failRecent === 403 || failRecent === 'stalled' ? 403 : 500},
+          return { ok: false, status: ${failRecent === 403 || failRecent === 'stalled' ? 403 : failRecent === 408 ? 408 : 500},
             json: ${failRecent === 'stalled'
     ? `() => new Promise((resolve, reject) => options.signal.addEventListener('abort', () => reject(new Error('aborted'))))`
     : `async () => ({ error: 10, message: 'do not log this' })`} };
@@ -206,6 +253,10 @@ for (const [title, playcount, succeeds, duplicateArtists, tracks = [], albums = 
         assert.match(proc.stderr, /HTTP 403, Last.fm error 10/);
         assert.doesNotMatch(proc.stderr, /retrying|do not log this/);
       }
+      if (failRecent === 408) {
+        assert.match(proc.stderr, /HTTP 408, Last.fm error 10/);
+        assert.equal((proc.stderr.match(/retrying/g) || []).length, 2);
+      }
       if (failRecent === 'stalled') assert.match(proc.stderr, /HTTP 403/);
     }
   } finally {
@@ -243,6 +294,7 @@ test('Self reports the latest failed workflow separately from the preserved snap
     globalThis.fetch = async () => ({
       ok: true, json: async () => ({ workflow_runs: [{ status: 'completed', conclusion: 'failure' }] })
     });
+
     data.fetchStatus = await identityFetchStatus();
     renderHero(root, data);
     assert.match(root.html, /Latest identity fetch failed/);
@@ -259,6 +311,49 @@ test('Self reports the latest failed workflow separately from the preserved snap
     assert.equal(await identityFetchStatus(), 'unknown');
     globalThis.fetch = async () => { throw new Error('offline'); };
     assert.equal(await identityFetchStatus(), 'unknown');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('Self displays the failure annotation and falls back when details are unavailable', async () => {
+  const originalFetch = globalThis.fetch;
+  try {
+    initIdentity({ el: html => html, esc: text => String(text).replaceAll('<', '&lt;') });
+    const root = { innerHTML: '', appendChild(html) { this.html = html; } };
+    const data = {
+      meta: { lastUpdated: '2020-01-01T00:00:00.000Z', lastFetchedAt: '2020-01-02T00:00:00.000Z' },
+      profile: { totalScrobbles: 1 }
+    };
+    const calls = [];
+    globalThis.fetch = async url => {
+      calls.push(url);
+      if (url.includes('/workflows/')) return {
+        ok: true, json: async () => ({ workflow_runs: [{ id: 123, status: 'completed', conclusion: 'failure' }] })
+      };
+      if (url.endsWith('/jobs')) return {
+        ok: true, json: async () => ({ jobs: [{ conclusion: 'failure',
+          check_run_url: 'https://api.github.com/repos/mr-tanq/concerts/check-runs/456',
+          steps: [{ name: 'Fetch Last.fm identity stats', conclusion: 'failure' }] }] })
+      };
+      return { ok: true, json: async () => [{
+        title: 'Identity fetch',
+        message: 'Identity fetch: user.getinfo: HTTP 403, Last.fm error 10: Invalid API key <unsafe>'
+      }] };
+    };
+    data.fetchStatus = await identityFetchStatus();
+    assert.equal(calls.length, 3);
+    renderHero(root, data);
+    assert.match(root.html, /Latest identity fetch failed: user\.getinfo: HTTP 403/);
+    assert.match(root.html, /Invalid API key &lt;unsafe>/);
+    assert.match(root.html, /last successful fetch 2 Jan/);
+    assert.match(root.html, /actions\/runs\/123/);
+    globalThis.fetch = async url => url.includes('/workflows/')
+      ? { ok: true, json: async () => ({ workflow_runs: [{ id: 123, status: 'completed', conclusion: 'failure' }] }) }
+      : { ok: false };
+    data.fetchStatus = await identityFetchStatus();
+    renderHero(root, data);
+    assert.match(root.html, /Reason unavailable; check the workflow run/);
   } finally {
     globalThis.fetch = originalFetch;
   }

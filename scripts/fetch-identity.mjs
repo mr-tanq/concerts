@@ -39,6 +39,39 @@ const MIN_GAP_MS = 300;
 let lastCall = 0;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+const LASTFM_ERRORS = {
+  2: "Invalid service",
+  3: "Invalid method",
+  4: "Authentication failed",
+  5: "Invalid format",
+  6: "Invalid parameters",
+  7: "Invalid resource",
+  8: "Last.fm operation failed",
+  9: "Invalid session key",
+  10: "Invalid API key; check LASTFM_API_KEY in GitHub secrets",
+  11: "Last.fm service offline",
+  13: "Invalid method signature",
+  16: "Last.fm temporary error",
+  26: "API key suspended by Last.fm",
+  29: "Last.fm rate limit exceeded",
+};
+
+function responseError(status, body) {
+  const code = body?.error;
+  const validCode = Number.isSafeInteger(code) && code > 0 && code < 1000;
+  const message = typeof body?.message === "string" ? body.message : "";
+  const bodyReason = /api key.{0,30}suspend|suspend.{0,30}api key/i.test(message) ? "API key suspended by Last.fm"
+    : /invalid api key/i.test(message) ? "Invalid API key; check LASTFM_API_KEY in GitHub secrets"
+    : /user.agent/i.test(message) ? "Last.fm rejected the User-Agent"
+    : /user not found/i.test(message) ? "Last.fm user not found"
+    : /rate limit/i.test(message) ? "Last.fm rate limit exceeded"
+    : null;
+  const detail = validCode
+    ? `, Last.fm error ${code}: ${bodyReason || LASTFM_ERRORS[code] || "unrecognized Last.fm error"}`
+    : `, ${bodyReason || "response reason unavailable"}`;
+  return `${status ? `HTTP ${status}` : "Last.fm response"}${detail}`;
+}
+
 async function lastfm(method, params = {}, attempts = 3) {
   const wait = lastCall + MIN_GAP_MS - Date.now();
   if (wait > 0) await sleep(wait);
@@ -56,31 +89,37 @@ async function lastfm(method, params = {}, attempts = 3) {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 12000);
       let res;
-      let forbiddenBody = null;
+      let body;
       try {
-        res = await fetch(url, { signal: controller.signal });
-        if (res.status === 403) forbiddenBody = await res.json().catch(() => null);
+        res = await fetch(url, {
+          signal: controller.signal,
+          headers: { "User-Agent": "concerts-identity/1.0 (https://github.com/mr-tanq/concerts)" },
+        });
+        body = await res.json().catch(() => null);
       } finally {
         clearTimeout(timeout);
       }
       if (!res.ok) {
-        if (res.status === 403) {
-          const code = forbiddenBody?.error;
-          const detail = Number.isSafeInteger(code) && code > 0 && code < 1000
-            ? `, Last.fm error ${code}` : "";
-          const error = new Error(`HTTP 403${detail}`);
-          error.nonRetryable = true;
-          throw error;
-        }
-        throw new Error(`HTTP ${res.status}`);
+        const error = new Error(responseError(res.status, body));
+        error.nonRetryable = res.status === 403;
+        error.safe = true;
+        throw error;
       }
-      const json = await res.json();
-      if (json?.error) throw new Error(`Last.fm error ${json.error}: ${json.message || "unknown"}`);
-      if (method === "user.getinfo") readIdentityProfile(json, USER, previousSnapshot);
-      return json;
+      if (body?.error || !body) {
+        const error = new Error(body?.error ? responseError(null, body) : "Invalid Last.fm response");
+        error.safe = true;
+        throw error;
+      }
+      if (method === "user.getinfo") readIdentityProfile(body, USER, previousSnapshot);
+      return body;
     } catch (err) {
-      if (err.nonRetryable || attempt === attempts - 1) throw err;
-      console.warn(`${method} failed (${err.message}), retrying...`);
+      const detail = err.safe ? err.message : "Request or response validation failed";
+      if (err.nonRetryable || attempt === attempts - 1) {
+        const message = `${method}: ${detail}`;
+        console.error(`::error title=Identity fetch::Identity fetch: ${message}`);
+        throw new Error(message);
+      }
+      console.warn(`${method} failed (${detail}), retrying...`);
       await sleep(1000 * (attempt + 1));
     }
   }
@@ -96,7 +135,7 @@ function toIso(unixSeconds) {
 }
 
 // --- profile ---
-console.log(`Fetching Last.fm identity for ${USER}...`);
+console.log("Fetching Last.fm identity...");
 const info = await lastfm("user.getinfo");
 const profile = readIdentityProfile(info, USER, previousSnapshot);
 
