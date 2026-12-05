@@ -1,5 +1,5 @@
 // Provider-independent listening signal; no writes to the listening snapshot.
-const RETRYABLE = new Set([429, 500, 502, 503, 504]);
+const RETRYABLE = new Set([408, 429, 500, 502, 503, 504]);
 const PERMANENT_CODES = new Set([4, 9, 10, 26, 33]);
 const TRANSIENT_CODES = new Set([11, 16, 29]);
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
