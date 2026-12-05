@@ -55,7 +55,7 @@ export function snapshotSignal(snapshot, expectedUser) {
       !counts || typeof counts !== "object" || Array.isArray(counts))
     throw new Error("Missing, invalid or wrong-user listening snapshot");
   const entries = Object.entries(counts);
-  if (!entries.length || entries.some(([name, count]) => !name.trim() || normalized(name) !== name ||
+  if (!entries.length || entries.some(([name, count]) => !normalized(name) ||
       !Number.isSafeInteger(count) || count < 0))
     throw new Error("Invalid snapshot artist counts");
   const positive = entries.filter(([, count]) => count > 0);
@@ -67,7 +67,12 @@ export function snapshotSignal(snapshot, expectedUser) {
     .map(a => [normalized(a.name), a.name]));
   // The snapshot only stores 12 recent tracks, not the live 200-track window.
   // Never inflate or fabricate recency from that truncated list.
-  const signals = weightArtists(positive.map(([key, playcount]) => ({
+  const merged = new Map();
+  for (const [name, count] of positive) {
+    const key = normalized(name);
+    merged.set(key, (merged.get(key) || 0) + count);
+  }
+  const signals = weightArtists([...merged].map(([key, playcount]) => ({
     name: names.get(key) ?? key, playcount, recentPlays: 0
   })));
   return {signals, source: "snapshot", fetchedAt, recencyAvailable: false,
