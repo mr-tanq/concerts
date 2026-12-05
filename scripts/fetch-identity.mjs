@@ -54,6 +54,7 @@ const LASTFM_ERRORS = {
   16: "Last.fm temporary error",
   26: "API key suspended by Last.fm",
   29: "Last.fm rate limit exceeded",
+  33: "Pro required for Last.fm API reads",
 };
 
 function responseError(status, body) {
@@ -101,12 +102,13 @@ async function lastfm(method, params = {}, attempts = 3) {
       }
       if (!res.ok) {
         const error = new Error(responseError(res.status, body));
-        error.nonRetryable = res.status === 403;
+        error.nonRetryable = [401, 403].includes(res.status) || [4, 9, 10, 26, 33].includes(body?.error);
         error.safe = true;
         throw error;
       }
       if (body?.error || !body) {
         const error = new Error(body?.error ? responseError(null, body) : "Invalid Last.fm response");
+        error.nonRetryable = [4, 9, 10, 26, 33].includes(body?.error);
         error.safe = true;
         throw error;
       }
