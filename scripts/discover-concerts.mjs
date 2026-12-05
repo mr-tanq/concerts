@@ -6,7 +6,7 @@
 // an explicit user decision (swipe in the app, or the Plan concert Action).
 //
 // Pipeline:
-//   1. Last.fm listening signal (artists above minPlaycountToTrack)
+//   1. Live Last.fm or validated saved listening signal (artists above minPlaycountToTrack)
 //   2. Crawl Podiuminfo per-day agenda pages over the lookahead window
 //   3. One recommendation per Podiuminfo concert id, matched against ALL
 //      tracked artists at once
@@ -14,7 +14,7 @@
 //
 // PUBLICATION SAFETY — the run ends in one of three states:
 //   SUCCESS  — crawl essentially complete; publish.
-//   DEGRADED — some days served stale or a few concerts failed; publish,
+//   DEGRADED — listening snapshot, incomplete similar matches, or incomplete crawl; publish,
 //              but say so loudly in the log.
 //   FAILED   — the listening signal is unavailable, or too much of the
 //              crawl is missing to trust the result. DO NOT publish; the
@@ -344,6 +344,7 @@ async function main() {
   }
 
   const {signals, ...listeningMeta} = listening;
+  if (listeningMeta.providerFailure) console.warn(listeningMeta.providerFailure);
   console.log(`Listening source: ${listeningMeta.source}; fetched ${listeningMeta.fetchedAt}; recency available: ${listeningMeta.recencyAvailable}`);
   const signalByName = new Map(signals.map((s) => [normalizeArtistName(s.name), s]));
   const minPlaycount = CONFIG.discovery.minPlaycountToTrack ?? 0;
