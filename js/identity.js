@@ -141,7 +141,33 @@ export async function identityFetchStatus() {
     const run = (await res.json())?.workflow_runs?.[0];
     if (!run) return "unknown";
     if (run.status !== "completed") return "running";
-    return run.conclusion === "success" ? "success" : "failed";
+    if (run.conclusion === "success") return "success";
+    if (!Number.isSafeInteger(run.id) || run.id <= 0) return "failed";
+    const result = { state: "failed", runId: run.id, reason: "Reason unavailable; check the workflow run" };
+    try {
+      const base = "https://api.github.com/repos/mr-tanq/concerts";
+      const jobsRes = await fetch(`${base}/actions/runs/${run.id}/jobs`, {
+        cache: "no-store", signal: AbortSignal.timeout(8000),
+      });
+      if (!jobsRes.ok) return result;
+      const job = (await jobsRes.json())?.jobs?.find(job => job.conclusion === "failure");
+      const check = /^https:\/\/api\.github\.com\/repos\/mr-tanq\/concerts\/check-runs\/(\d+)$/.exec(job?.check_run_url || "");
+      if (check) {
+        const annotationsRes = await fetch(`${base}/check-runs/${check[1]}/annotations`, {
+          cache: "no-store", signal: AbortSignal.timeout(8000),
+        });
+        if (annotationsRes.ok) {
+          const annotations = await annotationsRes.json();
+          const annotation = annotations.find(item => item.title === "Identity fetch" && typeof item.message === "string" && item.message.startsWith("Identity fetch: "));
+          if (annotation) result.reason = annotation.message.slice("Identity fetch: ".length, 500);
+        }
+      }
+      if (result.reason.startsWith("Reason unavailable")) {
+        const step = job?.steps?.find(step => step.conclusion === "failure");
+        if (step?.name) result.reason = `Failed step: ${String(step.name).slice(0, 100)}; check the workflow run`;
+      }
+    } catch {}
+    return result;
   } catch {
     return "unknown";
   }
@@ -152,7 +178,9 @@ export function renderHero(root, data) {
   currentData = data;
   root.innerHTML = "";
 
-  const status = data?.fetchStatus === "failed" ? "Latest identity fetch failed"
+  const failure = data?.fetchStatus?.state === "failed" ? data.fetchStatus : null;
+  const status = failure ? `Latest identity fetch failed: ${esc(failure.reason)} · <a href="https://github.com/mr-tanq/concerts/actions/runs/${failure.runId}" target="_blank" rel="noopener">workflow run ↗</a>`
+    : data?.fetchStatus === "failed" ? "Latest identity fetch failed"
     : data?.fetchStatus === "running" ? "Identity fetch in progress"
     : data?.fetchStatus === "unknown" ? "Latest identity fetch status unavailable"
     : data?.fetchStatus === "checking" ? "Checking identity fetch status"
