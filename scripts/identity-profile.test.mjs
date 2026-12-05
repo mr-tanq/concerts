@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { readIdentityProfile } from './lib/identity-profile.mjs';
+import { initIdentity, renderHero } from '../js/identity.js';
 
 const previous = {
   meta: { lastfmUser: 'errz', lastUpdated: 'old' },
@@ -62,6 +63,9 @@ for (const [title, playcount, succeeds, duplicateArtists, tracks = [], albums = 
   ['invalid refresh preserves the entire file', '0', false, false],
   ['valid refresh publishes complete JSON', '1235', true, false],
   ['duplicate artists across pages are deduplicated', '1235', true, true],
+  ['incomplete artist totals are published as lower bounds', '1235', true, 'incomplete'],
+  ['invalid artist counts preserve the snapshot', '1235', false, 'invalid'],
+  ['repeated artist pages are published as lower bounds', '1235', true, 'repeated'],
   ['invalid top-track count preserves the snapshot', '1235', false, false, [{ name: 'Bad', playcount: 'bad' }]],
   ['negative album count preserves the snapshot', '1235', false, false, [], [{ name: 'Bad', playcount: -1 }]],
   ['missing album count preserves the snapshot', '1235', false, false, [], [{ name: 'Bad' }]],
@@ -101,7 +105,7 @@ for (const [title, playcount, succeeds, duplicateArtists, tracks = [], albums = 
         const json = method === 'user.getinfo'
           ? ${JSON.stringify(info(playcount))}
           : method === 'user.gettopartists'
-          ? ${duplicateArtists ? `{
+          ? ${duplicateArtists === true ? `{
               topartists: {
                 artist: request.searchParams.get('page') === '1'
                   ? [{ name: 'Air Liquide', playcount: '5' }]
@@ -110,6 +114,11 @@ for (const [title, playcount, succeeds, duplicateArtists, tracks = [], albums = 
                       { name: 'Artist B', playcount: '2' }
                     ],
                 '@attr': { total: '3', totalPages: '2' }
+              }
+            }` : duplicateArtists ? `{
+              topartists: {
+                artist: [{ name: 'Artist', playcount: ${duplicateArtists === 'invalid' ? 'true' : "'5'"} }],
+                '@attr': { total: '${duplicateArtists === 'repeated' ? 2 : 3}', totalPages: '${duplicateArtists === 'repeated' ? 2 : 1}' }
               }
             }` : `{ topartists: { artist: [],
               '@attr': { total: '0', totalPages: '0' } } }`}
@@ -137,13 +146,14 @@ for (const [title, playcount, succeeds, duplicateArtists, tracks = [], albums = 
       assert.equal(proc.status, 0, proc.stderr);
       const snapshot = JSON.parse(after);
       assert.equal(snapshot.profile.totalScrobbles, 1235);
+      assert.ok(Number.isFinite(Date.parse(snapshot.meta.lastFetchedAt)));
       if (recent.length) {
         assert.equal(snapshot.topTracks[0].playcount, 0);
         assert.equal(snapshot.topAlbums[0].playcount, 12);
         assert.deepEqual(snapshot.recentTracks.map(track => track.name), ['Valid']);
         assert.deepEqual(snapshot.topTracksByArtist.artist, [{ name: 'Valid', playcount: 1 }]);
       }
-      if (duplicateArtists) {
+      if (duplicateArtists === true) {
         assert.equal(snapshot.meta.artistCountsComplete, false);
         assert.deepEqual(snapshot.topArtistsOverall, [
           { name: 'Air Liquide', playcount: 5, url: null },
@@ -151,6 +161,25 @@ for (const [title, playcount, succeeds, duplicateArtists, tracks = [], albums = 
         ]);
         assert.equal(snapshot.artistCounts.overall['air liquide'], 5);
       }
+      if (duplicateArtists === 'incomplete' || duplicateArtists === 'repeated') {
+        assert.equal(snapshot.meta.artistCountsComplete, false);
+        assert.equal(snapshot.artistCounts.overall.artist, 5);
+      }
+
+      snapshot.meta.lastUpdated = '2020-01-01T00:00:00.000Z';
+      snapshot.meta.lastFetchedAt = '2020-01-02T00:00:00.000Z';
+      await writeFile(target, JSON.stringify(snapshot));
+      const again = spawnSync(process.execPath, [
+        '--import', 'data:text/javascript,' + encodeURIComponent(mock),
+        path.join(dir, 'scripts/fetch-identity.mjs')
+      ], {
+        encoding: 'utf8', timeout: 15000,
+        env: { LASTFM_USER: 'errz', LASTFM_API_KEY: 'test-key' }
+      });
+      assert.equal(again.status, 0, again.stderr);
+      const refreshed = JSON.parse(await readFile(target, 'utf8'));
+      assert.equal(refreshed.meta.lastUpdated, '2020-01-01T00:00:00.000Z');
+      assert.ok(Date.parse(refreshed.meta.lastFetchedAt) > Date.parse('2020-01-02T00:00:00.000Z'));
     } else {
       assert.notEqual(proc.status, 0);
       assert.equal(after, before);
@@ -158,4 +187,19 @@ for (const [title, playcount, succeeds, duplicateArtists, tracks = [], albums = 
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+test('Self displays the fetch time separately and falls back for older snapshots', () => {
+  initIdentity({ el: html => html, esc: String });
+  const root = { innerHTML: '', appendChild(html) { this.html = html; } };
+  const data = {
+    meta: { lastUpdated: '2020-01-01T00:00:00.000Z', lastFetchedAt: new Date().toISOString() },
+    profile: { totalScrobbles: 1 }
+  };
+  assert.equal(renderHero(root, data), true);
+  assert.match(root.html, /fetched Now/);
+  assert.match(root.html, /data updated 1 Jan/);
+  delete data.meta.lastFetchedAt;
+  renderHero(root, data);
+  assert.match(root.html, /updated 1 Jan/);
 });
