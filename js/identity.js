@@ -1,8 +1,8 @@
 // identity.js
 //
 // "Who you are, according to what you play." Built entirely from a single
-// static data/identity.json, refreshed twice daily by a GitHub Action —
-// there is no live network call here at all, unlike Mirror. An identity
+// static data/identity.json, refreshed twice daily by a GitHub Action.
+// The job status is checked separately. An identity
 // built from habits is honestly a slower-moving thing than a single
 // instant of playback, so a periodic snapshot is the right cadence, not a
 // compromise.
@@ -131,16 +131,38 @@ const YEAR_WORDS = ["zero","one","two","three","four","five","six","seven","eigh
 function yearWord(n) { return YEAR_WORDS[n] || String(n); }
 function titleCaseSmall(s) { return s ? s[0].toUpperCase() + s.slice(1) : s; }
 
+export async function identityFetchStatus() {
+  try {
+    const res = await fetch("https://api.github.com/repos/mr-tanq/concerts/actions/workflows/fetch-identity.yml/runs?branch=main&per_page=1", {
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) return "unknown";
+    const run = (await res.json())?.workflow_runs?.[0];
+    if (!run) return "unknown";
+    if (run.status !== "completed") return "running";
+    return run.conclusion === "success" ? "success" : "failed";
+  } catch {
+    return "unknown";
+  }
+}
+
 export function renderHero(root, data) {
   const { el, esc } = renderDeps;
   currentData = data;
   root.innerHTML = "";
 
+  const status = data?.fetchStatus === "failed" ? "Latest identity fetch failed"
+    : data?.fetchStatus === "running" ? "Identity fetch in progress"
+    : data?.fetchStatus === "unknown" ? "Latest identity fetch status unavailable"
+    : data?.fetchStatus === "checking" ? "Checking identity fetch status"
+    : "";
   if (!data?.meta?.lastUpdated) {
     root.appendChild(el(`
       <div class="stage-empty">
                 <p class="lede">Who you are, according to what you play.</p>
         <p class="footnote">Still gathering — this fills in after the identity job first runs.</p>
+        ${status ? `<p class="footnote" role="status">${status}</p>` : ""}
       </div>
     `));
     return false;
@@ -172,7 +194,8 @@ export function renderHero(root, data) {
         ${top ? `<div><dt>Most played</dt><dd><b>${esc(top.name)}</b><span>${withCommas(top.playcount)}×</span></dd></div>` : ""}
         ${month ? `<div><dt>This month</dt><dd><b>${esc(month.name)}</b><span>${withCommas(month.playcount)}×</span></dd></div>` : ""}
       </dl>
-      <p class="hero-footnote">${data.profile?.url ? `<a href="${esc(data.profile.url)}" target="_blank" rel="noopener">Last.fm ↗</a>` : "Last.fm"} · ${data.meta.lastFetchedAt ? `fetched ${esc(timeAgo(data.meta.lastFetchedAt))} · data updated ${esc(timeAgo(data.meta.lastUpdated))}` : `updated ${esc(timeAgo(data.meta.lastUpdated))}`} · ${data.meta.artistCountsStale?.length ? "some artist rankings are from an earlier fetch · " : ""}days ≈ 4 min a song</p>
+      <p class="hero-footnote">${data.profile?.url ? `<a href="${esc(data.profile.url)}" target="_blank" rel="noopener">Last.fm ↗</a>` : "Last.fm"} · ${data.meta.lastFetchedAt ? `last successful fetch ${esc(timeAgo(data.meta.lastFetchedAt))} · data updated ${esc(timeAgo(data.meta.lastUpdated))}` : `data updated ${esc(timeAgo(data.meta.lastUpdated))}`} · ${data.meta.artistCountsStale?.length ? "some artist rankings are from an earlier fetch · " : ""}days ≈ 4 min a song</p>
+      ${status ? `<p class="hero-footnote" role="status">${status}</p>` : ""}
     </div>
   `));
   return true;

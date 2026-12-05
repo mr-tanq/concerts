@@ -61,13 +61,24 @@ async function lastfm(method, params = {}, attempts = 3) {
       } finally {
         clearTimeout(timeout);
       }
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) {
+        if (res.status === 403) {
+          const body = await res.json().catch(() => null);
+          const code = body?.error;
+          const detail = Number.isSafeInteger(code) && code > 0 && code < 1000
+            ? `, Last.fm error ${code}` : "";
+          const error = new Error(`HTTP 403${detail}`);
+          error.nonRetryable = true;
+          throw error;
+        }
+        throw new Error(`HTTP ${res.status}`);
+      }
       const json = await res.json();
       if (json?.error) throw new Error(`Last.fm error ${json.error}: ${json.message || "unknown"}`);
       if (method === "user.getinfo") readIdentityProfile(json, USER, previousSnapshot);
       return json;
     } catch (err) {
-      if (attempt === attempts - 1) throw err;
+      if (err.nonRetryable || attempt === attempts - 1) throw err;
       console.warn(`${method} failed (${err.message}), retrying...`);
       await sleep(1000 * (attempt + 1));
     }

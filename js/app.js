@@ -39,7 +39,7 @@ import { concertSearchState, sameSearchConcert } from "./concert-search-model.js
 import { overlayOpened, pageChanged, startPage, watchSheetRoot } from "./back-nav.js";
 import { initSheetGestures } from "./sheet-gestures.js";
 import { initMirror, renderMirror, stopPolling as stopMirrorPolling } from "./mirror.js?v=lyrica-20261101";
-import { initIdentity, renderHero, renderExplore as renderIdentityExplore, openArtistSheet } from "./identity.js";
+import { initIdentity, renderHero, renderExplore as renderIdentityExplore, openArtistSheet, identityFetchStatus } from "./identity.js";
 import { initRealm, renderRealm } from "./realm.js";
 import { computeListeningLife, selectEditorialMoments, renderListeningLife, renderEditorialMoments } from "./self-timeline.js?v=self-20261004-rotation";
 
@@ -3573,6 +3573,13 @@ async function init() {
       originsData: originsResult.value || { artists: {} },
       timeseriesData: timeseriesResult.value || { meta: { weekStarts: [] }, artists: {} },
     };
+    archiveViewData.identityData.fetchStatus = "checking";
+    void identityFetchStatus().then(status => {
+      if (!archiveViewData) return;
+      archiveViewData.identityData.fetchStatus = status;
+      const heroRoot = document.getElementById("self-hero-root");
+      if (heroRoot) renderHero(heroRoot, archiveViewData.identityData);
+    });
 
     let archiveReady = false;
     if (archiveResult.status === "fulfilled") {
