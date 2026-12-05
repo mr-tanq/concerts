@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-12-05T21:51:36.075Z",
+    "lastUpdated": "2026-12-05T21:51:48.071Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -4795,6 +4795,30 @@
           "requests": 0
         },
         "availability": "unsupported-venue"
+      }
+    },
+    {
+      "id": "planned-podiuminfo-481882",
+      "source": "podiuminfo",
+      "sourceId": "481882",
+      "artist": "Sabrina Starke",
+      "lineup": [
+        "Sabrina Starke"
+      ],
+      "supportingArtists": [],
+      "date": "2027-01-16",
+      "time": null,
+      "venue": "PHIL",
+      "city": "Haarlem",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/23593/100_Sabrina_Starke_2.jpg",
+      "ticketUrl": null,
+      "sourceUrl": "https://www.podiuminfo.nl/concert/481882/Sabrina-Starke-Weather-the-Storm/PHIL/",
+      "recommendationId": "rec-podiuminfo-481882",
+      "planning": {
+        "plannedAt": "2026-12-05T21:51:48.071Z",
+        "originalScore": 45
       }
     }
   ]
