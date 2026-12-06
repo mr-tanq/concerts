@@ -16,8 +16,16 @@
 --     function privileges for anon / authenticated / service_role;
 --   * RLS enabled on every table, owner policies for a future direct-read path;
 --   * the only door is public.lde_* SECURITY DEFINER functions with
---     search_path = '', granted to `authenticated` ONLY, scoped by auth.uid()
---     (no function accepts an owner id);
+--     search_path = pg_catalog, pg_temp, granted to `authenticated` ONLY,
+--     scoped by auth.uid() (no function accepts an owner id);
+--   * no lde function creates or reads a temporary object. A caller can
+--     create objects in its own pg_temp; with an empty search_path pg_temp is
+--     searched FIRST for relation and type names, and a caller-created temp
+--     table with a trigger would run that trigger as the definer. Every lde
+--     function therefore lists pg_temp explicitly LAST, schema-qualifies its
+--     relations, and keeps per-call working sets in plpgsql variables
+--     (arrays of lde.chunk_row / lde.step_row) instead of temp tables
+--     (regression: scripts/lde/db/hardening.test.mjs);
 --   * errors carry short codes (lde_*) and counts, never listening data;
 --   * every call is a bounded unit of work (<= 1,000 rows per chunk, one month
 --     per build step, <= 50,000 rows per delete step) so it fits PostgREST's
@@ -28,7 +36,10 @@
 --   * same-source near-duplicates are FLAGGED + review item, never suppressed
 --     unless the owner confirms (decision `duplicate_confirm`);
 --   * Spotify start times are estimates (ts is the END of the stream):
---     ts_start = ts - ms_played, flagged `start_estimated`.
+--     ts_start = ts - ms_played, flagged `start_estimated`. ms_played is
+--     audio played, not wall time: pauses, seeks and buffering make the true
+--     start EARLIER by an unknown amount, so start_uncert_s is NULL
+--     (unknown), never a number, until LDE.3 calibrates it on real data.
 --
 -- The relay (private.transport_devices / current_playback, publish_playback,
 -- read_playback) and the ambient remote are not touched.
@@ -39,7 +50,7 @@ begin;
 create schema if not exists lde;
 revoke all on schema lde from public;
 do $$ begin
-  execute 'revoke all on schema lde from ' || (select string_agg(quote_ident(rolname), ', ') from pg_roles where rolname in ('anon','authenticated','service_role'));
+  execute 'revoke all on schema lde from ' || (select string_agg(pg_catalog.quote_ident(rolname), ', ') from pg_catalog.pg_roles where rolname in ('anon','authenticated','service_role'));
 end $$;
 
 -- ---------------------------------------------------------------------
@@ -51,6 +62,18 @@ create type lde.ts_basis     as enum ('start', 'end');
 create type lde.content_kind as enum ('music', 'podcast', 'audiobook', 'video', 'unknown');
 create type lde.qualification as enum ('qualified', 'not_qualified', 'indeterminate', 'source_asserted');
 create type lde.build_status as enum ('building', 'active', 'retired', 'failed');
+
+-- Per-call working sets (plpgsql array variables, never temp tables).
+create type lde.chunk_row as (
+  ord int, rk bytea, ts timestamptz, basis lde.ts_basis, ms int, content lde.content_kind,
+  artist text, track text, album text, uri text, duration_ms int,
+  reason_start smallint, reason_end smallint, skipped boolean, shuffle boolean, offline boolean,
+  offline_ts_raw bigint, private_session boolean, platform smallint, country char(2),
+  st_hash bytea, artist_norm text, track_norm text);
+create type lde.step_row as (
+  obs_id bigint, src lde.source_kind, rk bytea, recording_id bigint, artist_id bigint,
+  ts_start timestamptz, ts_end timestamptz, uncert int, ms int, q lde.qualification,
+  src_bit smallint, flags smallint, role smallint, prev_id bigint, delta_ms int);
 
 -- ---------------------------------------------------------------------
 -- Owner state
@@ -157,7 +180,7 @@ create table lde.observations (
   ts_raw          timestamptz not null,        -- exactly as the source gave it
   ts_basis        lde.ts_basis not null,       -- what ts_raw means
   start_est       timestamptz,                 -- derived; null when not derivable
-  start_uncert_s  integer,                     -- null = unknown
+  start_uncert_s  integer,                     -- bound in seconds; null = unknown (no source is calibrated yet)
   t_sort          timestamptz generated always as (coalesce(start_est, ts_raw)) stored,
   ms_played       integer check (ms_played is null or ms_played >= 0),
   reason_start    smallint,
@@ -308,7 +331,7 @@ begin
 end $$;
 
 do $$
-declare roles text := (select string_agg(quote_ident(rolname), ', ') from pg_roles where rolname in ('anon','authenticated','service_role'));
+declare roles text := (select string_agg(pg_catalog.quote_ident(rolname), ', ') from pg_catalog.pg_roles where rolname in ('anon','authenticated','service_role'));
 begin
   execute 'revoke all on all tables in schema lde from public, ' || roles;
   execute 'revoke all on all sequences in schema lde from public, ' || roles;
@@ -319,7 +342,7 @@ end $$;
 -- =====================================================================
 
 create function lde.norm_text(s text) returns text
-language sql immutable parallel safe set search_path = '' as $$
+language sql immutable parallel safe set search_path = pg_catalog, pg_temp as $$
   select nullif(btrim(regexp_replace(
            translate(lower(regexp_replace(normalize(coalesce(s, ''), nfkd), '[̀-ͯ]', '', 'g')),
                      '‘’‚‛“”„‟–—―‐‑−', repeat(chr(39), 4) || repeat('"', 4) || repeat('-', 6)),
@@ -327,7 +350,7 @@ language sql immutable parallel safe set search_path = '' as $$
 $$;
 
 create function lde.work_key(title_norm text) returns text
-language sql immutable parallel safe set search_path = '' as $$
+language sql immutable parallel safe set search_path = pg_catalog, pg_temp as $$
   select coalesce(nullif(btrim(regexp_replace(regexp_replace(regexp_replace(coalesce(title_norm, ''),
     '\s*[\(\[][^\)\]]*(remaster|live|version|edit|mix|mono|stereo|demo|deluxe|acoustic|instrumental|feat\.?|ft\.)[^\)\]]*[\)\]]', '', 'g'),
     '\s+-\s+[^-]*(remaster|live|version|edit|mix|mono|stereo|demo|acoustic|instrumental)[^-]*$', '', 'g'),
@@ -336,7 +359,7 @@ $$;
 
 -- Owner of the current request. Never accepted as an argument.
 create function lde._owner() returns uuid
-language plpgsql stable set search_path = '' as $$
+language plpgsql stable set search_path = pg_catalog, pg_temp as $$
 declare o uuid := auth.uid();
 begin
   if o is null then raise exception 'lde_not_authenticated' using errcode = '42501'; end if;
@@ -344,38 +367,39 @@ begin
 end $$;
 
 create function lde._ensure_owner(o uuid) returns void
-language sql set search_path = '' as $$
+language sql set search_path = pg_catalog, pg_temp as $$
   insert into lde.owner_state (owner_id) values (o) on conflict (owner_id) do nothing;
 $$;
 
 create function lde._lock(o uuid) returns void
-language sql set search_path = '' as $$
+language sql set search_path = pg_catalog, pg_temp as $$
   select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('lde:' || o::text, 0));
 $$;
 
 create function lde._audit(o uuid, action text, object_id bigint, counts jsonb) returns void
-language sql set search_path = '' as $$
+language sql set search_path = pg_catalog, pg_temp as $$
   insert into lde.audit (owner_id, action, object_id, counts) values (o, action, object_id, counts);
 $$;
 
 create function lde._capacity() returns jsonb
-language plpgsql stable set search_path = '' as $$
+language plpgsql stable set search_path = pg_catalog, pg_temp as $$
 declare
   bytes bigint := pg_catalog.pg_database_size(pg_catalog.current_database());
-  warn_mb int := coalesce(nullif(current_setting('lde.capacity_warn_mb', true), '')::int, 300);
-  stop_mb int := coalesce(nullif(current_setting('lde.capacity_stop_mb', true), '')::int, 350);
-  crit_mb int := coalesce(nullif(current_setting('lde.capacity_critical_mb', true), '')::int, 425);
+  warn_mb numeric := coalesce(nullif(pg_catalog.current_setting('lde.capacity_warn_mb', true), '')::numeric, 300);
+  stop_mb numeric := coalesce(nullif(pg_catalog.current_setting('lde.capacity_stop_mb', true), '')::numeric, 350);
+  crit_mb numeric := coalesce(nullif(pg_catalog.current_setting('lde.capacity_critical_mb', true), '')::numeric, 425);
 begin
   return jsonb_build_object(
-    'status', case when bytes >= crit_mb::bigint * 1048576 then 'critical'
-                   when bytes >= stop_mb::bigint * 1048576 then 'stop'
-                   when bytes >= warn_mb::bigint * 1048576 then 'warn' else 'ok' end,
+    'status', case when bytes >= crit_mb * 1048576 then 'critical'
+                   when bytes >= stop_mb * 1048576 then 'stop'
+                   when bytes >= warn_mb * 1048576 then 'warn' else 'ok' end,
+    'database_bytes', bytes,
     'database_mb', round(bytes / 1048576.0, 1),
     'warn_mb', warn_mb, 'stop_mb', stop_mb, 'critical_mb', crit_mb, 'plan_limit_mb', 500);
 end $$;
 
 create function lde._require_capacity() returns void
-language plpgsql set search_path = '' as $$
+language plpgsql set search_path = pg_catalog, pg_temp as $$
 begin
   if lde._capacity() ->> 'status' in ('stop', 'critical') then
     raise exception 'lde_capacity_stop' using errcode = '53400';
@@ -383,7 +407,7 @@ begin
 end $$;
 
 create function lde._source(s text) returns lde.source_kind
-language plpgsql immutable set search_path = '' as $$
+language plpgsql immutable set search_path = pg_catalog, pg_temp as $$
 begin
   if s is null or s not in ('spotify_extended', 'lastfm_export') then
     raise exception 'lde_unsupported_source' using errcode = '22023';
@@ -392,7 +416,7 @@ begin
 end $$;
 
 create function lde._batch(o uuid, b bigint) returns lde.import_batches
-language plpgsql set search_path = '' as $$
+language plpgsql set search_path = pg_catalog, pg_temp as $$
 declare r lde.import_batches;
 begin
   select * into r from lde.import_batches where id = b and owner_id = o for update;
@@ -403,8 +427,8 @@ end $$;
 -- Per-build partitions of the derived tables, with RLS + the owner policy
 -- and no privileges for API roles (the same posture as the parents).
 create function lde._build_partitions(bid bigint) returns void
-language plpgsql set search_path = '' as $$
-declare t text; part text; roles text := (select string_agg(quote_ident(rolname), ', ') from pg_roles where rolname in ('anon','authenticated','service_role'));
+language plpgsql set search_path = pg_catalog, pg_temp as $$
+declare t text; part text; roles text := (select string_agg(pg_catalog.quote_ident(rolname), ', ') from pg_catalog.pg_roles where rolname in ('anon','authenticated','service_role'));
   pred text := 'exists (select 1 from lde.builds b where b.id = build_id and b.owner_id = (select auth.uid()))';
 begin
   foreach t in array array['listens', 'listen_evidence', 'agg_daily_artist'] loop
@@ -418,7 +442,7 @@ begin
 end $$;
 
 create function lde._drop_build_partitions(bid bigint) returns void
-language plpgsql set search_path = '' as $$
+language plpgsql set search_path = pg_catalog, pg_temp as $$
 declare t text;
 begin
   foreach t in array array['listen_evidence', 'agg_daily_artist', 'listens'] loop
@@ -426,9 +450,26 @@ begin
   end loop;
 end $$;
 
+-- On-disk size of one build: heap + indexes + TOAST of every leaf partition
+-- of its three derived tables. (pg_total_relation_size on a partitioned
+-- PARENT is 0, so sizes must always be summed over the leaves.)
+create function lde._build_bytes(bid bigint) returns bigint
+language sql stable set search_path = pg_catalog, pg_temp as $$
+  select coalesce(sum(pg_catalog.pg_total_relation_size(p.relid)), 0)::bigint
+  from unnest(array['listens', 'listen_evidence', 'agg_daily_artist']) as t(name),
+       lateral pg_catalog.pg_partition_tree(pg_catalog.to_regclass('lde.' || t.name || '_b' || bid)) p
+  where p.isleaf
+$$;
+
+-- Bytes per listen used to project a build when there is no active build to
+-- measure: the synthetic benchmark measured ~165 (docs/lde/STORAGE_BENCHMARK.md);
+-- rounded up so the first projection errs high.
+create function lde._default_bytes_per_listen() returns integer
+language sql immutable set search_path = pg_catalog, pg_temp as $$ select 200 $$;
+
 -- What a build would be computed from right now.
 create function lde._fingerprint(o uuid, matcher text, qualifier text) returns bytea
-language sql stable set search_path = '' as $$
+language sql stable set search_path = pg_catalog, pg_temp as $$
   select pg_catalog.sha256(convert_to(jsonb_build_object(
     'm', matcher, 'q', qualifier,
     'batches', (select coalesce(jsonb_agg(id order by id), '[]') from lde.import_batches where owner_id = o and status = 'committed'),
@@ -438,7 +479,7 @@ $$;
 
 -- Bounded deletion of one owner's observations (and what references them).
 create function lde._purge_observations(o uuid, p_batch bigint, p_source lde.source_kind, p_max int) returns integer
-language plpgsql set search_path = '' as $$
+language plpgsql set search_path = pg_catalog, pg_temp as $$
 declare n integer;
 begin
   with doomed as (
@@ -452,7 +493,7 @@ begin
 end $$;
 
 create function lde._gc_identity(o uuid) returns jsonb
-language plpgsql set search_path = '' as $$
+language plpgsql set search_path = pg_catalog, pg_temp as $$
 declare st int; rec int; art int;
 begin
   delete from lde.source_tracks s where s.owner_id = o
@@ -473,10 +514,14 @@ end $$;
 -- =====================================================================
 
 create function public.lde_capacity_status() returns jsonb
-language plpgsql security definer set search_path = '' as $$
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+declare o uuid := lde._owner(); active bigint;
 begin
-  perform lde._owner();
-  return lde._capacity();
+  select active_build_id into active from lde.owner_state where owner_id = o;
+  -- Build sizes are summed over leaf partitions (heap + indexes + TOAST).
+  return lde._capacity() || jsonb_build_object(
+    'active_build_mb', case when active is not null then round(lde._build_bytes(active) / 1048576.0, 3) end,
+    'builds_mb', (select round(coalesce(sum(lde._build_bytes(b.id)), 0) / 1048576.0, 3) from lde.builds b where b.owner_id = o));
 end $$;
 
 -- Begin (or resume) an import. Idempotent on (source, manifest hash).
@@ -484,7 +529,7 @@ create function public.lde_import_begin(
   p_source text, p_parser_version text, p_manifest jsonb, p_manifest_sha256 text,
   p_rows_expected integer, p_chunks_expected integer, p_options jsonb default '{}'::jsonb)
 returns jsonb
-language plpgsql security definer set search_path = '' as $$
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare
   o uuid := lde._owner();
   src lde.source_kind := lde._source(p_source);
@@ -498,7 +543,36 @@ begin
      or p_chunks_expected < ceil(p_rows_expected / 1000.0) or p_chunks_expected > p_rows_expected then
     raise exception 'lde_bad_counts' using errcode = '22023';
   end if;
-  if p_options is null or jsonb_typeof(p_options) <> 'object' or length(p_options::text) > 2000 then raise exception 'lde_bad_options' using errcode = '22023'; end if;
+  -- Options: a closed set of boolean switches. Anything else is refused, so
+  -- a client cannot smuggle data into the batch row.
+  if p_options is null or jsonb_typeof(p_options) <> 'object'
+     or (p_options - array['include_private', 'keep_country', 'declared_complete']) <> '{}'::jsonb
+     or exists (select 1 from jsonb_each(p_options) e where jsonb_typeof(e.value) <> 'boolean') then
+    raise exception 'lde_bad_options' using errcode = '22023';
+  end if;
+  -- Manifest: file names, hashes and counts only (no record contents).
+  if (p_manifest - array['parser', 'options', 'chunkSize', 'files']) <> '{}'::jsonb
+     or (p_manifest ? 'parser' and (jsonb_typeof(p_manifest -> 'parser') <> 'string' or length(p_manifest ->> 'parser') > 40))
+     or (p_manifest ? 'chunkSize' and (jsonb_typeof(p_manifest -> 'chunkSize') <> 'number' or (p_manifest ->> 'chunkSize') !~ '^[1-9]\d{0,3}$'))
+     or (p_manifest ? 'options' and (jsonb_typeof(p_manifest -> 'options') <> 'object'
+         or ((p_manifest -> 'options') - array['includePrivate', 'keepCountry']) <> '{}'::jsonb
+         or exists (select 1 from jsonb_each(p_manifest -> 'options') e where jsonb_typeof(e.value) <> 'boolean')))
+     or (p_manifest ? 'files' and (jsonb_typeof(p_manifest -> 'files') <> 'array' or jsonb_array_length(p_manifest -> 'files') > 500
+         or exists (select 1 from jsonb_array_elements(p_manifest -> 'files') f(v) where not (
+                jsonb_typeof(f.v) = 'object'
+            and (f.v - array['name', 'sha256', 'records', 'bytes']) = '{}'::jsonb
+            and jsonb_typeof(f.v -> 'name') = 'string' and length(f.v ->> 'name') between 1 and 255 and (f.v ->> 'name') !~ '[[:cntrl:]/\\]'
+            and (f.v -> 'sha256' is null or (jsonb_typeof(f.v -> 'sha256') = 'string' and (f.v ->> 'sha256') ~ '^[0-9a-f]{64}$'))
+            and (f.v -> 'records' is null or (jsonb_typeof(f.v -> 'records') = 'number' and (f.v ->> 'records') ~ '^\d{1,9}$'))
+            and (f.v -> 'bytes' is null or (jsonb_typeof(f.v -> 'bytes') = 'number' and (f.v ->> 'bytes') ~ '^\d{1,12}$'))))))
+  then
+    raise exception 'lde_bad_manifest' using errcode = '22023';
+  end if;
+  -- The manifest's declared choices must match the options the server enforces.
+  if coalesce((p_manifest -> 'options' ->> 'includePrivate')::boolean, false) <> coalesce((p_options ->> 'include_private')::boolean, false)
+     or coalesce((p_manifest -> 'options' ->> 'keepCountry')::boolean, false) <> coalesce((p_options ->> 'keep_country')::boolean, false) then
+    raise exception 'lde_options_mismatch' using errcode = '22023';
+  end if;
   h := decode(p_manifest_sha256, 'hex');
   perform lde._lock(o);
   perform lde._ensure_owner(o);
@@ -526,7 +600,7 @@ end $$;
 -- p_chunk_sha256 = sha256 of the concatenated row keys (hex) in order.
 create function public.lde_import_put_chunk(p_batch bigint, p_chunk_no integer, p_chunk_sha256 text, p_rows jsonb)
 returns jsonb
-language plpgsql security definer set search_path = '' as $$
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare
   o uuid := lde._owner();
   b lde.import_batches;
@@ -535,6 +609,10 @@ declare
   bad integer;
   ins integer;
   h bytea;
+  rws lde.chunk_row[];   -- the parsed chunk; never a temp table (see header)
+  allowed constant text[] := array['key', 'ts', 'ts_basis', 'content', 'ms_played', 'artist', 'track', 'album', 'uri',
+    'duration_ms', 'reason_start', 'reason_end', 'skipped', 'shuffle', 'offline', 'offline_ts_raw',
+    'private_session', 'platform', 'country'];
 begin
   perform lde._lock(o);
   b := lde._batch(o, p_batch);
@@ -555,13 +633,13 @@ begin
   if b.rows_received + n > b.rows_expected then raise exception 'lde_too_many_rows' using errcode = '22023'; end if;
   perform lde._require_capacity();
 
-  create temporary table if not exists pg_temp.lde_chunk_rows (
-    ord int, rk bytea, ts timestamptz, basis lde.ts_basis, ms int, content lde.content_kind,
-    artist text, track text, album text, uri text, duration_ms int,
-    reason_start smallint, reason_end smallint, skipped boolean, shuffle boolean, offline boolean,
-    offline_ts_raw bigint, private_session boolean, platform smallint, country char(2),
-    st_hash bytea, artist_norm text, track_norm text) on commit drop;
-  truncate pg_temp.lde_chunk_rows;
+  -- Data minimisation is enforced HERE, not only by the parser: a row may
+  -- carry only the fields above (no ip address, user agent, username,
+  -- account country, raw platform string, ...). The count is reported,
+  -- never the field names or values.
+  select count(*) into bad from jsonb_array_elements(p_rows) as x(r)
+   where jsonb_typeof(r) = 'object' and (r - allowed) <> '{}'::jsonb;
+  if bad > 0 then raise exception 'lde_unexpected_fields' using errcode = '22023', detail = format('rows=%s', bad); end if;
 
   -- Validate every row as text before any cast, so bad input never produces
   -- an error message that echoes a value.
@@ -590,68 +668,83 @@ begin
   );
   if bad > 0 then raise exception 'lde_invalid_rows' using errcode = '22023', detail = format('invalid_rows=%s', bad); end if;
 
+  -- The owner's import preference is enforced server-side as well: a batch
+  -- begun without include_private refuses private-session rows outright
+  -- (a modified or buggy client cannot slip them in).
+  if not coalesce((b.options ->> 'include_private')::boolean, false)
+     and exists (select 1 from jsonb_array_elements(p_rows) as x(r) where r -> 'private_session' = 'true'::jsonb) then
+    raise exception 'lde_private_session_not_allowed' using errcode = '22023';
+  end if;
+
   begin
-  insert into pg_temp.lde_chunk_rows (ord, rk, ts, basis, ms, content, artist, track, album, uri, duration_ms,
-                              reason_start, reason_end, skipped, shuffle, offline, offline_ts_raw, private_session, platform, country)
-  select ord, decode(r ->> 'key', 'hex'), (r ->> 'ts')::timestamptz, (r ->> 'ts_basis')::lde.ts_basis,
-         (r ->> 'ms_played')::int, (r ->> 'content')::lde.content_kind,
-         nullif(r ->> 'artist', ''), nullif(r ->> 'track', ''), nullif(r ->> 'album', ''), nullif(r ->> 'uri', ''),
-         (r ->> 'duration_ms')::int, (r ->> 'reason_start')::smallint, (r ->> 'reason_end')::smallint,
-         (r ->> 'skipped')::boolean, (r ->> 'shuffle')::boolean, (r ->> 'offline')::boolean,
-         (r ->> 'offline_ts_raw')::bigint, (r ->> 'private_session')::boolean, (r ->> 'platform')::smallint, r ->> 'country'
-  from jsonb_array_elements(p_rows) with ordinality as x(r, ord);
+    select coalesce(array_agg(row(
+             z.ord, z.rk, z.ts, z.basis, z.ms, z.content, z.artist, z.track, z.album, z.uri, z.duration_ms,
+             z.reason_start, z.reason_end, z.skipped, z.shuffle, z.offline, z.offline_ts_raw, z.private_session, z.platform,
+             -- country is kept only when the owner opted in for this batch
+             case when coalesce((b.options ->> 'keep_country')::boolean, false) then z.country end,
+             substring(pg_catalog.sha256(convert_to(concat_ws(chr(31), b.source_kind::text,
+                coalesce(z.artist, chr(30)), coalesce(z.track, chr(30)), coalesce(z.album, chr(30)), coalesce(z.uri, chr(30)),
+                coalesce(z.duration_ms::text, chr(30))), 'UTF8')) from 1 for 16),
+             case when z.content = 'music' and z.track is not null then lde.norm_text(z.artist) end,
+             case when z.content = 'music' and z.artist is not null then lde.norm_text(z.track) end
+           )::lde.chunk_row order by z.ord), '{}')
+      into rws
+    from (
+      select ord::int as ord, decode(r ->> 'key', 'hex') as rk, (r ->> 'ts')::timestamptz as ts, (r ->> 'ts_basis')::lde.ts_basis as basis,
+             (r ->> 'ms_played')::int as ms, (r ->> 'content')::lde.content_kind as content,
+             nullif(r ->> 'artist', '') as artist, nullif(r ->> 'track', '') as track, nullif(r ->> 'album', '') as album, nullif(r ->> 'uri', '') as uri,
+             (r ->> 'duration_ms')::int as duration_ms, (r ->> 'reason_start')::smallint as reason_start, (r ->> 'reason_end')::smallint as reason_end,
+             (r ->> 'skipped')::boolean as skipped, (r ->> 'shuffle')::boolean as shuffle, (r ->> 'offline')::boolean as offline,
+             (r ->> 'offline_ts_raw')::bigint as offline_ts_raw, (r ->> 'private_session')::boolean as private_session,
+             (r ->> 'platform')::smallint as platform, (r ->> 'country')::char(2) as country
+      from jsonb_array_elements(p_rows) with ordinality as x(r, ord)) z;
   exception when others then
     -- e.g. a calendar-invalid date that passed the shape check; never echo it
     raise exception 'lde_invalid_rows' using errcode = '22023', detail = 'cast_failed';
   end;
 
-  if exists (select 1 from pg_temp.lde_chunk_rows where ts < '1990-01-01' or ts > now() + interval '1 day') then
+  if exists (select 1 from unnest(rws) t where t.ts < '1990-01-01' or t.ts > now() + interval '1 day') then
     raise exception 'lde_timestamp_out_of_range' using errcode = '22023';
   end if;
-  if (select count(distinct rk) from pg_temp.lde_chunk_rows) <> n then raise exception 'lde_duplicate_key_in_chunk' using errcode = '22023'; end if;
-  if (select pg_catalog.sha256(convert_to(string_agg(encode(rk, 'hex'), '' order by ord), 'UTF8')) from pg_temp.lde_chunk_rows) <> h then
+  if (select count(distinct t.rk) from unnest(rws) t) <> n then raise exception 'lde_duplicate_key_in_chunk' using errcode = '22023'; end if;
+  if (select pg_catalog.sha256(convert_to(string_agg(encode(t.rk, 'hex'), '' order by t.ord), 'UTF8')) from unnest(rws) t) <> h then
     raise exception 'lde_chunk_hash_mismatch' using errcode = '22023';
   end if;
 
-  update pg_temp.lde_chunk_rows set
-    st_hash = substring(pg_catalog.sha256(convert_to(concat_ws(chr(31), b.source_kind::text,
-                coalesce(artist, chr(30)), coalesce(track, chr(30)), coalesce(album, chr(30)), coalesce(uri, chr(30)),
-                coalesce(duration_ms::text, chr(30))), 'UTF8')) from 1 for 16),
-    artist_norm = case when content = 'music' and track is not null then lde.norm_text(artist) end,
-    track_norm  = case when content = 'music' and artist is not null then lde.norm_text(track) end;
-
   -- Identity (interned; first spelling wins as display text)
   insert into lde.artists (owner_id, display_name, norm_key)
-  select distinct on (artist_norm) o, artist, artist_norm from pg_temp.lde_chunk_rows
-  where artist_norm is not null and track_norm is not null order by artist_norm, ord
+  select distinct on (t.artist_norm) o, t.artist, t.artist_norm from unnest(rws) t
+  where t.artist_norm is not null and t.track_norm is not null order by t.artist_norm, t.ord
   on conflict (owner_id, norm_key) do nothing;
 
   insert into lde.recordings (owner_id, artist_id, title, norm_key, work_key)
   select distinct on (a.id, t.track_norm) o, a.id, t.track, t.track_norm, lde.work_key(t.track_norm)
-  from pg_temp.lde_chunk_rows t join lde.artists a on a.owner_id = o and a.norm_key = t.artist_norm
+  from unnest(rws) t join lde.artists a on a.owner_id = o and a.norm_key = t.artist_norm
   where t.track_norm is not null order by a.id, t.track_norm, t.ord
   on conflict (owner_id, artist_id, norm_key) do nothing;
 
   insert into lde.source_tracks (owner_id, source_kind, key_hash, artist_raw, track_raw, album_raw, provider_uri, duration_ms, recording_id)
   select distinct on (t.st_hash) o, b.source_kind, t.st_hash, t.artist, t.track, t.album, t.uri, t.duration_ms, rec.id
-  from pg_temp.lde_chunk_rows t
+  from unnest(rws) t
   left join lde.artists a on a.owner_id = o and a.norm_key = t.artist_norm and t.track_norm is not null
   left join lde.recordings rec on rec.owner_id = o and rec.artist_id = a.id and rec.norm_key = t.track_norm
   order by t.st_hash, t.ord
   on conflict (owner_id, source_kind, key_hash) do nothing;
 
+  -- start_est: the source's start when it states one; otherwise end - ms_played,
+  -- which ignores pauses, seeks and buffering. start_uncert_s stays NULL
+  -- (unknown) for every source until LDE.3 calibrates it on real data: no
+  -- estimate is ever presented as accurate to a stated number of seconds.
   insert into lde.observations (owner_id, batch_id, source_kind, record_key, source_track_id, content, ts_raw, ts_basis,
                                 start_est, start_uncert_s, ms_played, reason_start, reason_end, skipped, shuffle,
                                 offline, offline_ts_raw, private_session, platform_class, country)
   select o, b.id, b.source_kind, t.rk, st.id, t.content, t.ts, t.basis,
          case when t.basis = 'start' then t.ts
               when t.ms is not null then t.ts - make_interval(secs => t.ms / 1000.0) end,
-         case when t.basis = 'start' then 0
-              when t.ms is null or coalesce(t.offline, false) then null
-              else 2 end,
+         null::integer,
          t.ms, t.reason_start, t.reason_end, t.skipped, t.shuffle, t.offline, t.offline_ts_raw, t.private_session,
-         t.platform, case when coalesce((b.options ->> 'keep_country')::boolean, false) then t.country end
-  from pg_temp.lde_chunk_rows t
+         t.platform, t.country
+  from unnest(rws) t
   join lde.source_tracks st on st.owner_id = o and st.source_kind = b.source_kind and st.key_hash = t.st_hash
   on conflict (owner_id, source_kind, record_key) do nothing;
   get diagnostics ins = row_count;
@@ -660,15 +753,14 @@ begin
   values (b.id, p_chunk_no, n, h, ins, n - ins);
   update lde.import_batches set rows_received = rows_received + n, rows_inserted = rows_inserted + ins,
          rows_existing = rows_existing + (n - ins),
-         covered_from = least(covered_from, (select min(ts) from pg_temp.lde_chunk_rows)),
-         covered_to = greatest(covered_to, (select max(ts) from pg_temp.lde_chunk_rows))
+         covered_from = least(covered_from, (select min(t.ts) from unnest(rws) t)),
+         covered_to = greatest(covered_to, (select max(t.ts) from unnest(rws) t))
    where id = b.id;
-  truncate pg_temp.lde_chunk_rows;
   return jsonb_build_object('chunk_no', p_chunk_no, 'duplicate', false, 'inserted', ins, 'existing', n - ins);
 end $$;
 
 create function public.lde_import_status(p_batch bigint) returns jsonb
-language plpgsql security definer set search_path = '' as $$
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare o uuid := lde._owner(); b lde.import_batches;
 begin
   select * into b from lde.import_batches where id = p_batch and owner_id = o;
@@ -685,7 +777,7 @@ begin
 end $$;
 
 create function public.lde_import_list() returns jsonb
-language plpgsql security definer set search_path = '' as $$
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare o uuid := lde._owner();
 begin
   return (select coalesce(jsonb_agg(jsonb_build_object('batch_id', id, 'source', source_kind, 'status', status,
@@ -695,7 +787,7 @@ begin
 end $$;
 
 create function public.lde_import_commit(p_batch bigint) returns jsonb
-language plpgsql security definer set search_path = '' as $$
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare o uuid := lde._owner(); b lde.import_batches; got integer;
 begin
   perform lde._lock(o);
@@ -722,7 +814,7 @@ end $$;
 -- batch may have relied on rows first inserted by an older one).
 -- Bounded: call repeatedly until done = true.
 create function public.lde_import_rollback(p_batch bigint, p_max_rows integer default 20000) returns jsonb
-language plpgsql security definer set search_path = '' as $$
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare o uuid := lde._owner(); b lde.import_batches; n integer; was_committed boolean; gc jsonb;
 begin
   perform lde._lock(o);
@@ -754,18 +846,31 @@ end $$;
 -- p_mode: 'blue_green' keeps the active build serving until the new one is
 -- activated (peak = two builds); 'replace' retires the active build first
 -- (peak = one build; projections unavailable until activation); 'auto'
--- (default) picks replace when blue/green would cross the warn threshold.
+-- (default) picks replace when blue/green's projected peak would reach the
+-- warn threshold. Any mode is refused if its projected peak reaches stop.
+-- Calling again after an interruption resumes the unfinished build when its
+-- inputs are unchanged (result: resumed = true).
 create function public.lde_build_start(p_mode text default 'auto') returns jsonb
-language plpgsql security definer set search_path = '' as $$
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare
   o uuid := lde._owner();
   fp bytea;
   active lde.builds;
+  cur lde.builds;
   bid bigint;
   wins date[];
   batches bigint[];
   mode text;
-  derived_bytes bigint;
+  cap jsonb;
+  db_bytes bigint;
+  active_bytes bigint;
+  active_listens bigint;
+  n_music bigint;
+  bpl numeric;
+  est_bytes bigint;
+  peak_bg bigint;
+  peak bigint;
+  estimate jsonb;
 begin
   if p_mode is null or p_mode not in ('auto', 'blue_green', 'replace') then raise exception 'lde_bad_mode' using errcode = '22023'; end if;
   perform lde._lock(o);
@@ -780,34 +885,77 @@ begin
     update lde.owner_state set needs_rebuild = false where owner_id = o;
     return jsonb_build_object('build_id', active.id, 'noop', true, 'status', active.status);
   end if;
-  -- Abandon any unfinished build of this owner (it is replaced).
-  update lde.builds set status = 'failed', metrics = metrics || '{"failure":"superseded"}' where owner_id = o and status = 'building';
+
+  -- Resume: an unfinished build computed from exactly the current inputs
+  -- (same committed batches, decisions, settings, matcher and qualifier) is
+  -- continued from its last completed window, in its original mode. Each
+  -- completed window was committed atomically with its windows_done and
+  -- window hash, so nothing is redone or double-counted.
+  select * into cur from lde.builds where owner_id = o and status = 'building' order by id desc limit 1;
+  if found and cur.input_fingerprint = fp and cur.matcher_version = 'm0' and cur.qualifier_version = 'q1' then
+    perform lde._audit(o, 'build_resume', cur.id, jsonb_build_object('windows_done', cur.windows_done, 'windows', cardinality(cur.windows)));
+    return jsonb_build_object('build_id', cur.id, 'noop', false, 'resumed', true, 'mode', cur.metrics ->> 'mode',
+                              'windows_done', cur.windows_done, 'windows_total', cardinality(cur.windows),
+                              'estimate', cur.metrics -> 'estimate');
+  end if;
+
+  select coalesce(array_agg(id order by id), '{}') into batches from lde.import_batches where owner_id = o and status = 'committed';
+
+  -- Capacity projection. Sizes are measured on the LEAF partitions (heap +
+  -- indexes + TOAST); the new build is projected from the active build's
+  -- measured bytes per listen, or a conservative default for a first build.
+  cap := lde._capacity();
+  db_bytes := (cap ->> 'database_bytes')::bigint;
+  active_bytes := case when active.id is not null then lde._build_bytes(active.id) else 0 end;
+  active_listens := coalesce((active.metrics ->> 'listens')::bigint, 0);   -- activation folds counts into metrics
+  select count(*) into n_music from lde.observations where owner_id = o and batch_id = any(batches) and content = 'music';
+  bpl := case when active_listens >= 1000 and active_bytes > 0 then active_bytes::numeric / active_listens
+              else lde._default_bytes_per_listen() end;
+  est_bytes := ceil(n_music * bpl * 1.1);   -- +10% margin
+  peak_bg := db_bytes + est_bytes;          -- active build kept until activation
+
   mode := p_mode;
   if mode = 'auto' then
-    derived_bytes := pg_catalog.pg_total_relation_size('lde.listens') + pg_catalog.pg_total_relation_size('lde.listen_evidence')
-                   + pg_catalog.pg_total_relation_size('lde.agg_daily_artist');
-    mode := case when active.id is not null and pg_catalog.pg_database_size(pg_catalog.current_database()) + derived_bytes
-                      >= (lde._capacity() ->> 'warn_mb')::bigint * 1048576 then 'replace' else 'blue_green' end;
+    mode := case when active.id is not null and peak_bg >= (cap ->> 'warn_mb')::numeric * 1048576 then 'replace' else 'blue_green' end;
   end if;
+  -- replace frees the active build (by GC) before the new one grows.
+  peak := case when mode = 'replace' then db_bytes - active_bytes + est_bytes else peak_bg end;
+  estimate := jsonb_build_object(
+    'database_mb', round(db_bytes / 1048576.0, 3),
+    'active_build_mb', round(active_bytes / 1048576.0, 3),
+    'build_mb', round(est_bytes / 1048576.0, 3),
+    'basis', case when active_listens >= 1000 and active_bytes > 0 then 'active_build' else 'default' end,
+    'projected_peak_mb', round(peak / 1048576.0, 3),
+    'stop_mb', cap -> 'stop_mb');
+  -- Never START a build whose projected peak reaches the stop threshold.
+  -- Nothing has been changed yet, so refusing here is free.
+  if peak >= (cap ->> 'stop_mb')::numeric * 1048576 then
+    raise exception 'lde_capacity_projected_stop' using errcode = '53400',
+      detail = format('mode=%s projected_peak_mb=%s stop_mb=%s', mode, estimate ->> 'projected_peak_mb', cap ->> 'stop_mb');
+  end if;
+
+  -- The inputs changed since the unfinished build started: it can never be
+  -- activated (activation re-checks the fingerprint), so it is abandoned.
+  update lde.builds set status = 'failed', metrics = metrics || '{"failure":"superseded"}' where owner_id = o and status = 'building';
   if mode = 'replace' and active.id is not null then
     update lde.builds set status = 'retired' where id = active.id;
     update lde.owner_state set active_build_id = null, updated_at = now() where owner_id = o;
   end if;
-  select coalesce(array_agg(id order by id), '{}') into batches from lde.import_batches where owner_id = o and status = 'committed';
   select coalesce(array_agg(m order by m), '{}') into wins from (
     select distinct date_trunc('month', t_sort at time zone 'UTC')::date m
     from lde.observations where owner_id = o and batch_id = any(batches)) x;
   insert into lde.builds (owner_id, matcher_version, qualifier_version, input_fingerprint, batch_ids, windows)
   values (o, 'm0', 'q1', fp, batches, wins) returning id into bid;
   perform lde._build_partitions(bid);
-  update lde.builds set metrics = jsonb_build_object('mode', mode) where id = bid;
+  update lde.builds set metrics = jsonb_build_object('mode', mode, 'estimate', estimate) where id = bid;
   perform lde._audit(o, 'build_start', bid, jsonb_build_object('windows', cardinality(wins), 'batches', cardinality(batches), 'mode', mode));
-  return jsonb_build_object('build_id', bid, 'noop', false, 'windows_total', cardinality(wins), 'mode', mode);
+  return jsonb_build_object('build_id', bid, 'noop', false, 'resumed', false, 'windows_done', 0, 'windows_total', cardinality(wins),
+                            'mode', mode, 'estimate', estimate);
 end $$;
 
 -- Process one UTC month window. Resumable: call until done = true.
 create function public.lde_build_step(p_build bigint) returns jsonb
-language plpgsql security definer set search_path = '' as $$
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare
   o uuid := lde._owner();
   b lde.builds;
@@ -816,6 +964,7 @@ declare
   n integer;
   wh text;
   wc jsonb;
+  rws lde.step_row[];   -- this window's listens; never a temp table (see header)
 begin
   perform lde._lock(o);
   select * into b from lde.builds where id = p_build and owner_id = o for update;
@@ -830,14 +979,15 @@ begin
     perform public.lde_build_gc(20000);
     return jsonb_build_object('build_id', b.id, 'done', false, 'gc', true, 'windows_done', b.windows_done, 'windows_total', cardinality(b.windows));
   end if;
+  -- Hard guard while growing: an admitted build (lde_build_start projected
+  -- it below stop) still halts at the critical threshold. It stays
+  -- 'building' and resumes once space is freed.
+  if lde._capacity() ->> 'status' = 'critical' then
+    raise exception 'lde_capacity_critical' using errcode = '53400';
+  end if;
   lo := (b.windows[b.windows_done + 1]::timestamp) at time zone 'UTC';
   hi := ((b.windows[b.windows_done + 1] + interval '1 month')::timestamp) at time zone 'UTC';
   select coalesce((settings ->> 'count_private_sessions')::boolean, false) into count_private from lde.owner_state where owner_id = o;
-
-  create temporary table if not exists pg_temp.lde_step (
-    obs_id bigint, src lde.source_kind, rk bytea, recording_id bigint, artist_id bigint, ts_start timestamptz, ts_end timestamptz, uncert int, ms int,
-    q lde.qualification, src_bit smallint, flags smallint, role smallint, prev_id bigint, delta_ms int) on commit drop;
-  truncate pg_temp.lde_step;
 
   with dec as (
     select kind, (payload ->> 'observation_id')::bigint as obs_id from lde.decisions
@@ -865,8 +1015,7 @@ begin
         and (s.prev_ms is null or (extract(epoch from (s.t_sort - s.prev_t)) * 1000) + 2000 < s.prev_ms) as dup
     from seq s where s.t_sort >= lo
   )
-  insert into pg_temp.lde_step (obs_id, src, rk, recording_id, artist_id, ts_start, ts_end, uncert, ms, q, src_bit, flags, role, prev_id, delta_ms)
-  select c.id, c.source_kind, c.record_key, c.recording_id, c.artist_id,
+  select coalesce(array_agg(row(c.id, c.source_kind, c.record_key, c.recording_id, c.artist_id,
     c.start_est,
     case when c.ts_basis = 'end' then c.ts_raw end,
     c.start_uncert_s, c.ms_played,
@@ -887,24 +1036,25 @@ begin
      | case when c.ts_basis = 'end' and c.start_est is not null then 16 else 0 end
      | case when coalesce(c.private_session, false) and not count_private then 32 else 0 end)::smallint,
     case when dup and not exists (select 1 from dec where dec.kind = 'duplicate_dismiss' and dec.obs_id = c.id) then 3 else 1 end,
-    c.prev_id, c.delta_ms
+    c.prev_id, c.delta_ms)::lde.step_row), '{}')
+    into rws
   from cur c;
-  get diagnostics n = row_count;
+  n := cardinality(rws);
 
   insert into lde.listens (build_id, id, recording_id, ts_start, ts_end, start_uncert_s, ms_played, qualification, source_mask, flags)
-  select b.id, obs_id, recording_id, ts_start, ts_end, uncert, ms, q, src_bit, flags from pg_temp.lde_step;
+  select b.id, t.obs_id, t.recording_id, t.ts_start, t.ts_end, t.uncert, t.ms, t.q, t.src_bit, t.flags from unnest(rws) t;
   insert into lde.listen_evidence (build_id, observation_id, listen_id, role, match_rule, delta_ms)
-  select b.id, obs_id, obs_id, role, 0, delta_ms from pg_temp.lde_step where role <> 1;
+  select b.id, t.obs_id, t.obs_id, t.role, 0, t.delta_ms from unnest(rws) t where t.role <> 1;
   insert into lde.review_items (owner_id, build_id, kind, observation_ids, delta_ms)
-  select o, b.id, 'duplicate_suspect', array[prev_id, obs_id], delta_ms from pg_temp.lde_step where flags & 1 = 1 and flags & 2 = 0;
+  select o, b.id, 'duplicate_suspect', array[t.prev_id, t.obs_id], t.delta_ms from unnest(rws) t where t.flags & 1 = 1 and t.flags & 2 = 0;
   insert into lde.agg_daily_artist (build_id, day_utc, artist_id, plays_counted, plays_indeterminate, plays_not_qualified, plays_excluded, ms_played)
-  select b.id, (coalesce(ts_start, ts_end) at time zone 'UTC')::date, artist_id,
-         count(*) filter (where q in ('qualified', 'source_asserted') and flags & (2 | 32) = 0),
-         count(*) filter (where q = 'indeterminate' and flags & (2 | 32) = 0),
-         count(*) filter (where q = 'not_qualified' and flags & (2 | 32) = 0),
-         count(*) filter (where flags & (2 | 32) <> 0),
-         sum(ms) filter (where flags & (2 | 32) = 0)
-  from pg_temp.lde_step group by 2, 3;
+  select b.id, (coalesce(t.ts_start, t.ts_end) at time zone 'UTC')::date, t.artist_id,
+         count(*) filter (where t.q in ('qualified', 'source_asserted') and t.flags & (2 | 32) = 0),
+         count(*) filter (where t.q = 'indeterminate' and t.flags & (2 | 32) = 0),
+         count(*) filter (where t.q = 'not_qualified' and t.flags & (2 | 32) = 0),
+         count(*) filter (where t.flags & (2 | 32) <> 0),
+         sum(t.ms) filter (where t.flags & (2 | 32) = 0)
+  from unnest(rws) t group by 2, 3;
 
   -- Per-window content hash and counters, so activation never has to scan
   -- the whole build (keeps every call far below the statement timeout).
@@ -924,7 +1074,7 @@ begin
            'start_estimated', count(*) filter (where t.flags & 16 = 16),
            'plays_counted', count(*) filter (where t.q in ('qualified', 'source_asserted') and t.flags & (2 | 32) = 0))
     into wh, wc
-  from pg_temp.lde_step t join lde.recordings r on r.id = t.recording_id join lde.artists a on a.id = r.artist_id;
+  from unnest(rws) t join lde.recordings r on r.id = t.recording_id join lde.artists a on a.id = r.artist_id;
 
   update lde.builds set windows_done = windows_done + 1,
     metrics = metrics
@@ -932,7 +1082,6 @@ begin
       || jsonb_build_object('counts', (select jsonb_object_agg(k, coalesce((metrics -> 'counts' ->> k)::bigint, 0) + v::bigint)
                                        from jsonb_each_text(wc) as e(k, v)))
   where id = b.id;
-  truncate pg_temp.lde_step;
   return jsonb_build_object('build_id', b.id, 'done', b.windows_done + 1 >= cardinality(b.windows),
                             'windows_done', b.windows_done + 1, 'windows_total', cardinality(b.windows), 'listens', n);
 end $$;
@@ -940,7 +1089,7 @@ end $$;
 -- Verify invariants, then make the build active. The previous build is
 -- retired (rows removed by lde_build_gc in bounded steps).
 create function public.lde_build_activate(p_build bigint) returns jsonb
-language plpgsql security definer set search_path = '' as $$
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare
   o uuid := lde._owner();
   b lde.builds;
@@ -999,7 +1148,7 @@ end $$;
 -- Free retired / failed builds: each is a DROP of its partitions (O(1),
 -- space returned at once). p_max_rows is kept for API stability.
 create function public.lde_build_gc(p_max_rows integer default 20000) returns jsonb
-language plpgsql security definer set search_path = '' as $$
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare
   o uuid := lde._owner();
   bid bigint;
@@ -1016,7 +1165,7 @@ begin
 end $$;
 
 create function public.lde_summary() returns jsonb
-language plpgsql security definer set search_path = '' as $$
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare o uuid := lde._owner(); s lde.owner_state; b lde.builds;
 begin
   select * into s from lde.owner_state where owner_id = o;
@@ -1033,7 +1182,7 @@ begin
 end $$;
 
 create function public.lde_review_list(p_after bigint default 0, p_limit integer default 200) returns jsonb
-language plpgsql security definer set search_path = '' as $$
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare o uuid := lde._owner(); bid bigint;
 begin
   select active_build_id into bid from lde.owner_state where owner_id = o;
@@ -1044,7 +1193,7 @@ end $$;
 
 -- Owner decisions: recorded, applied by the next build, revocable.
 create function public.lde_decide(p_kind text, p_observation_id bigint) returns jsonb
-language plpgsql security definer set search_path = '' as $$
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare o uuid := lde._owner(); did bigint;
 begin
   if p_kind not in ('exclude_observation', 'duplicate_confirm', 'duplicate_dismiss') then raise exception 'lde_bad_decision' using errcode = '22023'; end if;
@@ -1063,7 +1212,7 @@ begin
 end $$;
 
 create function public.lde_decision_revoke(p_decision bigint) returns jsonb
-language plpgsql security definer set search_path = '' as $$
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare o uuid := lde._owner(); n int;
 begin
   perform lde._lock(o);
@@ -1076,7 +1225,7 @@ begin
 end $$;
 
 create function public.lde_set_setting(p_name text, p_value jsonb) returns jsonb
-language plpgsql security definer set search_path = '' as $$
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare o uuid := lde._owner();
 begin
   if p_name not in ('count_private_sessions') or jsonb_typeof(p_value) <> 'boolean' then
@@ -1094,7 +1243,7 @@ end $$;
 -- Export (portable, paged) and deletion
 -- ---------------------------------------------------------------------
 create function public.lde_export_page(p_kind text, p_after bigint default 0, p_limit integer default 1000) returns jsonb
-language plpgsql security definer set search_path = '' as $$
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare o uuid := lde._owner(); lim int := greatest(1, least(coalesce(p_limit, 1000), 5000)); rows jsonb; last_id bigint; bid bigint;
 begin
   if p_kind = 'observations' then
@@ -1130,7 +1279,7 @@ end $$;
 
 -- Delete one source's history (bounded; call until done). Confirm with the source name.
 create function public.lde_delete_source(p_source text, p_confirm text, p_max_rows integer default 20000) returns jsonb
-language plpgsql security definer set search_path = '' as $$
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare o uuid := lde._owner(); src lde.source_kind := lde._source(p_source); n int; gc jsonb;
 begin
   if p_confirm is distinct from ('delete ' || p_source) then raise exception 'lde_confirmation_required' using errcode = '22023'; end if;
@@ -1149,7 +1298,7 @@ end $$;
 
 -- Delete every LDE row of the owner (bounded; call until done).
 create function public.lde_delete_all(p_confirm text, p_max_rows integer default 20000) returns jsonb
-language plpgsql security definer set search_path = '' as $$
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare o uuid := lde._owner(); n int; g jsonb;
 begin
   if p_confirm is distinct from 'DELETE ALL LISTENING HISTORY' then raise exception 'lde_confirmation_required' using errcode = '22023'; end if;
@@ -1178,11 +1327,11 @@ end $$;
 do $$
 declare
   f record;
-  others text := (select string_agg(quote_ident(rolname), ', ') from pg_roles where rolname in ('anon','service_role'));
+  others text := (select string_agg(pg_catalog.quote_ident(rolname), ', ') from pg_catalog.pg_roles where rolname in ('anon','service_role'));
 begin
   for f in select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'lde' loop
     execute format('revoke all on function %s from public', f.sig);
-    execute format('revoke all on function %s from %s', f.sig, (select string_agg(quote_ident(rolname), ', ') from pg_roles where rolname in ('anon','authenticated','service_role')));
+    execute format('revoke all on function %s from %s', f.sig, (select string_agg(pg_catalog.quote_ident(rolname), ', ') from pg_catalog.pg_roles where rolname in ('anon','authenticated','service_role')));
   end loop;
   for f in select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname = 'public' and p.proname like 'lde\_%' loop

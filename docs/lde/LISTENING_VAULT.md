@@ -18,10 +18,19 @@ import and no continuous capture are active.
 
 | Source | `ts_raw` | `ts_basis` | `start_est` | `start_uncert_s` |
 |---|---|---|---|---|
-| Spotify, online | stream **end** | `end` | `ts − ms_played`, an **estimate**; the listen is flagged `start_estimated` (16) | 2 |
+| Spotify, online | stream **end** | `end` | `ts − ms_played`, an **estimate**; the listen is flagged `start_estimated` (16) | **null (unknown)** |
 | Spotify, offline | as given (the meaning of the sync time is unverified) | `end` | `ts − ms_played`, estimate; flagged `offline` (8) | **null (unknown)** |
 | Spotify, `ms_played` missing | as given | `end` | **null** | null |
-| Last.fm (format pending) | play start, per the API; to be confirmed on the export | `start` | `ts` | 0 |
+| Last.fm (format pending) | play start, per the API; to be confirmed on the export | `start` | `ts` | **null (unknown)** |
+
+`start_uncert_s` is a bound in seconds, and **null means unknown**. It is null
+for every source today. `ms_played` counts audio played, not wall-clock time:
+pauses, seeks and buffering make the true start of an end-based record earlier
+than `ts − ms_played` by an amount nobody has measured. An earlier draft
+stored ±2 s for online Spotify plays; nothing supported that number, so it was
+removed. LDE.3 may set a bound per source once it is calibrated on real
+overlapping Spotify and Last.fm data. Until then, estimated starts are
+labelled as estimates (flag 16) and never as accurate to a stated precision.
 
 `offline_ts_raw` is stored exactly as given. Listens carry `ts_start` and
 `ts_end` only where the source provides them or they can be derived.
@@ -53,9 +62,12 @@ reported separately.
   decision stops it being counted; `duplicate_dismiss` clears the flag.
   Revoking a decision and rebuilding restores the earlier build exactly. This
   is tested by comparing hashes.
-- Private-session plays are stored only if the owner opted in at import (the
-  parser drops them by default). They are flagged (4). They are not counted
-  (32) unless the setting `count_private_sessions` is on.
+- Private-session plays are stored only if the owner opted in at import. The
+  parser drops them by default, and **the server enforces it too**: a batch
+  begun without `include_private: true` refuses any chunk containing a
+  private-session row (`lde_private_session_not_allowed`), and nothing from
+  that chunk is stored. Stored private plays are flagged (4). They are not
+  counted (32) unless the setting `count_private_sessions` is on.
 
 ### Evidence storage
 
@@ -73,7 +85,38 @@ The benchmark showed that this saves about 31 MB per build.
 |---|---|---|
 | `blue_green` | The old build keeps serving until the new one is activated | two builds |
 | `replace` | The active build is retired first, and the first `lde_build_step` frees it before any new rows are added. Projections are unavailable until activation; observations are never at risk | one build |
-| `auto` (default) | Uses `replace` whenever blue/green would reach the 300 MB warn threshold | — |
+| `auto` (default) | Uses `replace` whenever blue/green's **projected** peak would reach the warn threshold (300 MB) | — |
+
+**Capacity projection** (`lde_build_start` returns it as `estimate`):
+- Sizes are measured on the **leaf partitions**: heap, indexes and TOAST
+  (`lde._build_bytes`). `pg_total_relation_size` on a partitioned parent is 0.
+  The first version summed the parents, so it always estimated 0 and `auto`
+  never switched to replace.
+- The new build is projected as (music observations) × (bytes per listen)
+  × 1.1. Bytes per listen come from the active build's measured size, or from
+  a conservative 200 bytes for a first build (the benchmark measured about
+  165).
+- The projected peak is the database size plus the new build for blue/green,
+  or the database size minus the active build plus the new build for replace.
+- **No build starts if its projected peak reaches the stop threshold**
+  (`lde_capacity_projected_stop`). The refusal happens before anything is
+  retired or created.
+- While a build grows, each step stops at the critical threshold
+  (`lde_capacity_critical`). The build stays `building` and resumes once space
+  is freed.
+- `lde_capacity_status()` also reports `active_build_mb` and `builds_mb`.
+- `supabase/ops/capacity-check.sql` rolls each partition (with its indexes)
+  up into its table.
+
+**Resuming.** If a build is interrupted (the client crashed, the network
+dropped, or the critical guard fired), call `lde_build_start` again. When the
+inputs are unchanged (same committed batches, decisions, settings, matcher
+and qualifier), it returns the **same** build with `resumed: true`, its
+original mode and `windows_done`. Stepping continues from the next window.
+Each window commits atomically with its counter and window hash, so nothing
+is redone or counted twice, and the result is identical to an uninterrupted
+build. If the inputs changed, the unfinished build could never activate, so
+it is marked `failed` (`superseded`) and a new one starts.
 
 `listens`, `listen_evidence` and `agg_daily_artist` are **partitioned by
 build**. Freeing a retired build drops its three partitions: this is O(1), and
@@ -99,7 +142,7 @@ means rebuilding, not keeping a copy, and replace mode loses nothing.
 
 ## API (owner session; `authenticated` only)
 
-All functions are `SECURITY DEFINER` with `search_path = ''`. They act only on
+All functions are `SECURITY DEFINER` with `search_path = pg_catalog, pg_temp`. They act only on
 the caller's own rows (`auth.uid()`), and none takes an owner id. Errors are
 short codes (`lde_*`) with counts. Every call is a bounded unit of work, so it
 fits PostgREST's 8 s timeout for `authenticated`; timings are in the
@@ -125,7 +168,50 @@ Not included yet:
 - the cross-source matcher: LDE.3c;
 - an affinity projection: LDE.5, private.
 
-## Verification (`scripts/lde/db/vault.test.mjs`, 20 subtests)
+### Temporary objects and `search_path`
+
+Any session can create objects in its own `pg_temp`. When `pg_temp` is not
+named in `search_path`, PostgreSQL searches it **first** for relation and type
+names. The first version had two exploitable consequences, both reproduced in
+tests:
+
+- `lde_import_put_chunk` and `lde_build_step` used
+  `create temporary table if not exists pg_temp.…`. A caller could create
+  that table first, with a trigger. The definer function would then use the
+  caller's table, and the trigger ran **as the function owner**.
+- With `search_path = ''`, a caller's `pg_temp.text` or `pg_temp.jsonb`
+  shadowed the built-in type in casts inside definer functions.
+
+The fixes:
+- no `lde` function creates or reads a temporary object; per-call working sets
+  are plpgsql arrays of `lde.chunk_row` / `lde.step_row`;
+- every function pins `search_path = pg_catalog, pg_temp`, with `pg_temp`
+  explicitly last;
+- catalog references are schema-qualified (`pg_catalog.pg_roles`).
+
+`hardening.test.mjs` plants hostile temp tables with triggers, shadowing types
+and shadowing catalog views in the caller's session, then runs a whole import
+and build. It also checks statically that no `lde` function body mentions a
+temporary object.
+
+### Server-side data minimisation
+
+The parser drops sensitive fields, but the server does not rely on it:
+
+| Input | Server rule |
+|---|---|
+| Row fields | Closed list: `key, ts, ts_basis, content, ms_played, artist, track, album, uri, duration_ms, reason_start, reason_end, skipped, shuffle, offline, offline_ts_raw, private_session, platform, country`. Anything else (IP address, user agent, username, account country, raw platform string, …) is refused with `lde_unexpected_fields`; only a count is reported, never field names or values |
+| `private_session = true` | Refused unless the batch's options have `include_private: true` |
+| `country` | Stored only if the batch's options have `keep_country: true`; dropped otherwise |
+| Options | Closed set of booleans: `include_private`, `keep_country`, `declared_complete` (`lde_bad_options`) |
+| Manifest | Only `parser`, `options` (`includePrivate`, `keepCountry`), `chunkSize` and `files[{name, sha256, records, bytes}]`. File names are base names with no path separators or control characters (`lde_bad_manifest`). The manifest's declared choices must equal the options the server enforces (`lde_options_mismatch`) |
+
+## Verification
+
+`scripts/lde/db/vault.test.mjs` (20 subtests) and `scripts/lde/db/hardening.test.mjs`
+(16 subtests: capacity, resume, temporary objects, server-side enforcement,
+start uncertainty). Every hardening subtest fails against the pre-hardening
+code.
 
 - **Posture.** RLS is on for every `lde` table, each with an owner policy;
   per-build partitions inherit the same posture. API
@@ -161,7 +247,8 @@ Not included yet:
   - export is complete;
   - delete_source and delete_all are complete and leave other users intact;
   - deleting the auth user cascades;
-  - the capacity guard stops imports and builds while export keeps working;
+  - the capacity guard stops imports and builds while export keeps working
+    (thresholds near the current size are tested in `hardening.test.mjs`);
   - audit rows contain no text.
 - **Rollback script.** After `supabase/ops/lde1b-rollback.sql`, the database is identical to the LDE.1a state (function bodies, RLS, ACLs).
 - **Restore.** `backup-restore.test.mjs` restores a vault with an active build:
