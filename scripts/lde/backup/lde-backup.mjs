@@ -178,7 +178,17 @@ export function verify({ input }) {
   guardPath(input, "in");
   const blob = readFileSync(input);
   const dump = decrypt(blob, requirePassphrase());
-  const listing = run("pg_restore", ["--list"], { input: dump }).toString();
+  // pg_restore needs a seekable file for custom-format archives (reading a
+  // pipe can stop early with EPIPE). Private 0700 temp dir, removed after.
+  const work = mkdtempSync(path.join(process.env.LDE_BACKUP_TMP || tmpdir(), "lde-verify-"));
+  let listing;
+  try {
+    const archive = path.join(work, "archive.dump");
+    writeFileSync(archive, dump, { mode: 0o600 });
+    listing = run("pg_restore", ["--list", archive]).toString();
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
   const tables = listing.split("\n").filter((l) => / TABLE DATA /.test(l)).length;
   const manifestFile = `${input}.manifest.json`;
   const manifest = existsSync(manifestFile) ? JSON.parse(readFileSync(manifestFile, "utf8")) : null;
