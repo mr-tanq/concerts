@@ -70,12 +70,15 @@ for (const failWeek of [false, true]) {
   });
 }
 
-test("history freshness is distinct from the data update time", () => {
+test("history freshness remains distinct from data update time without exposing diagnostics in the UI", () => {
   const life = computeListeningLife({ meta: {
     weekStarts: [], lastUpdated: "2020-01-01T00:00:00.000Z",
     lastFetchedAt: "2020-01-02T00:00:00.000Z"
   } }, []);
   const root = { innerHTML: "", appendChild(html) { this.html = html; } };
   renderListeningLife(root, life, { el: html => html, esc: String });
-  assert.match(root.html, /History fetched 2020-01-02 00:00 UTC · data updated 2020-01-01 00:00 UTC/);
+  assert.equal(life.lastFetchedAt, "2020-01-02T00:00:00.000Z");
+  assert.equal(life.lastUpdated, "2020-01-01T00:00:00.000Z");
+  assert.match(root.html, /Not enough listening history yet/);
+  assert.doesNotMatch(root.html, /History fetched|data updated|2020-01-0[12]/);
 });
