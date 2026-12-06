@@ -14,6 +14,7 @@ repository, its Pages site, or Actions logs.
 | [CAPACITY.md](CAPACITY.md) | Free-plan limits, thresholds, the capacity check |
 | [LISTENING_VAULT.md](LISTENING_VAULT.md) | LDE.1b schema, semantics, RPC API, verification, deployment |
 | [STORAGE_BENCHMARK.md](STORAGE_BENCHMARK.md) | Synthetic storage and timing measurements of the as-built vault |
+| [SPOTIFY_IMPORT.md](SPOTIFY_IMPORT.md) | LDE.2a: Spotify Extended Streaming History parser, import client and CLI |
 | [PUBLIC_SNAPSHOT_PRIVACY.md](PUBLIC_SNAPSHOT_PRIVACY.md) | Strategy for the existing public listening files, and the CI guard |
 
 ## Running the tests
@@ -41,6 +42,9 @@ is set, as it is in CI by `.github/workflows/lde-tests.yml`.
 | `scripts/lde/db/` | Test harness and database tests |
 | `scripts/lde/backup/` | Encrypted backup, verify and restore tool |
 | `scripts/lde/bench/` | Synthetic storage and timing benchmark |
+| `js/lde/` | Local-first Spotify parser and resumable import client (browser and Node) |
+| `scripts/lde/spotify-import.mjs` | Private local import interface (dry run by default) |
+| `scripts/lde/import/` | Parser and end-to-end import tests, psql test transport |
 | `supabase/migrations/20261206100000_lde1b_listening_vault.sql` | The Listening Vault (prepared, not applied) |
 | `supabase/ops/lde1b-rollback.sql` | Complete vault removal (tested) |
 | `scripts/lde-privacy-guard.test.mjs` | CI guard against publishing private data |
