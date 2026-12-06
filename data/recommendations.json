@@ -1,8 +1,8 @@
 {
   "$schema": "Listening Mirror Recommendations Schema v2",
   "meta": {
-    "lastUpdated": "2026-12-06T18:19:57.618Z",
-    "discoveryFetchedAt": "2026-12-06T16:16:01.413Z",
+    "lastUpdated": "2026-12-06T22:20:31.715Z",
+    "discoveryFetchedAt": "2026-12-06T22:20:31.715Z",
     "listening": {
       "source": "snapshot",
       "fetchedAt": "2026-11-30T19:10:07.264Z",
@@ -15,8 +15,8 @@
     "runStatus": "DEGRADED",
     "crawl": {
       "daysTotal": 549,
-      "daysFresh": 549,
-      "daysCached": 0,
+      "daysFresh": 0,
+      "daysCached": 549,
       "daysStale": 0,
       "daysMissing": 0,
       "concertsFailed": 0,
@@ -34,8 +34,8 @@
       "revisited": 0,
       "official": {
         "sources": 2,
-        "verified": 2,
-        "reused": 0,
+        "verified": 0,
+        "reused": 2,
         "failed": 0,
         "published": 2,
         "merge": {
@@ -47,6 +47,86 @@
     }
   },
   "concerts": [
+    {
+      "id": "rec-festivalinfo-37572",
+      "source": "festivalinfo",
+      "sourceId": "37572",
+      "artist": "Lago Lago",
+      "festivalName": "Lago Lago",
+      "endDate": "2027-06-27",
+      "lineup": [
+        "YIN YIN",
+        "Nathan Fake",
+        "Dixon",
+        "Ben UFO",
+        "Tsepo",
+        "Mano Le Tough",
+        "Carista",
+        "Luna Ludmila",
+        "Ryan Elliott",
+        "Identified Patient",
+        "Arp Frique & Family",
+        "Octo Octa",
+        "Curses",
+        "Map.ache",
+        "D Stone",
+        "Cormac",
+        "Cinthie",
+        "Bennet",
+        "Bella",
+        "Barker",
+        "Dyed Soundorom",
+        "Edward",
+        "Konstantin",
+        "Zombies in Miami",
+        "Roi Perez",
+        "Joep Beving",
+        "Kamma & Masalo",
+        "Paquita Gordon",
+        "Isabella",
+        "Marie Montexier",
+        "Dam Swindle",
+        "Maruwa",
+        "Narciss",
+        "Simone de Kunovich",
+        "Pancratio",
+        "Marta",
+        "Emvae & Moxes",
+        "Serenne",
+        "John Talabot",
+        "Shonky"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Joep Beving",
+        "Marta"
+      ],
+      "date": "2027-06-25",
+      "time": null,
+      "venue": "Lago Lago",
+      "city": "Braamt",
+      "country": "NL",
+      "isFestival": true,
+      "image": null,
+      "ticketUrl": "https://www.festivalinfo.nl/ticket/145549/df/Lago-Lago-2027/",
+      "sourceApis": [
+        "festivalinfo"
+      ],
+      "sourceUrl": "https://www.festivalinfo.nl/festival/37572/Lago-Lago/2027/",
+      "match": {
+        "score": 50,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Joep Beving · 2 tracked artists on this bill",
+        "matchedArtists": [
+          "Joep Beving",
+          "Marta"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-06T22:20:31.715Z",
+      "lastSeenAt": "2026-12-06T22:20:31.715Z"
+    },
     {
       "id": "rec-podiuminfo-504815",
       "source": "podiuminfo",
@@ -82,7 +162,7 @@
         "similarVia": null
       },
       "discoveredAt": "2026-12-05T21:44:14.088Z",
-      "lastSeenAt": "2026-12-06T16:16:01.413Z"
+      "lastSeenAt": "2026-12-06T22:20:31.715Z"
     },
     {
       "id": "rec-podiuminfo-467925",
@@ -119,7 +199,7 @@
         "similarVia": null
       },
       "discoveredAt": "2026-12-05T21:44:14.088Z",
-      "lastSeenAt": "2026-12-06T16:16:01.413Z"
+      "lastSeenAt": "2026-12-06T22:20:31.715Z"
     },
     {
       "id": "rec-podiuminfo-504126",
@@ -156,7 +236,7 @@
         "similarVia": null
       },
       "discoveredAt": "2026-12-05T21:44:14.088Z",
-      "lastSeenAt": "2026-12-06T16:16:01.413Z"
+      "lastSeenAt": "2026-12-06T22:20:31.715Z"
     },
     {
       "id": "rec-podiuminfo-501998",
@@ -193,7 +273,7 @@
         "similarVia": null
       },
       "discoveredAt": "2026-12-05T21:44:14.088Z",
-      "lastSeenAt": "2026-12-06T16:16:01.413Z"
+      "lastSeenAt": "2026-12-06T22:20:31.715Z"
     },
     {
       "id": "rec-podiuminfo-498044",
@@ -230,7 +310,7 @@
         "similarVia": null
       },
       "discoveredAt": "2026-12-05T21:44:14.088Z",
-      "lastSeenAt": "2026-12-06T16:16:01.413Z"
+      "lastSeenAt": "2026-12-06T22:20:31.715Z"
     },
     {
       "id": "rec-podiuminfo-502476",
@@ -267,7 +347,7 @@
         "similarVia": null
       },
       "discoveredAt": "2026-12-05T21:44:14.088Z",
-      "lastSeenAt": "2026-12-06T16:16:01.413Z"
+      "lastSeenAt": "2026-12-06T22:20:31.715Z"
     },
     {
       "id": "rec-podiuminfo-501848",
@@ -304,7 +384,7 @@
         "similarVia": null
       },
       "discoveredAt": "2026-12-05T21:44:14.088Z",
-      "lastSeenAt": "2026-12-06T16:16:01.413Z"
+      "lastSeenAt": "2026-12-06T22:20:31.715Z"
     },
     {
       "id": "rec-podiuminfo-502000",
@@ -341,7 +421,7 @@
         "similarVia": null
       },
       "discoveredAt": "2026-12-05T21:44:14.088Z",
-      "lastSeenAt": "2026-12-06T16:16:01.413Z"
+      "lastSeenAt": "2026-12-06T22:20:31.715Z"
     },
     {
       "id": "rec-podiuminfo-497328",
@@ -378,7 +458,7 @@
         "similarVia": null
       },
       "discoveredAt": "2026-12-05T21:44:14.088Z",
-      "lastSeenAt": "2026-12-06T16:16:01.413Z"
+      "lastSeenAt": "2026-12-06T22:20:31.715Z"
     }
   ]
 }
