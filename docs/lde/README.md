@@ -1,0 +1,41 @@
+# Listening Data Engine (LDE)
+
+A private, provider-independent listening-history engine for Listening Mirror.
+History lives only in the `lde` schema of the existing Supabase project,
+behind owner-only functions. It **never** passes through this public
+repository, its Pages site, or Actions logs.
+
+| Document | Contents |
+|---|---|
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Accepted architecture, the owner's refinements, implementation deltas |
+| [ROADMAP.md](ROADMAP.md) | Phases, status, production gates |
+| [SCHEMA_BASELINE_AND_DRIFT.md](SCHEMA_BASELINE_AND_DRIFT.md) | Live-schema baseline, drift findings, the LDE.1a migrations |
+| [BACKUP_RESTORE.md](BACKUP_RESTORE.md) | Encrypted backup, verify, tested restore, prerequisites |
+| [CAPACITY.md](CAPACITY.md) | Free-plan limits, thresholds, the capacity check |
+| [PUBLIC_SNAPSHOT_PRIVACY.md](PUBLIC_SNAPSHOT_PRIVACY.md) | Strategy for the existing public listening files, and the CI guard |
+
+## Running the tests
+
+```sh
+node --test scripts/*.test.mjs                 # whole suite, includes the privacy guard
+node --test --test-concurrency=1 scripts/lde/**/*.test.mjs   # DB tests
+```
+
+The database tests start throwaway PostgreSQL clusters. They use a Unix socket
+only, synthetic data only, and the clusters are deleted afterwards. They need
+the PostgreSQL server binaries (`initdb`, `pg_ctl`, `psql`, `pg_dump`,
+`pg_restore`; set `PG_BIN` or install `postgresql`). They must run as a
+non-root user. They skip when binaries are missing, unless `LDE_REQUIRE_PG=1`
+is set, as it is in CI by `.github/workflows/lde-tests.yml`.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `supabase/baseline/` | Live-schema reconstruction and fingerprint (never applied) |
+| `supabase/migrations/` | Prepared migrations, applied by the owner in filename order |
+| `supabase/ops/` | Read-only operational SQL |
+| `supabase/tests/` | Supabase shim for test clusters only |
+| `scripts/lde/db/` | Test harness and database tests |
+| `scripts/lde/backup/` | Encrypted backup, verify and restore tool |
+| `scripts/lde-privacy-guard.test.mjs` | CI guard against publishing private data |

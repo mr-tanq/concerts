@@ -3,3 +3,12 @@ node_modules/
 .wrangler/
 
 .dev.vars
+
+# Listening Data Engine — private data never enters this public repository.
+# (enforced by scripts/lde-privacy-guard.test.mjs)
+*.ldebak
+*.ldebak.manifest.json
+/backups/
+/private-imports/
+Streaming_History_*.json
+lde-import-report*.json
