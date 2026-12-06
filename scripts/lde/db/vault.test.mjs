@@ -56,7 +56,7 @@ test("LDE.1b listening vault", { skip }, async (t) => {
       assert.match(c.asError(role, "select count(*) from lde.observations;", { db, sub: A }) || "", /permission denied/);
   });
 
-  await t.test("every lde_* RPC: SECURITY DEFINER, search_path='', authenticated only", () => {
+  await t.test("every lde_* RPC: SECURITY DEFINER, search_path=pg_catalog, pg_temp (temp last), authenticated only", () => {
     const fns = c.sql(`select json_agg(json_build_object('f', p.proname, 'definer', p.prosecdef, 'cfg', p.proconfig,
         'anon', has_function_privilege('anon', p.oid, 'EXECUTE'), 'auth', has_function_privilege('authenticated', p.oid, 'EXECUTE'),
         'svc', has_function_privilege('service_role', p.oid, 'EXECUTE'),
@@ -65,7 +65,7 @@ test("LDE.1b listening vault", { skip }, async (t) => {
     assert.ok(fns.length >= 18, `found ${fns.length}`);
     for (const f of fns) {
       assert.equal(f.definer, true, f.f);
-      assert.deepEqual(f.cfg, ['search_path=""'], f.f);
+      assert.deepEqual(f.cfg, ["search_path=pg_catalog, pg_temp"], f.f);
       assert.deepEqual([f.anon, f.auth, f.svc, f.pub], [false, true, false, false], f.f);
     }
     assert.match(c.asError("anon", "select public.lde_summary();", { db }) || "", /permission denied/);
@@ -278,11 +278,13 @@ test("LDE.1b listening vault", { skip }, async (t) => {
     const byTitle = Object.fromEntries(page.map((l) => [l.title, l]));
     for (const { r, want } of q) assert.equal(byTitle[r.track].qualification, want, r.track);
     assert.equal(byTitle["q-lfm"].qualification, "source_asserted");
-    // Spotify ts is the END: start is an estimate, flagged (16) with ±2 s
+    // Spotify ts is the END: start is an estimate, flagged (16). Its error is
+    // UNKNOWN (pauses and seeks are not in ms_played), so no bound is stated.
     const long = byTitle["q-long"];
     assert.equal(Date.parse(long.ts_end) - Date.parse(long.ts_start), 250_000);
     assert.equal(long.flags & 16, 16);
-    assert.equal(long.start_uncert_s, 2);
+    assert.equal(long.start_uncert_s, undefined, "no uncertainty bound is claimed for an estimated start");
+    for (const l of page) assert.equal(l.start_uncert_s, undefined, "no source has a calibrated start bound yet");
     assert.equal(byTitle["q-null"].ts_start, undefined, "no start invented without ms_played");
     assert.equal(byTitle["q-lfm"].ts_end, undefined, "no end invented for a start-basis source");
     const obs = d.call("lde_export_page", lit("observations"), 0, 5000).rows;
@@ -323,7 +325,8 @@ test("LDE.1b listening vault", { skip }, async (t) => {
   });
 
   await t.test("private sessions are stored but not counted unless the owner opts in", () => {
-    d.importAll([row("priv-1", { ts: "2025-08-01T10:00:00Z", private_session: true, ms_played: 250_000, track: "Private" })]);
+    d.importAll([row("priv-1", { ts: "2025-08-01T10:00:00Z", private_session: true, ms_played: 250_000, track: "Private" })],
+      { options: { include_private: true } });
     const r1 = d.rebuild();
     assert.equal(r1.metrics.private_excluded, 1);
     d.call("lde_set_setting", lit("count_private_sessions"), "'true'::jsonb");

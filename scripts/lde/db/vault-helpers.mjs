@@ -29,7 +29,10 @@ export function owner(c, db, sub) {
   const api = {
     sub, call, callError,
     begin: ({ source = "spotify_extended", manifestHash, rows, chunks, parser = "test-1", options = {} }) =>
-      call("lde_import_begin", lit(source), lit(parser), `${lit(JSON.stringify({ files: [{ name: "synthetic.json" }] }))}::jsonb`,
+      call("lde_import_begin", lit(source), lit(parser), `${lit(JSON.stringify({
+        // the server requires the manifest's declared choices to match the options
+        options: { includePrivate: options.include_private === true, keepCountry: options.keep_country === true },
+        files: [{ name: "synthetic.json" }] }))}::jsonb`,
         lit(manifestHash), rows, chunks, `${lit(JSON.stringify(options))}::jsonb`),
     put: (batch, no, rows, hash = chunkHash(rows)) =>
       call("lde_import_put_chunk", batch, no, lit(hash), `${lit(JSON.stringify(rows))}::jsonb`),
