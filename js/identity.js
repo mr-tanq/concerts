@@ -178,18 +178,13 @@ export function renderHero(root, data) {
   currentData = data;
   root.innerHTML = "";
 
-  const failure = data?.fetchStatus?.state === "failed" ? data.fetchStatus : null;
-  const status = failure ? `Latest identity fetch failed: ${esc(failure.reason)} · <a href="https://github.com/mr-tanq/concerts/actions/runs/${failure.runId}" target="_blank" rel="noopener">workflow run ↗</a>`
-    : data?.fetchStatus === "failed" ? "Latest identity fetch failed"
-    : data?.fetchStatus === "running" ? "Identity fetch in progress"
-    : data?.fetchStatus === "unknown" ? "Latest identity fetch status unavailable"
-    : data?.fetchStatus === "checking" ? "Checking identity fetch status"
-    : "";
+  const failed = data?.fetchStatus?.state === "failed" || data?.fetchStatus === "failed";
+  const status = failed || data?.meta?.artistCountsStale?.length ? "Some listening stats may be out of date." : "";
   if (!data?.meta?.lastUpdated) {
     root.appendChild(el(`
       <div class="stage-empty">
                 <p class="lede">Who you are, according to what you play.</p>
-        <p class="footnote">Still gathering — this fills in after the identity job first runs.</p>
+        <p class="footnote">Your listening stats aren’t ready yet.</p>
         ${status ? `<p class="footnote" role="status">${status}</p>` : ""}
       </div>
     `));
@@ -222,7 +217,7 @@ export function renderHero(root, data) {
         ${top ? `<div><dt>Most played</dt><dd><b>${esc(top.name)}</b><span>${withCommas(top.playcount)}×</span></dd></div>` : ""}
         ${month ? `<div><dt>This month</dt><dd><b>${esc(month.name)}</b><span>${withCommas(month.playcount)}×</span></dd></div>` : ""}
       </dl>
-      <p class="hero-footnote">${data.profile?.url ? `<a href="${esc(data.profile.url)}" target="_blank" rel="noopener">Last.fm ↗</a>` : "Last.fm"} · ${data.meta.lastFetchedAt ? `last successful fetch ${esc(timeAgo(data.meta.lastFetchedAt))} · data updated ${esc(timeAgo(data.meta.lastUpdated))}` : `data updated ${esc(timeAgo(data.meta.lastUpdated))}`} · ${data.meta.artistCountsStale?.length ? "some artist rankings are from an earlier fetch · " : ""}days ≈ 4 min a song</p>
+      <p class="hero-footnote">${data.profile?.url ? `<a href="${esc(data.profile.url)}" target="_blank" rel="noopener">Last.fm ↗</a>` : "Last.fm"} · days ≈ 4 min a song</p>
       ${status ? `<p class="hero-footnote" role="status">${status}</p>` : ""}
     </div>
   `));
@@ -429,7 +424,7 @@ function portraitStatement(overall, month, liveCount) {
   const parts = [];
   if (overall.count !== null)
     parts.push(`${overall.complete ? "" : "At least "}${withCommas(overall.count)} play${overall.count === 1 ? "" : "s"}`);
-  else parts.push("Listening total unavailable in this snapshot");
+  else parts.push("Total plays unavailable");
   if (month.count > 0)
     parts.push(`${month.complete ? "" : "at least "}${withCommas(month.count)} play${month.count === 1 ? "" : "s"} over the past month`);
   let sentence = parts.join(" — ") + ".";
@@ -475,7 +470,7 @@ export function openArtistSheet(artistName) {
 
         <div class="sheet-section">
           <p class="whisper">${tracks.length ? "What you've been playing" : "Nothing recent"}</p>
-          ${!tracks.length ? `<p class="footnote">Last.fm only lets this look at recent listening, not everything ever — this one just hasn't come up lately.</p>` : ""}
+          ${!tracks.length ? `<p class="footnote">No recent plays found.</p>` : ""}
           <div id="artist-track-list"></div>
           <p class="status" id="artist-play-status"></p>
         </div>

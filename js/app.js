@@ -52,6 +52,7 @@ import { computeListeningLife, selectEditorialMoments, renderListeningLife, rend
 // before any click handler or async chain gets a chance to throw.
 let fatalErrors = [];
 function showFatalError(text) {
+  console.error("Listening Mirror:", text);
   fatalErrors.push(text);
   document.getElementById("fatal-error-bar")?.remove();
   // In the app's own style: a calm card with the details folded away (still
@@ -62,19 +63,13 @@ function showFatalError(text) {
   bar.setAttribute("role", "alert");
   const title = document.createElement("p");
   title.className = "error-card-title";
-  title.textContent = fatalErrors.length > 1 ? `Something went wrong (${fatalErrors.length})` : "Something went wrong";
-  const details = document.createElement("details");
-  const summary = document.createElement("summary");
-  summary.textContent = "Details";
-  const pre = document.createElement("pre");
-  pre.textContent = fatalErrors.map((e, i) => `[${i + 1}] ${e}`).join("\n\n");
-  details.append(summary, pre);
+  title.textContent = "Something went wrong. Try again.";
   const dismiss = document.createElement("button");
   dismiss.type = "button";
   dismiss.className = "error-card-dismiss";
   dismiss.textContent = "Dismiss";
   dismiss.addEventListener("click", () => { fatalErrors = []; bar.remove(); });
-  bar.append(title, details, dismiss);
+  bar.append(title, dismiss);
   document.body.appendChild(bar);
 }
 window.addEventListener("error", (e) => {
@@ -1831,7 +1826,7 @@ function renderSetlist(host, c) {
       </details>`));
     } else if (unverified) {
       wrap.appendChild(el(
-        `<p class="whisper">Previously saved · exact concert not reverified.</p>`
+        `<p class="whisper">Setlist not yet confirmed for this concert.</p>`
       ));
     }
 
@@ -1943,13 +1938,7 @@ function renderConcertsShell(view = "stage") {
 
 function renderStage(body) {
   body.innerHTML = "";
-  if (discoveryMeta?.listening) {
-    const format = value => typeof value === "string" && Number.isFinite(Date.parse(value))
-      ? new Date(value).toLocaleString(undefined, {dateStyle:"medium",timeStyle:"short"}) : "unknown";
-    const listening = discoveryMeta.listening;
-    const note = el(`<p class="footnote" role="status">Concert discovery: ${esc(format(discoveryMeta.discoveryFetchedAt))} · Listening data: ${esc(format(listening.fetchedAt))}${listening.source === "snapshot" ? " (saved profile; recent listening unavailable)" : " (live)"}${listening.similarComplete === false ? " · Similar artists incomplete" : ""}${discoveryMeta.runStatus === "DEGRADED" ? " · Partial results possible" : ""}</p>`);
-    body.appendChild(note);
-  }
+  // Discovery diagnostics belong in the source metadata, not on the card deck.
   if (deckQueue.length === 0) { body.appendChild(caughtUp()); return; }
   body.appendChild(stageCard(deckQueue[0]));
 }
@@ -1980,7 +1969,7 @@ function stageCard(c) {
       <div class="stage-copy">
         <div class="stage-when">${weekdayShort(c.date)} ${dayMonth(c.date)} ${yearOf(c.date)}${c.isFestival && c.endDate && c.endDate !== c.date ? ` → ${fullDate(c.endDate)}` : ""}${time}</div>
         <h2 class="stage-artist">${esc(displayPlannedArtist(c.artist, c))}</h2>
-        ${c.discoveryStale === true ? `<div class="festival-revisit-notice" role="note"><strong>PREVIOUS SUGGESTION</strong><span>Not reverified during this refresh.</span></div>` : ""}
+        ${c.discoveryStale === true ? `<div class="festival-revisit-notice" role="note"><strong>PREVIOUS SUGGESTION</strong><span>Check the event details before booking.</span></div>` : ""}
         ${c.isFestival ? `<div class="festival-revisit-notice festival-visit-notice" role="note" style="display:${hasVisitedFestival(c, archiveConcerts) ? "flex" : "none"}"><strong>FESTIVAL REVISIT</strong><span>You've visited this festival before.</span></div>` : ""}
         ${added.length ? `<div class="festival-revisit-notice" role="note"><strong>BACK IN DECIDING · LINEUP UPDATED</strong><span>New since you passed: ${esc(newNames)}</span></div>` : ""}
         ${stageSupport.length ? `<div class="stage-with">${c.isFestival ? "Your matches:" : "with"} ${esc(stageSupport.slice(0, 3).join(", "))}${stageSupport.length > 3 ? ` +${stageSupport.length - 3}` : ""}</div>` : ""}
@@ -2414,7 +2403,6 @@ function mountWarmup(host, concert) {
   const section = el(`<section class="night-warmup" aria-label="Listening warm-up">
     ${window?.weeks?.length ? `<p class="footnote">${window.weeks.length} recorded weeks · weeks of ${fullDate(window.weeks[0])} – ${fullDate(window.weeks.at(-1))}</p>` : ""}
     <div class="warmup-artists"></div>
-    ${window?.updatedAt ? `<p class="footnote warmup-updated">History updated ${esc(fullDate(String(window.updatedAt).slice(0,10)))}</p>` : ''}
   </section>`);
   for (const name of unique) {
     const plays = window?.plays(name) || 0;
@@ -2690,7 +2678,7 @@ function renderAside(body) {
           <span class="whisper">${n} older passes</span>
           <span class="aside-legacy-hint">Show</span>
         </summary>
-        <p class="footnote">Only ids were stored then, so there's nothing to show. Restoring brings them back on the next discovery run.</p>
+        <p class="footnote">Older suggestions can be brought back with the next update.</p>
         <div class="act-row" style="padding-left:0;padding-right:0">
           <button type="button" class="plain-act" data-restore-legacy>Bring back all ${n} older</button>
         </div>
