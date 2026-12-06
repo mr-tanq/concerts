@@ -1,0 +1,42 @@
+{
+  "$comment": "Read-only fingerprint of the live `concerts` Supabase project (lsnhmthhtjinyidnojiq), captured 2026-12-06 from pg_proc/pg_class. md5(prosrc) per function; used by scripts/lde/db/baseline.test.mjs to prove the baseline reproduces production function bodies byte-for-byte. Contains no data.",
+  "capturedAt": "2026-12-06",
+  "postgres": "17.6",
+  "functions": {
+    "public.ack_ambient_control": "b54e880ba5f3c698523d20913b87c234",
+    "public.provision_ambient_control": "29b1b2619a497ee6265ec6c8ead31d53",
+    "public.publish_playback": "72510a8622722b3614cf99b8913cce1f",
+    "public.read_ambient_control": "539cea2911c464c767a81976f19e6544",
+    "public.read_ambient_control_status": "4d39dbae5986af8cfaf979a1079658d7",
+    "public.read_playback": "03a604a78eb6bba1aba9a59ac49788cd",
+    "public.set_ambient_control": "170a42ff000af029ed3ab4d3d6105d0e",
+    "public.stamp_status_change": "e94ed12d2999345893e237201722ca24",
+    "public.touch_updated_at": "61809ad482c215a462d83da18d0e56e7"
+  },
+  "executeRoles": {
+    "public.publish_playback": ["anon", "service_role"],
+    "public.read_playback": ["anon", "service_role"],
+    "public.ack_ambient_control": ["anon", "authenticated", "service_role"],
+    "public.provision_ambient_control": ["anon", "authenticated", "service_role"],
+    "public.read_ambient_control": ["anon", "authenticated", "service_role"],
+    "public.read_ambient_control_status": ["anon", "authenticated", "service_role"],
+    "public.set_ambient_control": ["anon", "authenticated", "service_role"]
+  },
+  "rowLevelSecurity": {
+    "private.transport_devices": true,
+    "private.current_playback": true,
+    "private.ambient_control": false,
+    "public.artists": true,
+    "public.concerts": true,
+    "public.concert_artists": true,
+    "public.discovery_exclusions": true
+  },
+  "databaseSizeMB": 12,
+  "rowCounts": {
+    "auth.users": 1,
+    "private.transport_devices": 4,
+    "private.current_playback": 1,
+    "private.ambient_control": 1,
+    "public.*": 0
+  }
+}

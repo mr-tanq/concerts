@@ -1,0 +1,64 @@
+name: LDE tests
+
+# Listening Data Engine: database baseline, migrations, RLS isolation,
+# backup/restore and importer tests. Every database test runs against a
+# throwaway PostgreSQL cluster on the runner (Unix socket only, synthetic
+# data only). This workflow has NO secrets and never connects to Supabase.
+#
+# Unlike tests.yml it runs for pull requests into any branch, so stacked
+# LDE pull requests are tested too.
+
+on:
+  pull_request:
+    paths:
+      - "js/**"
+      - "scripts/**"
+      - "supabase/**"
+      - "data/**"
+      - ".gitignore"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/**"
+  push:
+    branches: [main]
+    paths:
+      - "js/lde/**"
+      - "scripts/lde/**"
+      - "scripts/lde-*.mjs"
+      - "supabase/**"
+      - ".github/workflows/lde-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lde:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Syntax-check every module
+        run: |
+          set -e
+          shopt -s nullglob globstar
+          for f in sw.js js/*.js js/lde/*.js scripts/*.mjs scripts/lib/*.mjs scripts/sources/*.mjs scripts/lde/**/*.mjs; do
+            node --check "$f"
+          done
+      - name: Full regression suite (includes the LDE privacy guard)
+        run: node --test scripts/*.test.mjs
+      - name: Locate PostgreSQL server binaries
+        run: |
+          ls -d /usr/lib/postgresql/*/bin
+          echo "PG_BIN=$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)" >> "$GITHUB_ENV"
+      - name: LDE database tests (isolated clusters, synthetic data)
+        env:
+          LDE_REQUIRE_PG: "1"
+        run: |
+          shopt -s globstar
+          node --test --test-concurrency=1 scripts/lde/**/*.test.mjs

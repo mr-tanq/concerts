@@ -1,0 +1,103 @@
+// LDE privacy guard — runs with the ordinary suite (node --test scripts/*.test.mjs).
+//
+// The repository is PUBLIC and served by GitHub Pages; Actions logs are
+// public too. Private listening history (per-play rows, raw provider
+// exports, backups, derived affinity projections) must never land in it.
+// This test fails the build when:
+//   1. a data/*.json file grows a per-play / personal field that is not on
+//      the explicit allowlist of what is public today;
+//   2. a provider export or an LDE backup file is present in the tree;
+//   3. a workflow references LDE history RPCs or the private DB credentials;
+//   4. .gitignore stops ignoring LDE backups and exports.
+//
+// Adding to the allowlist is a deliberate, reviewed privacy decision
+// (see docs/lde/PUBLIC_SNAPSHOT_PRIVACY.md).
+
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+
+const ROOT = path.resolve(new URL(".", import.meta.url).pathname, "..");
+
+// Field names that identify a single play, a raw provider export record, a
+// device/network identity, or an LDE internal row.
+const SENSITIVE_KEY = /^(playedAt|played_at|ts|ms_played|msPlayed|endTime|uts|date_uts|timestamp|scrobbles?|listens?|plays|ip_addr|ip_addr_decrypted|user_agent_decrypted|conn_country|username|spotify_track_uri|spotify_episode_uri|incognito_mode|offline|offline_timestamp|skipped|shuffle|reason_start|reason_end|record_key|observations?|listen_evidence|listen_id|affinity_score|affinityScore)$/;
+
+// What is public today, by JSON path ("*" = dynamic key). Each entry is a
+// known, bounded exposure documented in PUBLIC_SNAPSHOT_PRIVACY.md.
+const ALLOWED = new Map([
+  ["data/identity.json", { paths: new Set(["$.recentTracks[].playedAt"]), maxPerPath: 50 }],
+  ["data/planned.json", { paths: new Set(["$.concerts[].schedule.support[].endTime", "$.concerts[].schedule.main.sets[].endTime"]) }],
+]);
+
+const DYNAMIC_PARENT = /(artists|weeks|overall|counts|counts\.\*|byArtist|byWeek|byMonth|byYear)$/i;
+
+function walkFiles(dir, pred, out = []) {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    if (e.name === ".git" || e.name === "node_modules") continue;
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) walkFiles(p, pred, out);
+    else if (pred(e.name, p)) out.push(p);
+  }
+  return out;
+}
+
+export function sensitivePaths(json) {
+  const hits = new Map();
+  (function walk(v, p) {
+    if (Array.isArray(v)) { for (const x of v) walk(x, `${p}[]`); return; }
+    if (!v || typeof v !== "object") return;
+    for (const [k, x] of Object.entries(v)) {
+      // Keys of a name-keyed map (artist names, week dates) are data, not
+      // field names: an artist called "Evidence" is not an evidence field.
+      const dynamic = /^[\d-]+$/.test(k) || DYNAMIC_PARENT.test(p);
+      const np = dynamic ? `${p}.*` : `${p}.${k}`;
+      if (!dynamic && SENSITIVE_KEY.test(k)) hits.set(np, (hits.get(np) || 0) + 1);
+      walk(x, np);
+    }
+  })(json, "$");
+  return hits;
+}
+
+test("public data files expose no per-play or personal fields beyond the allowlist", () => {
+  const files = walkFiles(path.join(ROOT, "data"), (n) => n.endsWith(".json"));
+  assert.ok(files.length > 0);
+  for (const file of files) {
+    const rel = path.relative(ROOT, file);
+    const hits = sensitivePaths(JSON.parse(readFileSync(file, "utf8")));
+    const allow = ALLOWED.get(rel);
+    for (const [p, n] of hits) {
+      assert.ok(allow?.paths.has(p), `${rel}: field ${p} looks like private listening data; see docs/lde/PUBLIC_SNAPSHOT_PRIVACY.md`);
+      if (allow.maxPerPath) assert.ok(n <= allow.maxPerPath, `${rel}: ${p} has ${n} entries (cap ${allow.maxPerPath})`);
+    }
+  }
+});
+
+test("the guard itself detects a per-play history", () => {
+  const leak = { history: [{ ts: "2024-01-01T00:00:00Z", ms_played: 1000, master_metadata_track_name: "x" }] };
+  assert.deepEqual([...sensitivePaths(leak).keys()].sort(), ["$.history[].ms_played", "$.history[].ts"]);
+  assert.equal(sensitivePaths({ artists: { mum: { name: "múm", weeks: { "2008-11-23": 3 } } } }).size, 0);
+});
+
+test("no provider export, LDE backup or import report is in the tree", () => {
+  const BAD = /(^Streaming_History_(Audio|Video)_.*\.json$|^StreamingHistory.*\.json$|^endsong_?\d*\.json$|^my_spotify_data.*\.zip$|\.ldebak(\.manifest\.json)?$|^lde-import-report.*\.json$|^scrobbles.*\.(csv|json)$)/i;
+  const found = walkFiles(ROOT, (n) => BAD.test(n)).map((f) => path.relative(ROOT, f))
+    .filter((f) => !f.startsWith("scripts/lde/fixtures/") && !f.startsWith("tests/fixtures/lde/"));
+  assert.deepEqual(found, []);
+});
+
+test("workflows never touch LDE history or the private database credentials", () => {
+  const dir = path.join(ROOT, ".github/workflows");
+  for (const f of readdirSync(dir).filter((n) => /\.ya?ml$/.test(n))) {
+    const text = readFileSync(path.join(dir, f), "utf8");
+    assert.doesNotMatch(text, /\blde_(import|export|build|delete|listen|observation)\w*/i, `${f} references an LDE history RPC`);
+    assert.doesNotMatch(text, /LDE_DATABASE_URL|LDE_BACKUP_PASSPHRASE|SUPABASE_SERVICE_ROLE|SUPABASE_DB_URL/, `${f} references private DB credentials`);
+  }
+});
+
+test(".gitignore keeps backups and raw exports out of the repository", () => {
+  const ignore = readFileSync(path.join(ROOT, ".gitignore"), "utf8").split("\n").map((l) => l.trim());
+  for (const pattern of ["*.ldebak", "*.ldebak.manifest.json", "/backups/", "/private-imports/", "Streaming_History_*.json", "lde-import-report*.json"])
+    assert.ok(ignore.includes(pattern), `.gitignore must contain ${pattern}`);
+});
