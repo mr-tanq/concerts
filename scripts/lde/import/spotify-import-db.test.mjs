@@ -14,12 +14,15 @@ const skip = skipUnlessPostgres();
 const U1 = "00000000-0000-4000-8000-0000000002a1";
 const U2 = "00000000-0000-4000-8000-0000000002a2";
 const U3 = "00000000-0000-4000-8000-0000000002a3";
+const U4 = "00000000-0000-4000-8000-0000000002a4";
+const U5 = "00000000-0000-4000-8000-0000000002a5";
+const U6 = "00000000-0000-4000-8000-0000000002a6";
 
-function exportFiles(n, offset = 0) {
+function exportFiles(n, offset = 0, stepMs = 211_000) {
   const recs = Array.from({ length: n }, (_, j) => {
     const i = j + offset;
     return {
-      ts: new Date(Date.parse("2021-01-01T00:00:00Z") + i * 211_000).toISOString().replace(".000Z", "Z"),
+      ts: new Date(Date.parse("2021-01-01T00:00:00Z") + i * stepMs).toISOString().replace(".000Z", "Z"),
       username: "synthetic_user", platform: i % 2 ? "iOS 15 (iPhone)" : "Windows 10", ms_played: (i * 7919) % 320_000,
       conn_country: "GR", ip_addr_decrypted: "198.51.100.9", user_agent_decrypted: "SyntheticUA",
       master_metadata_track_name: `Track ${i % 61}`, master_metadata_album_artist_name: `Artist ${i % 13}`,
@@ -40,7 +43,7 @@ test("LDE.2a Spotify import end to end", { skip }, async (t) => {
   t.after(() => c.stop());
   const db = c.createDb("imp");
   c.bootstrap(db);
-  c.sql(`insert into auth.users(id) values (${lit(U1)}), (${lit(U2)}), (${lit(U3)});`, { db });
+  c.sql(`insert into auth.users(id) values (${lit(U1)}), (${lit(U2)}), (${lit(U3)}), (${lit(U4)}), (${lit(U5)}), (${lit(U6)});`, { db });
 
   const parsed = await parseExport(exportFiles(5200));
   assert.equal(parsed.chunks.length, 6);
@@ -97,7 +100,8 @@ test("LDE.2a Spotify import end to end", { skip }, async (t) => {
     assert.equal(off.start_uncert_s, undefined, "offline start uncertainty is unknown, not invented");
     const online = page.find((o) => !o.offline && o.ms_played > 0);
     assert.equal(Date.parse(online.ts) - Date.parse(online.start_est), online.ms_played);
-    assert.equal(online.start_uncert_s, 2);
+    // the start is an estimate (ts - ms_played ignores pauses and seeks): no bound is claimed
+    assert.equal(online.start_uncert_s, undefined, "estimated start carries no numeric uncertainty");
     assert.ok(page.every((o) => o.private_session === false), "private sessions excluded by default");
   });
 
@@ -107,6 +111,50 @@ test("LDE.2a Spotify import end to end", { skip }, async (t) => {
     assert.equal(r.inserted, withPrivate.rows.length);
     const m = (await rebuild(psqlTransport(c, db, U3))).metrics;
     assert.equal(m.private_excluded, withPrivate.report.records.privateIncluded);
+  });
+
+  // A modified or buggy client: the parser's choices are re-enforced by the server.
+  const tampered = (mutate) => {
+    const copy = structuredClone(parsed);
+    mutate(copy.chunks[0].rows[0]);
+    return copy;   // keys (and so the chunk hash) are unchanged
+  };
+  const count = (sub) => c.sql(`select count(*) from lde.observations where owner_id = ${lit(sub)}`, { db });
+
+  await t.test("server refuses a private-session row the owner did not opt into", async () => {
+    await assert.rejects(importParsed(tampered((r) => { r.private_session = true; }), psqlTransport(c, db, U4)),
+      (e) => e.code === "lde_private_session_not_allowed");
+    assert.equal(count(U4), "0");
+  });
+
+  await t.test("server refuses rows carrying fields outside the minimised set", async () => {
+    await assert.rejects(importParsed(tampered((r) => { r.ip_addr = "198.51.100.9"; }), psqlTransport(c, db, U5)),
+      (e) => e.code === "lde_unexpected_fields" && !String(e.message).includes("198.51.100.9"));
+    assert.equal(count(U5), "0");
+  });
+
+  await t.test("server drops a country the owner did not opt into", async () => {
+    const r = await importParsed(tampered((row) => { row.country = "GR"; }), psqlTransport(c, db, U6), { commit: false });
+    assert.equal(r.inserted, parsed.rows.length);
+    assert.equal(c.sql(`select count(*) from lde.observations where owner_id = ${lit(U6)} and country is not null`, { db }), "0");
+  });
+
+  await t.test("an interrupted rebuild resumes where it stopped (client rebuild())", async () => {
+    const tr = psqlTransport(c, db, U6);
+    const [batch] = await tr.call("lde_import_list", {});
+    await tr.call("lde_import_commit", { p_batch: batch.batch_id });
+    // a second export spanning four months, so the build has several windows
+    const wide = await parseExport(exportFiles(3000, 0, 3_000_000));
+    await importParsed(wide, tr);
+    const s = await tr.call("lde_build_start", { p_mode: "auto" });
+    await tr.call("lde_build_step", { p_build: s.build_id });
+    await tr.call("lde_build_step", { p_build: s.build_id });   // ... then the client stops
+    const seen = [];
+    const out = await rebuild(tr, { onProgress: (p) => seen.push(p.done) });
+    assert.equal(out.build, s.build_id, "the same build was continued");
+    assert.equal(seen[0], 3, "the first step after resuming processes window 3");
+    assert.equal(s.windows_total, 4);
+    assert.equal(out.metrics.listens + out.metrics.non_music_observations, parsed.rows.length + wide.rows.length);
   });
 
   await t.test("capacity stop is honoured before uploading", async () => {

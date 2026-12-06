@@ -45,8 +45,12 @@ against the owner's actual download before the LDE.3a import.**
 | `ip_addr*`, `user_agent_decrypted`, `username` | **dropped, always** | Never in rows, reports or logs (tested) |
 | any other field | not kept | Reported **by name** with a count, never by value |
 
-The vault derives `start_est = ts − ms_played`, flagged as an estimate with
-±2 s uncertainty online. Offline rows get **unknown** uncertainty.
+The vault derives `start_est = ts − ms_played`, flagged as an estimate
+(`start_estimated`). Its uncertainty is recorded as **unknown** (null), online
+and offline. `ms_played` counts audio played, so pauses, seeks and buffering
+put the real start earlier by an amount that has not been measured. No fixed
+bound (an earlier draft said ±2 s) is claimed until LDE.3 calibrates it on
+real data.
 
 ## Idempotency without collapsing repeats
 
@@ -128,7 +132,7 @@ will reuse the same two modules; it is not part of this milestone.
 
 | Area | Covered |
 |---|---|
-| Minimisation | No IP, user agent, username, raw platform or country in rows; country only on opt-in |
+| Minimisation | No IP, user agent, username, raw platform or country in rows; country only on opt-in. **Server-side too:** a tampered client that adds a private-session row (without opt-in) or a field outside the minimised set is refused, and nothing is stored; a country sent without opt-in is dropped |
 | Semantics | End-basis timestamp; missing `ms_played`, `skipped` and `shuffle` stay null; offline flag and timestamp kept verbatim; the parser never invents a start |
 | Private sessions | Excluded by default; opt-in includes them, flagged; keys are stable across options; different options give a different batch |
 | Classification | music, podcast, audiobook, video, unknown |
@@ -139,4 +143,4 @@ will reuse the same two modules; it is not part of this milestone.
 | Chunks | ≤ 1,000 rows each; server-verifiable hash; stable manifest |
 | Large dataset | 200,000 records parsed in about 11 s; keys unique |
 | CLI | Dry run is the default; output is counts only; refuses repository paths and CI uploads; needs an owner session |
-| End to end (isolated PostgreSQL) | Dry run makes no calls; an interrupted import resumes to the identical state; re-import is a no-op; an overlapping later export adds only new plays; stored rows are minimised and keep their semantics; private opt-in is flagged and not counted; capacity stop is honoured |
+| End to end (isolated PostgreSQL) | Dry run makes no calls; an interrupted import resumes to the identical state; an interrupted rebuild resumes the same build from its next window; re-import is a no-op; an overlapping later export adds only new plays; stored rows are minimised and keep their semantics; private opt-in is flagged and not counted; capacity stop is honoured |
