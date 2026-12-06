@@ -214,7 +214,7 @@ export function renderRealm(root, data, confidentlySeenKeys) {
     root.appendChild(el(`
       <div class="stage-empty">
                 <p class="lede">A wider map of what you listen to.</p>
-        <p class="footnote">Still gathering — this fills in after the origins job first runs.</p>
+        <p class="footnote">Your music map isn’t ready yet.</p>
       </div>
     `));
     return;
@@ -233,7 +233,7 @@ export function renderRealm(root, data, confidentlySeenKeys) {
     root.appendChild(el(`
       <div class="stage-empty">
                 <p class="lede">A wider map of what you listen to.</p>
-        <p class="footnote">Still gathering — this fills in after the origins job first runs.</p>
+        <p class="footnote">Your music map isn’t ready yet.</p>
       </div>
     `));
     return;

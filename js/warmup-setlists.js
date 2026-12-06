@@ -33,10 +33,9 @@ export function mountWarmupSetlist(host,concert,artist,archive) {
         +'<a class="plain-act" href="https://www.setlist.fm/search?query='+encodeURIComponent(artist)+'" target="_blank" rel="noopener noreferrer">Search setlist.fm ↗</a>';
     } else {
       const plural=guide.showCount===1?'show':'shows';
-      let html='<p class="footnote">Songs played at '+guide.showCount+' earlier '+plural+'. This is a guide, not the running order or a promise for your concert.</p>';
-      if(guide.stale)html+='<p class="footnote">Only an older example is available (over 180 days old). This is NOT a current setlist prediction.</p>';
-      else if(guide.limited)html+='<p class="footnote">Limited evidence: fewer than 3 documented shows. Treat this as an example, not a reliable prediction.</p>';
-      else html+='<p class="footnote">Counts show what happened at previous concerts, NOT the probability of hearing each song.</p>';
+      let html='<p class="footnote">Songs played at '+guide.showCount+' earlier '+plural+'. Your concert may differ.</p>';
+      if(guide.stale)html+='<p class="footnote">Only older setlists are available.</p>';
+      else if(guide.limited)html+='<p class="footnote">Based on fewer than three shows.</p>';
       if(guide.festivalMix)html+='<p class="footnote">Some sources are festival sets; those may be shorter than a headline show.</p>';
       if(concert.date<today())html+='<p class="footnote">This date has passed. Check the Archive for the actual setlist once verified.</p>';
       const sections=guide.showCount<2
@@ -101,7 +100,7 @@ export function mountWarmupSetlist(host,concert,artist,archive) {
       if(saved&&!force){status.textContent=saved.lastError?'Last search was unavailable. Use Refresh setlist to retry.':'';return;}
       if(!details.open){loaded=false;return;}
       const config=getGithubConfig();
-      if(!config?.token){status.textContent='Setlists refresh automatically before your show. Connect GitHub for a manual search.';return;}
+      if(!config?.token){status.textContent='Setlists refresh automatically before your show.';return;}
       status.textContent='Requesting setlist search…';
       const result=await requestWarmupSetlist(config,concert,artist,{force});
       if(result.data){snapshot=Promise.resolve(result.data);snapshotAt=Date.now();render(result.data);status.textContent='';return;}

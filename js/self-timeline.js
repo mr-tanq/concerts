@@ -312,22 +312,12 @@ export function renderListeningLife(root, life, deps, onViewArtist) {
   root.innerHTML = "";
   const { years, traces } = life;
   const allTraces = life.allTraces || traces;
-  const dateLabel = value => {
-    if (!value) return null;
-    const date = new Date(value);
-    return Number.isFinite(date.getTime()) ? date.toISOString().replace("T", " ").slice(0, 16) + " UTC" : null;
-  };
-  const fetched = dateLabel(life.lastFetchedAt);
-  const updated = dateLabel(life.lastUpdated);
-  const freshness = fetched ? `<p class="life-note">History fetched ${esc(fetched)}${updated ? ` · data updated ${esc(updated)}` : ""}</p>` : "";
-
   if (!years.length || !traces.length) {
-    root.appendChild(el(`<div class="life-wrap"><p class="life-note">Still gathering — more weekly listening history is needed.</p>${freshness}</div>`));
+    root.appendChild(el(`<div class="life-wrap"><p class="life-note">Not enough listening history yet.</p></div>`));
     return;
   }
 
   const wrap = el('<div class="life-wrap"></div>');
-  if (freshness) wrap.appendChild(el(freshness));
   const controls = el('<div class="life-controls" role="group" aria-label="Listening life view"></div>');
   const storiesButton = el('<button type="button" class="life-mode" aria-pressed="true">Stories</button>');
   const moreButton = el('<button type="button" class="life-mode" aria-pressed="false">More artists</button>');

@@ -67,11 +67,11 @@ export function renderMirror(root) {
   completeSpotifyLoginIfRedirected().then((result) => {
     if (result.handled) {
       renderMirror(root); // re-render once the redirect round-trip resolves
-      if (!result.ok) root.prepend(el(`<p class="status bad">Spotify login: ${esc(result.error || "Authorization failed")}. Try again in Settings → Spotify.</p>`));
+      if (!result.ok) { console.warn("Spotify login failed", result.error); root.prepend(el(`<p class="status bad">Couldn’t connect to Spotify. Try again in Settings.</p>`)); }
     }
   }).catch((err) => {
     console.error(err);
-    root.appendChild(el(`<p class="status bad">Login check failed: ${esc(err.message)}</p>`));
+    root.appendChild(el(`<p class="status bad">Couldn’t connect to Spotify. Try again.</p>`));
   });
 
   // Phase 1C: Spotify is no longer a precondition for Mirror. Android/
@@ -106,7 +106,7 @@ export function renderMirror(root) {
     mountAmbientControl(root.querySelector(".mirror-stage"));
   } catch (err) {
     console.error(err);
-    root.appendChild(el(`<p class="status bad">Something broke: ${esc(err.message)}</p>`));
+    root.appendChild(el(`<p class="status bad">Couldn’t load your music. Try again.</p>`));
   }
 }
 
@@ -207,7 +207,8 @@ function handleProviderError(body, err) {
   // Anything else (network hiccup, rate limit, unexpected response) is
   // shown right on the tab rather than only logged — this app is used
   // exclusively on a phone, where the console is never actually seen.
-  setPollStatus(body, err.message);
+  console.warn("Listening update failed", err);
+  setPollStatus(body, "Couldn’t update what’s playing.");
 }
 
 function setPollStatus(body, message) {
@@ -293,7 +294,7 @@ async function handleListeningState(body, state) {
     // Without the relay secret only Spotify is read, so YouTube & co. on the
     // phone can never appear here. Say so, with the way to fix it.
     if (!getReadSecret()) {
-      const hint = el(`<p class="footnote mirror-connect-hint">Playing on your phone (YouTube, radio)? This device isn't connected to the Android companion yet. <button type="button" class="plain-act">Connect</button></p>`);
+      const hint = el(`<p class="footnote mirror-connect-hint">Show music from your phone. <button type="button" class="plain-act">Connect</button></p>`);
       hint.querySelector("button").addEventListener("click", () => document.dispatchEvent(new CustomEvent("lm:open-settings")));
       body.appendChild(hint);
     }

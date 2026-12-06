@@ -264,7 +264,7 @@ for (const [title, playcount, succeeds, duplicateArtists, tracks = [], albums = 
   }
 });
 
-test('Self displays the fetch time separately and falls back for older snapshots', () => {
+test('Self hides routine fetch diagnostics while preserving freshness warnings', () => {
   initIdentity({ el: html => html, esc: String });
   const root = { innerHTML: '', appendChild(html) { this.html = html; } };
   const data = {
@@ -272,14 +272,13 @@ test('Self displays the fetch time separately and falls back for older snapshots
     profile: { totalScrobbles: 1 }
   };
   assert.equal(renderHero(root, data), true);
-  assert.match(root.html, /last successful fetch Now/);
-  assert.match(root.html, /data updated 1 Jan/);
+  assert.doesNotMatch(root.html, /last successful fetch|data updated|out of date/);
   data.meta.artistCountsStale = ['month'];
   renderHero(root, data);
-  assert.match(root.html, /some artist rankings are from an earlier fetch/);
+  assert.match(root.html, /Some listening stats may be out of date/);
   delete data.meta.lastFetchedAt;
   renderHero(root, data);
-  assert.match(root.html, /data updated 1 Jan/);
+  assert.doesNotMatch(root.html, /last successful fetch|data updated/);
 });
 
 test('Self reports the latest failed workflow separately from the preserved snapshot', async () => {
@@ -297,16 +296,15 @@ test('Self reports the latest failed workflow separately from the preserved snap
 
     data.fetchStatus = await identityFetchStatus();
     renderHero(root, data);
-    assert.match(root.html, /Latest identity fetch failed/);
-    assert.match(root.html, /last successful fetch 2 Jan/);
-    assert.match(root.html, /data updated 1 Jan/);
+    assert.match(root.html, /Some listening stats may be out of date/);
+    assert.doesNotMatch(root.html, /Latest identity fetch failed|last successful fetch|data updated/);
 
     globalThis.fetch = async () => ({
       ok: true, json: async () => ({ workflow_runs: [{ status: 'completed', conclusion: 'success' }] })
     });
     data.fetchStatus = await identityFetchStatus();
     renderHero(root, data);
-    assert.doesNotMatch(root.html, /Latest identity fetch failed/);
+    assert.doesNotMatch(root.html, /Some listening stats may be out of date|Latest identity fetch failed/);
     globalThis.fetch = async () => ({ ok: false, status: 403 });
     assert.equal(await identityFetchStatus(), 'unknown');
     globalThis.fetch = async () => { throw new Error('offline'); };
@@ -316,7 +314,7 @@ test('Self reports the latest failed workflow separately from the preserved snap
   }
 });
 
-test('Self displays the failure annotation and falls back when details are unavailable', async () => {
+test('Self keeps failure annotations out of the UI while retaining diagnostics', async () => {
   const originalFetch = globalThis.fetch;
   try {
     initIdentity({ el: html => html, esc: text => String(text).replaceAll('<', '&lt;') });
@@ -344,16 +342,18 @@ test('Self displays the failure annotation and falls back when details are unava
     data.fetchStatus = await identityFetchStatus();
     assert.equal(calls.length, 3);
     renderHero(root, data);
-    assert.match(root.html, /Latest identity fetch failed: user\.getinfo: HTTP 403/);
-    assert.match(root.html, /Invalid API key &lt;unsafe>/);
-    assert.match(root.html, /last successful fetch 2 Jan/);
-    assert.match(root.html, /actions\/runs\/123/);
+    assert.match(data.fetchStatus.reason, /HTTP 403/);
+    assert.equal(data.fetchStatus.runId, 123);
+    assert.match(root.html, /Some listening stats may be out of date/);
+    assert.doesNotMatch(root.html, /HTTP 403|Invalid API key|last successful fetch|actions\/runs/);
     globalThis.fetch = async url => url.includes('/workflows/')
       ? { ok: true, json: async () => ({ workflow_runs: [{ id: 123, status: 'completed', conclusion: 'failure' }] }) }
       : { ok: false };
     data.fetchStatus = await identityFetchStatus();
     renderHero(root, data);
-    assert.match(root.html, /Reason unavailable; check the workflow run/);
+    assert.match(data.fetchStatus.reason, /Reason unavailable; check the workflow run/);
+    assert.match(root.html, /Some listening stats may be out of date/);
+    assert.doesNotMatch(root.html, /Reason unavailable|workflow run/);
   } finally {
     globalThis.fetch = originalFetch;
   }

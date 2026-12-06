@@ -353,12 +353,12 @@ function createDashboard(concert, artwork, launcher) {
     updated.textContent = last ? 'Last successful check · ' + timestamp(last) + ' CET/CEST' : 'No successful verification saved';
 
     const messages = [];
-    if (!swap) messages.push('Saved TicketSwap results could not be loaded.');
-    if (!source) messages.push('Saved official results could not be loaded.');
-    if (swap?.stale || source?.stale) messages.push('Saved evidence is shown while a source is unavailable.');
-    if (resale?.status === 'error') messages.push('Latest TicketSwap check failed. The prior observation is retained when available.');
-    if (resale?.status === 'search-incomplete') messages.push('The returned search page did not confirm an event.');
-    if (resale?.status === 'not-found') messages.push('No exact TicketSwap event match was found.');
+    if (!swap) messages.push('TicketSwap prices are unavailable.');
+    if (!source) messages.push('Official prices are unavailable.');
+    if (swap?.stale || source?.stale) messages.push('Some prices may be out of date.');
+    if (resale?.status === 'error') messages.push('Couldn’t refresh TicketSwap prices.');
+    if (resale?.status === 'search-incomplete') messages.push('TicketSwap event not confirmed.');
+    if (resale?.status === 'not-found') messages.push('No matching TicketSwap event found.');
     const hero = priceHero(evidence, concert, source);
     overview.replaceChildren(hero, requests);
     if (messages.length) {
