@@ -20,19 +20,33 @@ Sizes include tables, indexes and TOAST. The empty project baseline is 8.8 MB.
 
 | State | Database | `lde` schema | Largest relations |
 |---|---|---|---|
-| After import (observations + identity) | 143.0 MB | 133.1 MB | observations 95.9, source_tracks 22.1, recordings 13.1, artists 1.5 |
-| **One active build** | **196.1 MB** | 185.3 MB | + listens 39.3, agg_daily_artist 12.1, review_items 0.5 |
-| Peak, blue/green rebuild (two builds) | 248.2 MB | 237.4 MB | two sets of build partitions |
-| After GC (partition drop) | 196.6 MB | 185.7 MB | space returned immediately |
-| After a replace-mode rebuild | 196.7 MB | 185.9 MB | peak stays at one build |
-| After 4 rebuilds (steady state) | **196.8 MB** | 185.9 MB | no creep |
+| After import (observations + identity) | 139.5 MB | 130.5 MB | observations 93.3, source_tracks 22.1, recordings 13.1, artists 1.5 |
+| **One active build** | **192.0 MB** | 182.9 MB | + listens 39.4, agg_daily_artist 12.1, review_items 0.5 |
+| Peak, blue/green rebuild (two builds) | 244.2 MB | 235.0 MB | two sets of build partitions |
+| After GC (partition drop) | 192.5 MB | 183.3 MB | space returned immediately |
+| After a replace-mode rebuild | 192.6 MB | 183.4 MB | peak stays at one build |
+| After 4 rebuilds (steady state) | **192.6 MB** | 183.4 MB | no creep |
+
+Re-run after the pre-merge hardening pass (`bench-5`, same generator and scale). The earlier run
+measured 196.1 MB for one build and 248.2 MB at the blue/green peak; the difference is run-to-run
+noise in the observations heap. One build's partitions (heap + indexes + TOAST) are about 52 MB.
+
+**Capacity projection check.** The hardened `lde_build_start` projects a rebuild as
+measured bytes per listen × listens × 1.1. Here that is about 52 × 1.1 ≈ 57 MB, so the projected
+blue/green peak is about 249 MB against the measured 244.2 MB: it errs high by 2%. For a first
+build (no measurement yet), the default of 200 bytes per listen projects about 69 MB against
+the actual 52 MB. `auto` chose blue/green because the projected peak stayed below 300 MB. In
+the first version, the estimate summed the partitioned parents (always 0), so `auto` would have
+chosen blue/green at any size.
 
 Production today is 12 MB. Against the Supabase Free limit (500 MB, read-only past it) and the LDE
 thresholds (warn 300, stop 350, critical 425):
 
 - the expected history fits at about **40% of the plan**;
 - even the blue/green peak stays below the warn threshold;
-- `auto` mode switches to replace rebuilds once a peak would reach 300 MB.
+- `auto` mode switches to replace rebuilds once a **projected** peak would reach 300 MB, and no
+  build starts whose projected peak would reach 350 MB (tested near the thresholds in
+  `scripts/lde/db/hardening.test.mjs`).
 
 The Companion adds an estimated 8–10 MB a year (architecture §8).
 
@@ -55,15 +69,19 @@ Real data may land between the two.
 
 | Call | p50 | p95 | max |
 |---|---|---|---|
-| `lde_import_put_chunk` (1,000 Spotify rows) | 106 ms | 122 ms | 134 ms |
-| `lde_import_put_chunk` (1,000 Last.fm rows) | 95 ms | 114 ms | 196 ms |
-| `lde_build_step` (one month) | 47 ms | 63 ms | 92 ms |
-| `lde_build_activate` | — | — | 220 ms |
-| `lde_build_gc` (drop one build) | — | — | 1,613 ms |
-| `lde_build_start` | — | — | 129 ms |
+| `lde_import_put_chunk` (1,000 Spotify rows) | 101 ms | 128 ms | 210 ms |
+| `lde_import_put_chunk` (1,000 Last.fm rows) | 88 ms | 113 ms | 161 ms |
+| `lde_build_step` (one month) | 43 ms | 63 ms | 76 ms |
+| `lde_build_step`, replace mode | 42 ms | 63 ms | 127 ms |
+| `lde_build_activate` | — | — | 249 ms |
+| `lde_build_gc` (drop one build) | — | — | 1,531 ms |
+| `lde_build_start` (now includes the capacity projection) | — | — | 166 ms |
+
+The hardened `put_chunk` and `build_step` hold their working set in plpgsql arrays instead of
+temporary tables. Timings are unchanged within noise.
 
 Totals:
-- the full import (324k rows, 325 chunks) took 36 s;
+- the full import (324k rows, 325 chunks) took 35 s;
 - a full build took about 11 s across 217 calls.
 
 PostgREST's statement timeout for `authenticated` is 8 s. The slowest call here is GC at 1.6 s, which
