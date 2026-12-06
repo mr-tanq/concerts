@@ -40,6 +40,10 @@ original text disagree, §A and §B win.
 | Matcher | v1 cross-source | **m0** in LDE.1b: one observation → one listen, no cross-source merge. Cross-source matching ships in LDE.3c after calibration on real overlap |
 | Affinity projection for discovery | via `projection_read` secret | deferred; no history-derived data reaches GitHub (A.5) |
 | Backups | `lde_export_page` only | plus an encrypted `pg_dump` backup tool with a tested restore (LDE.1a) |
+| Evidence rows | one per observation per build | m0 stores only non-identity links (the identity link is `listens.id = observation id`); saves about 31 MB per build |
+| Derived tables | plain tables, old build deleted | partitioned by build: freeing a build is a partition DROP (O(1), space returned at once) |
+| Rebuild peak | two builds (blue/green) | `auto` switches to `replace` (one build) near the 300 MB warn threshold |
+| Activation cost | full-build hash and counts | per-window hashes and counters, so activation stays in the hundreds of ms |
 | Capacity gate | measure after imports | `supabase/ops/capacity-check.sql` (LDE.1a) + `lde_capacity_status()` with imports refusing at 350 MB (LDE.1b) |
 
 ---

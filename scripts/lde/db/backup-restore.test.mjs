@@ -9,10 +9,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync, statSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync, statSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { Cluster, REPO_ROOT, skipUnlessPostgres, lit } from "./pg-harness.mjs";
+import { owner, row } from "./vault-helpers.mjs";
 
 const skip = skipUnlessPostgres();
 const CLI = path.join(REPO_ROOT, "scripts/lde/backup/lde-backup.mjs");
@@ -30,16 +31,16 @@ function cli(c, args, { db, pass = PASS, env = {} } = {}) {
 
 function fingerprint(c, db) {
   return c.sql(`select json_build_object(
-    'functions', (select json_object_agg(n.nspname||'.'||p.proname, md5(p.prosrc)) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','private')),
-    'rls', (select json_object_agg(n.nspname||'.'||c.relname, c.relrowsecurity) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','private') and c.relkind='r'),
+    'functions', (select json_object_agg(n.nspname||'.'||p.proname, md5(p.prosrc)) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','private','lde')),
+    'rls', (select json_object_agg(n.nspname||'.'||c.relname, c.relrowsecurity) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','private','lde') and c.relkind='r'),
     'data', (select json_object_agg(t, h) from (
         select 'private.transport_devices' t, md5(string_agg(label||secret_hash||capability||coalesce(revoked_at::text,''), ',' order by label)) h from private.transport_devices
         union all select 'private.current_playback', md5(string_agg(device_id||sequence||state::text, ',')) from private.current_playback
         union all select 'public.concerts', md5(string_agg(id||title||status::text, ',' order by id)) from public.concerts) x),
     'execAnon', (select json_agg(p.proname order by p.proname) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and has_function_privilege('anon', p.oid, 'EXECUTE')),
     'execAuthenticated', (select json_agg(p.proname order by p.proname) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and has_function_privilege('authenticated', p.oid, 'EXECUTE')),
-    'tableAcl', (select json_object_agg(n.nspname||'.'||c.relname, coalesce(c.relacl::text, 'default')) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','private') and c.relkind in ('r','v','S')),
-    'functionAcl', (select json_object_agg(n.nspname||'.'||p.proname, coalesce(p.proacl::text, 'default')) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','private'))
+    'tableAcl', (select json_object_agg(n.nspname||'.'||c.relname, coalesce(c.relacl::text, 'default')) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','private','lde') and c.relkind in ('r','v','S')),
+    'functionAcl', (select json_object_agg(n.nspname||'.'||p.proname, coalesce(p.proacl::text, 'default')) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','private','lde'))
   )`, { db, json: true });
 }
 
@@ -47,6 +48,7 @@ test("LDE.1a encrypted backup and tested restore", { skip }, async (t) => {
   const c = new Cluster();
   t.after(() => c.stop());
   const outDir = mkdtempSync(path.join(process.env.LDE_PG_TMP || tmpdir(), "lde-bak-"));
+  t.after(() => rmSync(outDir, { recursive: true, force: true }));
   const file = path.join(outDir, "synthetic.ldebak");
 
   const src = c.createDb("src");
@@ -59,6 +61,10 @@ test("LDE.1a encrypted backup and tested restore", { skip }, async (t) => {
       values (${lit(OWNER)}, 1, 'dev-a', 9, '{"track":"Synthetic"}', now());
     insert into public.concerts(owner_id, title, event_date)
       select ${lit(OWNER)}, 'Synthetic concert ' || g, date '2027-01-01' + g from generate_series(1, 500) g;`, { db: src });
+  // Synthetic listening history in the vault (LDE.1b), with an active build.
+  const vaultSrc = owner(c, src, OWNER);
+  vaultSrc.importAll(Array.from({ length: 1200 }, (_, i) => row(`bak-${i}`, { ts: new Date(Date.parse("2024-01-01T00:00:00Z") + i * 3_600_000).toISOString(), track: `T${i % 40}` })));
+  const srcBuild = vaultSrc.rebuild();
 
   await t.test("backup writes an encrypted file + manifest, mode 0600, outside the repo", () => {
     const r = cli(c, ["backup", "--out", file], { db: src });
@@ -105,6 +111,11 @@ test("LDE.1a encrypted backup and tested restore", { skip }, async (t) => {
     const read = c.as("anon", `select public.read_playback(${lit(READ)});`, { db: dst, json: true });
     assert.equal(read.present, true);
     assert.equal(read.sequence, 9);
+    // The vault survives a restore: same active build, same content hash, still owner-only.
+    const vault = owner(c, dst, OWNER).summary();
+    assert.equal(vault.active_build.metrics.listens_hash, srcBuild.metrics.listens_hash);
+    assert.equal(vault.needs_rebuild, false);
+    assert.match(c.asError("anon", "select public.lde_summary();", { db: dst }) || "", /permission denied/);
   });
 
   await t.test("restore refuses a non-empty target unless explicitly allowed", () => {
