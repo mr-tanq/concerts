@@ -12,6 +12,7 @@ repository, its Pages site, or Actions logs.
 | [SCHEMA_BASELINE_AND_DRIFT.md](SCHEMA_BASELINE_AND_DRIFT.md) | Live-schema baseline, drift findings, the LDE.1a migrations |
 | [BACKUP_RESTORE.md](BACKUP_RESTORE.md) | Encrypted backup, verify, tested restore, prerequisites |
 | [CAPACITY.md](CAPACITY.md) | Free-plan limits, thresholds, the capacity check |
+| [PRODUCTION_DEPLOYMENT.md](PRODUCTION_DEPLOYMENT.md) | Runbook: backup gate, the three migrations in order, read-only verification after each step, rollback, approval |
 | [LISTENING_VAULT.md](LISTENING_VAULT.md) | LDE.1b schema, semantics, RPC API, verification, deployment |
 | [STORAGE_BENCHMARK.md](STORAGE_BENCHMARK.md) | Synthetic storage and timing measurements of the as-built vault |
 | [SPOTIFY_IMPORT.md](SPOTIFY_IMPORT.md) | LDE.2a: Spotify Extended Streaming History parser, import client and CLI |

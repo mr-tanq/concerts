@@ -17,7 +17,7 @@ beyond row counts. Nothing was changed in production.
 
 | # | Finding | Severity | Resolution |
 |---|---|---|---|
-| D-1 | `supabase_migrations.schema_migrations` is **empty**. Production was built by pasting SQL into the dashboard, so no migration history exists | Process | `supabase/migrations/` starts with LDE.1a. The baseline file is the recorded starting point. Migrations are applied by hand through the SQL editor, in filename order, by the owner (see *Deployment* below) |
+| D-1 | *(Corrected 7 Dec 2026.)* `supabase_migrations.schema_migrations` holds **seven** pre-LDE entries (13–14 Aug 2026: five `phase1b2_*` relay migrations, `ambient_remote_control`, `ambient_control_allow_read_credential`), but the legacy `public` model and other dashboard-pasted SQL have no history, so the history is incomplete. (The 6 Dec inspection wrongly recorded it as empty.) | Process | `supabase/migrations/` starts with LDE.1a. The baseline file is the recorded starting point. Migrations are applied by hand through the SQL editor, in filename order, by the owner (see *Deployment* below) |
 | D-2 | `private.ambient_control`, its five RPCs (`set_ambient_control`, `read_ambient_control`, `read_ambient_control_status`, `ack_ambient_control`, `provision_ambient_control`) and the legacy `public` model (`artists`, `concerts`, `concert_artists`, `discovery_exclusions`, `concert_status` enum, five `archive_*` views, two trigger functions) have **no SQL in the repository** | High (unreviewable) | Now recorded verbatim in the baseline. Function bodies are byte-identical (md5 test) |
 | D-3 | `private.ambient_control` has **RLS disabled**. This is the critical `rls_disabled_in_public`-class advisor finding | Critical (advisor), not reachable today: `anon`/`authenticated` have no USAGE on `private` | Migration `20261206090000_lde1a_harden_ambient_control_rls.sql` enables RLS and revokes table privileges. The definer RPCs run as the table owner and are unaffected. Tested: identical RPC results before and after, and defence in depth if a grant is ever added by mistake |
 | D-4 | `provision_ambient_control` inserts `capability = 'control'`, but the live `transport_devices_capability_check` only allows `'write'`/`'read'`, so **provisioning always fails** (SQLSTATE 23514). The web app authorises `set`/`status` with the *read* secret, so this path is dead code | Medium (latent bug) | **Not changed.** Preserving behaviour was required. The test pins the current failure. Fixing it (widening the CHECK, or deleting the function) is an owner decision |
@@ -42,6 +42,8 @@ on the restored objects, then replays the archive's own ACL. The test
 compares exact ACLs of every table, sequence, view and function.
 
 ## Deployment of the LDE.1a migrations
+
+*Superseded by [PRODUCTION_DEPLOYMENT.md](PRODUCTION_DEPLOYMENT.md), which covers all three migrations with a read-only verification after each step.*
 
 These migrations are **prepared, not applied**. The owner applies them in
 order in the Supabase SQL editor, then checks:
