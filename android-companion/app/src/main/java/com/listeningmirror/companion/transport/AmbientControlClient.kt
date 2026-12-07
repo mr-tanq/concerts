@@ -1,9 +1,6 @@
 package com.listeningmirror.companion.transport
 
 import org.json.JSONObject
-import java.io.OutputStreamWriter
-import java.net.HttpURLConnection
-import java.net.URL
 
 /** One control-plane snapshot fetched by the Companion. */
 data class AmbientControlCommand(
@@ -51,26 +48,10 @@ class AmbientControlClient {
         return json.optBoolean("ok", false)
     }
 
-    private fun post(path: String, body: JSONObject): JSONObject? {
-        var conn: HttpURLConnection? = null
-        return try {
-            conn = (URL(RelayConfig.PROJECT_URL + path).openConnection() as HttpURLConnection).apply {
-                requestMethod = "POST"
-                connectTimeout = 10_000
-                readTimeout = 10_000
-                doOutput = true
-                setRequestProperty("Content-Type", "application/json")
-                setRequestProperty("apikey", RelayConfig.ANON_KEY)
-                setRequestProperty("Authorization", "Bearer " + RelayConfig.ANON_KEY)
-            }
-            OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { it.write(body.toString()) }
-            if (conn.responseCode !in 200..299) return null
-            val text = conn.inputStream.bufferedReader().use { it.readText() }
-            JSONObject(text)
-        } catch (_: Exception) {
-            null
-        } finally {
-            conn?.disconnect()
-        }
+    private fun post(path: String, body: JSONObject): JSONObject? = try {
+        val r = RelayHttp.postJson(path, body.toString())
+        if (r.code !in 200..299 || r.body == null) null else JSONObject(r.body)
+    } catch (_: Exception) {
+        null
     }
 }

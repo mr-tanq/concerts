@@ -42,9 +42,11 @@ class SqliteRecorderStore private constructor(
     override fun commit(completed: List<CompletedPlay>, open: List<OpenPlay>, droppedEmpty: Int) {
         db.beginTransaction()
         try {
-            var seq = meta(K_SEQ)?.toLong() ?: 0L
-            var full = meta(K_DROPPED_FULL)?.toLong() ?: 0L
-            var count = count("select count(*) from plays")
+            val seq0 = meta(K_SEQ)?.toLong() ?: 0L
+            val full0 = meta(K_DROPPED_FULL)?.toLong() ?: 0L
+            var seq = seq0
+            var full = full0
+            var count = if (completed.isEmpty()) 0L else count("select count(*) from plays")
             for (p in completed) {
                 if (count("select count(*) from plays where client_play_id = ?", p.clientPlayId) > 0) continue
                 if (count >= capacity) { full++; continue }
@@ -59,15 +61,22 @@ class SqliteRecorderStore private constructor(
                 })
                 count++
             }
-            db.delete("open_plays", null, null)
-            for (o in open) {
-                db.insertOrThrow("open_plays", null, ContentValues().apply {
-                    put("package", o.packageName)
-                    put("body", RecordCodec.encodeOpen(o))
-                })
+            // Battery: write only the checkpoint rows that changed, and only
+            // the counters that moved. Typically one row per 30 s while playing.
+            val existing = db.rawQuery("select package, body from open_plays", null).use { c ->
+                buildMap { while (c.moveToNext()) put(c.getString(0), c.getString(1)) }
             }
-            putMeta(db, K_SEQ, seq.toString())
-            putMeta(db, K_DROPPED_FULL, full.toString())
+            val wanted = open.associate { it.packageName to RecordCodec.encodeOpen(it) }
+            for (pkg in existing.keys - wanted.keys) db.delete("open_plays", "package = ?", arrayOf(pkg))
+            for ((pkg, body) in wanted) {
+                if (existing[pkg] == body) continue
+                db.insertWithOnConflict("open_plays", null, ContentValues().apply {
+                    put("package", pkg)
+                    put("body", body)
+                }, SQLiteDatabase.CONFLICT_REPLACE)
+            }
+            if (seq != seq0) putMeta(db, K_SEQ, seq.toString())
+            if (full != full0) putMeta(db, K_DROPPED_FULL, full.toString())
             if (droppedEmpty > 0) {
                 putMeta(db, K_DROPPED_EMPTY, ((meta(K_DROPPED_EMPTY)?.toLong() ?: 0L) + droppedEmpty).toString())
             }
@@ -119,6 +128,10 @@ class SqliteRecorderStore private constructor(
         // effort: the delete above is already committed, so a failed vacuum
         // (low disk space) must not report the delete itself as failed.
         try { db.execSQL("vacuum") } catch (e: RuntimeException) { /* rows are gone; free pages remain */ }
+        // With WAL, old page images can sit in the -wal file until a
+        // checkpoint: fold it back and truncate it so deleted plays do not
+        // linger there either. Also best effort.
+        try { db.rawQuery("pragma wal_checkpoint(truncate)", null).use { it.moveToFirst() } } catch (e: RuntimeException) { }
     }
 
     private fun meta(key: String): String? =
@@ -145,8 +158,25 @@ class SqliteRecorderStore private constructor(
         }
 
         private fun open(file: File): SqliteRecorderStore {
+            // WAL: one fsync per commit instead of the rollback journal's
+            // create/sync/delete cycle, and readers (the recorder screen) never
+            // block the writer. synchronous=FULL keeps every committed play
+            // durable across power loss, as before.
             val db = SQLiteDatabase.openDatabase(file.absolutePath, null,
-                SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.CREATE_IF_NECESSARY)
+                SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.CREATE_IF_NECESSARY or
+                    SQLiteDatabase.ENABLE_WRITE_AHEAD_LOGGING)
+            try {
+                prepare(db)
+            } catch (e: Exception) {
+                // Do not leak a handle per retry: the recorder retries the open with backoff.
+                try { db.close() } catch (_: Exception) { }
+                throw e
+            }
+            return SqliteRecorderStore(db, RecorderStore.DEFAULT_CAPACITY)
+        }
+
+        private fun prepare(db: SQLiteDatabase) {
+            db.rawQuery("pragma synchronous = full", null).use { it.moveToFirst() }
             if (db.version < SCHEMA_VERSION) {
                 db.beginTransaction()
                 try {
@@ -165,7 +195,6 @@ class SqliteRecorderStore private constructor(
                     db.endTransaction()
                 }
             }
-            return SqliteRecorderStore(db, RecorderStore.DEFAULT_CAPACITY)
         }
 
         private fun putMeta(db: SQLiteDatabase, key: String, value: String) {

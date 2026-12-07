@@ -31,7 +31,12 @@ class DeviceSecretStore(context: Context) {
 
     fun hasSecret(): Boolean = blobFile.exists()
 
-    fun clear() { blobFile.delete() }
+    fun clear() {
+        synchronized(CACHE_LOCK) {
+            blobFile.delete()
+            cache.remove(blobFile.absolutePath)
+        }
+    }
 
     fun save(secret: String) {
         val cipher = Cipher.getInstance(TRANSFORMATION)
@@ -43,11 +48,32 @@ class DeviceSecretStore(context: Context) {
         out[0] = iv.size.toByte()
         System.arraycopy(iv, 0, out, 1, iv.size)
         System.arraycopy(ct, 0, out, 1 + iv.size, ct.size)
-        blobFile.writeBytes(out)
+        synchronized(CACHE_LOCK) {
+            blobFile.writeBytes(out)
+            cache[blobFile.absolutePath] = secret
+        }
     }
 
+    /**
+     * Battery: the relay heartbeat (20 s) and the ambient control poll (3 s)
+     * both need the secret. Decrypting through the Keystore daemon on every
+     * request is an IPC plus a hardware-backed crypto operation each time,
+     * so the plaintext is kept in memory for the life of the process, as it
+     * effectively already was between consecutive requests. save() and
+     * clear() update the cache; a failed decrypt is not cached.
+     */
     fun load(): String? {
         if (!blobFile.exists()) return null
+        synchronized(CACHE_LOCK) { cache[blobFile.absolutePath]?.let { return it } }
+        val decrypted = decrypt() ?: return null
+        synchronized(CACHE_LOCK) {
+            // Only cache if nothing was saved or cleared meanwhile.
+            if (blobFile.exists() && !cache.containsKey(blobFile.absolutePath)) cache[blobFile.absolutePath] = decrypted
+        }
+        return decrypted
+    }
+
+    private fun decrypt(): String? {
         return try {
             val blob = blobFile.readBytes()
             if (blob.isEmpty()) return null
@@ -84,6 +110,9 @@ class DeviceSecretStore(context: Context) {
     }
 
     private companion object {
+        private val CACHE_LOCK = Any()
+        private val cache = HashMap<String, String>()
+
         const val KEYSTORE = "AndroidKeyStore"
         const val KEY_ALIAS = "lm_transport_write_secret"
         const val TRANSFORMATION = "AES/GCM/NoPadding"

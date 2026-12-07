@@ -100,6 +100,8 @@ class RelaySettingsActivity : AppCompatActivity() {
                 append("Last attempt:  ").append(s.lastAttemptAt ?: "never").append('\n')
                 append("Last success:  ").append(s.lastSuccessAt ?: "never").append('\n')
                 append("Consecutive failures: ").append(s.consecutiveFailures).append('\n')
+                append("Requests sent / skipped as unchanged: ").append(s.publishesSent).append(" / ").append(s.publishesSkipped).append('\n')
+                append("Heartbeat: ").append(if (s.heartbeatSuspended) "sleeping (nothing playing)" else "every 20 s").append('\n')
                 append("Last result:   ").append(s.lastResult ?: "-")
                 if (s.lastRejectionReason != null) {
                     append("\n\nREJECTED BY RELAY: ").append(s.lastRejectionReason)

@@ -1,5 +1,7 @@
 package com.listeningmirror.companion.logic.recorder
 
+import com.listeningmirror.companion.model.RawPlaybackState
+
 /** What the engine knows about its own durability. Shown on the recorder screen; never contains track data. */
 data class EngineHealth(
     val started: Boolean,
@@ -14,6 +16,15 @@ data class EngineHealth(
     val deletePending: Boolean,
     /** A settings change is applied in memory but not yet saved. */
     val settingsUnsaved: Boolean,
+)
+
+/** Work counters for the battery benchmark (docs/lde/COMPANION_BATTERY.md). Counts only. */
+data class EngineCounters(
+    val observations: Long,
+    val ticks: Long,
+    val commits: Long,
+    /** Steps whose checkpoint did not change: no database write at all. */
+    val commitsSkipped: Long,
 )
 
 /**
@@ -38,6 +49,15 @@ data class EngineHealth(
  *    nothing deleted can be written back; if storage fails, the delete is
  *    retried before any other write.
  *  - Nothing here throws on a storage failure; failures are counted in [health].
+ *
+ * Battery rules (tested in RecorderBatteryTests):
+ *  - No write when nothing changed: a step whose finished plays, counters
+ *    and checkpoint are unchanged commits nothing. An idle (paused,
+ *    buffering) play's clock fields are not part of the checkpoint, so a
+ *    long pause costs no writes; the tracker's resume rule for idle plays
+ *    does not need them.
+ *  - No timer when nothing can change: [nextWakeDelayMs] is null while no
+ *    play is open, so the Android side schedules no tick at all.
  */
 class RecorderEngine(
     private val store: RecorderStore,
@@ -64,6 +84,33 @@ class RecorderEngine(
 
     private val records: (String) -> Boolean = { settings.records(it) }
     private var lastElapsedMs = Long.MIN_VALUE
+
+    /** The checkpoint as last written, in its comparable form; null = unknown, write next time. */
+    private var committedCheckpoint: List<OpenPlay>? = null
+    private var observations = 0L
+    private var ticks = 0L
+    private var commits = 0L
+    private var commitsSkipped = 0L
+
+    fun counters() = EngineCounters(observations, ticks, commits, commitsSkipped)
+
+    /** True once settings have been read. Before that, nothing is known and the caller should keep feeding. */
+    val isStarted: Boolean get() = started
+
+    /**
+     * When the Android side should call [tick] next, or null for "not until
+     * something happens". Failures retry with backoff (30 s doubling to 15 min).
+     */
+    fun nextWakeDelayMs(now: Clock): Long? {
+        if (!started || needsFlush()) {
+            val shift = (consecutiveFailures - 1).coerceIn(0, 5)
+            return (RETRY_BASE_MS shl shift).coerceAtMost(RETRY_MAX_MS)
+        }
+        if (!settings.enabled) return null
+        return tracker.nextDeadlineMs(now)
+    }
+
+    private fun needsFlush() = pending.isNotEmpty() || pendingEmpty > 0 || deletePending || settingsDirty
 
     fun health() = EngineHealth(started, pending.size, consecutiveFailures, lostUnpersisted, lastFailure,
         deletePending, settingsDirty)
@@ -100,6 +147,8 @@ class RecorderEngine(
             return null
         }
         settings = loaded
+        // What is on disk now: if nothing changes, starting writes nothing.
+        committedCheckpoint = checkpointKey(persisted)
         tracker.currentBoot = bootCount
         lastElapsedMs = now.elapsedMs
         val restored = tracker.restore(persisted, bootCount, now)
@@ -111,6 +160,7 @@ class RecorderEngine(
     }
 
     fun observe(observations: List<Observation>, now: Clock): StepResult {
+        this.observations++
         val startup = ensureStarted(now) ?: return StepResult()
         // Checked when the observation is processed, not when it was queued:
         // anything queued behind "turn off" is ignored.
@@ -119,6 +169,7 @@ class RecorderEngine(
     }
 
     fun tick(now: Clock): StepResult {
+        ticks++
         val startup = ensureStarted(now) ?: return StepResult()
         if (!settings.enabled) { flushIfNeeded(); return startup }
         return startup + persist(tracker.tick(monotonic(now), records))
@@ -164,6 +215,7 @@ class RecorderEngine(
         pending.clear()
         pendingEmpty = 0
         deletePending = true
+        committedCheckpoint = null
         return flush()
     }
 
@@ -177,7 +229,13 @@ class RecorderEngine(
     }
 
     private fun flushIfNeeded() {
-        if (pending.isNotEmpty() || pendingEmpty > 0 || deletePending || settingsDirty) flush()
+        if (needsFlush()) flush()
+    }
+
+    /** The checkpoint without the clock fields of idle plays, which change on every tick but carry nothing. */
+    private fun checkpointKey(open: List<OpenPlay>): List<OpenPlay> = open.map {
+        if (it.lastState == RawPlaybackState.PLAYING) it
+        else it.copy(lastElapsedMs = 0, lastWallMs = 0)
     }
 
     /** One attempt to bring storage up to date with memory. */
@@ -186,6 +244,7 @@ class RecorderEngine(
             if (deletePending) {
                 store.deleteAll()
                 deletePending = false
+                committedCheckpoint = null
             }
             if (settingsDirty) {
                 store.saveSettings(settings)
@@ -194,9 +253,17 @@ class RecorderEngine(
             // Before a successful start the tracker knows nothing, and an
             // empty checkpoint would overwrite the durable one.
             if (started) {
-                store.commit(pending.toList(), tracker.openPlays(), pendingEmpty)
-                pending.clear()
-                pendingEmpty = 0
+                val open = tracker.openPlays()
+                val key = checkpointKey(open)
+                if (pending.isEmpty() && pendingEmpty == 0 && key == committedCheckpoint) {
+                    commitsSkipped++
+                } else {
+                    store.commit(pending.toList(), open, pendingEmpty)
+                    commits++
+                    committedCheckpoint = key
+                    pending.clear()
+                    pendingEmpty = 0
+                }
             }
             consecutiveFailures = 0
             return true
@@ -214,5 +281,7 @@ class RecorderEngine(
     companion object {
         /** About a week of heavy listening; beyond this, storage has been failing for days. */
         const val MAX_PENDING = 2_000
+        const val RETRY_BASE_MS = 30_000L
+        const val RETRY_MAX_MS = 15 * 60_000L
     }
 }

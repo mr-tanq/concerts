@@ -43,27 +43,42 @@ class DeviceIdentity(context: Context) {
     }
 
     /**
-     * Atomically allocate the next sequence. Synchronized AND durable before
-     * returning: an in-memory counter alone would hand out duplicates across
-     * a process restart, and an unsynchronized one would race between the
-     * debounced publish and the heartbeat.
+     * Allocate the next sequence: strictly increasing, never reused, even
+     * across a process restart. Battery: the counter file is written once
+     * per [SEQUENCE_BLOCK] publishes (a reserved ceiling), not on every
+     * publish; see SequenceReservation. Process-wide, because an old and a
+     * new RelayPublisher can briefly overlap on a listener reconnect.
      */
-    fun nextSequence(): Long {
-        synchronized(lock) {
-            val current = if (seqFile.exists()) seqFile.readText().trim().toLongOrNull() ?: 0L else 0L
-            val next = current + 1
-            val tmp = File(dir, "sequence.tmp")
-            tmp.writeText(next.toString())
-            // FAIL CLOSED. renameTo returns false rather than throwing, and
-            // ignoring it would hand out a sequence that never reached disk --
-            // after a restart the counter would rewind and reuse values, which
-            // the relay would then correctly reject as stale, silently
-            // wedging publishing. Better to fail the publish loudly now.
-            if (!tmp.renameTo(seqFile)) {
-                tmp.delete()
-                throw java.io.IOException("Could not durably persist sequence $next")
+    fun nextSequence(): Long = reservationFor(seqFile).next()
+
+    companion object {
+        /** About 33 minutes of 20 s heartbeats per file write. */
+        const val SEQUENCE_BLOCK = 100L
+
+        private val reservations = HashMap<String, SequenceReservation>()
+
+        @Synchronized
+        private fun reservationFor(seqFile: File): SequenceReservation =
+            reservations.getOrPut(seqFile.absolutePath) {
+                SequenceReservation(
+                    block = SEQUENCE_BLOCK,
+                    readCeiling = {
+                        if (seqFile.exists()) seqFile.readText().trim().toLongOrNull() ?: 0L else 0L
+                    },
+                    writeCeiling = { ceiling ->
+                        val tmp = File(seqFile.parentFile, "sequence.tmp")
+                        tmp.writeText(ceiling.toString())
+                        // FAIL CLOSED. renameTo returns false rather than
+                        // throwing; ignoring it would hand out numbers whose
+                        // ceiling never reached disk, and after a restart the
+                        // counter would rewind and reuse them, which the relay
+                        // rejects as stale, silently wedging publishing.
+                        if (!tmp.renameTo(seqFile)) {
+                            tmp.delete()
+                            throw java.io.IOException("Could not durably persist sequence ceiling $ceiling")
+                        }
+                    },
+                )
             }
-            return next
-        }
     }
 }
