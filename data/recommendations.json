@@ -1,8 +1,8 @@
 {
   "$schema": "Listening Mirror Recommendations Schema v2",
   "meta": {
-    "lastUpdated": "2026-12-07T11:59:32.873Z",
-    "discoveryFetchedAt": "2026-12-07T04:06:59.251Z",
+    "lastUpdated": "2026-12-07T20:38:46.321Z",
+    "discoveryFetchedAt": "2026-12-07T20:38:46.321Z",
     "listening": {
       "source": "snapshot",
       "fetchedAt": "2026-11-30T19:10:07.264Z",
@@ -15,12 +15,12 @@
     "runStatus": "DEGRADED",
     "crawl": {
       "daysTotal": 549,
-      "daysFresh": 1,
-      "daysCached": 548,
+      "daysFresh": 549,
+      "daysCached": 0,
       "daysStale": 0,
       "daysMissing": 0,
       "concertsFailed": 0,
-      "concertsOpened": 0,
+      "concertsOpened": 4,
       "rejectedByLineup": 0
     },
     "festivals": {
@@ -34,8 +34,8 @@
       "revisited": 0,
       "official": {
         "sources": 2,
-        "verified": 0,
-        "reused": 2,
+        "verified": 2,
+        "reused": 0,
         "failed": 0,
         "published": 2,
         "merge": {
@@ -47,6 +47,157 @@
     }
   },
   "concerts": [
+    {
+      "id": "rec-podiuminfo-506053",
+      "source": "podiuminfo",
+      "sourceId": "506053",
+      "artist": "The Beatles",
+      "lineup": [
+        "The Beatles"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "The Beatles"
+      ],
+      "date": "2027-01-29",
+      "time": null,
+      "venue": "Blokker in De Schalm",
+      "city": "Westwoud",
+      "country": "??",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/15086/100_Editors_7.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/506053/The-Beatles-in-Blokker/De-Schalm/",
+      "match": {
+        "score": 50,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: The Beatles",
+        "matchedArtists": [
+          "The Beatles"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-07T20:38:46.321Z",
+      "lastSeenAt": "2026-12-07T20:38:46.321Z"
+    },
+    {
+      "id": "rec-podiuminfo-506209",
+      "source": "podiuminfo",
+      "sourceId": "506209",
+      "artist": "Groundation",
+      "lineup": [
+        "Groundation"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Groundation"
+      ],
+      "date": "2026-12-17",
+      "time": null,
+      "venue": "Korzo",
+      "city": "Den Haag",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/15086/100_Editors_3.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/506209/Groundation/Korzo/",
+      "match": {
+        "score": 48,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Groundation",
+        "matchedArtists": [
+          "Groundation"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-07T20:38:46.321Z",
+      "lastSeenAt": "2026-12-07T20:38:46.321Z"
+    },
+    {
+      "id": "rec-podiuminfo-506210",
+      "source": "podiuminfo",
+      "sourceId": "506210",
+      "artist": "Groundation",
+      "lineup": [
+        "Groundation"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Groundation"
+      ],
+      "date": "2026-12-18",
+      "time": null,
+      "venue": "Korzo",
+      "city": "Den Haag",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/15086/100_Editors_1.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/506210/Groundation/Korzo/",
+      "match": {
+        "score": 48,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Groundation",
+        "matchedArtists": [
+          "Groundation"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-07T20:38:46.321Z",
+      "lastSeenAt": "2026-12-07T20:38:46.321Z"
+    },
+    {
+      "id": "rec-podiuminfo-506070",
+      "source": "podiuminfo",
+      "sourceId": "506070",
+      "artist": "Bob Dylan",
+      "lineup": [
+        "Bob Dylan",
+        "Band Undercoversessie"
+      ],
+      "supportingArtists": [
+        "Band Undercoversessie"
+      ],
+      "matchedArtists": [
+        "Bob Dylan"
+      ],
+      "date": "2027-03-26",
+      "time": null,
+      "venue": "De Theaterbakkerij",
+      "city": "Gouda",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/15086/100_Editors_5.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/506070/Bob-Dylan-Band-Undercoversessie/De-Theaterbakkerij/",
+      "match": {
+        "score": 46,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Bob Dylan",
+        "matchedArtists": [
+          "Bob Dylan"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-07T20:38:46.321Z",
+      "lastSeenAt": "2026-12-07T20:38:46.321Z"
+    },
     {
       "id": "rec-podiuminfo-502476",
       "source": "podiuminfo",
@@ -82,7 +233,7 @@
         "similarVia": null
       },
       "discoveredAt": "2026-12-05T21:44:14.088Z",
-      "lastSeenAt": "2026-12-07T04:06:59.251Z"
+      "lastSeenAt": "2026-12-07T20:38:46.321Z"
     }
   ]
 }
