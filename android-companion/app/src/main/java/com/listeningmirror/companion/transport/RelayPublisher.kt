@@ -57,8 +57,8 @@ class RelayPublisher(context: Context) {
     private var lastMediaState: AnchoredState? = null
     private var lastAmbientState: AnchoredState? = null
 
-    private var retryIndex = 0
-    private var consecutiveFailures = 0
+    /** What the relay last accepted, failures and retry backoff (pure, tested). */
+    private val attempts = RelayAttemptState(RelayConfig.RETRY_BACKOFF_MS)
     private var lastAttemptAt: String? = null
     private var lastSuccessAt: String? = null
     private var lastResult: String? = null
@@ -67,12 +67,11 @@ class RelayPublisher(context: Context) {
     @Volatile private var running = false
 
     // Battery state, touched on the publisher thread only.
-    /** Whether the relay last ACCEPTED "nothing playing"; null = unknown (publish). */
-    private var lastAcceptedWasNull: Boolean? = null
     private var heartbeatArmed = false
     @Volatile private var publishesSent = 0L
     @Volatile private var publishesSkipped = 0L
 
+    private val retryRunnable = Runnable { if (running) publishNow(reanchorForHeartbeat = true) }
     private val debounceRunnable = Runnable { publishNow(reanchorForHeartbeat = false) }
     private val heartbeatRunnable = Runnable {
         heartbeatArmed = false
@@ -121,11 +120,11 @@ class RelayPublisher(context: Context) {
     fun saveSecret(secret: String) {
         secrets.save(secret.trim())
         // The heartbeat sleeps while there is no secret: publish now to wake it.
-        handler.post { lastAcceptedWasNull = null; scheduleDebouncedPublish() }
+        handler.post { attempts.forget(); scheduleDebouncedPublish() }
     }
     fun clearSecret() = secrets.clear()
     fun status(): PublishStatus = PublishStatus(
-        lastAttemptAt, lastSuccessAt, lastResult, consecutiveFailures,
+        lastAttemptAt, lastSuccessAt, lastResult, attempts.consecutiveFailures,
         secrets.hasSecret(), lastRejectionReason,
         publishesSent, publishesSkipped, running && !heartbeatArmed,
     )
@@ -193,7 +192,7 @@ class RelayPublisher(context: Context) {
             } else anchored.state
         }
 
-        if (!RelayPublishPolicy.needsPublish(stateToSend, lastAcceptedWasNull)) {
+        if (!attempts.needsPublish(stateToSend)) {
             // "Nothing" was already accepted: Mirror shows nothing either way.
             publishesSkipped++
             disarmHeartbeat()
@@ -203,8 +202,10 @@ class RelayPublisher(context: Context) {
         val sequence = try {
             identity.nextSequence()
         } catch (e: Exception) {
-            lastResult = "sequence persistence failed: ${e.message}".take(160)
-            consecutiveFailures++
+            // Nothing was sent. Treat it as a failed attempt: keep (or wake)
+            // the heartbeat and retry, so Mirror recovers once storage does.
+            lastResult = "sequence persistence failed: ${e.javaClass.simpleName}".take(160)
+            apply(attempts.failed())
             return
         }
 
@@ -220,23 +221,20 @@ class RelayPublisher(context: Context) {
         lastAttemptAt = capturedAt
         publishesSent++
         val ok = post(envelope)
-        lastAcceptedWasNull = if (ok) stateToSend == null else null
-        if (RelayPublishPolicy.keepHeartbeat(stateToSend, ok, hasSecret = true)) armHeartbeat() else disarmHeartbeat()
         if (ok) {
             lastSuccessAt = capturedAt
             lastRejectionReason = null
-            consecutiveFailures = 0
-            retryIndex = 0
+            apply(attempts.accepted(stateToSend))
         } else {
-            consecutiveFailures++
-            if (retryIndex < RelayConfig.RETRY_BACKOFF_MS.size) {
-                val delay = RelayConfig.RETRY_BACKOFF_MS[retryIndex]
-                retryIndex++
-                handler.postDelayed({ publishNow(reanchorForHeartbeat = true) }, delay)
-            } else {
-                retryIndex = 0
-            }
+            apply(attempts.failed())
         }
+    }
+
+    private fun apply(next: RelayAttemptState.Next) {
+        if (next.keepHeartbeat) armHeartbeat() else disarmHeartbeat()
+        // One pending retry at most; an accepted attempt makes it redundant.
+        handler.removeCallbacks(retryRunnable)
+        next.retryInMs?.let { handler.postDelayed(retryRunnable, it) }
     }
 
     private fun post(body: JSONObject): Boolean {

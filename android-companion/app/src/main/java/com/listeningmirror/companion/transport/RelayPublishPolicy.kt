@@ -85,3 +85,47 @@ class SequenceReservation(
         return candidate
     }
 }
+
+/**
+ * The publisher's bookkeeping between attempts, kept pure so every path is
+ * tested (RelayBatteryTests). Publisher thread only.
+ *
+ * Every attempt ends in exactly one of [accepted] or [failed]; "failed"
+ * covers a rejected or unreachable post AND a sequence number that could not
+ * be persisted (nothing was sent). A failure always forgets what the relay
+ * last accepted and keeps the heartbeat running, so a heartbeat that was
+ * suspended after an accepted "nothing" wakes up again, and the publisher
+ * keeps retrying (fast backoff, then every heartbeat) until an attempt is
+ * accepted.
+ */
+class RelayAttemptState(private val backoffMs: LongArray) {
+    /** What the next step should do: run the heartbeat? retry sooner? */
+    data class Next(val keepHeartbeat: Boolean, val retryInMs: Long?)
+
+    /** Whether the relay last ACCEPTED "nothing playing"; null = unknown (publish). */
+    var lastAcceptedWasNull: Boolean? = null
+        private set
+    var consecutiveFailures = 0
+        private set
+    private var retryIndex = 0
+
+    fun needsPublish(toSend: CurrentListeningState?): Boolean =
+        RelayPublishPolicy.needsPublish(toSend, lastAcceptedWasNull)
+
+    /** The relay's state is no longer known (for example, a new secret). */
+    fun forget() { lastAcceptedWasNull = null }
+
+    fun accepted(sent: CurrentListeningState?): Next {
+        lastAcceptedWasNull = sent == null
+        consecutiveFailures = 0
+        retryIndex = 0
+        return Next(RelayPublishPolicy.keepHeartbeat(sent, accepted = true, hasSecret = true), null)
+    }
+
+    fun failed(): Next {
+        lastAcceptedWasNull = null
+        consecutiveFailures++
+        val retry = if (retryIndex < backoffMs.size) backoffMs[retryIndex++] else { retryIndex = 0; null }
+        return Next(keepHeartbeat = true, retryInMs = retry)
+    }
+}

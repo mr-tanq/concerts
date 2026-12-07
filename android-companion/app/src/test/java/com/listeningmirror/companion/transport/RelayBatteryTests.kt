@@ -120,6 +120,114 @@ class SequenceReservationTests {
     }
 }
 
+/**
+ * Heartbeat recovery. [Relay] mirrors RelayPublisher.publishNow step for step
+ * (skip check, sequence, post, outcome) with the real RelayAttemptState and
+ * SequenceReservation; only the clock, disk and network are fakes.
+ */
+class RelayRecoveryTests {
+    private class Relay {
+        var diskFails = false
+        var networkUp = true
+        var ceiling = 0L
+        val attempts = RelayAttemptState(RelayConfig.RETRY_BACKOFF_MS)
+        val seq = SequenceReservation(1, { ceiling }, { if (diskFails) throw IOException("disk"); ceiling = it })
+        var heartbeat = true          // armed at start()
+        var retryIn: Long? = null
+        val stored = mutableListOf<Pair<Long, CurrentListeningState?>>()
+        var skipped = 0
+
+        fun publish(toSend: CurrentListeningState?) {
+            if (!attempts.needsPublish(toSend)) { skipped++; heartbeat = false; return }
+            val n = try { seq.next() } catch (e: Exception) { apply(attempts.failed()); return }
+            if (networkUp) { stored += n to toSend; apply(attempts.accepted(toSend)) } else apply(attempts.failed())
+        }
+        private fun apply(next: RelayAttemptState.Next) { heartbeat = next.keepHeartbeat; retryIn = next.retryInMs }
+    }
+
+    @Test fun aSequenceFailureKeepsTheHeartbeatAndRetries() {
+        val r = Relay()
+        r.publish(state())
+        r.diskFails = true
+        r.publish(state(pos = 90_000))
+        assertTrue(r.heartbeat, "heartbeat kept")
+        assertEquals(2_000, r.retryIn, "fast retry scheduled")
+        assertEquals(1, r.attempts.consecutiveFailures)
+        assertEquals(1, r.stored.size, "nothing sent without a persisted sequence")
+    }
+
+    @Test fun aSuspendedHeartbeatWakesAfterASequenceFailure() {
+        val r = Relay()
+        r.publish(null)                       // "nothing" accepted
+        assertFalse(r.heartbeat, "suspended")
+        r.publish(null)
+        assertEquals(1, r.skipped, "nothing again: skipped, still suspended")
+
+        r.diskFails = true
+        r.publish(state())                    // a track starts while storage is failing
+        assertTrue(r.heartbeat, "the failure re-arms the suspended heartbeat")
+        assertEquals(null, r.attempts.lastAcceptedWasNull, "relay state forgotten")
+        val delays = mutableListOf(r.retryIn)
+        repeat(3) { r.publish(state()); delays += r.retryIn }
+        assertEquals(listOf<Long?>(2_000, 5_000, 15_000, null), delays, "fast backoff, then the heartbeat alone")
+        assertTrue(r.heartbeat)
+
+        // Even if the track has stopped by the time storage recovers, "nothing"
+        // is not skipped: the relay's state is unknown after the failure.
+        r.publish(null)
+        assertTrue(r.heartbeat, "still failing: heartbeat kept")
+        r.diskFails = false
+        r.publish(null)
+        assertEquals(null, r.stored.last().second, "recovered and published")
+        assertFalse(r.heartbeat, "suspended again only after an ACCEPTED nothing")
+        assertEquals(0, r.attempts.consecutiveFailures)
+        assertEquals(null, r.retryIn)
+    }
+
+    @Test fun recoveryPublishesTheStateWithAFreshSequence() {
+        val r = Relay()
+        r.publish(null)
+        r.diskFails = true
+        r.publish(state())
+        r.diskFails = false
+        r.publish(state())                    // the retry or heartbeat
+        assertEquals(2, r.stored.size)
+        assertTrue(r.stored[1].first > r.stored[0].first, "sequence strictly increases")
+        assertTrue(r.heartbeat, "a shown state keeps the row fresh")
+    }
+
+    @Test fun networkFailuresBehaveAsBefore() {
+        val r = Relay()
+        r.publish(null)
+        r.networkUp = false
+        r.publish(state())
+        assertTrue(r.heartbeat)
+        assertEquals(2_000, r.retryIn)
+        r.networkUp = true
+        r.publish(state())
+        assertTrue(r.heartbeat)
+        assertEquals(null, r.retryIn)
+    }
+
+    @Test fun theBackoffRestartsAfterRecovery() {
+        val a = RelayAttemptState(longArrayOf(2_000, 5_000))
+        assertEquals(2_000, a.failed().retryInMs)
+        a.accepted(state())
+        assertEquals(2_000, a.failed().retryInMs)
+        assertEquals(5_000, a.failed().retryInMs)
+        assertEquals(null, a.failed().retryInMs)
+        assertEquals(2_000, a.failed().retryInMs, "after a heartbeat-paced round, fast retries again")
+    }
+
+    @Test fun thePublisherRoutesASequenceFailureThroughTheFailurePath() {
+        val src = File("src/main/java/com/listeningmirror/companion/transport/RelayPublisher.kt").readText()
+        val catchBody = src.substringAfter("identity.nextSequence()").substringAfter("catch (e: Exception) {").substringBefore("return")
+        assertTrue("apply(attempts.failed())" in catchBody, "sequence failure must re-arm the heartbeat and retry")
+        assertTrue("apply(attempts.accepted(stateToSend))" in src)
+        assertFalse("lastAcceptedWasNull =" in src, "relay state is kept in RelayAttemptState only")
+    }
+}
+
 /** Source-level guarantees for the transport. */
 class TransportBatteryStaticChecks {
     private val root = File("src/main/java/com/listeningmirror/companion")

@@ -9,6 +9,7 @@ import android.util.Log
 import com.listeningmirror.companion.logic.recorder.Clock
 import com.listeningmirror.companion.logic.recorder.EngineCounters
 import com.listeningmirror.companion.logic.recorder.EngineHealth
+import com.listeningmirror.companion.logic.recorder.LazyRecorderStore
 import com.listeningmirror.companion.logic.recorder.ObservationMapper
 import com.listeningmirror.companion.logic.recorder.RecorderEngine
 import com.listeningmirror.companion.logic.recorder.RecorderSettings
@@ -55,10 +56,13 @@ class ListeningRecorder(context: Context) {
 
     fun start() {
         post("start") {
-            // The constructor touches no storage; start() retries itself on
-            // later calls if the database cannot be read yet.
+            // Neither the constructor nor the store touches storage here: the
+            // database is opened on first use. If it cannot be opened (or
+            // read), the engine still exists, reports the failure and its
+            // bounded backoff timer retries the open, with or without media
+            // events, until it succeeds.
             val e = RecorderEngine(
-                store = SqliteRecorderStore.get(appContext),
+                store = LazyRecorderStore { SqliteRecorderStore.get(appContext) },
                 newId = { UUID.randomUUID().toString() },
                 utcOffsetMin = { wall -> TimeZone.getDefault().getOffset(wall) / 60_000 },
             )

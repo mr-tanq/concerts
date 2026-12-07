@@ -43,6 +43,8 @@ Two facts frame everything below:
 Every relay change below follows from those two rules:
 - **"Nothing" after accepted "nothing" is skipped.** The row already says nothing, and once it ages out Mirror shows nothing anyway.
 - **The heartbeat sleeps once "nothing" is accepted.** It is needed only to keep a *shown* state fresh. It keeps running while any state is shown, including a paused track, and after a failed publish. A new state, an ambient match, or saving the relay secret wakes it.
+- **Failure recovery is never suspended.** Every publish attempt ends as accepted or failed (`RelayAttemptState`). A failed post *and* a relay sequence number that could not be persisted (nothing is sent) both count as failures. A failure forgets what the relay last accepted, keeps or wakes the heartbeat, even one that was sleeping after an accepted "nothing", and schedules the 2 s / 5 s / 15 s retries; after that, the heartbeat retries every 20 s until an attempt is accepted.
+- **The recorder database is opened lazily** (`LazyRecorderStore`). If it cannot be opened when the Companion starts, the recorder still exists, reports the failure on its screen, and retries the open on its own timer (30 s, doubling to 15 min). No media event is needed, and once it starts there is no timer while nothing is playing. A failed open closes its handle, so retries leak nothing.
 - **An unchanged state is not re-sent** (`RelayPublishPolicy.sameForMirror`). "Unchanged" means every field is equal except `capturedAt`, and the position is within 1 s of where Mirror's own interpolation puts it. A seek, pause, resume, track change, artwork change or duration change is always sent. The heartbeat still re-anchors the position every 20 s from the freshest snapshot.
 - **The first publish after start is still immediate.** The stored row may hold an older state.
 
@@ -106,6 +108,8 @@ Other tests pin each rule:
 
 On the relay side:
 - `RelayPublishPolicyTests`: when a state is "unchanged", and when the heartbeat may sleep;
+- `RelayRecoveryTests`: a sequence-persistence or network failure keeps or wakes the heartbeat, retries with bounded backoff, and recovers;
+- `RecorderOpenRetryTests`: an unopenable database gives 30 s → 15 min retries driven by ticks alone, then full recovery (including a play left open before a reboot) and no timer when idle;
 - `SequenceReservationTests`: one write per 100 values, no reuse after a restart, fail closed;
 - static checks: connection reuse, a single secret decrypt, and no wake locks or alarms anywhere.
 

@@ -165,6 +165,17 @@ class SqliteRecorderStore private constructor(
             val db = SQLiteDatabase.openDatabase(file.absolutePath, null,
                 SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.CREATE_IF_NECESSARY or
                     SQLiteDatabase.ENABLE_WRITE_AHEAD_LOGGING)
+            try {
+                prepare(db)
+            } catch (e: Exception) {
+                // Do not leak a handle per retry: the recorder retries the open with backoff.
+                try { db.close() } catch (_: Exception) { }
+                throw e
+            }
+            return SqliteRecorderStore(db, RecorderStore.DEFAULT_CAPACITY)
+        }
+
+        private fun prepare(db: SQLiteDatabase) {
             db.rawQuery("pragma synchronous = full", null).use { it.moveToFirst() }
             if (db.version < SCHEMA_VERSION) {
                 db.beginTransaction()
@@ -184,7 +195,6 @@ class SqliteRecorderStore private constructor(
                     db.endTransaction()
                 }
             }
-            return SqliteRecorderStore(db, RecorderStore.DEFAULT_CAPACITY)
         }
 
         private fun putMeta(db: SQLiteDatabase, key: String, value: String) {

@@ -103,3 +103,45 @@ class InMemoryRecorderStore(override val capacity: Int = RecorderStore.DEFAULT_C
         // seq is deliberately kept: sequence numbers are never reused.
     }
 }
+
+/** The recorder's storage could not be opened (yet). A RuntimeException, so the engine's retry path handles it. */
+class StorageUnavailableException(cause: Throwable) : RuntimeException(cause.javaClass.simpleName, cause)
+
+/**
+ * Opens the real store on first use instead of when the engine is built, so
+ * a database that cannot be opened at start-up is just another storage
+ * failure: the engine is created anyway, reports the failure, and its
+ * bounded backoff (30 s doubling to 15 min, RecorderEngine.nextWakeDelayMs)
+ * retries the open on its own timer, with no media event needed. The first
+ * successful open is kept; a failed one is retried on the next call.
+ */
+class LazyRecorderStore(
+    override val capacity: Int = RecorderStore.DEFAULT_CAPACITY,
+    private val open: () -> RecorderStore,
+) : RecorderStore {
+    @Volatile private var opened: RecorderStore? = null
+
+    /** Open attempts made so far (tests, diagnostics). */
+    @Volatile var openAttempts = 0
+        private set
+
+    val isOpen: Boolean get() = opened != null
+
+    private fun store(): RecorderStore = opened ?: synchronized(this) {
+        opened ?: run {
+            openAttempts++
+            val s = try { open() } catch (e: RuntimeException) { throw e } catch (e: Exception) { throw StorageUnavailableException(e) }
+            opened = s
+            s
+        }
+    }
+
+    override fun loadSettings() = store().loadSettings()
+    override fun saveSettings(settings: RecorderSettings) = store().saveSettings(settings)
+    override fun loadOpenPlays() = store().loadOpenPlays()
+    override fun commit(completed: List<CompletedPlay>, open: List<OpenPlay>, droppedEmpty: Int) =
+        store().commit(completed, open, droppedEmpty)
+    override fun stats() = store().stats()
+    override fun page(afterSeq: Long, limit: Int) = store().page(afterSeq, limit)
+    override fun deleteAll() = store().deleteAll()
+}
