@@ -68,6 +68,13 @@
             android:name=".android.AmbientSettingsActivity"
             android:exported="false" />
 
+        <!-- LDE.4a local listening recorder controls. Not exported. The
+             recorder itself has no network code and stores plays under
+             noBackupFilesDir, which Android excludes from backup. -->
+        <activity
+            android:name=".android.RecorderActivity"
+            android:exported="false" />
+
         <service
             android:name=".android.PlaybackRelayForegroundService"
             android:exported="false"

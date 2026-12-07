@@ -88,6 +88,13 @@ class DebugActivity : AppCompatActivity() {
             setOnClickListener { startActivity(Intent(this@DebugActivity, AmbientSettingsActivity::class.java)) }
         })
 
+        column.addView(heading("LOCAL LISTENING RECORDER"))
+        column.addView(body("Optional, off by default. Keeps a private log of your plays on this phone only; nothing is uploaded."))
+        column.addView(Button(this).apply {
+            text = "Recorder settings, export and delete"
+            setOnClickListener { startActivity(Intent(this@DebugActivity, RecorderActivity::class.java)) }
+        })
+
         column.addView(heading("CONCERT DAY"))
         column.addView(body(
             "On the day of a concert you have a ticket for, a reminder comes at 09:00 " +

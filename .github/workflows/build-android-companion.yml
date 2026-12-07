@@ -11,6 +11,12 @@ on:
     paths:
       - "android-companion/**"
       - ".github/workflows/build-android-companion.yml"
+  # Pull requests run the same tests and build. The publish step below is
+  # main-only, so a PR never replaces the downloadable APK.
+  pull_request:
+    paths:
+      - "android-companion/**"
+      - ".github/workflows/build-android-companion.yml"
 
 permissions:
   contents: write   # to publish the APK to the "companion-latest" release
