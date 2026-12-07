@@ -15,6 +15,7 @@ repository, its Pages site, or Actions logs.
 | [LISTENING_VAULT.md](LISTENING_VAULT.md) | LDE.1b schema, semantics, RPC API, verification, deployment |
 | [STORAGE_BENCHMARK.md](STORAGE_BENCHMARK.md) | Synthetic storage and timing measurements of the as-built vault |
 | [SPOTIFY_IMPORT.md](SPOTIFY_IMPORT.md) | LDE.2a: Spotify Extended Streaming History parser, import client and CLI |
+| [COMPANION_RECORDER.md](COMPANION_RECORDER.md) | LDE.4a: on-phone listening recorder, provider policy review, 7-day soak plan |
 | [PUBLIC_SNAPSHOT_PRIVACY.md](PUBLIC_SNAPSHOT_PRIVACY.md) | Strategy for the existing public listening files, and the CI guard |
 
 ## Running the tests

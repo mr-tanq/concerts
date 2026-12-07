@@ -11,6 +11,7 @@ class MediaNotificationListenerService : NotificationListenerService() {
 
     private var provider: AndroidMediaSessionProvider? = null
     private var publisher: RelayPublisher? = null
+    private var recorder: ListeningRecorder? = null
 
     override fun onListenerConnected() {
         super.onListenerConnected()
@@ -33,9 +34,15 @@ class MediaNotificationListenerService : NotificationListenerService() {
         RelayPublisherHolder.set(pub)
         ObservationHub.attachProvider(p)
         pub.start()
+        // LDE.4a local recorder: a passive, local-only reader of the same
+        // snapshots. Off until the owner turns it on; never affects the relay.
+        val rec = ListeningRecorder(applicationContext)
+        recorder = rec
+        rec.start()
         p.start { snapshot ->
             ObservationHub.publish(snapshot)
             pub.onSnapshot(snapshot)
+            rec.onSessions(snapshot.allSessions)
         }
     }
 
@@ -49,6 +56,8 @@ class MediaNotificationListenerService : NotificationListenerService() {
         provider = null
         publisher?.stop()
         publisher = null
+        recorder?.stop()
+        recorder = null
         RelayPublisherHolder.set(null)
         ObservationHub.detachProvider()
         if (stopKeepalive) {
