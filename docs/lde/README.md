@@ -12,6 +12,8 @@ repository, its Pages site, or Actions logs.
 | [SCHEMA_BASELINE_AND_DRIFT.md](SCHEMA_BASELINE_AND_DRIFT.md) | Live-schema baseline, drift findings, the LDE.1a migrations |
 | [BACKUP_RESTORE.md](BACKUP_RESTORE.md) | Encrypted backup, verify, tested restore, prerequisites |
 | [CAPACITY.md](CAPACITY.md) | Free-plan limits, thresholds, the capacity check |
+| [LISTENING_VAULT.md](LISTENING_VAULT.md) | LDE.1b schema, semantics, RPC API, verification, deployment |
+| [STORAGE_BENCHMARK.md](STORAGE_BENCHMARK.md) | Synthetic storage and timing measurements of the as-built vault |
 | [PUBLIC_SNAPSHOT_PRIVACY.md](PUBLIC_SNAPSHOT_PRIVACY.md) | Strategy for the existing public listening files, and the CI guard |
 
 ## Running the tests
@@ -38,4 +40,7 @@ is set, as it is in CI by `.github/workflows/lde-tests.yml`.
 | `supabase/tests/` | Supabase shim for test clusters only |
 | `scripts/lde/db/` | Test harness and database tests |
 | `scripts/lde/backup/` | Encrypted backup, verify and restore tool |
+| `scripts/lde/bench/` | Synthetic storage and timing benchmark |
+| `supabase/migrations/20261206100000_lde1b_listening_vault.sql` | The Listening Vault (prepared, not applied) |
+| `supabase/ops/lde1b-rollback.sql` | Complete vault removal (tested) |
 | `scripts/lde-privacy-guard.test.mjs` | CI guard against publishing private data |
