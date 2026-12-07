@@ -7,6 +7,7 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import com.listeningmirror.companion.logic.recorder.Clock
+import com.listeningmirror.companion.logic.recorder.EngineCounters
 import com.listeningmirror.companion.logic.recorder.EngineHealth
 import com.listeningmirror.companion.logic.recorder.ObservationMapper
 import com.listeningmirror.companion.logic.recorder.RecorderEngine
@@ -35,13 +36,22 @@ class ListeningRecorder(context: Context) {
     @Volatile var health: EngineHealth? = null
         private set
 
-    private val tickRunnable = object : Runnable {
-        override fun run() {
-            // The tick also retries any write that failed (see RecorderEngine).
-            guarded("tick") { engine?.tick(now()) }
-            if (!stopped) handler.postDelayed(this, TICK_MS)
-        }
-    }
+    /** Work counters since this recorder started, for the battery benchmark. */
+    @Volatile var counters: EngineCounters? = null
+        private set
+
+    /**
+     * Battery: false once settings are known and recording is off, so the
+     * provider's snapshots are not even handed to this thread.
+     */
+    @Volatile private var accepting = true
+
+    /** The provider's latest session list (a reference, no copy), replayed when recording is turned on. */
+    @Volatile private var latestSessions: List<RawSessionSnapshot>? = null
+
+    // Event-driven: scheduled only when the engine has a deadline (a play is
+    // open, a write must be retried). Nothing open = no timer at all.
+    private val tickRunnable = Runnable { guarded("tick") { engine?.tick(now()) } }
 
     fun start() {
         post("start") {
@@ -56,13 +66,14 @@ class ListeningRecorder(context: Context) {
             val r = e.start(bootCount(), now())
             if (r.completed.isNotEmpty()) Log.i(TAG, "recovered: ${r.completed.size} play(s) closed")
         }
-        handler.postDelayed(tickRunnable, TICK_MS)
         current = this
     }
 
     /** Called on the provider's thread for every snapshot. Never throws. */
     fun onSessions(sessions: List<RawSessionSnapshot>) {
         if (stopped) return
+        latestSessions = sessions
+        if (!accepting) return
         try {
             // Read the clocks now, at the instant the snapshot describes.
             val clock = now()
@@ -82,7 +93,22 @@ class ListeningRecorder(context: Context) {
      * recorder has stopped (the caller then saves directly).
      */
     fun updateSettings(settings: RecorderSettings, done: (Boolean) -> Unit): Boolean = postWithResult("settings", done) {
-        engine?.updateSettings(settings) ?: run { SqliteRecorderStore.get(appContext).saveSettings(settings); true }
+        val e = engine
+        if (e == null) {
+            SqliteRecorderStore.get(appContext).saveSettings(settings)
+            true
+        } else {
+            val saved = e.updateSettings(settings)
+            // Snapshots were not forwarded while recording was off: replay the
+            // latest one so a track already playing is picked up now, not at
+            // its next media event. Positions are re-derived for this instant.
+            val sessions = latestSessions
+            if (e.settings.enabled && sessions != null) {
+                val clock = now()
+                e.observe(ObservationMapper.fromSessions(sessions, clock.elapsedMs), clock)
+            }
+            saved
+        }
     }
 
     /**
@@ -124,12 +150,24 @@ class ListeningRecorder(context: Context) {
         } catch (e: Exception) {
             Log.w(TAG, "$what failed: ${e.javaClass.simpleName}")
         } finally {
+            reschedule()
+            counters = engine?.counters()
             val h = engine?.health()
             if (h != null && h.consecutiveFailures > 0 && h != health) {
                 Log.w(TAG, "storage failing: ${h.consecutiveFailures} attempt(s), ${h.pendingPlays} play(s) buffered, ${h.lastFailure}")
             }
             health = h
         }
+    }
+
+    /** Re-arms the single tick timer from the engine's next deadline, or leaves none. Recorder thread only. */
+    private fun reschedule() {
+        val e = engine
+        accepting = e == null || !e.isStarted || e.settings.enabled
+        handler.removeCallbacks(tickRunnable)
+        if (stopped || e == null) return
+        val delay = try { e.nextWakeDelayMs(now()) } catch (ex: Exception) { null } ?: return
+        handler.postDelayed(tickRunnable, delay)
     }
 
     private fun now() = Clock(SystemClock.elapsedRealtime(), System.currentTimeMillis())
@@ -139,7 +177,6 @@ class ListeningRecorder(context: Context) {
 
     companion object {
         private const val TAG = "LdeRecorder"
-        const val TICK_MS = 30_000L
 
         /** The running recorder, if the listener service is connected. */
         @Volatile var current: ListeningRecorder? = null

@@ -145,12 +145,16 @@ class RecorderActivity : AppCompatActivity() {
                 append("uploaded        never (LDE.4a is local-only)")
                 ListeningRecorder.current?.health?.let { h ->
                     if (h.consecutiveFailures > 0 || h.pendingPlays > 0 || h.deletePending || h.settingsUnsaved) {
-                        append("\nstorage         FAILING (${h.lastFailure}); retrying every 30 s")
+                        append("\nstorage         FAILING (${h.lastFailure}); retrying (30 s, backing off to 15 min)")
                         append("\n  waiting       ${h.pendingPlays} play(s)")
                         if (h.deletePending) append(", delete")
                         if (h.settingsUnsaved) append(", settings")
                     }
                     if (h.lostUnpersisted > 0) append("\n  lost          ${h.lostUnpersisted} play(s) (storage failed too long)")
+                }
+                // Battery benchmark (COMPANION_BATTERY.md): work done since the service started.
+                ListeningRecorder.current?.counters?.let { c ->
+                    append("\nwork            ${c.observations} events, ${c.ticks} wake-ups, ${c.commits} writes, ${c.commitsSkipped} skipped")
                 }
             }
             recent.text = if (page.isEmpty()) "(none)" else page.reversed().joinToString("\n\n") { sp ->

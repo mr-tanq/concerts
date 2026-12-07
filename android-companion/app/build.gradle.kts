@@ -14,8 +14,8 @@ android {
         // 26 is a comfortable modern floor with no feature cost here.
         minSdk = 26
         targetSdk = 35
-        versionCode = 13
-        versionName = "1.4-local-recorder"
+        versionCode = 14
+        versionName = "1.5-battery"
     }
 
     buildTypes {

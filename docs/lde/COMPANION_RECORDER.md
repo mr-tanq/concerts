@@ -59,7 +59,7 @@ Logs (`LdeRecorder`) contain counts and exception class names only, never track 
 | Situation | Result |
 |---|---|
 | App reports `PLAYING` with a named track and no play is open | A play starts. If it starts more than 10 s into the track, it is flagged `joined_in_progress`. |
-| Same snapshot delivered again, 20 s relay heartbeat, 30 s recorder tick | Nothing changes. Time accrues from clock differences, so repeating a reading adds nothing. |
+| Same snapshot delivered again, 20 s relay heartbeat, recorder checkpoint tick | Nothing changes. Time accrues from clock differences, so repeating a reading adds nothing. |
 | Pause, then resume | The same play continues; `pause_count` goes up by one. |
 | Not playing (paused, buffering, unnamed item) for more than 30 min | The play ends (`pause_timeout`) at the moment audio was last heard. A later resume is a new play, flagged `joined_in_progress`. |
 | Position differs from the expected position by more than 3 s | A seek; `seek_count` goes up by one. The play continues. |
@@ -75,17 +75,17 @@ Logs (`LdeRecorder`) contain counts and exception class names only, never track 
 
 ### Interruptions, process death and reboots
 
-**Checkpoints:** open plays are saved with every commit and at least every 30 s while the service runs, plus a final checkpoint when the listener disconnects. At most 30 s of observation can be lost.
+**Checkpoints:** open plays are saved whenever they change, and every 30 s while something is **playing**, plus a final checkpoint when the listener disconnects. At most 30 s of playing time can be lost. While nothing is open there is no timer at all; while a play is only paused there is one wake-up, at the idle timeout. An idle play's clock fields are not rewritten (no write during a pause; see [COMPANION_BATTERY.md](COMPANION_BATTERY.md)).
 
 **Process death (same boot):** the restored play waits for the first observation of that app.
 - **Resumed** only if:
   - it is the same recording,
-  - it was seen again within 120 s of the checkpoint,
   - the app is playing or paused,
-  - and the position matches where the play should be, within ±5 s.
+  - and, for a play that was **playing** at the checkpoint: it was seen again within 120 s of the checkpoint, and the position matches where the play should be, within ±5 s;
+  - or, for a play that was **paused** (idle) at the checkpoint: the idle timeout has not passed, and the app is at the same position within ±5 s (still paused, or just resumed). Its position cannot have moved, so the checkpoint's age does not matter.
 
   A resumed play keeps its id and is flagged `resumed_after_process_death`. If the app paused during the gap, only the distance the position moved is credited.
-- **Otherwise:** it ends at its checkpoint (`process_death`, `end_inferred`). This also happens if the app is never seen within 120 s.
+- **Otherwise:** it ends at its checkpoint (`process_death`, `end_inferred`). This also happens if the app is never seen within 120 s. A paused play restored after its idle timeout ends as `pause_timeout` when audio was last heard: that end was observed, so it is not `end_inferred`.
 
 **Reboot:** the boot count changed (`Settings.Global.BOOT_COUNT`), or the monotonic clock went backwards. The play ends at its checkpoint (`device_restart`, `end_inferred`), stamped with the old boot count.
 
@@ -93,7 +93,7 @@ Logs (`LdeRecorder`) contain counts and exception class names only, never track 
 
 The database can fail like any SQLite file: disk full, locked, I/O error. `RecorderEngine` handles this without throwing to the caller:
 
-- **The tracker leads; storage catches up.** A finished play stays in an in-memory retry buffer until a commit that contains it succeeds. Every later step, and the 30 s tick, retries the buffer together with the current open-play checkpoint, in one atomic commit. A failed commit therefore never loses a finished play, and storage is never left with half a step.
+- **The tracker leads; storage catches up.** A finished play stays in an in-memory retry buffer until a commit that contains it succeeds. Every later step, and a retry tick (30 s, doubling to 15 min while storage keeps failing), retries the buffer together with the current open-play checkpoint, in one atomic commit. A failed commit therefore never loses a finished play, and storage is never left with half a step.
 - **No duplicates on retry.** The store keeps each `client_play_id` once. A commit that reached disk but still reported failure is retried harmlessly, without spending a sequence number.
 - **Process death while plays are buffered.** The last durable checkpoint still holds those plays as open, under the same `client_play_id`. The next start closes them from that checkpoint (`process_death`, `end_inferred`, `low`). The play is degraded, not lost, and not duplicated. If the ambiguous commit had in fact reached disk, the recovered copy is ignored as a duplicate.
 - **Unreadable at start.** Settings are treated as off and nothing is recorded until the settings and checkpoint can be read. Each later step retries the start.
@@ -262,7 +262,7 @@ The SQLite store mirrors the in-memory store's contract. It has no JVM test, bec
 2. **Duplicates:** 0 duplicate `client_play_id`; heartbeats and repeated callbacks create no plays.
 3. **Lifecycle:** the day 5 and day 6 results are as expected; no lost play except the documented inferred ends.
 4. **Relay unchanged:** no Mirror regression is observed; the relay heartbeat continues; ambient recognition is unaffected.
-5. **Resources:** no visible battery increase over the baseline (the recorder adds one 30 s tick and small SQLite writes); the outbox file stays under about 1 MB for a week.
+5. **Resources:** recorder-attributable use under 1 % of battery per 24 h, measured with the protocol in [COMPANION_BATTERY.md](COMPANION_BATTERY.md) §5 (the recorder only wakes while something is playing, about one small SQLite write per 30 s); the outbox file stays under about 1 MB for a week.
 6. **Privacy:**
    - export and delete-all work;
    - after delete-all the status shows 0 plays;

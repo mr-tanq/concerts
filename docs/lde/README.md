@@ -16,6 +16,7 @@ repository, its Pages site, or Actions logs.
 | [STORAGE_BENCHMARK.md](STORAGE_BENCHMARK.md) | Synthetic storage and timing measurements of the as-built vault |
 | [SPOTIFY_IMPORT.md](SPOTIFY_IMPORT.md) | LDE.2a: Spotify Extended Streaming History parser, import client and CLI |
 | [COMPANION_RECORDER.md](COMPANION_RECORDER.md) | LDE.4a: on-phone listening recorder, provider policy review, 7-day soak plan |
+| [COMPANION_BATTERY.md](COMPANION_BATTERY.md) | Companion battery audit, optimisations, benchmarks and measurement protocol, LDE.4b batch-upload design |
 | [PUBLIC_SNAPSHOT_PRIVACY.md](PUBLIC_SNAPSHOT_PRIVACY.md) | Strategy for the existing public listening files, and the CI guard |
 
 ## Running the tests

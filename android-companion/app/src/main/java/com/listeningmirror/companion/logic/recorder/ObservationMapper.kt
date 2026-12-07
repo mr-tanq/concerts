@@ -67,7 +67,9 @@ object ObservationMapper {
         )
     }
 
-    private fun norm(s: String?) = s?.trim()?.lowercase()?.replace(Regex("\\s+"), " ")
+    private val WHITESPACE = Regex("\\s+")
+
+    private fun norm(s: String?) = s?.trim()?.lowercase()?.replace(WHITESPACE, " ")
 
     /**
      * Whether two identities describe the same recording. Media ids decide

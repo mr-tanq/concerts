@@ -33,6 +33,8 @@ data class TrackerConfig(
      * play's identity instead of ending it.
      */
     val settleMs: Long = 3_000L,
+    /** Checkpoint interval while something is PLAYING (bounds what a process death can lose). */
+    val checkpointMs: Long = 30_000L,
 )
 
 /** What one step of the tracker produced. */
@@ -93,6 +95,17 @@ class PlayTracker(
                 now.elapsedMs < p.lastElapsedMs
             if (rebooted) {
                 result += finish(p, p.lastAudibleElapsedMs, EndReason.DEVICE_RESTART, PlayFlags.END_INFERRED)
+            } else if (p.lastState != RawPlaybackState.PLAYING) {
+                // Not playing at the checkpoint. Its position cannot have
+                // moved, so the checkpoint stays valid however old it is
+                // (idle checkpoints are not rewritten just to refresh clocks):
+                // only the idle timeout limits it. The end was observed.
+                if (now.elapsedMs - idleReference(p) > config.idleTimeoutMs) {
+                    result += finish(p, p.lastAudibleElapsedMs, EndReason.PAUSE_TIMEOUT, 0)
+                } else {
+                    open[p.packageName] = p
+                    pendingResume += p.packageName
+                }
             } else if (now.elapsedMs - p.lastElapsedMs > config.resumeWindowMs) {
                 // Too long since the checkpoint for any resume to be accepted.
                 result += finish(p, p.lastAudibleElapsedMs, EndReason.PROCESS_DEATH, PlayFlags.END_INFERRED)
@@ -145,6 +158,28 @@ class PlayTracker(
             if (ended != null) { open.remove(pkg); result += ended } else open[pkg] = advanced!!
         }
         return result
+    }
+
+    /**
+     * How long until the tracker needs a tick, or null if nothing will change
+     * without a new observation. Event-driven: no tick while nothing is open.
+     *  - something PLAYING: the checkpoint interval (durability);
+     *  - only idle plays: when the first idle timeout expires;
+     *  - restored plays awaiting evidence: when the resume window closes.
+     */
+    fun nextDeadlineMs(now: Clock): Long? {
+        var next: Long? = null
+        fun consider(ms: Long) { val d = ms.coerceAtLeast(1_000L); if (next == null || d < next!!) next = d }
+        val recovered = recoveredAtElapsedMs
+        if (pendingResume.isNotEmpty() && recovered != null) {
+            consider(recovered + config.resumeWindowMs + 1_000L - now.elapsedMs)
+        }
+        for ((pkg, p) in open) {
+            if (pkg in pendingResume) continue
+            if (p.lastState == RawPlaybackState.PLAYING) consider(config.checkpointMs)
+            else consider(idleReference(p) + config.idleTimeoutMs + 1_000L - now.elapsedMs)
+        }
+        return next
     }
 
     /** Recording was turned off (or data deleted): open plays are thrown away, not stored. */
@@ -235,9 +270,21 @@ class PlayTracker(
         return result
     }
 
+    private fun idleReference(p: OpenPlay) = p.idleSinceElapsedMs ?: p.lastElapsedMs
+
     private fun resumes(p: OpenPlay, o: Observation?, now: Clock): Boolean {
         if (o?.identity == null) return false
         if (!ObservationMapper.sameRecording(p.identity, o.identity)) return false
+        if (p.lastState != RawPlaybackState.PLAYING) {
+            // Idle at the checkpoint: resume only if still within the idle
+            // timeout and the app is at the same position (still paused, or
+            // just resumed from it). Nothing was credited while idle.
+            if (now.elapsedMs - idleReference(p) > config.idleTimeoutMs) return false
+            if (o.state != RawPlaybackState.PLAYING && o.state != RawPlaybackState.PAUSED) return false
+            val last = p.lastPositionMs ?: return false
+            val pos = o.positionMs ?: return false
+            return abs(pos - last) <= config.resumePositionToleranceMs
+        }
         if (now.elapsedMs - p.lastElapsedMs > config.resumeWindowMs) return false
         if (o.state != RawPlaybackState.PLAYING && o.state != RawPlaybackState.PAUSED) return false
         val last = p.lastPositionMs ?: return false

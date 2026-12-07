@@ -8,9 +8,6 @@ import com.listeningmirror.companion.android.ProviderSnapshot
 import com.listeningmirror.companion.logic.AmbientSourceSelector
 import com.listeningmirror.companion.model.CurrentListeningState
 import org.json.JSONObject
-import java.io.OutputStreamWriter
-import java.net.HttpURLConnection
-import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -24,6 +21,11 @@ data class PublishStatus(
     val consecutiveFailures: Int,
     val hasSecret: Boolean,
     val lastRejectionReason: String?,
+    /** Battery benchmark counters (counts only). */
+    val publishesSent: Long = 0,
+    val publishesSkipped: Long = 0,
+    /** True while the heartbeat sleeps because "nothing playing" was accepted. */
+    val heartbeatSuspended: Boolean = false,
 )
 
 /**
@@ -64,19 +66,45 @@ class RelayPublisher(context: Context) {
 
     @Volatile private var running = false
 
+    // Battery state, touched on the publisher thread only.
+    /** Whether the relay last ACCEPTED "nothing playing"; null = unknown (publish). */
+    private var lastAcceptedWasNull: Boolean? = null
+    private var heartbeatArmed = false
+    @Volatile private var publishesSent = 0L
+    @Volatile private var publishesSkipped = 0L
+
     private val debounceRunnable = Runnable { publishNow(reanchorForHeartbeat = false) }
-    private val heartbeatRunnable = object : Runnable {
-        override fun run() {
-            if (!running) return
-            publishNow(reanchorForHeartbeat = true)
-            handler.postDelayed(this, RelayConfig.HEARTBEAT_MS)
-        }
+    private val heartbeatRunnable = Runnable {
+        heartbeatArmed = false
+        if (running) publishNow(reanchorForHeartbeat = true)
     }
 
     fun start() {
         running = true
-        handler.removeCallbacks(heartbeatRunnable)
+        handler.post {
+            handler.removeCallbacks(heartbeatRunnable)
+            heartbeatArmed = false
+            armHeartbeat()
+            // First publish right away, as before: the stored row may still
+            // hold a state from before this start.
+            scheduleDebouncedPublish()
+        }
+    }
+
+    /**
+     * The heartbeat keeps a shown state fresh (Mirror drops rows older than
+     * 60 s). It runs at most every HEARTBEAT_MS and is re-armed by each
+     * publish while needed; see RelayPublishPolicy.keepHeartbeat.
+     */
+    private fun armHeartbeat() {
+        if (!running || heartbeatArmed) return
         handler.postDelayed(heartbeatRunnable, RelayConfig.HEARTBEAT_MS)
+        heartbeatArmed = true
+    }
+
+    private fun disarmHeartbeat() {
+        handler.removeCallbacks(heartbeatRunnable)
+        heartbeatArmed = false
     }
 
     fun stop() {
@@ -90,30 +118,47 @@ class RelayPublisher(context: Context) {
         }
     }
 
-    fun saveSecret(secret: String) = secrets.save(secret.trim())
+    fun saveSecret(secret: String) {
+        secrets.save(secret.trim())
+        // The heartbeat sleeps while there is no secret: publish now to wake it.
+        handler.post { lastAcceptedWasNull = null; scheduleDebouncedPublish() }
+    }
     fun clearSecret() = secrets.clear()
     fun status(): PublishStatus = PublishStatus(
         lastAttemptAt, lastSuccessAt, lastResult, consecutiveFailures,
-        secrets.hasSecret(), lastRejectionReason
+        secrets.hasSecret(), lastRejectionReason,
+        publishesSent, publishesSkipped, running && !heartbeatArmed,
     )
 
     /** MediaSession path, unchanged except that its state now has a sibling. */
     fun onSnapshot(snapshot: ProviderSnapshot) {
         handler.post {
-            lastMediaState = snapshot.selectedState?.let {
+            val next = snapshot.selectedState?.let {
                 AnchoredState(it, SystemClock.elapsedRealtime())
             }
-            scheduleDebouncedPublish()
+            val unchanged = isUnchanged(lastMediaState, next)
+            lastMediaState = next
+            // The provider emits on every callback of every session; most do
+            // not change the selected state. Keep the fresher anchor for the
+            // heartbeat, but send nothing Mirror would render identically.
+            if (unchanged) publishesSkipped++ else scheduleDebouncedPublish()
         }
     }
 
     /** Ambient recognition path. Null explicitly clears the ambient candidate. */
     fun onAmbientState(state: CurrentListeningState?) {
         handler.post {
-            lastAmbientState = state?.let { AnchoredState(it, SystemClock.elapsedRealtime()) }
-            scheduleDebouncedPublish()
+            val next = state?.let { AnchoredState(it, SystemClock.elapsedRealtime()) }
+            // The recognition loop clears ambient every 5 s while the phone
+            // itself is playing: null after null is not a change.
+            val unchanged = isUnchanged(lastAmbientState, next)
+            lastAmbientState = next
+            if (unchanged) publishesSkipped++ else scheduleDebouncedPublish()
         }
     }
+
+    private fun isUnchanged(prev: AnchoredState?, next: AnchoredState?): Boolean =
+        RelayPublishPolicy.sameForMirror(prev?.state, prev?.anchorElapsedMs ?: 0L, next?.state, next?.anchorElapsedMs ?: 0L)
 
     private fun scheduleDebouncedPublish() {
         handler.removeCallbacks(debounceRunnable)
@@ -134,6 +179,8 @@ class RelayPublisher(context: Context) {
     private fun publishNow(reanchorForHeartbeat: Boolean) {
         val secret = secrets.load() ?: run {
             lastResult = "no secret configured"
+            // Nothing can be sent: sleep until saveSecret() wakes it.
+            disarmHeartbeat()
             return
         }
         val capturedAt = isoFormat.format(Date())
@@ -144,6 +191,13 @@ class RelayPublisher(context: Context) {
                 val delta = SystemClock.elapsedRealtime() - anchored.anchorElapsedMs
                 PositionReanchor.reanchor(anchored.state, delta, capturedAt)
             } else anchored.state
+        }
+
+        if (!RelayPublishPolicy.needsPublish(stateToSend, lastAcceptedWasNull)) {
+            // "Nothing" was already accepted: Mirror shows nothing either way.
+            publishesSkipped++
+            disarmHeartbeat()
+            return
         }
 
         val sequence = try {
@@ -164,7 +218,10 @@ class RelayPublisher(context: Context) {
         }
 
         lastAttemptAt = capturedAt
+        publishesSent++
         val ok = post(envelope)
+        lastAcceptedWasNull = if (ok) stateToSend == null else null
+        if (RelayPublishPolicy.keepHeartbeat(stateToSend, ok, hasSecret = true)) armHeartbeat() else disarmHeartbeat()
         if (ok) {
             lastSuccessAt = capturedAt
             lastRejectionReason = null
@@ -183,21 +240,10 @@ class RelayPublisher(context: Context) {
     }
 
     private fun post(body: JSONObject): Boolean {
-        var conn: HttpURLConnection? = null
         return try {
-            conn = (URL(RelayConfig.PROJECT_URL + RelayConfig.PUBLISH_RPC).openConnection() as HttpURLConnection).apply {
-                requestMethod = "POST"
-                connectTimeout = 10_000
-                readTimeout = 10_000
-                doOutput = true
-                setRequestProperty("Content-Type", "application/json")
-                setRequestProperty("apikey", RelayConfig.ANON_KEY)
-                setRequestProperty("Authorization", "Bearer " + RelayConfig.ANON_KEY)
-            }
-            OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { it.write(body.toString()) }
-            val code = conn.responseCode
-            if (code in 200..299) {
-                val text = conn.inputStream.bufferedReader().use { it.readText() }
+            val r = RelayHttp.postJson(RelayConfig.PUBLISH_RPC, body.toString())
+            if (r.code in 200..299) {
+                val text = r.body.orEmpty()
                 val accepted = try { JSONObject(text).optBoolean("accepted", false) } catch (_: Exception) { false }
                 val reason = try { JSONObject(text).optString("reason", "") } catch (_: Exception) { "" }
                 lastRejectionReason = if (accepted) null else reason.ifEmpty { "rejected" }
@@ -205,14 +251,12 @@ class RelayPublisher(context: Context) {
                 accepted
             } else {
                 lastRejectionReason = null
-                lastResult = "HTTP $code"
+                lastResult = "HTTP ${r.code}"
                 false
             }
         } catch (e: Exception) {
             lastResult = e.message?.take(160) ?: "network error"
             false
-        } finally {
-            conn?.disconnect()
         }
     }
 }
