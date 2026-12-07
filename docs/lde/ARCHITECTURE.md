@@ -19,8 +19,10 @@ original text disagree, §A and §B win.
    duplicates are *flagged* (`duplicate_suspect`) and surfaced as review
    items, but both plays remain counted until the owner decides.
 4. **Inferred Spotify start timestamps are estimates.** `start_est` is always
-   paired with its basis (`ts_basis = 'end'`) and an uncertainty; it is
-   never presented as a measured start.
+   paired with its basis (`ts_basis = 'end'`) and flagged as estimated; it is
+   never presented as a measured start. Its uncertainty is recorded as
+   **unknown** (null) until calibrated: `ms_played` excludes pauses and
+   seeks, so no fixed bound such as ±2 s is justified.
 5. **Private listening data and derived affinity projections stay out of
    public GitHub files, logs and artifacts.** This tightens §3.2: the
    concert-affinity projection is also private (see
@@ -40,7 +42,16 @@ original text disagree, §A and §B win.
 | Matcher | v1 cross-source | **m0** in LDE.1b: one observation → one listen, no cross-source merge. Cross-source matching ships in LDE.3c after calibration on real overlap |
 | Affinity projection for discovery | via `projection_read` secret | deferred; no history-derived data reaches GitHub (A.5) |
 | Backups | `lde_export_page` only | plus an encrypted `pg_dump` backup tool with a tested restore (LDE.1a) |
+| Evidence rows | one per observation per build | m0 stores only non-identity links (the identity link is `listens.id = observation id`); saves about 31 MB per build |
+| Derived tables | plain tables, old build deleted | partitioned by build: freeing a build is a partition DROP (O(1), space returned at once) |
+| Rebuild peak | two builds (blue/green) | `auto` switches to `replace` (one build) near the 300 MB warn threshold |
+| Activation cost | full-build hash and counts | per-window hashes and counters, so activation stays in the hundreds of ms |
 | Capacity gate | measure after imports | `supabase/ops/capacity-check.sql` (LDE.1a) + `lde_capacity_status()` with imports refusing at 350 MB (LDE.1b) |
+| Build capacity projection | not specified | measured on leaf partitions (heap + indexes + TOAST); a build never starts if its projected peak reaches stop, and steps halt at critical (pre-merge hardening) |
+| Interrupted builds | resumable steps | `lde_build_start` resumes the unfinished build when inputs are unchanged; abandons it only when they changed (pre-merge hardening) |
+| Start-time uncertainty | ±2 s for Spotify online, 0 for Last.fm | **null (unknown) for every source** until LDE.3 calibrates it; estimated starts carry flag 16 only (pre-merge hardening) |
+| Server-side minimisation | parser drops fields | the server also enforces a closed row-field list, private-session opt-in and country opt-in, and closed option and manifest shapes (pre-merge hardening) |
+| Definer functions | `search_path = ''` | `search_path = pg_catalog, pg_temp` and no temporary objects, closing caller temp-table/type injection (pre-merge hardening) |
 
 ---
 
@@ -111,7 +122,7 @@ Facts from Spotify's "Understanding your data" pages, cross-checked with communi
 | `master_metadata_track_name / _album_artist_name / _album_album_name`, `spotify_track_uri` | Metadata. Community reports say it is sometimes `null` | A null-metadata row is kept as an observation, marked `unknown`, and not counted as music |
 | `episode_*`, audiobook fields | Non-music items | `content='podcast'/'audiobook'`, kept out of music listens |
 | `reason_start`, `reason_end`, `skipped`, `shuffle` | Why the stream started and ended, and behaviour flags | Coded as smallints; used for qualification |
-| `offline`, `offline_timestamp` | Offline play; the main `ts` may be the sync time | **The meaning of `offline_timestamp` is unverified.** Until it is checked on real data, offline rows get a large `start_uncert_s` and are never auto-matched |
+| `offline`, `offline_timestamp` | Offline play; the main `ts` may be the sync time | **The meaning of `offline_timestamp` is unverified.** Until it is checked on real data, offline rows get an unknown (null) `start_uncert_s`, are flagged `offline`, and are never auto-matched |
 | `incognito_mode` | Private session | Stored. **Not counted by default** (owner decision D3) |
 | `platform`, `conn_country`, `ip_addr` (or `ip_addr_decrypted`), `username`/`user_agent` in older versions | Device and location | **IP, user agent and username are dropped by the parser and never uploaded.** Platform becomes a coarse class. Country is kept only if the owner opts in (D5) |
 
@@ -287,10 +298,10 @@ Things deliberately left out of V1:
 ## 7. Reconciliation: deduplication and qualification
 
 ### 7.1 Timestamps
-| Source | `ts_basis` | `start_est` | Initial uncertainty (calibrate in LDE.3) |
+| Source | `ts_basis` | `start_est` | Uncertainty (stored as unknown until calibrated in LDE.3) |
 |---|---|---|---|
-| Last.fm export | assumed `start` (**verify**) | ts | ±0 s, but client clock skew is common → matching tolerance T |
-| Spotify online | `end` | ts − ms_played | ±2 s |
+| Last.fm export | assumed `start` (**verify**) | ts | Unknown; client clock skew is common → matching tolerance T |
+| Spotify online | `end` | ts − ms_played | Unknown. `ms_played` excludes pauses, seeks and buffering, so the true start is earlier by an unmeasured amount. *(The original ±2 s had no evidence behind it; see §B.)* |
 | Spotify offline | `end` (sync time?) | **unverified**; `offline_timestamp` if its meaning is confirmed, otherwise null | Large; excluded from automatic matching |
 | Companion | `start` (observed) | Device wall clock corrected by the measured skew (`server_received − device_sent` per batch) | ±1 s; flag if skew > 60 s |
 
