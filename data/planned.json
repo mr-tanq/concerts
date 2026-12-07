@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-12-07T13:23:43.934Z",
+    "lastUpdated": "2026-12-07T23:51:39.788Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -4461,88 +4461,6 @@
       "planning": {
         "plannedAt": "2026-12-05T21:49:40.802Z",
         "originalScore": 46
-      }
-    },
-    {
-      "id": "planned-podiuminfo-479035",
-      "source": "podiuminfo",
-      "sourceId": "479035",
-      "artist": "Razorlight",
-      "lineup": [
-        "Razorlight"
-      ],
-      "supportingArtists": [],
-      "date": "2026-12-08",
-      "time": null,
-      "venue": "Hedon",
-      "city": "Zwolle",
-      "country": "NL",
-      "isFestival": false,
-      "image": "https://www.festivalinfo.nl/img/artist/10381/100_Razorlight_2.jpg",
-      "ticketUrl": "https://www.podiuminfo.nl/ticket/137461/cd/RAZORLIGHT/Hedon/",
-      "sourceUrl": "https://www.podiuminfo.nl/concert/479035/Razorlight/Hedon/",
-      "recommendationId": "rec-podiuminfo-479035",
-      "planning": {
-        "plannedAt": "2026-12-05T21:50:06.907Z",
-        "originalScore": 45
-      },
-      "schedule": {
-        "version": 1,
-        "date": "2026-12-08",
-        "timeZone": "Europe/Amsterdam",
-        "doors": {
-          "name": "DOORS",
-          "time": null
-        },
-        "start": {
-          "name": "PROGRAMME START",
-          "time": null
-        },
-        "support": [],
-        "main": {
-          "name": "Razorlight",
-          "time": null
-        },
-        "end": {
-          "name": "END",
-          "time": null
-        },
-        "sources": [
-          {
-            "url": "https://www.podiuminfo.nl/concert/479035/Razorlight/Hedon/",
-            "kind": "secondary",
-            "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-06T21:29:55.201Z"
-          }
-        ],
-        "lastCheckedAt": "2026-12-06T21:29:55.201Z",
-        "lastAttemptAt": "2026-12-06T21:29:55.201Z",
-        "checks": {
-          "initial": "2026-12-05T21:50:40.392Z",
-          "before48h": "2026-12-06T21:29:55.201Z"
-        },
-        "lastError": null,
-        "noSupport": null,
-        "refreshRequestedAt": null,
-        "lastOfficialCheckedAt": null,
-        "checkStatus": "secondary-only",
-        "discovery": {
-          "version": 2,
-          "attempts": [
-            {
-              "url": "https://www.podiuminfo.nl/concert/479035/Razorlight/Hedon/",
-              "status": "fetched"
-            }
-          ],
-          "configured": [],
-          "requests": 1
-        },
-        "availability": "unsupported-venue"
-      },
-      "workArrangement": {
-        "kind": "freeDay",
-        "status": "notYet",
-        "askedOn": "2026-12-06"
       }
     },
     {
