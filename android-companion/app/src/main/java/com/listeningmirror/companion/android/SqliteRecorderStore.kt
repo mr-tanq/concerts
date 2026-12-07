@@ -115,8 +115,10 @@ class SqliteRecorderStore private constructor(
         } finally {
             db.endTransaction()
         }
-        // Rewrite the file so deleted rows do not linger in free pages.
-        db.execSQL("vacuum")
+        // Rewrite the file so deleted rows do not linger in free pages. Best
+        // effort: the delete above is already committed, so a failed vacuum
+        // (low disk space) must not report the delete itself as failed.
+        try { db.execSQL("vacuum") } catch (e: RuntimeException) { /* rows are gone; free pages remain */ }
     }
 
     private fun meta(key: String): String? =

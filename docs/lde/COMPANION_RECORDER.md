@@ -24,12 +24,12 @@ When the owner turns it on, the Companion writes each finished play to a private
 
 | Control | Behaviour |
 |---|---|
-| Turn recording on | Shows the disclosure, then asks for consent. Recording starts only after "Turn on". The accepted disclosure version is stored: if the text changes materially, `CURRENT_DISCLOSURE` is raised and recording stays off until the owner accepts again. |
-| Turn recording off | Stops recording at once. Plays in progress are **discarded**, not stored. Stored plays are kept until deleted. |
+| Turn recording on | Shows the disclosure (`RecorderDisclosure`, version 2), then asks for consent. The disclosure states that **Spotify private sessions are not detected** and are recorded like any other playback, and how to keep them out (turn the Spotify source off first). Recording starts only after "Turn on" **and** the setting is saved. The accepted version is stored: when the text changes materially, the version is raised and recording stays off until the owner accepts the new text ("Review the updated notice…"). |
+| Turn recording off | Stops recording at once, on the recorder thread, behind any queued observations; anything queued after it is ignored. Plays in progress are **discarded**, not stored. Plays that had already finished are kept. It works even when the database cannot be read or written: the switch then offers "Turn off anyway", applies it in memory and keeps retrying the save. |
 | Per-source switches | Spotify, YouTube Music and YouTube. Switching a source off discards its play in progress. "Other media apps" is shown but cannot be switched on (its policy is not reviewed). |
 | Export to a file… | Writes JSON Lines to a file the owner picks with Android's document picker (see §6). |
-| Delete all recorded listening | Asks for confirmation, then removes every stored play, every play in progress, and the counters, and vacuums the file. Settings and the device sequence counter are kept, so sequence numbers are never reused. |
-| Status | Plays stored / capacity, countable, in progress, first/last, not stored (empty or outbox full), "uploaded: never". |
+| Delete all recorded listening | Asks for confirmation, then removes every stored play, every play in progress, any plays waiting to be written, and the counters, and vacuums the file (best effort). Settings and the device sequence counter are kept, so sequence numbers are never reused. It runs on the recorder thread, so no queued step can write a deleted play back. If storage fails, the delete is retried before any other write, and the screen says so. |
+| Status | Plays stored / capacity, countable, in progress, first/last, not stored (empty or outbox full), "uploaded: never". While storage is failing it also shows the failure, how many plays are waiting, whether a delete or a settings change is waiting, and any plays lost after the retry buffer filled. |
 | Recent plays | Shows the last 10 plays on screen only. Useful during the soak. |
 
 Logs (`LdeRecorder`) contain counts and exception class names only, never track data. A test checks the log strings.
@@ -89,6 +89,17 @@ Logs (`LdeRecorder`) contain counts and exception class names only, never track 
 
 **Reboot:** the boot count changed (`Settings.Global.BOOT_COUNT`), or the monotonic clock went backwards. The play ends at its checkpoint (`device_restart`, `end_inferred`), stamped with the old boot count.
 
+### Storage failures
+
+The database can fail like any SQLite file: disk full, locked, I/O error. `RecorderEngine` handles this without throwing to the caller:
+
+- **The tracker leads; storage catches up.** A finished play stays in an in-memory retry buffer until a commit that contains it succeeds. Every later step, and the 30 s tick, retries the buffer together with the current open-play checkpoint, in one atomic commit. A failed commit therefore never loses a finished play, and storage is never left with half a step.
+- **No duplicates on retry.** The store keeps each `client_play_id` once. A commit that reached disk but still reported failure is retried harmlessly, without spending a sequence number.
+- **Process death while plays are buffered.** The last durable checkpoint still holds those plays as open, under the same `client_play_id`. The next start closes them from that checkpoint (`process_death`, `end_inferred`, `low`). The play is degraded, not lost, and not duplicated. If the ambiguous commit had in fact reached disk, the recovered copy is ignored as a duplicate.
+- **Unreadable at start.** Settings are treated as off and nothing is recorded until the settings and checkpoint can be read. Each later step retries the start.
+- **Bounded buffer.** At most 2,000 finished plays are buffered, about a week of heavy listening. Beyond that the oldest are kept and the rest are counted as lost on the status screen.
+- **Delete and the off-switch** are applied in memory first and retried in storage (see the controls above).
+
 ## 3. Qualification, confidence, countable
 
 - **`qualification`** uses the vault's q1 rule, with `played_ms` = M and the stated duration = D:
@@ -138,6 +149,7 @@ The recorder does not use any provider's API, SDK or website. It reads what Andr
 - **Playback speed** is ignored: 1× is assumed, as in the relay.
 - **Rapid skips:** skips less than 3 s apart merge into one short play (see the settle rule).
 - **No duration:** with no stated duration, "back to 0" is never treated as a repeat. It stays one play, flagged `ambiguous_restart`.
+- **Delete during a storage failure:** a delete that has not yet reached storage is held only in memory. If the Companion process dies first, the request is lost and the owner must delete again (the screen reported it as not done).
 - **Outbox capacity:** the outbox holds 50,000 plays. When full, new plays are counted as "outbox full" and not stored; the oldest are kept. Until LDE.4b there is no upload to drain it, so export and delete are the only way to make room (about 2–3 years of heavy listening).
 - **Lost observation:** at most one 30 s checkpoint interval is lost when the process dies or the phone reboots, and those plays are marked `low` confidence.
 
@@ -158,7 +170,7 @@ Not exported: device identity, relay credentials, boot counts and monotonic cloc
 
 ## 7. Tests
 
-`android-companion/app/src/test/java/com/listeningmirror/companion/logic/recorder/RecorderTests.kt` contains 48 synthetic tests (invented tracks only), run by `./gradlew :app:testDebugUnitTest` and in CI:
+68 synthetic tests (invented tracks only) in `android-companion/app/src/test/java/com/listeningmirror/companion/logic/recorder/`, run by `./gradlew :app:testDebugUnitTest` and in CI. `RecorderTests.kt` has 48, `RecorderEngineTests.kt` has 20:
 
 - **Tracker:**
   - off by default and needs consent;
@@ -191,6 +203,24 @@ Not exported: device identity, relay credentials, boot counts and monotonic cloc
 - **Store:** dedupe and sequence numbers never reused; capacity; atomic failed commit; codec round trip with tabs, newlines, backslashes and Unicode; damaged settings fall back to off.
 - **Export:** escaping (quotes, control characters, U+2028); exact field whitelist; no internal clocks; stable flag names.
 - **Static checks:** no network code in the recorder; the database lives in `noBackupFilesDir`; the recorder activity is not exported; the relay is fed before the recorder; logs carry no track data.
+- **Engine durability** (`RecorderEngineTests`, with a store that fails before writing, fails after writing, or fails reads, saves and deletes):
+  - a failed commit keeps the finished play and the next step stores it;
+  - many failed steps lose nothing and store in order, once;
+  - a commit that reached disk but reported failure is not duplicated;
+  - the retry buffer is bounded and counts what it drops;
+  - process death while plays are buffered recovers them once from the checkpoint;
+  - process death after an ambiguous commit;
+  - unreadable storage at start, then recovery and resume;
+  - recording stays off until settings can be read;
+  - turning off works when the save fails, and plays finished before are kept;
+  - turning on is not applied unless saved;
+  - switching a source off is fail-safe;
+  - observations queued behind turn-off are ignored;
+  - observations queued behind delete start a fresh play;
+  - a failed delete is retried first and nothing deleted is written back;
+  - a delete requested before storage was readable stops old checkpoints coming back;
+  - storage failures never throw.
+- **Disclosure:** names the private-session limitation and what to do; consent to the earlier notice no longer records; the screen uses the shared text.
 
 The SQLite store mirrors the in-memory store's contract. It has no JVM test, because there is no Android test runtime and no new dependency. The soak test covers it on a real device.
 
@@ -203,7 +233,7 @@ The SQLite store mirrors the in-memory store's contract. It has no JVM test, bec
 ### Setup (day 0)
 1. Install 1.4-local-recorder from the `companion-latest` release once this PR is merged, or from the PR's CI artifact.
 2. Confirm the relay works as before: Mirror shows phone playback, and the ambient toggle works.
-3. Open Recorder settings and turn recording on. Check that the disclosure appears, and that Spotify, YouTube Music and YouTube are on and "Other media apps" cannot be enabled.
+3. Open Recorder settings and turn recording on. Check that the disclosure appears and mentions Spotify private sessions, and that Spotify, YouTube Music and YouTube are on and "Other media apps" cannot be enabled.
 4. Note the Companion's battery use (Settings → Battery) as a baseline.
 
 ### Daily scripted checks (about 10 minutes a day)
@@ -237,6 +267,7 @@ The SQLite store mirrors the in-memory store's contract. It has no JVM test, bec
    - export and delete-all work;
    - after delete-all the status shows 0 plays;
    - turning recording off stops new plays immediately;
+   - the status never shows "storage FAILING" or lost plays (if it does, record the failure type, which is shown without track data);
    - `adb logcat -s LdeRecorder` shows no track data.
 
 If any criterion fails, record the scenario (without track names) and fix it under LDE.4a before LDE.4b.

@@ -11,6 +11,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.listeningmirror.companion.logic.recorder.PolicyStatus
+import com.listeningmirror.companion.logic.recorder.RecorderDisclosure
 import com.listeningmirror.companion.logic.recorder.RecorderExport
 import com.listeningmirror.companion.logic.recorder.RecorderSettings
 import com.listeningmirror.companion.logic.recorder.SourcePolicies
@@ -39,7 +40,7 @@ class RecorderActivity : AppCompatActivity() {
         root.addView(column)
 
         column.addView(label("LOCAL LISTENING RECORDER", 13f, mono = true))
-        column.addView(label(DISCLOSURE, 12f))
+        column.addView(label(RecorderDisclosure.TEXT, 12f))
 
         toggle = Button(this).apply { setOnClickListener { onToggle() } }
         column.addView(toggle)
@@ -73,13 +74,21 @@ class RecorderActivity : AppCompatActivity() {
     }
 
     private fun onToggle() {
-        io({ store.loadSettings() }) { s ->
-            if (s.enabled) {
+        io({ store.loadSettings() }, onError = { e ->
+            // Stopping must never depend on reading the database.
+            AlertDialog.Builder(this)
+                .setTitle("Recorder storage cannot be read (${e.javaClass.simpleName})")
+                .setMessage("Turn recording off anyway? Recording stops at once; the setting is saved when storage works again.")
+                .setPositiveButton("Turn off") { _, _ -> save(RecorderSettings(enabled = false)) }
+                .setNegativeButton("Cancel", null)
+                .show()
+        }) { s ->
+            if (recording(s)) {
                 save(s.copy(enabled = false))
             } else {
                 AlertDialog.Builder(this)
-                    .setTitle("Record listening on this phone?")
-                    .setMessage(DISCLOSURE + "\n\nYou can turn this off, export or delete everything at any time.")
+                    .setTitle(if (s.enabled) "The recording notice has changed" else "Record listening on this phone?")
+                    .setMessage(RecorderDisclosure.TEXT + "\n\n" + RecorderDisclosure.CONSENT_FOOTER)
                     .setPositiveButton("Turn on") { _, _ ->
                         save(s.copy(enabled = true, disclosureAccepted = RecorderSettings.CURRENT_DISCLOSURE))
                     }
@@ -89,22 +98,37 @@ class RecorderActivity : AppCompatActivity() {
         }
     }
 
+    /** On only if the owner accepted the current notice. */
+    private fun recording(s: RecorderSettings) = s.enabled && s.disclosureAccepted >= RecorderSettings.CURRENT_DISCLOSURE
+
+    /**
+     * Settings go through the running recorder, on its thread, behind any
+     * queued observations. Turning something off takes effect there even
+     * if the database write fails (it is retried); turning on needs the write.
+     */
     private fun save(s: RecorderSettings) {
-        io({ store.saveSettings(s) }) {
-            ListeningRecorder.current?.reloadSettings()
-            refresh()
-        }
+        val queued = ListeningRecorder.current?.updateSettings(s) { saved ->
+            runOnUiThread {
+                if (!saved) toastStatus(if (recording(s)) "Could not save; recording was not turned on." else "Applied, but not saved yet; the recorder keeps retrying.")
+                refresh()
+            }
+        } ?: false
+        if (!queued) io({ store.saveSettings(s) }, onError = { toastStatus("Could not save settings: ${it.javaClass.simpleName}"); refresh() }) { refresh() }
     }
 
     private fun refresh() {
         io({ Triple(store.loadSettings(), store.stats(), store.page((store.stats().lastSeq - 10).coerceAtLeast(0), 10)) }) { (s, st, page) ->
-            toggle.text = if (s.enabled) "Turn recording off" else "Turn recording on…"
+            toggle.text = when {
+                recording(s) -> "Turn recording off"
+                s.enabled -> "Review the updated notice…"
+                else -> "Turn recording on…"
+            }
             sources.removeAllViews()
             for (policy in SourcePolicies.ALL) {
                 val reviewed = policy.status == PolicyStatus.REVIEWED_LOCAL_PERSONAL
                 sources.addView(CheckBox(this).apply {
                     text = if (reviewed) policy.label else "${policy.label} (not reviewed: cannot be recorded)"
-                    isEnabled = reviewed && s.enabled
+                    isEnabled = reviewed && recording(s)
                     isChecked = reviewed && (s.sourceEnabled[policy.source] ?: policy.enabledByDefault)
                     setOnCheckedChangeListener { _, checked ->
                         save(s.copy(sourceEnabled = s.sourceEnabled + (policy.source to checked)))
@@ -112,13 +136,22 @@ class RecorderActivity : AppCompatActivity() {
                 })
             }
             status.text = buildString {
-                append("recording       ").append(if (s.enabled) "ON" else "OFF").append('\n')
+                append("recording       ").append(if (recording(s)) "ON" else "OFF").append('\n')
                 append("plays stored    ").append(st.plays).append(" / ").append(store.capacity).append('\n')
                 append("countable       ").append(st.countable).append('\n')
                 append("in progress     ").append(st.openPlays).append('\n')
                 append("first / last    ").append(fmt(st.firstWallMs)).append(" / ").append(fmt(st.lastWallMs)).append('\n')
                 append("not stored      ").append(st.droppedEmpty).append(" empty, ").append(st.droppedFull).append(" outbox full\n")
                 append("uploaded        never (LDE.4a is local-only)")
+                ListeningRecorder.current?.health?.let { h ->
+                    if (h.consecutiveFailures > 0 || h.pendingPlays > 0 || h.deletePending || h.settingsUnsaved) {
+                        append("\nstorage         FAILING (${h.lastFailure}); retrying every 30 s")
+                        append("\n  waiting       ${h.pendingPlays} play(s)")
+                        if (h.deletePending) append(", delete")
+                        if (h.settingsUnsaved) append(", settings")
+                    }
+                    if (h.lostUnpersisted > 0) append("\n  lost          ${h.lostUnpersisted} play(s) (storage failed too long)")
+                }
             }
             recent.text = if (page.isEmpty()) "(none)" else page.reversed().joinToString("\n\n") { sp ->
                 val p = sp.play
@@ -164,11 +197,16 @@ class RecorderActivity : AppCompatActivity() {
             .setTitle("Delete all recorded listening?")
             .setMessage("Every stored play and every play in progress is removed from this phone. This cannot be undone. Your settings are kept.")
             .setPositiveButton("Delete") { _, _ ->
-                val rec = ListeningRecorder.current
-                if (rec != null) {
-                    rec.deleteAll { runOnUiThread { toastStatus("Deleted."); refresh() } }
-                } else {
-                    io({ store.deleteAll() }) { toastStatus("Deleted."); refresh() }
+                val queued = ListeningRecorder.current?.deleteAll { ok ->
+                    runOnUiThread {
+                        toastStatus(if (ok) "Deleted." else "Plays in progress were discarded, but the stored history could not be deleted yet. The recorder retries before writing anything else.")
+                        refresh()
+                    }
+                } ?: false
+                if (!queued) {
+                    io({ store.deleteAll() }, onError = { toastStatus("Delete failed: ${it.javaClass.simpleName}. Nothing was deleted; try again.") }) {
+                        toastStatus("Deleted."); refresh()
+                    }
                 }
             }
             .setNegativeButton("Cancel", null)
@@ -202,13 +240,5 @@ class RecorderActivity : AppCompatActivity() {
 
     companion object {
         private const val REQ_EXPORT = 4001
-
-        const val DISCLOSURE =
-            "When on, the Companion keeps a private log of what you play in Spotify, YouTube Music and YouTube on " +
-                "this phone: artist, title, album, how long you actually listened, and when. It reads the same media " +
-                "information it already shows on the Mirror; it does not listen to audio for this.\n\n" +
-                "The log stays on this phone, in storage that is excluded from Android backups. It is not uploaded to " +
-                "Listening Mirror or anywhere else. Other media apps and ambient recognitions are not recorded. " +
-                "Recording is off until you turn it on."
     }
 }

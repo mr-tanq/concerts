@@ -60,7 +60,7 @@ private class Phone(settings: RecorderSettings = ON, capacity: Int = RecorderSto
     fun pass(ms: Long) { elapsed += ms }
     fun see(vararg o: Observation) = record(engine.observe(o.toList(), now()))
     fun tick() = record(engine.tick(now()))
-    fun settings(s: RecorderSettings) = record(engine.updateSettings(s))
+    fun settings(s: RecorderSettings) = engine.updateSettings(s)
 
     /** The Companion process dies (nothing runs) and starts again later. */
     fun processRestart(gapMs: Long) {

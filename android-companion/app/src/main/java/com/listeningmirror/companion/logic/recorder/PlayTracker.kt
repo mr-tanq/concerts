@@ -93,6 +93,9 @@ class PlayTracker(
                 now.elapsedMs < p.lastElapsedMs
             if (rebooted) {
                 result += finish(p, p.lastAudibleElapsedMs, EndReason.DEVICE_RESTART, PlayFlags.END_INFERRED)
+            } else if (now.elapsedMs - p.lastElapsedMs > config.resumeWindowMs) {
+                // Too long since the checkpoint for any resume to be accepted.
+                result += finish(p, p.lastAudibleElapsedMs, EndReason.PROCESS_DEATH, PlayFlags.END_INFERRED)
             } else {
                 open[p.packageName] = p
                 pendingResume += p.packageName

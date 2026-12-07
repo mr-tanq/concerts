@@ -72,6 +72,6 @@ data class RecorderSettings(
     }
 
     companion object {
-        const val CURRENT_DISCLOSURE = 1
+        const val CURRENT_DISCLOSURE = RecorderDisclosure.VERSION
     }
 }
