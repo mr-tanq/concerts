@@ -1,0 +1,228 @@
+# Listening Vault production deployment (LDE.1a + LDE.1b + LDE.4b)
+
+Status, 8 December 2026: **prepared and rehearsed, not applied.** Production
+is unchanged.
+
+| Gate | State |
+|---|---|
+| A. Encrypted backup | **Done (owner, 8 December 2026):** created and verified on the owner's phone (Termux), PostgreSQL 18.7 client against the 17.6 server. 51,286 bytes, 7 tables, 6 rows, schemas `private` and `public`; manifest verification passed. This matches section 1: 3 `private` tables with 4 + 1 + 1 rows and 4 empty `public` tables. Restoring it needs PostgreSQL **18 or newer** client tools (section 2) |
+| B. API exposure check | Waiting for the owner (section 3) |
+| C. Apply | Waiting for the owner's explicit approval, after B |
+| Ingestion / Companion activation | Stays off (separate approval, HISTORY_SYNC.md §9) |
+
+What is deployed:
+
+| Step | Files | Effect |
+|---|---|---|
+| LDE.1a | `20261206090000_lde1a_harden_ambient_control_rls.sql`, `20261206090100_lde1a_legacy_trigger_search_path.sql` | RLS on `private.ambient_control`; pinned `search_path` on two legacy trigger functions. No behaviour change |
+| LDE.1b | `20261206100000_lde1b_listening_vault.sql` | The `lde` schema (empty) and 19 owner-only `lde_*` RPCs |
+| LDE.4b | `20261208090000_lde4b_device_history_ingest.sql` | Device pairing and ingestion tables (empty), 7 `lde_device_*` RPCs. Ingestion **off** for every owner; no device can upload |
+
+What stays off afterwards: owner ingestion (`device_ingest_enabled = false`),
+every device (none exist; no pairing code exists), the Companion
+(`HistorySyncActivation.ACTIVATION_ALLOWED = false`), and all imports. No
+history is uploaded or imported by this deployment.
+
+## 1. Read-only checks already done on production (8 December 2026)
+
+Run through the Supabase connector, read-only (catalog queries and
+`supabase/ops/lde-deploy-verify.sql`; nothing was written):
+
+| Check | Result |
+|---|---|
+| `lde-deploy-verify.sql` | **ALL true**, stage `baseline`, 21 checks |
+| Relay and ambient function bodies | 9/9 identical to `live-fingerprint.json` |
+| Execute grants and RLS flags | identical to the fingerprint |
+| PostgreSQL | 17.6 |
+| Database size | 11.7 MB (warn 300, imports stop 350, Free limit 500) |
+| Row counts | `auth.users` 1, `transport_devices` 4, `current_playback` 1, `ambient_control` 1 (as fingerprinted) |
+| `lde` objects | none (no schema, no `lde*` relations, types or functions) |
+| API roles on `private` | no USAGE |
+| `public` | the 9 legacy tables and views, 9 functions; nothing else |
+| `postgres` settings | `search_path = "$user", public, extensions` (rehearsed with the same) |
+| Event triggers | Supabase's standard ones (`pgrst_ddl_watch` reloads the API schema cache after DDL) |
+| Migration history | 7 rows (August 2026: `phase1b2_*`, `ambient_*`); none for LDE. This corrects drift note D-1, which said it was empty |
+| Security advisors | `function_search_path_mutable` ×2 (fixed by LDE.1a), `anon/authenticated_security_definer_function_executable` for the 7 relay and ambient RPCs (by design), `rls_enabled_no_policy` ×2 on `private` (by design, definer access only), leaked-password protection off |
+
+Correction found while preparing: the recorded baseline gave `PUBLIC`
+execute on the five ambient RPCs. Production does not (only the named roles
+have it). The baseline now matches production; the API roles' effective
+access is unchanged.
+
+Not checkable from here: which schemas the Data API exposes (section 3), and
+the backup (section 2), which needs the owner's database password and runs on
+the owner's own computer.
+
+## 2. Step A (owner): a fresh, verified, encrypted backup. Required
+
+No migration is applied without it. The Free plan has no dashboard backups.
+Use the existing tool, `scripts/lde/backup/lde-backup.mjs`
+([BACKUP_RESTORE.md](BACKUP_RESTORE.md)).
+
+**Why the owner must do this:** the tool needs the database password, which
+is not available to Claude and must not be shared in chat, and the backup
+belongs on the owner's own device, outside the (public) repository. The
+cloud session also only has PostgreSQL 16 client tools; the tool refuses a
+`pg_dump` older than the server (17.6).
+
+Prerequisites on the owner's computer:
+1. Node 20 or newer, and a clone of this repository (for the script only).
+2. PostgreSQL client tools **17 or newer** (`pg_dump --version`):
+   - macOS: `brew install postgresql@17`, then
+     `export PG_BIN="$(brew --prefix postgresql@17)/bin"` (the tool uses
+     `PG_BIN` if set);
+   - Windows: the EDB installer for PostgreSQL 17 ("Command Line Tools"
+     only), then `set PG_BIN=C:\Program Files\PostgreSQL\17\bin`;
+   - Debian/Ubuntu: `sudo apt install postgresql-client-17` from the PGDG
+     repository.
+   No account, no cost.
+3. The database password: Dashboard → Project Settings → Database (reset it
+   there only if it is lost; that does not affect the relay, which uses its
+   own device secrets).
+4. The **Session pooler** connection string: Dashboard → Connect → Session
+   pooler (port 5432, IPv4). Not the transaction pooler (6543), not the
+   direct host (IPv6 only on Free).
+5. A new passphrase of at least 16 characters, saved in a password manager
+   first. **A lost passphrase means a lost backup.**
+
+Commands (outside any git repository; nothing is echoed or stored):
+
+```sh
+mkdir -p ~/lm-backups && cd ~/lm-backups
+read -rs LDE_DATABASE_URL; export LDE_DATABASE_URL          # paste, Enter
+read -rs LDE_BACKUP_PASSPHRASE; export LDE_BACKUP_PASSPHRASE
+node /path/to/concerts/scripts/lde/backup/lde-backup.mjs backup --out ~/lm-backups/2026-12-08-pre-lde.ldebak
+node /path/to/concerts/scripts/lde/backup/lde-backup.mjs verify --in ~/lm-backups/2026-12-08-pre-lde.ldebak
+unset LDE_DATABASE_URL LDE_BACKUP_PASSPHRASE
+```
+
+The backup is good when:
+- `verify` reports the authentication tag and the manifest hash as valid and
+  lists the archive;
+- the manifest (`.manifest.json`, counts only) shows `private.transport_devices` 4,
+  `private.current_playback` 1, `private.ambient_control` 1 (the values in
+  section 1);
+- a second copy is kept off the computer (for example an encrypted USB drive
+  or personal cloud storage; the file is already encrypted).
+
+Report back only "backup verified" and the manifest's row counts and size,
+never the connection string, password or passphrase.
+
+**Client and server versions.** A newer client is fine for taking the
+backup (`pg_dump` 18 reads a 17 server). The archive can then only be read by
+`pg_restore` 18 or newer, whatever the target server's version; the tool says
+so clearly if an older one is used. Restoring into a PostgreSQL 17 server
+with the 18 client works: tested in CI by
+`scripts/lde/db/backup-cross-version.test.mjs` (job `postgres-17-18`), which
+backs up a production-shaped synthetic database (7 tables, 6 rows) and a
+deployed vault with an active build on a 17 server with the 18 client,
+restores both into empty 17 databases, and checks that functions, grants,
+RLS, policies and rows are identical, the relay works, and
+`lde-deploy-verify.sql` passes. Planner statistics entries (which a 17
+server cannot load) are skipped on restore; ANALYZE rebuilds them.
+
+On Android, Termux works: `pkg install nodejs postgresql`, then the same
+commands (keep the backup in Termux's home directory or shared storage, not
+inside the repository clone).
+
+## 3. Step B (owner): API schema exposure. Required
+
+Dashboard → Project Settings → Data API → **Exposed schemas** must not
+contain `lde` or `private` (normally `public` and `graphql_public`). Leave it
+as it is; the vault is reached only through the `public.lde_*` RPCs.
+
+Optional cross-check from any terminal, with the publishable key the web app
+already uses (read-only):
+
+```sh
+curl -s -H "apikey: <publishable key>" -H "Accept-Profile: lde" https://lsnhmthhtjinyidnojiq.supabase.co/rest/v1/
+```
+
+Expected: an error `PGRST106` that lists the exposed schemas without `lde`.
+
+## 4. Step C (after approval): apply, verifying after every step
+
+Order is fixed. Each file is one transaction: if anything fails, nothing of
+that file is applied (rehearsed). Paste each file whole into the SQL editor
+(Dashboard → SQL Editor, runs as `postgres`) and run it, then run
+`supabase/ops/lde-deploy-verify.sql` and check the first row says
+`ALL | true` and `stage` says the expected stage.
+
+| # | Run | Expected `stage` | Then |
+|---|---|---|---|
+| 0 | `lde-deploy-verify.sql` | `baseline`, ALL true | Stop if not |
+| 1 | LDE.1a file 1, then file 2 (between them one check fails by design) | `lde1a` | Live relay check (below) |
+| 2 | LDE.1b | `lde1b` | |
+| 3 | LDE.4b | `lde4b` | `lde4b_ingestion_disabled`: 0 / 0 / 0 |
+
+If Claude applies the migrations instead (with the owner's approval, through
+the Supabase connector), it applies the same statements and records them in
+`supabase_migrations.schema_migrations`. When pasting in the SQL editor, the
+history can be recorded afterwards (optional, keeps the history complete):
+
+```sql
+insert into supabase_migrations.schema_migrations (version, name) values
+  ('20261206090000', 'lde1a_harden_ambient_control_rls'),
+  ('20261206090100', 'lde1a_legacy_trigger_search_path'),
+  ('20261206100000', 'lde1b_listening_vault'),
+  ('20261208090000', 'lde4b_device_history_ingest')
+on conflict do nothing;
+```
+
+### After the last step
+
+1. **Relay, live:** play something on the phone; the web shows it. Toggle the
+   ambient remote on the web; the phone acknowledges.
+2. **Capacity:** `supabase/ops/capacity-check.sql` shows `ok`, about 1 MB
+   more than before (rehearsed: under 2 MB).
+3. **Advisors** (Dashboard → Advisors → Security). Expected changes:
+   - gone: the two `function_search_path_mutable` warnings;
+   - new, by design: `anon_security_definer_function_executable` for
+     `lde_device_pair` and `lde_device_upload` (they authenticate by device
+     token; every failure looks the same), and
+     `authenticated_security_definer_function_executable` for the 24 other
+     `lde_*` RPCs (each checks `auth.uid()` and touches only the caller's
+     rows).
+   Any other new finding: stop and roll back.
+4. Do **not** call `lde_device_ingest_set`, create a pairing code, or import.
+
+## 5. Rollback
+
+Each rollback is one transaction. Then run `lde-deploy-verify.sql` and check
+the expected stage. The rehearsal proves the chain ends with a schema
+identical to today's production.
+
+| From | Run | Then `stage` | Data |
+|---|---|---|---|
+| LDE.4b | `supabase/ops/lde4b-rollback.sql` | `lde1b` | Deletes Companion uploads (none exist while activation is off) |
+| LDE.1b | `supabase/ops/lde1b-rollback.sql` | `lde1a` | Drops the vault (empty unless imports were run) |
+| LDE.1a | `supabase/ops/lde1a-rollback.sql` | `baseline` | None |
+
+Roll back in that order only. A failure after LDE.1a that affects the relay:
+roll back everything above it first. To restore from the backup instead, see
+[BACKUP_RESTORE.md](BACKUP_RESTORE.md) (into an empty project only).
+
+## 6. Rehearsal (CI)
+
+`scripts/lde/db/deploy-rehearsal.test.mjs`, on the recorded production
+baseline with production's `search_path`. CI runs it, and the whole LDE
+database suite, twice: on the runner's default PostgreSQL and on
+PostgreSQL 17 (production's major version, job `postgres-17-18`):
+- the verification passes at baseline and after every step, and runs in a
+  READ ONLY transaction;
+- the relay and ambient remote give identical results at every stage;
+- capacity grows by under 2 MB;
+- after deployment, ingestion is off and an upload is refused;
+- a migration that fails part-way leaves nothing behind, and then applies;
+- the verification catches 12 kinds of unsafe state (grants on `lde`, schema
+  usage, RPC permissions, internal helpers, RLS, ingestion on, changed relay
+  bodies or grants, a new `public` view, an unpinned `search_path`, `private`
+  usage, LDE.1a undone);
+- rollback 4b → 1b → 1a returns to a schema identical (`pg_dump -s`) to the
+  untouched baseline; re-deployment then works; pasting an applied migration
+  again fails without damage.
+
+## 7. Approval
+
+Nothing in sections 4–5 runs without the owner's explicit approval, given
+after step A (backup verified) and step B (exposure checked).

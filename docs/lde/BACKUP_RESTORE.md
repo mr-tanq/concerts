@@ -35,8 +35,10 @@ file is ever committed.
 ## Taking a backup of production (owner, on their own computer)
 
 Prerequisites:
-- PostgreSQL **17** client tools (`pg_dump --version` must be ≥ the server's 17.6).
-  The tool refuses an older `pg_dump`.
+- PostgreSQL **17 or newer** client tools (`pg_dump --version` must be ≥ the
+  server's 17.6). The tool refuses an older `pg_dump`. A newer client (for
+  example 18) is fine; then restores also need that client or newer (below).
+  On Android, Termux's `pkg install nodejs postgresql` works.
 - The database password (Dashboard → Project Settings → Database).
 - The **Session pooler** connection string (IPv4; the direct host is IPv6-only on
   Free). It looks like:
@@ -64,6 +66,12 @@ Keep at least two generations. Store the passphrase in a password manager.
 
 Restore into an **empty** project or database. Restoring over production is
 not a supported path.
+
+Client version: an archive can only be read by `pg_restore` at least as new
+as the `pg_dump` that wrote it (the manifest's `pgDumpMajor`). `verify` and
+`restore` check this first. The target server may be older than the client
+(18 client into a 17 server is tested in CI). Planner statistics entries,
+which newer clients may write, are skipped on restore.
 
 Prerequisites on the target:
 1. Supabase (or the shim, for tests): the roles `anon`, `authenticated`,
