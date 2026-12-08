@@ -10,6 +10,7 @@ import com.listeningmirror.companion.logic.recorder.RecorderSettings
 import com.listeningmirror.companion.logic.recorder.RecorderStats
 import com.listeningmirror.companion.logic.recorder.RecorderStore
 import com.listeningmirror.companion.logic.recorder.StoredPlay
+import com.listeningmirror.companion.logic.sync.SyncOutbox
 import java.io.File
 
 /**
@@ -21,7 +22,7 @@ import java.io.File
 class SqliteRecorderStore private constructor(
     private val db: SQLiteDatabase,
     override val capacity: Int,
-) : RecorderStore {
+) : RecorderStore, SyncOutbox {
 
     override fun loadSettings(): RecorderSettings = RecordCodec.decodeSettings(meta(K_SETTINGS))
 
@@ -113,7 +114,57 @@ class SqliteRecorderStore private constructor(
         }
     }
 
+    // ------------------------------------------------ LDE.4b upload outbox
+
+    override fun pendingPage(afterSeq: Long, limit: Int): List<StoredPlay> = db.rawQuery(
+        "select device_seq, body from plays where device_seq > ? and sync_state = 0 order by device_seq limit ?",
+        arrayOf(afterSeq.toString(), limit.toString()),
+    ).use { c ->
+        buildList {
+            while (c.moveToNext()) {
+                // An unreadable row is skipped here; it stays in the outbox and in the export.
+                runCatching { StoredPlay(c.getLong(0), RecordCodec.decodePlay(c.getString(1))) }.getOrNull()?.let { add(it) }
+            }
+        }
+    }
+
+    /** Ack-before-delete: only plays the Vault acknowledged are removed, in one transaction. */
+    override fun acknowledge(clientPlayIds: Collection<String>) {
+        if (clientPlayIds.isEmpty()) return
+        db.beginTransaction()
+        try {
+            for (chunk in clientPlayIds.chunked(500)) {
+                db.delete("plays", "client_play_id in (" + chunk.joinToString(",") { "?" } + ")", chunk.toTypedArray())
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    override fun setAside(rejected: Map<String, String>) {
+        if (rejected.isEmpty()) return
+        db.beginTransaction()
+        try {
+            for ((id, code) in rejected) {
+                db.update("plays", ContentValues().apply { put("sync_state", SYNC_SET_ASIDE); put("sync_code", code) },
+                    "client_play_id = ?", arrayOf(id))
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    override fun pendingCount(): Long = count("select count(*) from plays where sync_state = 0")
+    override fun setAsideCount(): Long = count("select count(*) from plays where sync_state = $SYNC_SET_ASIDE")
+
+    override fun deleteGeneration(): Long = DELETES.get()
+
     override fun deleteAll() {
+        // Counted before the delete starts, so an upload run that is between
+        // batches stops even if the delete then fails (it is retried).
+        DELETES.incrementAndGet()
         db.beginTransaction()
         try {
             db.delete("plays", null, null)
@@ -142,7 +193,11 @@ class SqliteRecorderStore private constructor(
 
     companion object {
         const val FILE_NAME = "lde-recorder.db"
-        private const val SCHEMA_VERSION = 1
+        /** Process-wide: every handle to the database file shares it. */
+        private val DELETES = java.util.concurrent.atomic.AtomicLong()
+        private const val SCHEMA_VERSION = 2
+        /** plays.sync_state: 0 waiting for upload, 2 rejected by the Vault (kept, not resent). */
+        private const val SYNC_SET_ASIDE = 2
         private const val K_SETTINGS = "settings"
         private const val K_SEQ = "device_seq"
         private const val K_DROPPED_FULL = "dropped_full"
@@ -189,6 +244,11 @@ class SqliteRecorderStore private constructor(
                         body text not null)""")
                     db.execSQL("create table if not exists open_plays (package text primary key, body text not null)")
                     db.execSQL("create table if not exists meta (key text primary key, value text not null)")
+                    if (db.version < 2) {
+                        // LDE.4b: upload state. Existing plays start as "waiting".
+                        db.execSQL("alter table plays add column sync_state integer not null default 0")
+                        db.execSQL("alter table plays add column sync_code text")
+                    }
                     db.version = SCHEMA_VERSION
                     db.setTransactionSuccessful()
                 } finally {

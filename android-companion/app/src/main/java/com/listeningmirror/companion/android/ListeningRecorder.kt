@@ -65,6 +65,8 @@ class ListeningRecorder(context: Context) {
                 store = LazyRecorderStore { SqliteRecorderStore.get(appContext) },
                 newId = { UUID.randomUUID().toString() },
                 utcOffsetMin = { wall -> TimeZone.getDefault().getOffset(wall) / 60_000 },
+                // LDE.4b durability: a delete-all survives process death (a marker file).
+                deleteIntent = HistorySync.deleteIntent(appContext),
             )
             engine = e
             val r = e.start(bootCount(), now())
@@ -155,7 +157,12 @@ class ListeningRecorder(context: Context) {
             Log.w(TAG, "$what failed: ${e.javaClass.simpleName}")
         } finally {
             reschedule()
+            val before = counters?.playsStored ?: 0L
             counters = engine?.counters()
+            // LDE.4b: new plays in the outbox may need an upload job. With
+            // activation off this returns at once; it never does network I/O.
+            val added = (counters?.playsStored ?: 0L) - before
+            if (added > 0) HistorySync.nudge(appContext, added)
             val h = engine?.health()
             if (h != null && h.consecutiveFailures > 0 && h != health) {
                 Log.w(TAG, "storage failing: ${h.consecutiveFailures} attempt(s), ${h.pendingPlays} play(s) buffered, ${h.lastFailure}")

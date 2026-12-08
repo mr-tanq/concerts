@@ -164,7 +164,7 @@ benchmark below.
 | `lde_delete_source(source, 'delete <source>', max_rows)` / `lde_delete_all('DELETE ALL LISTENING HISTORY', max_rows)` | Bounded and complete. Deleting the auth user cascades everything |
 
 Not included yet:
-- Companion device credentials (`ingest_devices`, pairing codes): LDE.4b;
+- Companion device credentials (`ingest_devices`, pairing codes): added by LDE.4b, see [HISTORY_SYNC.md](HISTORY_SYNC.md);
 - the cross-source matcher: LDE.3c;
 - an affinity projection: LDE.5, private.
 

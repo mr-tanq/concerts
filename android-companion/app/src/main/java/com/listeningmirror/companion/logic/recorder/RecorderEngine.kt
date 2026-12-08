@@ -25,6 +25,8 @@ data class EngineCounters(
     val commits: Long,
     /** Steps whose checkpoint did not change: no database write at all. */
     val commitsSkipped: Long,
+    /** Finished plays written to the outbox (LDE.4b schedules an upload only when this grows). */
+    val playsStored: Long = 0,
 )
 
 /**
@@ -59,12 +61,34 @@ data class EngineCounters(
  *  - No timer when nothing can change: [nextWakeDelayMs] is null while no
  *    play is open, so the Android side schedules no tick at all.
  */
+/**
+ * A delete-all request that survives process death (LDE.4b durability fix).
+ * Kept outside the database (a marker file on the phone), because it matters
+ * exactly when the database cannot be written. Implementations throw a
+ * RuntimeException on failure.
+ */
+interface DeleteIntent {
+    fun isSet(): Boolean
+    fun set()
+    fun clear()
+
+    companion object {
+        /** In memory only: the LDE.4a behaviour (tests, or when no file can be used). */
+        val NONE = object : DeleteIntent {
+            override fun isSet() = false
+            override fun set() {}
+            override fun clear() {}
+        }
+    }
+}
+
 class RecorderEngine(
     private val store: RecorderStore,
     newId: () -> String,
     utcOffsetMin: (Long) -> Int,
     config: TrackerConfig = TrackerConfig(),
     private val maxPending: Int = MAX_PENDING,
+    private val deleteIntent: DeleteIntent = DeleteIntent.NONE,
 ) {
     private val tracker = PlayTracker(newId, utcOffsetMin, config)
 
@@ -77,6 +101,8 @@ class RecorderEngine(
     private val pending = mutableListOf<CompletedPlay>()
     private var pendingEmpty = 0
     private var deletePending = false
+    /** The durable delete marker must still be removed; nothing new is written until it is. */
+    private var intentToClear = false
     private var settingsDirty = false
     private var consecutiveFailures = 0
     private var lostUnpersisted = 0L
@@ -91,8 +117,9 @@ class RecorderEngine(
     private var ticks = 0L
     private var commits = 0L
     private var commitsSkipped = 0L
+    private var playsStored = 0L
 
-    fun counters() = EngineCounters(observations, ticks, commits, commitsSkipped)
+    fun counters() = EngineCounters(observations, ticks, commits, commitsSkipped, playsStored)
 
     /** True once settings have been read. Before that, nothing is known and the caller should keep feeding. */
     val isStarted: Boolean get() = started
@@ -110,10 +137,10 @@ class RecorderEngine(
         return tracker.nextDeadlineMs(now)
     }
 
-    private fun needsFlush() = pending.isNotEmpty() || pendingEmpty > 0 || deletePending || settingsDirty
+    private fun needsFlush() = pending.isNotEmpty() || pendingEmpty > 0 || deletePending || intentToClear || settingsDirty
 
     fun health() = EngineHealth(started, pending.size, consecutiveFailures, lostUnpersisted, lastFailure,
-        deletePending, settingsDirty)
+        deletePending || intentToClear, settingsDirty)
 
     fun hasOpenPlays() = tracker.openPlays().isNotEmpty()
 
@@ -136,6 +163,12 @@ class RecorderEngine(
     /** Null while storage cannot be read: nothing is recorded until it can be. */
     private fun ensureStarted(now: Clock): StepResult? {
         if (started) return StepResult()
+        // A delete requested before the process died (or the phone rebooted)
+        // and never confirmed by storage is carried out before anything else.
+        if (!deletePending && runCatching { deleteIntent.isSet() }.getOrDefault(false)) {
+            deletePending = true
+            intentToClear = true
+        }
         val loaded: RecorderSettings
         val persisted: List<OpenPlay>
         try {
@@ -216,8 +249,15 @@ class RecorderEngine(
         pendingEmpty = 0
         deletePending = true
         committedCheckpoint = null
+        // Durable first: if the process dies before storage confirms, the
+        // next start deletes. If even the marker cannot be written, the
+        // request is still held in memory and retried (as in LDE.4a).
+        intentToClear = try { deleteIntent.set(); true } catch (e: RuntimeException) { false }
         return flush()
     }
+
+    /** True while a delete-all has not yet been confirmed by storage (also blocks uploads). */
+    val deleteRequested: Boolean get() = deletePending || intentToClear
 
     private fun persist(r: StepResult): StepResult {
         for (p in r.completed) {
@@ -246,6 +286,13 @@ class RecorderEngine(
                 deletePending = false
                 committedCheckpoint = null
             }
+            // Until the marker is gone, a restart would run the delete again,
+            // so nothing new may be stored before it is removed: then a
+            // repeated delete can only remove what the owner asked to delete.
+            if (intentToClear) {
+                deleteIntent.clear()
+                intentToClear = false
+            }
             if (settingsDirty) {
                 store.saveSettings(settings)
                 settingsDirty = false
@@ -260,6 +307,7 @@ class RecorderEngine(
                 } else {
                     store.commit(pending.toList(), open, pendingEmpty)
                     commits++
+                    playsStored += pending.size
                     committedCheckpoint = key
                     pending.clear()
                     pendingEmpty = 0

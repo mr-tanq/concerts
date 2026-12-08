@@ -63,10 +63,14 @@ test("LDE.1b listening vault", { skip }, async (t) => {
         'pub', coalesce(p.proacl::text like '%=X/%' and p.proacl::text ~ '(^|[{,])=X', false)) order by p.proname)
       from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'lde\\_%'`, { db, json: true });
     assert.ok(fns.length >= 18, `found ${fns.length}`);
+    // LDE.4b: the only anon RPCs are the two device endpoints, which
+    // authenticate by pairing code / device token (device-ingest.test.mjs).
+    const DEVICE_RPCS = new Set(["lde_device_pair", "lde_device_upload"]);
     for (const f of fns) {
       assert.equal(f.definer, true, f.f);
       assert.deepEqual(f.cfg, ["search_path=pg_catalog, pg_temp"], f.f);
-      assert.deepEqual([f.anon, f.auth, f.svc, f.pub], [false, true, false, false], f.f);
+      const expected = DEVICE_RPCS.has(f.f) ? [true, false, false, false] : [false, true, false, false];
+      assert.deepEqual([f.anon, f.auth, f.svc, f.pub], expected, f.f);
     }
     assert.match(c.asError("anon", "select public.lde_summary();", { db }) || "", /permission denied/);
     assert.match(c.asError("authenticated", "select public.lde_summary();", { db }) || "", /lde_not_authenticated/);

@@ -34,6 +34,12 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
 
+    <!-- LDE.4b history upload: a persisted JobScheduler job survives reboots
+         only with this permission (no runtime prompt; nothing runs at boot
+         unless an upload job was scheduled, which needs activation, pairing
+         and the owner's consent). -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
 
     <application
         android:label="Listening Mirror Companion"
@@ -74,6 +80,19 @@
         <activity
             android:name=".android.RecorderActivity"
             android:exported="false" />
+
+        <!-- LDE.4b upload controls. Not exported. -->
+        <activity
+            android:name=".android.HistorySyncActivity"
+            android:exported="false" />
+
+        <!-- LDE.4b: uploads run only inside this JobScheduler job (network and
+             battery-not-low constraints, system backoff). Only the system can
+             bind it. -->
+        <service
+            android:name=".android.HistorySyncJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <service
             android:name=".android.PlaybackRelayForegroundService"

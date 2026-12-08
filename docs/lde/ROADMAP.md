@@ -1,6 +1,6 @@
 # LDE roadmap
 
-Updated 6 December 2026. Gates are production checks the owner performs
+Updated 8 December 2026. Gates are production checks the owner performs
 before the next phase. "Prepared" means the change is in the repository and
 tested, but **not applied to production**.
 
@@ -14,7 +14,7 @@ tested, but **not applied to production**.
 | LDE.3a | Spotify historical import into production, build without cross-source matching | **Not activated** | Idempotency (re-import gives 0 new rows); rollback rehearsal; ≤ 350 MB; backup after import |
 | LDE.2b / 3b | Last.fm parser and import | **Blocked** until the real export arrives and has been inspected | Oracles at the snapshot dates: 144,235 total at 2026-11-30T19:10:07Z, per-artist counts, weekly `[from, to)` counts |
 | LDE.3c | Cross-source reconciliation (matcher v1), calibration of T | Not started | Owner reviews 50 merges and 50 non-merges; invariants hold |
-| LDE.4b | Companion upload (pairing, `history_write` device secret) | Not started | 7-day soak; no duplicates |
+| LDE.4b | Companion upload: `history_write` pairing, idempotent batch ingestion with per-item acks, offline outbox, JobScheduler (6 h, battery not low, backoff), consent and status, durable delete | **Implemented, activation disabled**; migration prepared, not applied; [HISTORY_SYNC.md](HISTORY_SYNC.md) | Activation checklist (HISTORY_SYNC.md §9): real-device validation, encrypted backup, production Vault deployment, owner approval; then 7-day soak, no duplicates |
 | LDE.5 | Projections: Self, Wrapped mart, private affinity | Not started | Parity with the snapshot |
 | LDE.6 | Self and Insights migration (flagged, dual-run) | Not started | Parity accepted; public view per D1 |
 | LDE.7 | Wrapped | Not started | Owner review |

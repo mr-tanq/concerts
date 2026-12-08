@@ -150,8 +150,8 @@ The recorder does not use any provider's API, SDK or website. It reads what Andr
 - **Playback speed** is ignored: 1× is assumed, as in the relay.
 - **Rapid skips:** skips less than 3 s apart merge into one short play (see the settle rule).
 - **No duration:** with no stated duration, "back to 0" is never treated as a repeat. It stays one play, flagged `ambiguous_restart`.
-- **Delete during a storage failure:** a delete that has not yet reached storage is held only in memory. If the Companion process dies first, the request is lost and the owner must delete again (the screen reported it as not done).
-- **Outbox capacity:** the outbox holds 50,000 plays. When full, new plays are counted as "outbox full" and not stored; the oldest are kept. Until LDE.4b there is no upload to drain it, so export and delete are the only way to make room (about 2–3 years of heavy listening).
+- **Delete during a storage failure:** fixed in LDE.4b. The request is a durable marker file that the next start carries out before anything else (see [HISTORY_SYNC.md §8](HISTORY_SYNC.md#8-recorder-durability-what-lde4b-fixes)).
+- **Outbox capacity:** the outbox holds 50,000 plays. When full, new plays are counted as "outbox full" and not stored; the oldest are kept. Until LDE.4b uploads are activated, export and delete are the only way to make room (about 2–3 years of heavy listening). Once activated, acknowledged uploads leave the outbox.
 - **Lost observation:** at most one 30 s checkpoint interval is lost when the process dies or the phone reboots, and those plays are marked `low` confidence.
 
 ## 6. Export format
