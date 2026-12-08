@@ -576,3 +576,12 @@ begin
   );
 end;
 $function$;
+
+-- Production ACL on the ambient RPCs (re-checked 2026-12-08, pg_proc.proacl):
+-- postgres, anon, authenticated and service_role have EXECUTE; PUBLIC does
+-- NOT. Effective access for the API roles is unchanged by this revoke.
+revoke execute on function public.ack_ambient_control(text,bigint,boolean,text) from public;
+revoke execute on function public.provision_ambient_control(text,text) from public;
+revoke execute on function public.read_ambient_control(text) from public;
+revoke execute on function public.read_ambient_control_status(text) from public;
+revoke execute on function public.set_ambient_control(text,boolean) from public;

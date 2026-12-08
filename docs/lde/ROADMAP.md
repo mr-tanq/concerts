@@ -2,7 +2,7 @@
 
 Updated 8 December 2026. Gates are production checks the owner performs
 before the next phase. "Prepared" means the change is in the repository and
-tested, but **not applied to production**.
+tested, but **not applied to production**. Deployment of LDE.1a, 1b and 4b is prepared and rehearsed: see [PRODUCTION_DEPLOYMENT.md](PRODUCTION_DEPLOYMENT.md) (waiting for the owner's encrypted backup, exposure check and approval).
 
 | Phase | Scope | Status | Production gate |
 |---|---|---|---|
