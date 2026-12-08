@@ -169,6 +169,8 @@ If any run fails, note the counters and the batterystats excerpt for the Compani
 
 ## 6. Designing LDE.4b uploads for battery
 
+> Implemented in LDE.4b (activation disabled): see [HISTORY_SYNC.md §5](HISTORY_SYNC.md#5-scheduling-and-battery). Differences from this design: one-shot jobs re-planned after each run (6 h after the last success) instead of a periodic job; no gzip (PostgREST does not accept compressed request bodies), plain JSON under 200 KB; no relay piggyback.
+
 The recorder's outbox is already the right shape for efficient upload. For LDE.4b:
 - **Batches, not streams:** one HTTPS request carries up to 100 plays, the vault's existing batch limit, as one gzip-compressed JSON array. Plays are never uploaded one by one, and never on the play's own event.
 - **When to upload:** schedule with the platform `JobScheduler` (built in, no dependency). Constraints:

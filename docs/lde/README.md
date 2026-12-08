@@ -16,6 +16,7 @@ repository, its Pages site, or Actions logs.
 | [STORAGE_BENCHMARK.md](STORAGE_BENCHMARK.md) | Synthetic storage and timing measurements of the as-built vault |
 | [SPOTIFY_IMPORT.md](SPOTIFY_IMPORT.md) | LDE.2a: Spotify Extended Streaming History parser, import client and CLI |
 | [COMPANION_RECORDER.md](COMPANION_RECORDER.md) | LDE.4a: on-phone listening recorder, provider policy review, 7-day soak plan |
+| [HISTORY_SYNC.md](HISTORY_SYNC.md) | LDE.4b: Companion → Vault synchronisation (activation disabled), pairing, protocol, cloud policy review, activation checklist |
 | [COMPANION_BATTERY.md](COMPANION_BATTERY.md) | Companion battery audit, optimisations, benchmarks and measurement protocol, LDE.4b batch-upload design |
 | [PUBLIC_SNAPSHOT_PRIVACY.md](PUBLIC_SNAPSHOT_PRIVACY.md) | Strategy for the existing public listening files, and the CI guard |
 
@@ -49,4 +50,6 @@ is set, as it is in CI by `.github/workflows/lde-tests.yml`.
 | `scripts/lde/import/` | Parser and end-to-end import tests, psql test transport |
 | `supabase/migrations/20261206100000_lde1b_listening_vault.sql` | The Listening Vault (prepared, not applied) |
 | `supabase/ops/lde1b-rollback.sql` | Complete vault removal (tested) |
+| `supabase/migrations/20261208090000_lde4b_device_history_ingest.sql` | Companion device pairing and ingestion (prepared, not applied) |
+| `supabase/ops/lde4b-rollback.sql` | Removes LDE.4b, back to the LDE.1b state (tested) |
 | `scripts/lde-privacy-guard.test.mjs` | CI guard against publishing private data |
