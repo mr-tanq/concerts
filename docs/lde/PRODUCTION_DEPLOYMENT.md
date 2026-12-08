@@ -1,4 +1,4 @@
-# Listening Vault production deployment (LDE.1a + LDE.1b + LDE.4b; LDE.5 prepared)
+# Listening Vault production deployment (LDE.1a + LDE.1b + LDE.4b + LDE.5)
 
 Status, 8 December 2026: **deployed.** The owner applied LDE.1a, LDE.1b and
 LDE.4b after a verified encrypted backup and the API exposure check. All 21
@@ -6,15 +6,21 @@ checks of `lde-deploy-verify.sql` passed at stage `lde4b`. The Mirror and the
 Ambient Remote were tested manually afterwards and work. The vault is empty:
 ingestion and Companion activation stay off, and nothing has been imported.
 
-LDE.5 (projections) is prepared and rehearsed, **not applied**: section 8 and
-[PROJECTIONS.md](PROJECTIONS.md).
+LDE.5 (projections) is **deployed** too: the owner applied both LDE.5
+migrations after a fresh verified backup, and all 24 checks passed at stage
+`lde5`; the Mirror and the Ambient Remote were tested manually afterwards and
+work (section 8). Production is at stage `lde5`.
+
+LDE.6 (Self integration, flagged) needs **no migration** and changes nothing
+in production: section 9 and [SELF_INTEGRATION.md](SELF_INTEGRATION.md).
 
 | Gate | State |
 |---|---|
 | A. Encrypted backup | **Done (owner, 8 December 2026):** created and verified on the owner's phone (Termux), PostgreSQL 18.7 client against the 17.6 server. 51,286 bytes, 7 tables, 6 rows, schemas `private` and `public`; manifest verification passed. This matches section 1: 3 `private` tables with 4 + 1 + 1 rows and 4 empty `public` tables. Restoring it needs PostgreSQL **18 or newer** client tools (section 2) |
 | B. API exposure check | **Done** (owner, 8 December 2026): `lde` and `private` are not exposed |
 | C. Apply | **Done** (owner, 8 December 2026): stage `lde4b`, 21/21 checks true; relay, Mirror and Ambient Remote verified manually |
-| LDE.5 apply | Waiting for the owner's explicit approval (section 8) |
+| LDE.5 apply | **Done** (owner, 8 December 2026): fresh backup; both migrations; stage `lde5`, 24/24 checks true; Mirror and Ambient Remote verified manually |
+| LDE.6 | No migration. Owner sign-in prerequisites in section 9; the flag stays off by default |
 | Ingestion / Companion activation | Stays off (separate approval, HISTORY_SYNC.md §9) |
 
 What is deployed:
@@ -24,6 +30,7 @@ What is deployed:
 | LDE.1a | `20261206090000_lde1a_harden_ambient_control_rls.sql`, `20261206090100_lde1a_legacy_trigger_search_path.sql` | RLS on `private.ambient_control`; pinned `search_path` on two legacy trigger functions. No behaviour change |
 | LDE.1b | `20261206100000_lde1b_listening_vault.sql` | The `lde` schema (empty) and 19 owner-only `lde_*` RPCs |
 | LDE.4b | `20261208090000_lde4b_device_history_ingest.sql` | Device pairing and ingestion tables (empty), 7 `lde_device_*` RPCs. Ingestion **off** for every owner; no device can upload |
+| LDE.5 | `20261208120000_lde5_projections.sql`, `20261208130000_lde5_coverage_report_plan.sql` | Projection tables (empty; no build exists, so no projection has run) and the owner-only projection RPCs |
 
 What stays off afterwards: owner ingestion (`device_ingest_enabled = false`),
 every device (none exist; no pairing code exists), the Companion
@@ -239,7 +246,12 @@ PostgreSQL 17 (production's major version, job `postgres-17-18`):
 Sections 4–5 ran with the owner's explicit approval, after step A (backup
 verified) and step B (exposure checked). The same applies to section 8.
 
-## 8. LDE.5 projections (prepared, not applied)
+## 8. LDE.5 projections (deployed 8 December 2026)
+
+**Done (owner, 8 December 2026):** both files applied in this order after a
+fresh verified backup; the final verification showed stage `lde5` with all 24
+checks true, and the Mirror and the Ambient Remote work. The steps are kept
+for the record and for a rebuild.
 
 Two files, after LDE.4b, on the same terms: explicit approval, a fresh
 verified backup first (section 2), each file one transaction.
@@ -265,3 +277,23 @@ History (optional):
 The follow-up only replaces two function bodies, so it applies the same
 whether LDE.5 was applied earlier or just now, and running it twice is
 harmless (rehearsed). Why it exists: [PROJECTIONS.md](PROJECTIONS.md) §10.
+
+## 9. LDE.6 Self integration (no migration)
+
+LDE.6 is client code only. It reads the existing LDE.5 RPCs
+(`lde_projection_status`, `lde_stats`, `lde_top`, `lde_coverage_report`) as
+the signed-in owner, through `js/lde/owner-client.js`. Nothing is applied to
+production, and `lde-deploy-verify.sql` is unchanged (stage `lde5`).
+
+Owner prerequisites, before using the `shadow` or `lde` mode (not done by
+this change; the default mode `off` needs none of them):
+
+- Supabase Auth email sign-in (one-time code) enabled, **new sign-ups
+  disabled**, and the owner's existing Auth user able to receive the code.
+  The client sends `create_user: false`, so it never creates a user.
+- The email template sends the 6-digit code (`{{ .Token }}`), not only a link.
+- No new key: the page uses the existing public anon key. Spotify OAuth,
+  the relay secret, the GitHub token and Companion credentials are not used.
+
+Rollback: set the mode to `off` in Settings (or open the page with
+`#lde=off`). The public snapshot is then the only source, as before.

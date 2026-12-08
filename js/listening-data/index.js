@@ -1,0 +1,108 @@
+// index.js — chooses, section by section, which listening data the Self page
+// shows (LDE.6), and runs the local dual-run comparison.
+//
+//   flag off     the snapshot, exactly as before; the vault is never contacted
+//   flag shadow  the snapshot on screen; with an owner session the vault is
+//                read in the background and compared (report in memory)
+//   flag lde     the vault for the sections it can serve while its dataset is
+//                usable (ok, or stale with a note); the snapshot for every
+//                other section, and for everything on any problem
+//
+// Nothing here persists a response. The view and the report are dropped on
+// sign-out or a change of owner.
+
+import { SECTIONS, USABLE_STATES } from "./provider.js";
+import { snapshotDataset } from "./snapshot-provider.js";
+import { compareListening } from "./parity.js";
+
+const FALLBACK_NOTE = {
+  signed_out: null,
+  empty: "Your Listening Vault is empty, so Self shows the public snapshot.",
+  not_ready: "Your Listening Vault has no finished projection yet, so Self shows the public snapshot.",
+  projecting: "Your Listening Vault is projecting, so Self shows the public snapshot for now.",
+  error: "Your Listening Vault could not be read, so Self shows the public snapshot.",
+};
+
+/**
+ * The Self view: per section, the dataset that serves it, plus the views the
+ * existing components take.
+ */
+export function selfView(snapshot, lde) {
+  const usable = !!lde && USABLE_STATES.includes(lde.state) && !!lde.identity;
+  const sections = {};
+  for (const [section, capability] of Object.entries(SECTIONS)) {
+    sections[section] = usable && lde.capabilities.has(capability) ? "lde" : "snapshot";
+  }
+  const identityFromVault = sections.hero === "lde";
+  const notes = [];
+  if (usable) {
+    notes.push(...lde.quality.notes);
+    if (Object.values(sections).includes("snapshot"))
+      notes.push("Stories and the listening timeline still come from the public snapshot: weekly artist series are not in the vault yet.");
+  } else if (lde && FALLBACK_NOTE[lde.state]) {
+    notes.push(FALLBACK_NOTE[lde.state]);
+  }
+  return {
+    source: identityFromVault ? "lde" : "snapshot",
+    sections,
+    identity: identityFromVault ? { ...lde.identity, qualityNotes: notes } : snapshot.identity,
+    timeseries: sections.timeline === "lde" ? lde.timeseries : snapshot.timeseries,
+    notes,
+    state: lde?.state || "off",
+  };
+}
+
+/**
+ * Controller for the app: owns mode, the current view and the private report.
+ * @param {{ mode: "off"|"shadow"|"lde", provider: { load(o?): Promise<any> }, auth: { onChange(fn): () => void },
+ *           onChange: (view) => void, now?: () => Date }} deps
+ */
+export function createListeningDataController({ mode, provider, auth, onChange = () => {}, now = () => new Date() }) {
+  let snapshot = null;
+  let view = null;           // null = the snapshot as the app loaded it
+  let lde = null;            // last vault dataset (memory only)
+  let report = null;         // last dual-run report (memory only)
+  let seq = 0;               // ignore late results after sign-out or a newer refresh
+
+  const reset = () => {
+    seq++;
+    lde = null; report = null;
+    const had = view !== null;
+    view = null;
+    if (had) onChange(null);
+  };
+  const unsubscribe = auth?.onChange?.(() => reset()) || (() => {});
+
+  return {
+    get mode() { return mode; },
+    /** The view Self should render: null means "the snapshot, unchanged". */
+    get view() { return view; },
+    get report() { return report; },
+    get vaultState() { return lde?.state || (mode === "off" ? "off" : "unknown"); },
+    get qualityNotes() { return view?.notes || (lde ? selfView(snapshot, lde).notes : []); },
+
+    setSnapshot(identity, timeseries) { snapshot = snapshotDataset(identity, timeseries); },
+
+    /** Read the vault (unless the flag is off) and update view and report. Never throws. */
+    async refresh() {
+      if (mode === "off" || !snapshot) return view;
+      const mine = ++seq;
+      let ds;
+      try { ds = await provider.load({ now: now() }); }
+      catch (e) { ds = { source: "lde", state: "error", error: e?.code || "error", capabilities: new Set(), quality: { notes: [] } }; }
+      if (mine !== seq) return view;      // signed out or refreshed again meanwhile
+      const fingerprint = (v, d) => v && JSON.stringify([v.sections, v.notes, d?.quality?.provenance?.projectionHash || null]);
+      const before = fingerprint(view, lde);
+      lde = ds;
+      report = compareListening(snapshot, ds, { now: now() });
+      // Shadow mode never changes what is on screen.
+      view = mode === "lde" ? selfView(snapshot, ds) : null;
+      if (fingerprint(view, ds) !== before) onChange(view);
+      return view;
+    },
+
+    /** Forget the vault data (sign-out, or the owner turns the flag off). */
+    clear: reset,
+    dispose() { unsubscribe(); reset(); },
+  };
+}

@@ -42,6 +42,7 @@ import { initMirror, renderMirror, stopPolling as stopMirrorPolling } from "./mi
 import { initIdentity, renderHero, renderExplore as renderIdentityExplore, openArtistSheet, identityFetchStatus } from "./identity.js";
 import { initRealm, renderRealm } from "./realm.js";
 import { computeListeningLife, selectEditorialMoments, renderListeningLife, renderEditorialMoments } from "./self-timeline.js?v=self-20261004-rotation";
+import { applyLdeModeFromHash } from "./listening-data/flags.js";
 
 // ---------- global error visibility ----------
 //
@@ -141,8 +142,35 @@ function refreshIdentityFetchStatus() {
     if (!archiveViewData) return;
     archiveViewData.identityData.fetchStatus = status;
     const heroRoot = document.getElementById("self-hero-root");
-    if (heroRoot) renderHero(heroRoot, archiveViewData.identityData);
+    // The snapshot job's status only concerns the snapshot hero.
+    if (heroRoot && !listeningData?.view) renderHero(heroRoot, archiveViewData.identityData);
   }).finally(() => { identityStatusRequest = null; });
+}
+
+// LDE.6: Self, Insights and the Listening Timeline read through a listening-
+// data provider when the LDE flag is on (off by default). Concert features
+// (discovery suggestions, the going-season listening window) keep reading
+// the public snapshot in archiveViewData.
+let listeningData = null;
+const ldeMode = applyLdeModeFromHash();
+function selfData() {
+  const view = listeningData?.view;
+  return view
+    ? { identityData: view.identity, timeseriesData: view.timeseries }
+    : { identityData: archiveViewData.identityData, timeseriesData: archiveViewData.timeseriesData };
+}
+async function startListeningData() {
+  if (ldeMode === "off" || listeningData || !archiveViewData) return;
+  try {
+    const { createAppListeningData } = await import("./listening-data/app-bridge.js");
+    listeningData = createAppListeningData({ mode: ldeMode, onChange: () => { if (archiveViewData) renderSelfPanel(); } });
+    listeningData.setSnapshot(archiveViewData.identityData, archiveViewData.timeseriesData);
+    listeningData.maybeRefresh();
+  } catch (err) {
+    // The snapshot stays on screen; only a code-free message is logged.
+    console.warn("Listening Vault preview unavailable");
+    listeningData = null;
+  }
 }
 let exploreFilter = { mode: "all", value: null };
 let archiveExploreQuery = "";
@@ -812,7 +840,12 @@ function renderSaving() {
 function refreshArchiveViews(archiveData) {
   renderArchive(archiveData);
   if (!archiveViewData) return;
-  const { identityData, originsData, timeseriesData } = archiveViewData;
+  renderSelfPanel();
+  renderRealmPanel();
+}
+
+function renderSelfPanel() {
+  const { identityData, timeseriesData } = selfData();
   initIdentity({ el, esc }, artistImages, archiveConcerts);
   const selfPanel = document.getElementById("panel-identity");
   selfPanel.innerHTML = "";
@@ -843,7 +876,10 @@ function refreshArchiveViews(archiveData) {
     selfPanel.appendChild(exploreRoot);
     renderIdentityExplore(exploreRoot, identityData);
   }
+}
 
+function renderRealmPanel() {
+  const { originsData } = archiveViewData;
   initRealm({ el, esc }, archiveConcerts);
   const confidentlySeenArtists = new Set();
   for (const c of archiveConcerts) {
@@ -3145,6 +3181,10 @@ function openSettings() {
           <div id="spotify-settings-box"></div>
           <p class="status" id="spotify-settings-status" role="status"></p>
         </div>
+        ${ldeMode !== "off" ? `<div class="settings-section">
+          <p class="whisper">Listening Vault</p>
+          <div id="vault-settings-box"></div>
+        </div>` : ""}
         <div class="settings-relay">
           <p class="whisper">Android companion</p>
           <p class="footnote">
@@ -3191,6 +3231,13 @@ function openSettings() {
   });
   mountSpotifySettings(veil.querySelector("#spotify-settings-box"), veil.querySelector("#spotify-settings-status"));
   mountRelaySettings(veil.querySelector("#relay-box"), veil.querySelector("#relay-status"));
+  const vaultBox = veil.querySelector("#vault-settings-box");
+  if (vaultBox) {
+    import("./listening-data/app-bridge.js").then(async ({ mountVaultSettings }) => {
+      await startListeningData();
+      if (listeningData) mountVaultSettings(vaultBox, { el, esc, data: listeningData });
+    }).catch(() => { vaultBox.textContent = "The Listening Vault preview could not load."; });
+  }
   veil.querySelector("#set-close").addEventListener("click", () => { root.innerHTML = ""; });
   veil.addEventListener("click", (e) => { if (e.target === veil) root.innerHTML = ""; });
   const summary = veil.querySelector(".settings-summary");
@@ -3553,6 +3600,7 @@ async function init() {
   document.addEventListener("visibilitychange", () => {
     syncScheduleClock();
     if (!document.hidden) refreshIdentityFetchStatus();
+    if (!document.hidden) listeningData?.maybeRefresh();
     if (!document.hidden && concertsReady) askWorkArrangements();
     if(!document.hidden&&concertsReady&&hasPendingPlannedPhoto()){
       watchForNewArtistPhotos();
@@ -3608,6 +3656,7 @@ async function init() {
     if (concertsReady && archiveReady && getGithubConfig()) {
       askAboutPast(pastPlannedConcerts(historyData));
     }
+    if (archiveReady) void startListeningData();
   } catch (err) {
     console.error(err);
     showTabLoadError(["archive", "identity", "realm"], "your concert archive");

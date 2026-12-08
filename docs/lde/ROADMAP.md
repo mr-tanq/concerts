@@ -5,13 +5,17 @@ before the next phase. "Prepared" means the change is in the repository and
 tested, but **not applied to production**. "Deployed" means it is applied to
 production.
 
-**Production, 8 December 2026:** LDE.1a, LDE.1b and LDE.4b are deployed,
-after the owner's verified encrypted backup and the API exposure check. All
-21 checks of `lde-deploy-verify.sql` passed at stage `lde4b`; the Mirror and
-the Ambient Remote were tested manually and work. The vault is empty:
-ingestion and Companion upload activation stay off, and nothing has been
-imported ([PRODUCTION_DEPLOYMENT.md](PRODUCTION_DEPLOYMENT.md)). LDE.5 is
-prepared, not applied ([PROJECTIONS.md](PROJECTIONS.md)).
+**Production, 8 December 2026:** production is at stage `lde5`. LDE.1a,
+LDE.1b and LDE.4b were deployed first (21/21 checks at stage `lde4b`); then
+both LDE.5 migrations (`20261208120000_lde5_projections` and
+`20261208130000_lde5_coverage_report_plan`) were applied by the owner, and
+all 24 checks of `lde-deploy-verify.sql` passed at stage `lde5`. The Mirror
+and the Ambient Remote were tested manually after each deployment and work.
+The vault is empty: ingestion and Companion upload activation stay off, and
+nothing has been imported ([PRODUCTION_DEPLOYMENT.md](PRODUCTION_DEPLOYMENT.md)).
+LDE.6 (Self integration behind a flag, dual-run preparation) is prepared and
+needs no migration; the flag is off by default
+([SELF_INTEGRATION.md](SELF_INTEGRATION.md)).
 
 | Phase | Scope | Status | Production gate |
 |---|---|---|---|
@@ -24,16 +28,16 @@ prepared, not applied ([PROJECTIONS.md](PROJECTIONS.md)).
 | LDE.2b / 3b | Last.fm parser and import | **Blocked** until the real export arrives and has been inspected | Oracles at the snapshot dates: 144,235 total at 2026-11-30T19:10:07Z, per-artist counts, weekly `[from, to)` counts |
 | LDE.3c | Cross-source reconciliation (matcher v1), calibration of T | Not started | Owner reviews 50 merges and 50 non-merges; invariants hold |
 | LDE.4b | Companion upload: `history_write` pairing, idempotent batch ingestion with per-item acks, offline outbox, JobScheduler (6 h, battery not low, backoff), consent and status, durable delete | **Server deployed** 8 Dec 2026; ingestion off for every owner, no device paired; Companion activation disabled; [HISTORY_SYNC.md](HISTORY_SYNC.md) | Activation checklist (HISTORY_SYNC.md §9): real-device validation, owner approval; then 7-day soak, no duplicates |
-| **LDE.5** | Projections from the active build: daily, monthly, yearly and all-time statistics; artist, track and album rankings; measured listening time; habits; discovery; Wrapped mart; private concert affinity; coverage and provenance reporting. Local time zones, deterministic hashes, resumable bounded steps, per-run partitions. Tested on 305,600 synthetic observations; [PROJECTIONS.md](PROJECTIONS.md) | **Prepared** (migration, follow-up `20261208130000` for a bounded coverage-report plan, and rollback; not applied). No reader yet: Self, Insights, discovery and Relay unchanged | Apply: owner approval, fresh backup, verification at stage `lde5`. Use: after the first real import (LDE.3a), totals reconcile with the source files, and per-artist and weekly parity with the public snapshot (LDE.6) |
-| LDE.6 | Self and Insights migration (flagged, dual-run) | Not started | Parity accepted; public view per D1 |
+| **LDE.5** | Projections from the active build: daily, monthly, yearly and all-time statistics; artist, track and album rankings; measured listening time; habits; discovery; Wrapped mart; private concert affinity; coverage and provenance reporting. Local time zones, deterministic hashes, resumable bounded steps, per-run partitions. Tested on 305,600 synthetic observations; [PROJECTIONS.md](PROJECTIONS.md) | **Deployed** 8 Dec 2026 (both migrations; empty vault, no build) | Passed: fresh backup, 24/24 checks at stage `lde5`, Mirror and Ambient Remote manual test. Use: after the first real import (LDE.3a), totals reconcile with the source files, and per-artist and weekly parity with the public snapshot (LDE.6) |
+| **LDE.6** | Self and Insights integration (flagged, dual-run preparation): unified listening-data provider (snapshot and private vault), owner sign-in separate from Spotify and Companion credentials, adapters for the existing UI, local private parity report, quality notes (coverage, stale projections, unreconciled sources, missing duration, empty vault), snapshot fallback, in-memory per-owner cache cleared on sign-out; [SELF_INTEGRATION.md](SELF_INTEGRATION.md) | **Prepared** (no migration; flag `lm_flag_lde_self` off by default). Hero, rankings and artist sheets can read the vault; stories, timeline and Insights stay on the snapshot until a weekly-series RPC exists. **No parity is claimed** | Enable `shadow` for the owner: Supabase email sign-in configured (signups off). Switch to `lde`: after LDE.3a/3b imports and LDE.3c reconciliation, the parity report shows matching totals, per-artist and yearly counts; public view per D1 |
 | LDE.7 | Wrapped | Not started | Owner review |
 | LDE.8 | Multi-user decision gate | — | — |
 | LDE.P | Public snapshot privacy (P0 done; P1–P5 in PUBLIC_SNAPSHOT_PRIVACY.md) | P0 done | Per stage |
 
 ## Explicitly not done in the foundation milestone
 
-- No production migration was applied beyond LDE.1a, LDE.1b and LDE.4b
-  (deployed by the owner on 8 December 2026). LDE.5 is not applied.
+- No production migration was applied beyond LDE.1a, LDE.1b, LDE.4b and
+  LDE.5 (deployed by the owner on 8 December 2026). LDE.6 has no migration.
 - No credential was created or changed.
 - No personal listening history was uploaded.
 - No historical import and no continuous capture were activated.
