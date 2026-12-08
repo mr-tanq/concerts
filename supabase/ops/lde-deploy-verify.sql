@@ -3,7 +3,7 @@
 --
 -- One SELECT. Safe to run in the Supabase SQL editor (as postgres) before
 -- and after every deployment step. It detects which stage the database is
--- at (baseline, lde1a, lde1b, lde4b) and checks every invariant that stage
+-- at (baseline, lde1a, lde1b, lde4b, lde5) and checks every invariant that stage
 -- must hold. Each row: check, ok, detail. The first row ("ALL") is true only
 -- if every other row is.
 --
@@ -21,13 +21,14 @@
 with
 stage as (
   select case
+    when to_regclass('lde.proj_runs') is not null then 'lde5'
     when to_regclass('lde.ingest_devices') is not null then 'lde4b'
     when to_regnamespace('lde') is not null then 'lde1b'
     when (select relrowsecurity from pg_class where oid = 'private.ambient_control'::regclass) then 'lde1a'
     else 'baseline' end as s
 ),
 lvl as (
-  select s, case s when 'baseline' then 0 when 'lde1a' then 1 when 'lde1b' then 2 else 3 end as n from stage
+  select s, case s when 'baseline' then 0 when 'lde1a' then 1 when 'lde1b' then 2 when 'lde4b' then 3 else 4 end as n from stage
 ),
 relay_fp(fn, md5) as (values
   ('public.ack_ambient_control', 'b54e880ba5f3c698523d20913b87c234'),
@@ -110,8 +111,8 @@ checks(check_name, ok, detail) as (
 
   union all
   select 'public_functions_expected',
-    count(*) = 9 + case (select n from lvl) when 2 then 19 when 3 then 26 else 0 end
-      and count(*) filter (where proname like 'lde\_%') = case (select n from lvl) when 2 then 19 when 3 then 26 else 0 end,
+    count(*) = 9 + case (select n from lvl) when 2 then 19 when 3 then 26 when 4 then 36 else 0 end
+      and count(*) filter (where proname like 'lde\_%') = case (select n from lvl) when 2 then 19 when 3 then 26 when 4 then 36 else 0 end,
     count(*) || ' functions (' || count(*) filter (where proname like 'lde\_%') || ' lde_*)'
   from pub_fn
 
@@ -174,8 +175,22 @@ checks(check_name, ok, detail) as (
   union all
   select 'lde4b_staging_index_narrowed',
     (select n from lvl) < 2 or pg_get_indexdef(to_regclass('lde.import_batches_one_staging')) like
-      case when (select n from lvl) = 3 then '%WHERE (status = ''staging''::%' else '%WHERE (status = ANY (ARRAY[''staging''::%' end,
+      case when (select n from lvl) >= 3 then '%WHERE (status = ''staging''::%' else '%WHERE (status = ANY (ARRAY[''staging''::%' end,
     coalesce(substring(pg_get_indexdef(to_regclass('lde.import_batches_one_staging')) from 'WHERE .*$'), 'not deployed')
+
+  union all
+  -- LDE.5: freeing a build also frees its projection runs (the helper is
+  -- replaced by LDE.5 and restored by its rollback).
+  select 'lde5_build_gc_frees_projections',
+    (select n from lvl) < 2 or (coalesce((select prosrc like '%proj_runs%' from pg_proc where oid = to_regprocedure('lde._drop_build_partitions(bigint)')), false)
+                                = ((select n from lvl) >= 4)),
+    case when (select n from lvl) < 2 then 'not deployed' when (select n from lvl) >= 4 then 'builds drop their projection runs' else 'no projections' end
+
+  union all
+  select 'lde5_projection_runs',
+    true,
+    case when to_regclass('lde.proj_runs') is null then 'not deployed'
+      else (xpath('/row/c/text()', query_to_xml('select count(*) as c from lde.proj_runs', false, true, '')))[1]::text || ' projection runs' end
 
   union all
   -- Informational: no real history is imported as part of deployment.

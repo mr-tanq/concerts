@@ -41,6 +41,7 @@ original text disagree, §A and §B win.
 | Same-source duplicates | counted once by default | flagged, counted, review item (A.3) |
 | Matcher | v1 cross-source | **m0** in LDE.1b: one observation → one listen, no cross-source merge. Cross-source matching ships in LDE.3c after calibration on real overlap |
 | Affinity projection for discovery | via `projection_read` secret | deferred; no history-derived data reaches GitHub (A.5) |
+| Projections (LDE.5) | Self aggregates, Wrapped mart, affinity | per-run partitions keyed by build and IANA time zone; bounded resumable steps (one local month or year per call); year rows keep every artist and the top 200 tracks and albums, month and day rankings are live; the affinity projection is owner-only (`authenticated`), no `projection_read` secret and no workflow access ([PROJECTIONS.md](PROJECTIONS.md)) |
 | Backups | `lde_export_page` only | plus an encrypted `pg_dump` backup tool with a tested restore (LDE.1a) |
 | Evidence rows | one per observation per build | m0 stores only non-identity links (the identity link is `listens.id = observation id`); saves about 31 MB per build |
 | Derived tables | plain tables, old build deleted | partitioned by build: freeing a build is a partition DROP (O(1), space returned at once) |
