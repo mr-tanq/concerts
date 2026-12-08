@@ -12,7 +12,8 @@ repository, its Pages site, or Actions logs.
 | [SCHEMA_BASELINE_AND_DRIFT.md](SCHEMA_BASELINE_AND_DRIFT.md) | Live-schema baseline, drift findings, the LDE.1a migrations |
 | [BACKUP_RESTORE.md](BACKUP_RESTORE.md) | Encrypted backup, verify, tested restore, prerequisites |
 | [CAPACITY.md](CAPACITY.md) | Free-plan limits, thresholds, the capacity check |
-| [PRODUCTION_DEPLOYMENT.md](PRODUCTION_DEPLOYMENT.md) | Production deployment of LDE.1a, LDE.1b and LDE.4b: read-only checks done, backup and exposure steps for the owner, apply and verify order, rollback, rehearsal |
+| [PRODUCTION_DEPLOYMENT.md](PRODUCTION_DEPLOYMENT.md) | Production deployment of LDE.1a, LDE.1b and LDE.4b (deployed 8 December 2026), and the LDE.5 apply steps: checks, backup, apply and verify order, rollback, rehearsal |
+| [PROJECTIONS.md](PROJECTIONS.md) | LDE.5 projections: statistics, rankings, habits, discovery, Wrapped mart, private concert affinity; rules, RPC API, storage, measurements |
 | [LISTENING_VAULT.md](LISTENING_VAULT.md) | LDE.1b schema, semantics, RPC API, verification, deployment |
 | [STORAGE_BENCHMARK.md](STORAGE_BENCHMARK.md) | Synthetic storage and timing measurements of the as-built vault |
 | [SPOTIFY_IMPORT.md](SPOTIFY_IMPORT.md) | LDE.2a: Spotify Extended Streaming History parser, import client and CLI |
@@ -53,6 +54,8 @@ is set, as it is in CI by `.github/workflows/lde-tests.yml`.
 | `supabase/ops/lde1b-rollback.sql` | Complete vault removal (tested) |
 | `supabase/migrations/20261208090000_lde4b_device_history_ingest.sql` | Companion device pairing and ingestion (prepared, not applied) |
 | `supabase/ops/lde4b-rollback.sql` | Removes LDE.4b, back to the LDE.1b state (tested) |
+| `supabase/migrations/20261208120000_lde5_projections.sql` | Projections (prepared, not applied) |
+| `supabase/ops/lde5-rollback.sql` | Removes LDE.5, back to the LDE.4b state (tested) |
 | `supabase/ops/lde1a-rollback.sql` | Undoes LDE.1a, back to the recorded baseline (tested) |
 | `supabase/ops/lde-deploy-verify.sql` | Read-only, stage-aware deployment verification (run before and after every step) |
 | `scripts/lde-privacy-guard.test.mjs` | CI guard against publishing private data |

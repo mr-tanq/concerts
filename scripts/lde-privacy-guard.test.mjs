@@ -7,8 +7,12 @@
 //   1. a data/*.json file grows a per-play / personal field that is not on
 //      the explicit allowlist of what is public today;
 //   2. a provider export or an LDE backup file is present in the tree;
-//   3. a workflow references LDE history RPCs or the private DB credentials;
-//   4. .gitignore stops ignoring LDE backups and exports.
+//   3. a workflow references LDE history or projection RPCs or the private
+//      DB credentials;
+//   4. public site code calls an LDE projection RPC (statistics, Wrapped,
+//      affinity): projections stay in the private database until a reviewed
+//      private surface exists (docs/lde/PROJECTIONS.md);
+//   5. .gitignore stops ignoring LDE backups and exports.
 //
 // Adding to the allowlist is a deliberate, reviewed privacy decision
 // (see docs/lde/PUBLIC_SNAPSHOT_PRIVACY.md).
@@ -22,7 +26,7 @@ const ROOT = path.resolve(new URL(".", import.meta.url).pathname, "..");
 
 // Field names that identify a single play, a raw provider export record, a
 // device/network identity, or an LDE internal row.
-const SENSITIVE_KEY = /^(playedAt|played_at|ts|ms_played|msPlayed|endTime|uts|date_uts|timestamp|scrobbles?|listens?|plays|ip_addr|ip_addr_decrypted|user_agent_decrypted|conn_country|username|spotify_track_uri|spotify_episode_uri|incognito_mode|offline|offline_timestamp|skipped|shuffle|reason_start|reason_end|record_key|observations?|listen_evidence|listen_id|affinity_score|affinityScore)$/;
+const SENSITIVE_KEY = /^(playedAt|played_at|ts|ms_played|msPlayed|endTime|uts|date_uts|timestamp|scrobbles?|listens?|plays|ip_addr|ip_addr_decrypted|user_agent_decrypted|conn_country|username|spotify_track_uri|spotify_episode_uri|incognito_mode|offline|offline_timestamp|skipped|shuffle|reason_start|reason_end|record_key|observations?|listen_evidence|listen_id|affinity_score|affinityScore|plays_last_year|years_active|projection_hash|listening_ms_measured)$/;
 
 // What is public today, by JSON path ("*" = dynamic key). Each entry is a
 // known, bounded exposure documented in PUBLIC_SNAPSHOT_PRIVACY.md.
@@ -30,6 +34,9 @@ const ALLOWED = new Map([
   ["data/identity.json", { paths: new Set(["$.recentTracks[].playedAt"]), maxPerPath: 50 }],
   ["data/planned.json", { paths: new Set(["$.concerts[].schedule.support[].endTime", "$.concerts[].schedule.main.sets[].endTime"]) }],
 ]);
+
+// LDE.5 projection RPCs: private statistics, Wrapped and concert affinity.
+const PROJECTION_RPC = /\blde_(projection|stats|top|habits|discovery|coverage_report|wrapped|affinity)\w*/i;
 
 const DYNAMIC_PARENT = /(artists|weeks|overall|counts|counts\.\*|byArtist|byWeek|byMonth|byYear)$/i;
 
@@ -92,8 +99,19 @@ test("workflows never touch LDE history or the private database credentials", ()
   for (const f of readdirSync(dir).filter((n) => /\.ya?ml$/.test(n))) {
     const text = readFileSync(path.join(dir, f), "utf8");
     assert.doesNotMatch(text, /\blde_(import|export|build|delete|listen|observation)\w*/i, `${f} references an LDE history RPC`);
+    assert.doesNotMatch(text, PROJECTION_RPC, `${f} references an LDE projection RPC`);
     assert.doesNotMatch(text, /LDE_DATABASE_URL|LDE_BACKUP_PASSPHRASE|SUPABASE_SERVICE_ROLE|SUPABASE_DB_URL/, `${f} references private DB credentials`);
   }
+});
+
+test("public site code never calls an LDE projection RPC (statistics, Wrapped, affinity)", () => {
+  const files = [...walkFiles(path.join(ROOT, "js"), (n) => /\.(m?js|html)$/.test(n)),
+    ...["index.html", "sw.js", "mirror-android-debug.html"].map((f) => path.join(ROOT, f)),
+    ...readdirSync(path.join(ROOT, "scripts")).filter((n) => /\.m?js$/.test(n) && !/\.test\.m?js$/.test(n)).map((n) => path.join(ROOT, "scripts", n))];
+  for (const f of files) assert.doesNotMatch(readFileSync(f, "utf8"), PROJECTION_RPC, path.relative(ROOT, f));
+  // ... and the guard recognises them.
+  for (const rpc of ["lde_projection_start", "lde_stats", "lde_top", "lde_habits", "lde_discovery", "lde_coverage_report", "lde_wrapped", "lde_affinity_projection"])
+    assert.match(`rpc("${rpc}")`, PROJECTION_RPC, rpc);
 });
 
 test(".gitignore keeps backups and raw exports out of the repository", () => {

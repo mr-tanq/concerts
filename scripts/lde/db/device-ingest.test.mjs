@@ -367,7 +367,8 @@ test("LDE.4b device history ingestion", { skip }, async (t) => {
     const ref = c.createDb("ref_1b");
     c.bootstrap(ref, { upTo: "20261206100000_lde1b_listening_vault.sql" });
     const rb = c.createDb("rb4b");
-    c.bootstrap(rb);
+    // At the LDE.4b stage (rollbacks run newest first: LDE.5's comes before this one).
+    c.bootstrap(rb, { upTo: "20261208090000_lde4b_device_history_ingest.sql" });
     c.sql(`insert into auth.users(id) values (${lit(A)});`, { db: rb });
     const o = owner(c, rb, A);
     o.importAll([row("rb-keep")]);

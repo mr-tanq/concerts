@@ -1,13 +1,20 @@
-# Listening Vault production deployment (LDE.1a + LDE.1b + LDE.4b)
+# Listening Vault production deployment (LDE.1a + LDE.1b + LDE.4b; LDE.5 prepared)
 
-Status, 8 December 2026: **prepared and rehearsed, not applied.** Production
-is unchanged.
+Status, 8 December 2026: **deployed.** The owner applied LDE.1a, LDE.1b and
+LDE.4b after a verified encrypted backup and the API exposure check. All 21
+checks of `lde-deploy-verify.sql` passed at stage `lde4b`. The Mirror and the
+Ambient Remote were tested manually afterwards and work. The vault is empty:
+ingestion and Companion activation stay off, and nothing has been imported.
+
+LDE.5 (projections) is prepared and rehearsed, **not applied**: section 8 and
+[PROJECTIONS.md](PROJECTIONS.md).
 
 | Gate | State |
 |---|---|
 | A. Encrypted backup | **Done (owner, 8 December 2026):** created and verified on the owner's phone (Termux), PostgreSQL 18.7 client against the 17.6 server. 51,286 bytes, 7 tables, 6 rows, schemas `private` and `public`; manifest verification passed. This matches section 1: 3 `private` tables with 4 + 1 + 1 rows and 4 empty `public` tables. Restoring it needs PostgreSQL **18 or newer** client tools (section 2) |
-| B. API exposure check | Waiting for the owner (section 3) |
-| C. Apply | Waiting for the owner's explicit approval, after B |
+| B. API exposure check | **Done** (owner, 8 December 2026): `lde` and `private` are not exposed |
+| C. Apply | **Done** (owner, 8 December 2026): stage `lde4b`, 21/21 checks true; relay, Mirror and Ambient Remote verified manually |
+| LDE.5 apply | Waiting for the owner's explicit approval (section 8) |
 | Ingestion / Companion activation | Stays off (separate approval, HISTORY_SYNC.md §9) |
 
 What is deployed:
@@ -48,6 +55,8 @@ Correction found while preparing: the recorded baseline gave `PUBLIC`
 execute on the five ambient RPCs. Production does not (only the named roles
 have it). The baseline now matches production; the API roles' effective
 access is unchanged.
+
+(The section 1 results are the pre-deployment state, kept for reference.)
 
 Not checkable from here: which schemas the Data API exposes (section 3), and
 the backup (section 2), which needs the owner's database password and runs on
@@ -214,15 +223,39 @@ PostgreSQL 17 (production's major version, job `postgres-17-18`):
 - capacity grows by under 2 MB;
 - after deployment, ingestion is off and an upload is refused;
 - a migration that fails part-way leaves nothing behind, and then applies;
-- the verification catches 12 kinds of unsafe state (grants on `lde`, schema
+- the verification catches 13 kinds of unsafe state (grants on `lde`, schema
   usage, RPC permissions, internal helpers, RLS, ingestion on, changed relay
   bodies or grants, a new `public` view, an unpinned `search_path`, `private`
   usage, LDE.1a undone);
-- rollback 4b → 1b → 1a returns to a schema identical (`pg_dump -s`) to the
+- LDE.5 is applied after 4b (stage `lde5`), and the verification catches a
+  build GC that would no longer free projections;
+- rollback 5 → 4b → 1b → 1a returns to a schema identical (`pg_dump -s`) to the
   untouched baseline; re-deployment then works; pasting an applied migration
   again fails without damage.
 
 ## 7. Approval
 
-Nothing in sections 4–5 runs without the owner's explicit approval, given
-after step A (backup verified) and step B (exposure checked).
+Sections 4–5 ran with the owner's explicit approval, after step A (backup
+verified) and step B (exposure checked). The same applies to section 8.
+
+## 8. LDE.5 projections (prepared, not applied)
+
+One more file, after LDE.4b, on the same terms: explicit approval, a fresh
+verified backup first (section 2), one transaction.
+
+| # | Run | Expected `stage` | Then |
+|---|---|---|---|
+| 0 | `lde-deploy-verify.sql` | `lde4b`, ALL true (now 23 checks; the two LDE.5 checks pass trivially before LDE.5) | Stop if not |
+| 1 | `20261208120000_lde5_projections.sql` | `lde5`, ALL true | Relay live check (section 4); advisors |
+
+Expected advisor change: `authenticated_security_definer_function_executable`
+for the 10 new projection RPCs, by design (each checks `auth.uid()`). Capacity
+grows by well under 1 MB (empty tables and functions). The vault being
+empty, no projection is run; nothing reads the new RPCs until LDE.6.
+
+Rollback: `supabase/ops/lde5-rollback.sql`, then the verification shows stage
+`lde4b`. The chain is now 5 → 4b → 1b → 1a, rehearsed in CI to a schema
+identical to the original baseline.
+
+History (optional):
+`insert into supabase_migrations.schema_migrations (version, name) values ('20261208120000', 'lde5_projections') on conflict do nothing;`
