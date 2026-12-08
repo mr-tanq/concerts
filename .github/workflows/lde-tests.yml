@@ -62,3 +62,38 @@ jobs:
         run: |
           shopt -s globstar
           node --test --test-concurrency=1 scripts/lde/**/*.test.mjs
+
+  # Production runs PostgreSQL 17.6; the owner's backup client is 18. This job
+  # installs both from the official PostgreSQL apt repository (no secrets, no
+  # connection to Supabase), runs the whole LDE database suite on a 17 server,
+  # and the synthetic 18-client -> 17-server backup/restore test.
+  postgres-17-18:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install PostgreSQL 17 (server) and 18 (client) from apt.postgresql.org
+        run: |
+          set -e
+          sudo apt-get install -y -q postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          # No auto-started clusters: the tests start their own throwaway ones.
+          echo 'create_main_cluster = false' | sudo tee -a /etc/postgresql-common/createcluster.conf
+          sudo apt-get install -y -q --no-install-recommends postgresql-17 postgresql-client-18
+          /usr/lib/postgresql/17/bin/postgres --version
+          /usr/lib/postgresql/18/bin/pg_dump --version
+      - name: LDE database tests on PostgreSQL 17, with the 18-to-17 backup/restore test
+        env:
+          LDE_REQUIRE_PG: "1"
+          LDE_REQUIRE_XV: "1"
+          PG_BIN: /usr/lib/postgresql/17/bin
+          LDE_XV_SERVER_BIN: /usr/lib/postgresql/17/bin
+          LDE_XV_CLIENT_BIN: /usr/lib/postgresql/18/bin
+        run: |
+          shopt -s globstar
+          node --test --test-concurrency=1 scripts/lde/**/*.test.mjs

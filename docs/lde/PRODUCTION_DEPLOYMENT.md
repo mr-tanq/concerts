@@ -1,8 +1,14 @@
 # Listening Vault production deployment (LDE.1a + LDE.1b + LDE.4b)
 
 Status, 8 December 2026: **prepared and rehearsed, not applied.** Production
-is unchanged. Two owner steps come first (the encrypted backup and the API
-exposure check). Applying anything needs the owner's explicit approval.
+is unchanged.
+
+| Gate | State |
+|---|---|
+| A. Encrypted backup | **Done (owner, 8 December 2026):** created and verified on the owner's phone (Termux), PostgreSQL 18.7 client against the 17.6 server. 51,286 bytes, 7 tables, 6 rows, schemas `private` and `public`; manifest verification passed. This matches section 1: 3 `private` tables with 4 + 1 + 1 rows and 4 empty `public` tables. Restoring it needs PostgreSQL **18 or newer** client tools (section 2) |
+| B. API exposure check | Waiting for the owner (section 3) |
+| C. Apply | Waiting for the owner's explicit approval, after B |
+| Ingestion / Companion activation | Stays off (separate approval, HISTORY_SYNC.md §9) |
 
 What is deployed:
 
@@ -102,6 +108,23 @@ The backup is good when:
 Report back only "backup verified" and the manifest's row counts and size,
 never the connection string, password or passphrase.
 
+**Client and server versions.** A newer client is fine for taking the
+backup (`pg_dump` 18 reads a 17 server). The archive can then only be read by
+`pg_restore` 18 or newer, whatever the target server's version; the tool says
+so clearly if an older one is used. Restoring into a PostgreSQL 17 server
+with the 18 client works: tested in CI by
+`scripts/lde/db/backup-cross-version.test.mjs` (job `postgres-17-18`), which
+backs up a production-shaped synthetic database (7 tables, 6 rows) and a
+deployed vault with an active build on a 17 server with the 18 client,
+restores both into empty 17 databases, and checks that functions, grants,
+RLS, policies and rows are identical, the relay works, and
+`lde-deploy-verify.sql` passes. Planner statistics entries (which a 17
+server cannot load) are skipped on restore; ANALYZE rebuilds them.
+
+On Android, Termux works: `pkg install nodejs postgresql`, then the same
+commands (keep the backup in Termux's home directory or shared storage, not
+inside the repository clone).
+
 ## 3. Step B (owner): API schema exposure. Required
 
 Dashboard → Project Settings → Data API → **Exposed schemas** must not
@@ -182,7 +205,9 @@ roll back everything above it first. To restore from the backup instead, see
 ## 6. Rehearsal (CI)
 
 `scripts/lde/db/deploy-rehearsal.test.mjs`, on the recorded production
-baseline with production's `search_path`:
+baseline with production's `search_path`. CI runs it, and the whole LDE
+database suite, twice: on the runner's default PostgreSQL and on
+PostgreSQL 17 (production's major version, job `postgres-17-18`):
 - the verification passes at baseline and after every step, and runs in a
   READ ONLY transaction;
 - the relay and ambient remote give identical results at every stage;

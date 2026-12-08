@@ -49,8 +49,9 @@ export function skipUnlessPostgres() {
 }
 
 export class Cluster {
-  constructor() {
-    this.bin = findPgBin();
+  /** [bin]: server binaries to use instead of findPgBin() (e.g. a specific major version). */
+  constructor({ bin = null } = {}) {
+    this.bin = bin || findPgBin();
     this.dir = mkdtempSync(path.join(process.env.LDE_PG_TMP || tmpdir(), "lde-pg-"));
     this.data = path.join(this.dir, "data");
     this.port = "5432"; // only names the socket file inside our private dir

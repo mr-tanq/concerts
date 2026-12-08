@@ -117,6 +117,26 @@ export function decrypt(blob, passphrase) {
 
 const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
 
+/**
+ * A custom-format archive can only be read by a pg_restore at least as new as
+ * the pg_dump that wrote it (e.g. an archive from a PostgreSQL 18 client,
+ * taken of the 17.6 production server, needs pg_restore 18 or newer, whatever
+ * the target server's version). Fail early with a clear message.
+ */
+function requireRestoreClient(manifest) {
+  const restoreMajor = majorOf(run("pg_restore", ["--version"]).toString().replace(/^\D+/, ""));
+  if (manifest && Number.isFinite(manifest.pgDumpMajor) && !(restoreMajor >= manifest.pgDumpMajor))
+    fail(`pg_restore ${restoreMajor} cannot read this backup (written by pg_dump ${manifest.pgDumpMajor}); use PostgreSQL ${manifest.pgDumpMajor} or newer client tools`);
+  return restoreMajor;
+}
+
+/**
+ * Archive entries never replayed by restore. STATISTICS DATA (PostgreSQL 18+
+ * clients, when present) calls pg_restore_relation_stats(), which a 17 server
+ * does not have; planner statistics are rebuilt by ANALYZE/autovacuum anyway.
+ */
+export const SKIPPED_RESTORE_ENTRY = /^\d+; \d+ \d+ STATISTICS DATA /;
+
 function requirePassphrase() {
   const p = process.env.LDE_BACKUP_PASSPHRASE || "";
   if (p.length < 16) fail("LDE_BACKUP_PASSPHRASE must be set and at least 16 characters");
@@ -178,6 +198,9 @@ export function verify({ input }) {
   guardPath(input, "in");
   const blob = readFileSync(input);
   const dump = decrypt(blob, requirePassphrase());
+  const manifestFile = `${input}.manifest.json`;
+  const manifest = existsSync(manifestFile) ? JSON.parse(readFileSync(manifestFile, "utf8")) : null;
+  requireRestoreClient(manifest);
   // pg_restore needs a seekable file for custom-format archives (reading a
   // pipe can stop early with EPIPE). Private 0700 temp dir, removed after.
   const work = mkdtempSync(path.join(process.env.LDE_BACKUP_TMP || tmpdir(), "lde-verify-"));
@@ -190,8 +213,6 @@ export function verify({ input }) {
     rmSync(work, { recursive: true, force: true });
   }
   const tables = listing.split("\n").filter((l) => / TABLE DATA /.test(l)).length;
-  const manifestFile = `${input}.manifest.json`;
-  const manifest = existsSync(manifestFile) ? JSON.parse(readFileSync(manifestFile, "utf8")) : null;
   if (manifest && manifest.fileSha256 !== sha256(blob)) fail("file hash does not match its manifest");
   return { ok: true, dumpBytes: dump.length, tableDataEntries: tables, manifest: Boolean(manifest) };
 }
@@ -204,6 +225,7 @@ export function restore({ input, confirmDatabase, allowExisting = false }) {
   const manifestFile = `${input}.manifest.json`;
   const manifest = existsSync(manifestFile) ? JSON.parse(readFileSync(manifestFile, "utf8")) : null;
   if (manifest && manifest.fileSha256 !== sha256(blob)) fail("file hash does not match its manifest");
+  requireRestoreClient(manifest);
   const target = psqlJson(url, `select json_build_object('db', current_database(),
       'busy', (select coalesce(json_agg(distinct schemaname), '[]') from pg_tables where schemaname = any(${pgArray(manifest?.schemas || DEFAULT_SCHEMAS)}) and schemaname <> 'public'),
       'publicTables', (select count(*) from pg_tables where schemaname = 'public'))`);
@@ -230,7 +252,8 @@ export function restore({ input, confirmDatabase, allowExisting = false }) {
     const archive = path.join(work, "archive.dump");
     writeFileSync(archive, dump, { mode: 0o600 });
     const listing = run("pg_restore", ["--list", archive]).toString().split("\n")
-      .filter((line) => !/^\d+; \d+ \d+ (SCHEMA|COMMENT|ACL) - (SCHEMA )?public\b/.test(line));
+      .filter((line) => !/^\d+; \d+ \d+ (SCHEMA|COMMENT|ACL) - (SCHEMA )?public\b/.test(line))
+      .filter((line) => !SKIPPED_RESTORE_ENTRY.test(line));
     const isAcl = (line) => /^\d+; \d+ \d+ (ACL|DEFAULT ACL) /.test(line);
     const write = (name, lines) => { const f = path.join(work, name); writeFileSync(f, lines.join("\n"), { mode: 0o600 }); return f; };
     const mainList = write("main.list", listing.filter((l) => !isAcl(l)));
