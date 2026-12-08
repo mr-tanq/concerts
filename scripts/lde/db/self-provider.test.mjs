@@ -181,6 +181,29 @@ test("LDE.6: Self through the vault provider on a real database (synthetic histo
     for (const id of ["total_plays", "artist_counts", "yearly_totals"]) assert.equal(r.checks.find((x) => x.id === id).verdict, "not_comparable", id);
   });
 
+  await t.test("a newer projection run replaces cached reads: never a mix of runs (real meta)", async () => {
+    // Reads of the current run are now in the client's cache.
+    const before = await A_.provider.load({ now });
+    assert.equal(before.state, "ok");
+    assert.ok(A_.client.cachedEntries > 0);
+    // A second complete run of the same build (another time zone) becomes the
+    // latest: every read must come from it, none from the cache of the first.
+    assert.equal(project(c, db, A, "UTC").done, true);
+    const status = await A_.client.status();
+    const latest = status.runs.filter((r) => r.build_id === status.active_build_id && r.status === "complete")
+      .sort((x, y) => Number(y.run_id) - Number(x.run_id))[0];
+    assert.equal(latest.timezone, "UTC");
+    const after = await A_.provider.load({ now });
+    assert.equal(after.state, "ok");
+    assert.equal(after.quality.provenance.runId, latest.run_id);
+    assert.equal(after.quality.provenance.projectionHash, latest.projection_hash);
+    assert.notEqual(after.quality.provenance.runId, before.quality.provenance.runId);
+    assert.equal(after.identity.meta.timezone, "UTC", "the identity was built from the new run's reads");
+    // The client refuses a read for the old run outright.
+    const old = { build_id: before.quality.provenance.buildId, projection_run_id: before.quality.provenance.runId, projection_hash: before.quality.provenance.projectionHash };
+    await assert.rejects(A_.client.top("artist", "all", 5, { projection: old }), { code: "projection_mismatch" });
+  });
+
   await t.test("owner isolation: another owner's session sees an empty vault and none of these rows", async () => {
     const B_ = signedInClient(c, db, B);
     const ds = await B_.provider.load({ now });

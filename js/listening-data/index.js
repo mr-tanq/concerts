@@ -91,6 +91,9 @@ export function createListeningDataController({ mode, provider, auth, onChange =
       try { ds = await provider.load({ now: now() }); }
       catch (e) { ds = { source: "lde", state: "error", error: e?.code || "error", capabilities: new Set(), quality: { notes: [] } }; }
       if (mine !== seq) return view;      // signed out or refreshed again meanwhile
+      // The owner session changed while reading (a new sign-in, even by the
+      // same owner): nothing from the earlier session is shown or compared.
+      if (ds?.error === "superseded") return view;
       const fingerprint = (v, d) => v && JSON.stringify([v.sections, v.notes, d?.quality?.provenance?.projectionHash || null]);
       const before = fingerprint(view, lde);
       lde = ds;

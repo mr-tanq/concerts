@@ -491,6 +491,10 @@ export function openArtistSheet(artistName) {
   const overallCount = artistCountFor(artistName, "overall");
   const monthCount = artistCountFor(artistName, "month");
   const liveShows = concertsFeaturing(artistName);
+  // Vault view only: the per-artist tracks come from a truncated track
+  // ranking, so an empty list does not mean no plays. (The snapshot has no
+  // such flag and keeps its wording.)
+  const tracksTruncated = currentData?.meta?.artistTracksComplete === false;
 
   root.innerHTML = "";
   const sheet = el(`
@@ -513,8 +517,8 @@ export function openArtistSheet(artistName) {
           </div>` : ""}
 
         <div class="sheet-section">
-          <p class="whisper">${tracks.length ? "What you've been playing" : "Nothing recent"}</p>
-          ${!tracks.length ? `<p class="footnote">No recent plays found.</p>` : ""}
+          <p class="whisper">${tracks.length ? "What you've been playing" : tracksTruncated ? "What you've been playing" : "Nothing recent"}</p>
+          ${!tracks.length ? `<p class="footnote">${tracksTruncated ? "This artist's songs are outside the vault preview's track list." : "No recent plays found."}</p>` : ""}
           <div id="artist-track-list"></div>
           <p class="status" id="artist-play-status"></p>
         </div>

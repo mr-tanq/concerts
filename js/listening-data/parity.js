@@ -55,8 +55,11 @@ export function compareListening(snapshot, lde, { now = new Date() } = {}) {
       : "The vault has no Last.fm import yet: the snapshot counts Last.fm scrobbles, the vault counts other sources.";
 
   const checks = [];
+  // ok: true = match, false = differs, null = incomplete (the vault's index is
+  // truncated, so some values are unknown: never read as a difference or a match).
   const add = (id, title, comparable, ok, detail) =>
-    checks.push({ id, title, comparable, reason: comparable ? null : why, verdict: !comparable ? "not_comparable" : ok ? "match" : "differs", detail });
+    checks.push({ id, title, comparable, reason: comparable ? null : why,
+      verdict: !comparable ? "not_comparable" : ok === null ? "incomplete" : ok ? "match" : "differs", detail });
 
   if (!lde || !lde.identity || !snapshot?.identity) {
     return report({ now, lde, checks, overall: "unavailable", note: `The vault dataset is ${lde?.state || "missing"}: nothing to compare.` });
@@ -69,16 +72,25 @@ export function compareListening(snapshot, lde, { now = new Date() } = {}) {
 
   // 2. Per-artist all-time counts for the snapshot's 25 most played artists.
   const sCounts = s.artistCounts?.overall || {}, vCounts = v.artistCounts?.overall || {};
-  const vComplete = v.meta?.artistCountsComplete === true;
+  // An artist missing from a truncated vault index is UNKNOWN (it has at
+  // most `floor` plays), never 0. Only a complete index makes absence zero.
+  const idx = v.meta?.indexes?.artistsOverall;
+  const vComplete = idx ? idx.complete === true : v.meta?.artistCountsComplete === true;
+  const floor = vComplete ? null : (idx?.floor ?? null);
   const rows = Object.entries(sCounts).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, 25).map(([k, n]) => {
     const has = Object.prototype.hasOwnProperty.call(vCounts, k);
     const vault = has ? vCounts[k] : vComplete ? 0 : null;
-    return { artist: k, snapshot: n, vault, verdict: vault === null ? "unknown" : within(n, vault) ? "match" : "differs" };
+    // A truncated index bounds an absent artist: a snapshot count above the
+    // floor (with tolerance) cannot match, whatever the true value.
+    const verdict = vault !== null ? (within(n, vault) ? "match" : "differs")
+      : floor !== null && !within(n, floor) && n > floor ? "differs" : "unknown";
+    return { artist: k, snapshot: n, vault, vaultAtMost: vault === null ? floor : null, verdict };
   });
+  const differs = rows.some((r) => r.verdict === "differs"), unknown = rows.some((r) => r.verdict === "unknown");
   add("artist_counts", "All-time plays of the 25 most played artists", countsComparable,
-    rows.length > 0 && rows.every((r) => r.verdict === "match"),
+    rows.length === 0 ? false : differs ? false : unknown ? null : true,
     { rows, match: rows.filter((r) => r.verdict === "match").length, differs: rows.filter((r) => r.verdict === "differs").length,
-      unknown: rows.filter((r) => r.verdict === "unknown").length });
+      unknown: rows.filter((r) => r.verdict === "unknown").length, indexComplete: vComplete });
 
   // 3. Yearly totals (snapshot weeks counted by the year their week starts).
   const sYears = snapshotYearTotals(snapshot.timeseries);

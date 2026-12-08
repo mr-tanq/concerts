@@ -13,6 +13,15 @@
 //   * signing out revokes the session on the server (best effort), clears the
 //     key and tells every subscriber (the client drops its in-memory cache).
 //
+// Concurrency. Every session has an epoch (`epoch()`): it changes when a
+// session begins (a verified code, even for the same owner), ends (sign-out)
+// or is rejected (a refused refresh). A refresh keeps the epoch. Every async
+// auth response is checked against the epoch it started in BEFORE any side
+// effect (storage, memory, events): a late verify or refresh from an earlier
+// epoch is dropped and can never overwrite, clear or announce a newer
+// session. The client uses the epoch to drop RPC responses that started in
+// an earlier session, including an earlier session of the same owner.
+//
 // No account is ever created from here (create_user: false): an address that
 // is not the existing owner gets no session.
 //
@@ -40,8 +49,8 @@ export function createOwnerAuth({
   now = () => Date.now(),
 } = {}) {
   let access = null;          // { token, expiresAt } in memory only
-  let refreshing = null;      // in-flight refresh promise
-  let generation = 0;         // bumps on sign-out / sign-in so late responses are dropped
+  let refreshing = null;      // in-flight refresh: { promise, gen }
+  let generation = 0;         // the epoch: bumps when a session begins, ends or is rejected
   const listeners = new Set();
 
   const readStored = () => {
@@ -69,16 +78,11 @@ export function createOwnerAuth({
     return res.status === 204 ? null : res.json().catch(() => null);
   }
 
-  function accept(session, gen) {
-    if (gen !== generation) return null; // signed out (or in as someone else) meanwhile
-    const userId = session?.user?.id;
-    if (!session?.access_token || !session?.refresh_token || typeof userId !== "string") throw new OwnerAuthError("bad_session");
-    const before = readStored()?.userId || null;
+  const validSession = (session) => !!session?.access_token && !!session?.refresh_token && typeof session?.user?.id === "string";
+  const store = (session) => {
     access = { token: session.access_token, expiresAt: now() + Math.max(0, Number(session.expires_in) || 0) * 1000 };
-    writeStored({ userId, refreshToken: session.refresh_token });
-    if (before !== userId) emit(userId);
-    return userId;
-  }
+    writeStored({ userId: session.user.id, refreshToken: session.refresh_token });
+  };
 
   const api = {
     /** The signed-in owner's user id, or null. Reads no token. */
@@ -96,12 +100,22 @@ export function createOwnerAuth({
     async verifyCode(email, code) {
       const e = String(email || "").trim(), t = String(code || "").replace(/\s+/g, "");
       if (!/^\d{6,10}$/.test(t)) throw new OwnerAuthError("bad_code");
-      const previous = readStored()?.userId || null;
-      const gen = ++generation;      // drop any refresh still in flight for an earlier session
-      access = null; refreshing = null;
-      const session = await authRequest("verify", { type: "email", email: e, token: t });
-      if (previous && session?.user?.id !== previous) { clearStored(); emit(null); }
-      return accept(session, gen);
+      // A new attempt supersedes any verify or refresh still in flight. The
+      // current session (if any) keeps working until this one succeeds.
+      const gen = ++generation;
+      refreshing = null;
+      let session;
+      try { session = await authRequest("verify", { type: "email", email: e, token: t }); }
+      catch (err) { throw gen === generation ? err : new OwnerAuthError("superseded"); }
+      // Checked before ANY side effect: a newer verify or a sign-out wins.
+      if (gen !== generation) throw new OwnerAuthError("superseded");
+      if (!validSession(session)) throw new OwnerAuthError("bad_session");
+      // A new session always starts a new epoch, even for the same owner, so
+      // responses requested under the previous session are discarded.
+      const epoch = ++generation;
+      store(session);
+      if (epoch === generation) emit(session.user.id);
+      return session.user.id;
     },
 
     /** A valid access token for the vault, refreshed when within a minute of expiry; null when signed out. */
@@ -109,21 +123,33 @@ export function createOwnerAuth({
       if (access && access.expiresAt - now() > REFRESH_MARGIN_MS) return access.token;
       const stored = readStored();
       if (!stored) { access = null; return null; }
-      if (!refreshing) {
-        const gen = generation;
-        refreshing = (async () => {
+      const gen = generation;
+      if (!refreshing || refreshing.gen !== gen) {
+        const entry = { gen, promise: null };
+        entry.promise = (async () => {
           try {
             const session = await authRequest("token?grant_type=refresh_token", { refresh_token: stored.refreshToken });
-            accept(session, gen);
+            // Only for the same epoch and the same stored session: a late
+            // refresh never overwrites a newer sign-in or revives a sign-out.
+            if (gen !== generation || readStored()?.refreshToken !== stored.refreshToken) return;
+            if (!validSession(session) || session.user.id !== stored.userId) throw new OwnerAuthError("bad_session");
+            store(session);
           } catch (err) {
-            if (gen === generation && err.code === "rejected") { access = null; clearStored(); emit(null); }
-            throw err;
-          } finally { refreshing = null; }
+            const current = gen === generation && readStored()?.refreshToken === stored.refreshToken;
+            if (current && err.code === "rejected") { generation++; access = null; clearStored(); emit(null); }
+            if (current) throw err;   // this session's own failure; a stale one is dropped
+          } finally { if (refreshing === entry) refreshing = null; }
         })();
+        refreshing = entry;
       }
-      await refreshing;
+      await refreshing.promise;
+      // A token is handed out only for the epoch the caller started in.
+      if (gen !== generation) throw new OwnerAuthError("superseded");
       return access?.token || null;
     },
+
+    /** The session epoch: changes when a session begins, ends or is rejected (not on refresh). */
+    epoch() { return generation; },
 
     /** Sign out: revoke on the server (best effort), forget everything locally, notify. */
     async signOut() {

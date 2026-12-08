@@ -154,7 +154,7 @@ test("the vault path persists no private response and logs nothing", () => {
   // The session keeps one key, and never an access token.
   const auth = code("js/lde/owner-auth.js");
   assert.deepEqual([...auth.matchAll(/setItem\(([^,]+),/g)].map((m) => m[1].trim()), ["OWNER_SESSION_KEY"]);
-  assert.match(auth, /writeStored\(\{ userId, refreshToken: session\.refresh_token \}\)/);
+  assert.match(auth, /writeStored\(\{ userId: session\.user\.id, refreshToken: session\.refresh_token \}\)/);
   // Every vault request bypasses the HTTP cache and sends no cookies.
   for (const f of ["js/lde/owner-auth.js", "js/lde/owner-client.js"]) {
     const t = code(f);

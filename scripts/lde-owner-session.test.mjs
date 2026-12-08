@@ -186,7 +186,7 @@ test("a response arriving after sign-out is discarded, not cached", async () => 
   await new Promise((r) => setImmediate(r));
   await auth.signOut();
   release();
-  await assert.rejects(pending, { code: "signed_out" });
+  await assert.rejects(pending, { code: "superseded" });
   assert.equal(client.cachedEntries, 0);
 });
 

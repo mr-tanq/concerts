@@ -51,7 +51,24 @@ export function tracksByArtist(items, per = LIMITS.tracksPerArtist) {
   return out;
 }
 
-const complete = (top) => !!top && Array.isArray(top.items) && Number.isFinite(top.entities) && top.entities <= top.items.length;
+/**
+ * What a ranking used as an index covers. The RPCs return at most 500 items
+ * (`entities` is how many exist). A truncated index must never read as
+ * complete, and an entity missing from it must never read as zero plays:
+ *   complete  every entity is in the index (entities known and ≤ items)
+ *   indexed   items returned
+ *   entities  entities that exist (null when the response does not say)
+ *   floor     when truncated, the fewest plays in the index: an entity that
+ *             is not indexed has at most this many (null when complete)
+ */
+export function indexInfo(top) {
+  const items = Array.isArray(top?.items) ? top.items : [];
+  const entities = num(top?.entities);
+  const complete = !!top && Array.isArray(top.items) && entities !== null && entities <= items.length;
+  const floor = complete || !items.length ? null : Math.min(...items.map((x) => Number(x.plays) || 0));
+  return { complete, indexed: items.length, entities, floor };
+}
+const complete = (top) => indexInfo(top).complete;
 
 /**
  * Coverage: earliest first day over all sources, gaps per source.
@@ -123,7 +140,19 @@ export function ldeToIdentity(r) {
     meta: {
       lastUpdated: r.meta?.computed_at || null,
       source: "lde",
+      // One flag for both periods, as identity.js reads it: true only when
+      // neither index is truncated. Otherwise an artist missing from an index
+      // shows as "unavailable", never as 0 plays.
       artistCountsComplete: complete(r.topArtists) && complete(r.topArtistsMonth),
+      // Per index detail. topTracksByArtist comes from the all-time track
+      // ranking: when it is truncated, an artist with no listed track may
+      // still have plays, and an artist's list may be shorter than its own top 8.
+      indexes: {
+        artistsOverall: indexInfo(r.topArtists),
+        artistsMonth: indexInfo(r.topArtistsMonth),
+        tracks: indexInfo(r.topTracks),
+      },
+      artistTracksComplete: complete(r.topTracks),
       monthPeriod: r.monthKey,
       timezone: r.meta?.timezone || null,
     },

@@ -85,7 +85,7 @@ export function mountVaultSettings(box, { el, esc, data, reload = () => location
   draw();
 }
 
-const VERDICT = { match: "matches", differs: "differs", not_comparable: "not comparable yet" };
+const VERDICT = { match: "matches", differs: "differs", incomplete: "incomplete (the vault's ranking is truncated; missing artists are unknown, not zero)", not_comparable: "not comparable yet" };
 
 function renderReport(host, report, { el, esc }) {
   host.innerHTML = "";
