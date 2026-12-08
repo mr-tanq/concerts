@@ -51,4 +51,35 @@ object SyncPlanner {
         }
         return JobPlan(latency, settings.unmeteredOnly)
     }
+
+    /** What the arrival of new plays in the outbox should do to the upload job. */
+    enum class NudgeAction {
+        /** Leave the job as it is. */
+        NONE,
+        /** No job exists: plan one. */
+        SCHEDULE,
+        /** A job is waiting for its 6-hour slot but 200 plays are now waiting: re-plan it to run sooner. */
+        EXPEDITE,
+    }
+
+    /**
+     * Called for every new play, so it must stay cheap and must not churn the
+     * scheduler: the pending count is only asked for when it could change the
+     * answer, and a job already due soon (expedited, continuing, or due now)
+     * is never replaced. A job in backoff after failures is left alone too:
+     * replacing it would reset JobScheduler's exponential backoff and hammer
+     * a failing server. While a run is in progress nothing changes; the run
+     * re-plans when it ends.
+     *
+     * [scheduledLatencyMs] is the waiting job's minimum latency, null when
+     * there is no job.
+     */
+    fun onNewPlays(running: Boolean, scheduledLatencyMs: Long?, inBackoff: Boolean, pending: () -> Long): NudgeAction = when {
+        running -> NudgeAction.NONE
+        scheduledLatencyMs == null -> NudgeAction.SCHEDULE
+        scheduledLatencyMs <= CONTINUE_MS -> NudgeAction.NONE
+        inBackoff -> NudgeAction.NONE
+        pending() >= EXPEDITE_PENDING -> NudgeAction.EXPEDITE
+        else -> NudgeAction.NONE
+    }
 }

@@ -128,8 +128,14 @@ class InMemoryRecorderStore(override val capacity: Int = RecorderStore.DEFAULT_C
     @Synchronized
     override fun setAsideCount() = aside.size.toLong()
 
+    private var deletes = 0L
+
+    @Synchronized
+    override fun deleteGeneration() = deletes
+
     @Synchronized
     override fun deleteAll() {
+        deletes++
         plays.clear(); ids.clear(); aside.clear(); open = emptyList()
         droppedFull = 0; droppedEmpty = 0
         // seq is deliberately kept: sequence numbers are never reused.

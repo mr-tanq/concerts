@@ -495,7 +495,7 @@ class SyncStaticChecks {
 
     @Test fun theRecorderStillHasNoNetworkCodeAndOnlyNudges() {
         val rec = src("android/ListeningRecorder.kt")
-        assertTrue("HistorySync.nudge(appContext)" in rec)
+        assertTrue("HistorySync.nudge(appContext, added)" in rec)
         assertFalse("runOnce" in rec || "HistoryIngestClient" in rec)
     }
 }

@@ -159,7 +159,12 @@ class SqliteRecorderStore private constructor(
     override fun pendingCount(): Long = count("select count(*) from plays where sync_state = 0")
     override fun setAsideCount(): Long = count("select count(*) from plays where sync_state = $SYNC_SET_ASIDE")
 
+    override fun deleteGeneration(): Long = DELETES.get()
+
     override fun deleteAll() {
+        // Counted before the delete starts, so an upload run that is between
+        // batches stops even if the delete then fails (it is retried).
+        DELETES.incrementAndGet()
         db.beginTransaction()
         try {
             db.delete("plays", null, null)
@@ -188,6 +193,8 @@ class SqliteRecorderStore private constructor(
 
     companion object {
         const val FILE_NAME = "lde-recorder.db"
+        /** Process-wide: every handle to the database file shares it. */
+        private val DELETES = java.util.concurrent.atomic.AtomicLong()
         private const val SCHEMA_VERSION = 2
         /** plays.sync_state: 0 waiting for upload, 2 rejected by the Vault (kept, not resent). */
         private const val SYNC_SET_ASIDE = 2

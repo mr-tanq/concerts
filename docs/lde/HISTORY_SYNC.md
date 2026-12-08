@@ -154,6 +154,18 @@ its source is rolling back (its own check). This is regression-tested.
   flat.
 - **Concurrent recording:** plays recorded during an upload simply wait for
   the next run.
+- **Revalidated before every batch:** the run re-checks a gate from fresh
+  state before reading each page and again right before sending it. The gate
+  covers activation, consent (uploads switched off meanwhile), the pairing
+  (still paired with the same key the run started with: unpairing or pairing
+  again ends the old run), and a pending delete (the durable marker, plus the
+  outbox's delete generation, which changes on every delete-all). A closed
+  gate ends the run as `blocked_<reason>` between batches. An answer already
+  received is still applied, because the Vault has those plays. Pausing and
+  unpairing also cancel the job, which stops a run in progress.
+- **Status races:** status updates are serialised. A refusal of a key the
+  phone no longer holds (unpaired or re-paired during the run) does not mark
+  the current key as refused.
 
 ## 5. Scheduling and battery
 
@@ -163,7 +175,8 @@ its source is rolling back (its own check). This is regression-tested.
 | 6-hour interval | The next job's minimum latency is 6 h after the last success. If the clock moved, it waits at most one interval |
 | Sooner when needed | 200 or more plays waiting: no latency. Budget used up: 15 minutes |
 | Empty outbox: nothing | `SyncPlanner.plan` returns no job when nothing is pending, so the job is cancelled. With no job there is no wake-up and no request. A run that finds the outbox empty sends nothing (tested) |
-| New plays | The recorder calls `HistorySync.nudge` only when its count of stored plays grows. With activation off, `nudge` returns at once. When active, it costs one `getPendingJob` query when the job is missing |
+| New plays | The recorder calls `HistorySync.nudge` only when its count of stored plays grows. With activation off, `nudge` returns at once. When active, `SyncPlanner.onNewPlays` decides: plan a job if none exists; move a job waiting for its 6-hour slot forward once 200 plays are waiting (at most one re-plan per crossing); otherwise nothing. It never replaces a job that is due soon (expedited or continuing), a job in failure backoff (that would reset the backoff), or a running job. The outbox is counted only near the threshold, from an in-memory estimate |
+| Job lifecycle | `SyncJobLifecycle` (pure, unit-tested): each start is its own execution with its own stop flag; at most one upload run at a time; each execution ends exactly once, either with one `jobFinished` and a re-plan, or stopped by the system with neither; a stop for an unknown or finished execution answers `false`. A re-plan never replaces a running job; a pause or unpair cancels it |
 | Network | `NETWORK_TYPE_ANY`, or `UNMETERED` if the owner chose "Wi-Fi only" |
 | Low battery | `setRequiresBatteryNotLow(true)`: the job neither starts nor continues while the battery is low; `onStopJob` ends it between batches |
 | Retries | A transient failure returns `jobFinished(needsReschedule = true)`. The system then retries with exponential backoff from 30 minutes (capped by Android at 5 h). There is never a loop in the app |
@@ -329,6 +342,18 @@ cluster, synthetic data):
   - the gate, the notice, and static checks (network code only in the client,
     credential isolation, activation checked first, native constraints, no wake
     locks, logs, the recorder only nudges).
+- `SyncHardeningTests`: 24 tests:
+  - revalidation: pause, unpair, re-pair, delete-all and delete marker during
+    a run send no further batch; the gate is checked before every request; a
+    closed gate sends nothing; partial runs keep their last success;
+  - expedite: one re-plan when 200 plays are waiting, none below it, none
+    while running, in backoff or already due soon, no counting when there is
+    no job;
+  - lifecycle: normal finish, retry without re-plan, exceptions, stop mid-run
+    and before the worker starts (no stale `jobFinished` or re-plan),
+    stale and duplicate stops, old versus new executions, overlapping
+    executions never uploading at once (real threads), thread start failure,
+    and activation still disabled.
 - `RecorderDeleteIntentTests`: 6 tests.
 
 ## 11. Known limitations

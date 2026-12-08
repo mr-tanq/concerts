@@ -18,6 +18,26 @@ interface SyncOutbox {
 
     fun pendingCount(): Long
     fun setAsideCount(): Long
+
+    /**
+     * Grows every time the outbox is deleted (the owner's delete-all). A run
+     * that sees it change stops: plays recorded before the delete must not be
+     * sent after it, and the run's view of the outbox is out of date.
+     */
+    fun deleteGeneration(): Long
+}
+
+/**
+ * Re-checked before every request of a run, against fresh state: activation,
+ * the owner's consent (uploads switched off meanwhile), the pairing (unpaired,
+ * or paired again with another key), a pending delete. Null = carry on.
+ */
+fun interface RunGate {
+    fun check(): SyncBlock?
+
+    companion object {
+        val OPEN = RunGate { null }
+    }
 }
 
 /** The network side: one call per batch. Implementations never throw. */
@@ -49,6 +69,9 @@ data class RunReport(
  *  - At most [maxBatches] requests per run, so one run never takes minutes.
  *  - [shouldStop] is checked before every request (battery low, constraints
  *    gone): the run ends between batches, never mid-acknowledgement.
+ *  - The [RunGate] is checked before every batch and again right before
+ *    its request: switching uploads off, unpairing, pairing again or a
+ *    delete-all during a run sends nothing more.
  */
 class SyncRunner(
     private val outbox: SyncOutbox,
@@ -57,23 +80,34 @@ class SyncRunner(
     private val maxPlays: Int = MAX_PLAYS_PER_BATCH,
     private val maxBytes: Int = MAX_BATCH_BYTES,
 ) {
-    /** Never throws: a local storage failure ends the run as RETRY, with nothing removed that was not acknowledged. */
-    fun run(credential: DeviceCredential, shouldStop: () -> Boolean = { false }): RunReport {
+    /**
+     * Never throws: a local storage failure ends the run as RETRY, with nothing
+     * removed that was not acknowledged. [gate] is consulted before every
+     * request (see [RunGate]); a closed gate ends the run as BLOCKED, between
+     * batches. An answer already received is still applied: the Vault has
+     * those plays, so forgetting the answer would only cause a resend.
+     */
+    fun run(credential: DeviceCredential, gate: RunGate = RunGate.OPEN, shouldStop: () -> Boolean = { false }): RunReport {
         val progress = arrayOf(RunReport(RunOutcome.DONE))
         return try {
-            runBatches(credential, shouldStop, progress)
+            val generation = outbox.deleteGeneration()
+            val fullGate = RunGate {
+                gate.check() ?: if (outbox.deleteGeneration() != generation) SyncBlock.DELETE_PENDING else null
+            }
+            runBatches(credential, fullGate, shouldStop, progress)
         } catch (e: RuntimeException) {
             progress[0].copy(outcome = RunOutcome.RETRY, failure = "storage_" + e.javaClass.simpleName.take(40))
         }
     }
 
-    private fun runBatches(credential: DeviceCredential, shouldStop: () -> Boolean, progress: Array<RunReport>): RunReport {
+    private fun runBatches(credential: DeviceCredential, gate: RunGate, shouldStop: () -> Boolean, progress: Array<RunReport>): RunReport {
         var report = RunReport(RunOutcome.DONE)
         // Plays set aside or failing to encode are skipped by device_seq, so a
         // page never returns them again in this run.
         var after = 0L
         repeat(maxBatches) {
             if (shouldStop()) return report.copy(outcome = RunOutcome.STOPPED)
+            gate.check()?.let { return report.copy(outcome = RunOutcome.BLOCKED, failure = blockCode(it)) }
             val all = outbox.pendingPage(after, maxPlays)
             if (all.isEmpty()) return report.copy(outcome = RunOutcome.DONE)
             // Sources not reviewed for cloud storage never leave the phone.
@@ -86,6 +120,9 @@ class SyncRunner(
             if (page.isEmpty()) { after = all.last().deviceSeq; return@repeat }
             val batch = fitToBudget(page)
             val json = SyncCodec.uploadRequest(credential, SyncCodec.encodeBatch(batch))
+            // Last look right before the request, after the page was read: a
+            // pause, unpair or delete that happened meanwhile sends nothing.
+            gate.check()?.let { return report.copy(outcome = RunOutcome.BLOCKED, failure = blockCode(it)) }
             report = report.copy(requests = report.requests + 1)
             progress[0] = report
             when (val r = api.upload(credential, json)) {
@@ -156,6 +193,9 @@ class SyncRunner(
     }
 
     companion object {
+        /** Status code for a run ended by a closed gate, e.g. "blocked_not_consented". */
+        fun blockCode(b: SyncBlock) = "blocked_" + b.name.lowercase()
+
         /** The Vault's per-request limit (lde_device_upload). */
         const val MAX_PLAYS_PER_BATCH = 100
         /** Below the Vault's 256 KiB request limit, with room for the envelope. */
@@ -169,9 +209,11 @@ class SyncRunner(
 fun SyncStatus.after(report: RunReport, nowWallMs: Long): SyncStatus {
     val ok = report.outcome == RunOutcome.DONE || report.outcome == RunOutcome.MORE
     val sent = report.requests > 0
+    // Some batches were confirmed even if the run then stopped (paused, battery low, ...).
+    val acked = report.accepted + report.duplicate > 0
     return copy(
         lastAttemptWallMs = if (sent) nowWallMs else lastAttemptWallMs,
-        lastSuccessWallMs = if (ok && sent) nowWallMs else lastSuccessWallMs,
+        lastSuccessWallMs = if ((ok && sent) || acked) nowWallMs else lastSuccessWallMs,
         lastResult = when {
             ok && sent -> "ok"
             ok -> lastResult
