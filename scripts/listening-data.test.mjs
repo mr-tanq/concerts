@@ -1,0 +1,307 @@
+// LDE.6 listening-data layer: flag, providers, compatibility adapters,
+// section-by-section fallback, dual-run parity and the vault hero.
+// SYNTHETIC data only: every artist, track and count below is invented.
+
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readLdeMode, writeLdeMode, applyLdeModeFromHash, LDE_FLAG_KEY } from "../js/listening-data/flags.js";
+import { snapshotDataset } from "../js/listening-data/snapshot-provider.js";
+import { createLdeProvider } from "../js/listening-data/lde-provider.js";
+import { ldeToIdentity, countsIndex, tracksByArtist, monthKeyIn } from "../js/listening-data/lde-adapters.js";
+import { selfView, createListeningDataController } from "../js/listening-data/index.js";
+import { compareListening } from "../js/listening-data/parity.js";
+import { SECTIONS } from "../js/listening-data/provider.js";
+import { initIdentity, renderHero } from "../js/identity.js";
+
+function memoryStorage() {
+  const m = new Map();
+  return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), keys: () => [...m.keys()] };
+}
+
+// ---------------------------------------------------------------- fixtures
+const ARTISTS = ["Synthetic Alpha", "Synthetic Béta", "Synthetic Gamma", "Synthetic Delta", "Synthetic Epsilon",
+  "Synthetic Zeta", "Synthetic Eta", "Synthetic Theta", "Synthetic Iota", "Synthetic Kappa", "Synthetic Lambda", "Synthetic Mu"];
+const PLAYS = [900, 800, 700, 600, 500, 400, 300, 200, 150, 100, 50, 25];
+
+function snapshotFixture() {
+  const weekStarts = ["2023-12-31", "2024-01-07", "2024-06-02", "2025-03-02"];
+  const artists = {};
+  ARTISTS.forEach((name, i) => {
+    const total = PLAYS[i];
+    artists[name.toLowerCase()] = { name, weeks: { "2023-12-31": Math.floor(total * 0.1), "2024-01-07": Math.floor(total * 0.4), "2024-06-02": Math.floor(total * 0.2),
+      "2025-03-02": total - Math.floor(total * 0.1) - Math.floor(total * 0.4) - Math.floor(total * 0.2) } };
+  });
+  const identity = {
+    meta: { lastUpdated: "2026-11-30T12:00:00.000Z", lastfmUser: "synthetic", artistCountsComplete: true },
+    profile: { totalScrobbles: PLAYS.reduce((a, b) => a + b, 0), registeredAt: "2015-01-01T00:00:00.000Z", url: "https://example.invalid/u" },
+    topArtistsOverall: ARTISTS.map((name, i) => ({ name, playcount: PLAYS[i], url: null })),
+    topArtistsMonth: ARTISTS.slice(0, 8).map((name, i) => ({ name, playcount: 20 - i, url: null })),
+    artistCounts: { overall: Object.fromEntries(ARTISTS.map((n, i) => [n.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, ""), PLAYS[i]])), month: {} },
+    topTracksByArtist: {},
+    topTracks: ARTISTS.slice(0, 10).map((a, i) => ({ name: `Song ${i}`, artist: a, playcount: 100 - i, url: null })),
+    topAlbums: [], recentTracks: [{ name: "Song 0", artist: ARTISTS[0], playedAt: "2026-11-30T11:00:00.000Z" }],
+  };
+  return { identity, timeseries: { meta: { lastUpdated: "2026-11-30T12:00:00.000Z", weekStarts }, artists } };
+}
+
+const META = (o = {}) => ({
+  build_id: 7, projection_run_id: 3, versions: { matcher: "m0", qualifier: "q1", projection: "p1" }, timezone: "Europe/Amsterdam",
+  computed_at: "2026-12-08T10:00:00.000Z", projection_hash: "h1", needs_rebuild: false, cross_source_reconciled: false, caveats: ["synthetic caveat"], ...o,
+});
+
+/** A fake owner client answering the four allowlisted reads from a synthetic vault. */
+function vaultClient({ sources = ["lastfm_export"], scale = 1, needsRebuild = false, share = null, status, failOn = null, hash = "h1" } = {}) {
+  const meta = META({ needs_rebuild: needsRebuild, projection_hash: hash });
+  const total = Math.round(PLAYS.reduce((a, b) => a + b, 0) * scale);
+  const items = (kind) => ARTISTS.map((name, i) => ({ rank: i + 1, key: name.toLowerCase(), name: kind === "artist" ? name : `Song ${i}`,
+    artist: kind === "artist" ? undefined : name, plays: Math.round(PLAYS[i] * scale) }));
+  const calls = [];
+  return {
+    calls,
+    invalidated: 0,
+    invalidate() { this.invalidated++; },
+    async call(fn, args = {}) {
+      calls.push([fn, args]);
+      if (failOn === fn) { const e = new Error("x"); e.code = "projection_not_ready"; throw e; }
+      if (fn === "lde_projection_status") return status ?? { active_build_id: 7, ready: true,
+        runs: [{ run_id: 3, build_id: 7, timezone: "Europe/Amsterdam", status: "complete", projection_hash: hash, completed_at: meta.computed_at }] };
+      if (fn === "lde_stats" && args.p_grain === "all") return { rows: [{ period: "all", plays: total, qualified: 0, source_asserted: total, indeterminate: 3, not_qualified: 0,
+        listening_ms_measured: share === null ? 0 : 3_600_000 * 100, listens_measured: share === null ? 0 : 10, listens_unmeasured: 5, share_measured: share }], meta };
+      if (fn === "lde_stats" && args.p_grain === "year") return { rows: [{ period: "2024", plays: Math.round(total * 0.6 * 1) }, { period: "2025", plays: total - Math.round(total * 0.6) }], meta };
+      if (fn === "lde_top") return { kind: args.p_kind, period: args.p_period, entities: ARTISTS.length, items: items(args.p_kind), meta };
+      if (fn === "lde_coverage_report") return {
+        sources: Object.fromEntries(sources.map((s) => [s, { first_day: "2015-03-01", last_day: "2026-12-01", gap_months: [], plays: total, share_measured: share }])),
+        months_with_multiple_sources: sources.length > 1 ? ["2020-01", "2020-02"] : [], meta };
+      throw new Error(`unexpected ${fn}`);
+    },
+    // The typed read methods of js/lde/owner-client.js.
+    status() { return this.call("lde_projection_status", {}); },
+    stats(grain) { return this.call("lde_stats", { p_grain: grain }); },
+    top(kind, period, limit) { return this.call("lde_top", { p_kind: kind, p_period: period, p_limit: limit }); },
+    coverage() { return this.call("lde_coverage_report", {}); },
+  };
+}
+const signedIn = () => true;
+
+// ---------------------------------------------------------------- flag
+test("the LDE flag is off by default and only takes the three known values", () => {
+  const st = memoryStorage();
+  assert.equal(readLdeMode(st), "off");
+  assert.equal(writeLdeMode("shadow", st), "shadow");
+  st.setItem(LDE_FLAG_KEY, "on-please");
+  assert.equal(readLdeMode(st), "off", "an unknown value is off");
+  assert.equal(writeLdeMode("off", st), "off");
+  assert.deepEqual(st.keys(), [], "off leaves nothing behind");
+  assert.throws(() => writeLdeMode("yes", st));
+});
+
+test("a #lde= fragment sets the flag once and keeps the other fragment parameters", () => {
+  const st = memoryStorage();
+  const urls = [];
+  const loc = { hash: "#gh=o/r/t&lde=lde", pathname: "/concerts/", search: "?x=1" };
+  assert.equal(applyLdeModeFromHash(loc, { replaceState: (_s, _t, u) => urls.push(u) }, st), "lde");
+  assert.deepEqual(urls, ["/concerts/?x=1#gh=o%2Fr%2Ft"]);
+  assert.equal(applyLdeModeFromHash({ hash: "", pathname: "/", search: "" }, null, st), "lde", "no fragment: unchanged");
+  applyLdeModeFromHash({ hash: "#lde=bogus", pathname: "/", search: "" }, { replaceState() {} }, st);
+  assert.equal(readLdeMode(st), "lde", "an unknown value is ignored");
+});
+
+// ---------------------------------------------------------------- adapters
+test("the snapshot provider passes the public files through unchanged", () => {
+  const { identity, timeseries } = snapshotFixture();
+  const ds = snapshotDataset(identity, timeseries);
+  assert.equal(ds.identity, identity);
+  assert.equal(ds.timeseries, timeseries);
+  assert.equal(ds.state, "ok");
+  for (const c of ["hero", "rankings", "artistCounts", "artistTracks", "weeklyArtistSeries", "recentTracks"]) assert.ok(ds.capabilities.has(c), c);
+  assert.equal(snapshotDataset({ meta: {} }, null).state, "empty");
+});
+
+test("the vault adapter builds the identity view the existing components read", async () => {
+  const ds = await createLdeProvider({ client: vaultClient({ share: 0.4 }), isSignedIn: signedIn }).load({ now: new Date("2026-12-08T12:00:00Z") });
+  assert.equal(ds.state, "ok");
+  const v = ds.identity;
+  assert.equal(v.meta.source, "lde");
+  assert.ok(v.meta.lastUpdated);
+  assert.equal(v.profile.totalScrobbles, PLAYS.reduce((a, b) => a + b, 0));
+  assert.equal(v.profile.url, null);
+  assert.equal(v.profile.registeredAt, "2015-03-01T00:00:00.000Z", "since = the first day in the vault");
+  assert.equal(v.topArtistsOverall.length, 12);
+  assert.equal(v.topArtistsMonth.length, 8);
+  assert.deepEqual(v.topArtistsOverall[0], { name: "Synthetic Alpha", playcount: 900, url: null });
+  assert.equal(v.artistCounts.overall["synthetic beta"], 800, "keys normalised like identity.js (diacritics removed)");
+  assert.equal(v.meta.artistCountsComplete, true);
+  assert.deepEqual(v.topTracks[0], { name: "Song 0", artist: "Synthetic Alpha", playcount: 900, url: null });
+  assert.deepEqual(v.topTracksByArtist["synthetic alpha"], [{ name: "Song 0", playcount: 900 }]);
+  assert.deepEqual(v.recentTracks, [], "no recent plays from the vault");
+  assert.equal(ds.timeseries, null, "no weekly per-artist series in LDE.5");
+  assert.ok(!ds.capabilities.has("weeklyArtistSeries") && !ds.capabilities.has("recentTracks"));
+  assert.deepEqual(v.listening, { measuredMs: 360_000_000, shareMeasured: 0.4 });
+});
+
+test("counts: incomplete rankings are marked incomplete; collisions are summed; tracks are grouped per artist", () => {
+  assert.deepEqual(countsIndex([{ name: "Café X", plays: 2 }, { name: "cafe  x", plays: 3 }]), { "cafe x": 5 });
+  const v = ldeToIdentity({ statsAll: { rows: [{ plays: 10 }] }, topArtists: { entities: 900, items: [{ name: "A", plays: 10 }] },
+    topArtistsMonth: { entities: 1, items: [] }, topTracks: { items: [] }, topAlbums: { items: [] }, coverage: {}, meta: META(), monthKey: "2026-12" });
+  assert.equal(v.meta.artistCountsComplete, false, "500 of 900 artists: an absent artist's count is unknown, not zero");
+  const t = tracksByArtist(Array.from({ length: 12 }, (_, i) => ({ name: `T${i}`, artist: "Solo", plays: 12 - i })));
+  assert.equal(t.solo.length, 8);
+  assert.equal(monthKeyIn(new Date("2026-12-31T23:30:00Z"), "Europe/Amsterdam"), "2027-01", "the calendar month of the projection's time zone");
+});
+
+test("missing durations are never estimated", async () => {
+  const ds = await createLdeProvider({ client: vaultClient({ share: null }), isSignedIn: signedIn }).load();
+  assert.equal(ds.identity.listening.shareMeasured, null);
+  assert.ok(ds.quality.notes.some((n) => /no listening time is shown/i.test(n)));
+  initIdentity({ el: (h) => h, esc: String });
+  const root = { innerHTML: "", appendChild(h) { this.html = h; } };
+  assert.equal(renderHero(root, ds.identity), true);
+  assert.match(root.html, /Days measured<\/dt><dd[^>]*>—</, "no measured time: a dash, not an estimate");
+  assert.doesNotMatch(root.html, /≈|4 min a song/);
+  const partial = await createLdeProvider({ client: vaultClient({ share: 0.25 }), isSignedIn: signedIn }).load();
+  renderHero(root, { ...partial.identity, qualityNotes: partial.quality.notes });
+  assert.match(root.html, /Days measured<\/dt><dd title="Measured play time; 25% of plays have a measured duration and the others add none">4</);
+  assert.match(root.html, /measured for 25% of plays/);
+});
+
+test("the snapshot hero is unchanged by the vault code", () => {
+  const { identity } = snapshotFixture();
+  initIdentity({ el: (h) => h, esc: String });
+  const root = { innerHTML: "", appendChild(h) { this.html = h; } };
+  renderHero(root, identity);
+  assert.match(root.html, /Days of music<\/dt><dd title="Estimated at about four minutes a song">≈/);
+  assert.doesNotMatch(root.html, /Listening Vault/);
+});
+
+// ---------------------------------------------------------------- states and fallback
+test("vault states: signed out, empty, not ready, projecting, stale, error", async () => {
+  const load = (opts, signed = true) => createLdeProvider({ client: vaultClient(opts), isSignedIn: () => signed }).load();
+  const out = await load({}, false);
+  assert.equal(out.state, "signed_out");
+  assert.equal((await load({ status: { active_build_id: null, ready: false, runs: [] } })).state, "empty");
+  assert.equal((await load({ status: { active_build_id: 7, ready: false, runs: [] } })).state, "not_ready");
+  assert.equal((await load({ status: { active_build_id: 7, ready: false, runs: [{ build_id: 7, status: "building" }] } })).state, "projecting");
+  assert.equal((await load({ needsRebuild: true })).state, "stale");
+  assert.equal((await load({ failOn: "lde_top" })).state, "not_ready", "the build changed between status and reads");
+  assert.equal((await load({ scale: 0 })).state, "empty", "a build without plays");
+  const fail = async () => { const e = new Error("x"); e.code = "network"; throw e; };
+  const broken = { status: fail, stats: fail, top: fail, coverage: fail };
+  const e = await createLdeProvider({ client: broken, isSignedIn: signedIn }).load();
+  assert.deepEqual([e.state, e.error], ["error", "network"]);
+});
+
+test("section by section: the vault serves what it can, the snapshot the rest; any problem falls back entirely", async () => {
+  const { identity, timeseries } = snapshotFixture();
+  const snap = snapshotDataset(identity, timeseries);
+  const ok = await createLdeProvider({ client: vaultClient({ sources: ["lastfm_export", "spotify_extended"], share: 0.5 }), isSignedIn: signedIn }).load();
+  const v = selfView(snap, ok);
+  assert.deepEqual(v.sections, { hero: "lde", rankings: "lde", artistSheet: "lde", moments: "snapshot", timeline: "snapshot", insights: "snapshot" });
+  assert.equal(v.identity.meta.source, "lde");
+  assert.equal(v.timeseries, timeseries, "Insights and the Timeline keep the snapshot");
+  assert.ok(v.notes.some((n) => /not reconciled/.test(n) && /2 months/.test(n)), "unreconciled sources are said");
+  assert.ok(v.notes.some((n) => /weekly artist series are not in the vault/.test(n)));
+  const stale = await createLdeProvider({ client: vaultClient({ needsRebuild: true }), isSignedIn: signedIn }).load();
+  assert.equal(selfView(snap, stale).source, "lde");
+  assert.ok(selfView(snap, stale).notes.some((n) => /waiting for a rebuild/.test(n)));
+  for (const state of ["empty", "not_ready", "projecting", "error", "signed_out"]) {
+    const fb = selfView(snap, { source: "lde", state, identity: null, capabilities: new Set(), quality: { notes: [] } });
+    assert.equal(fb.identity, identity, state);
+    assert.equal(fb.timeseries, timeseries, state);
+    assert.ok(Object.values(fb.sections).every((s) => s === "snapshot"), state);
+  }
+  assert.deepEqual(Object.keys(SECTIONS).sort(), Object.keys(v.sections).sort());
+});
+
+test("controller: off never reads the vault; shadow never changes the screen; lde switches and falls back; sign-out forgets", async () => {
+  const { identity, timeseries } = snapshotFixture();
+  const listeners = new Set();
+  const auth = { onChange: (fn) => { listeners.add(fn); return () => listeners.delete(fn); } };
+  const run = async (mode, client) => {
+    const changes = [];
+    const provider = createLdeProvider({ client, isSignedIn: signedIn });
+    const ctl = createListeningDataController({ mode, provider, auth, onChange: (v) => changes.push(v) });
+    ctl.setSnapshot(identity, timeseries);
+    await ctl.refresh();
+    return { ctl, changes, client };
+  };
+  const off = await run("off", vaultClient());
+  assert.equal(off.client.calls.length, 0, "flag off: no request at all");
+  assert.equal(off.ctl.view, null);
+  const shadow = await run("shadow", vaultClient());
+  assert.equal(shadow.ctl.view, null, "shadow: the snapshot stays on screen");
+  assert.deepEqual(shadow.changes, []);
+  assert.equal(shadow.ctl.report.kind, "lde-dual-run-report");
+  const lde = await run("lde", vaultClient());
+  assert.equal(lde.ctl.view.source, "lde");
+  assert.equal(lde.changes.length, 1);
+  await lde.ctl.refresh();
+  assert.equal(lde.changes.length, 1, "an unchanged projection does not re-render");
+  // Sign-out: the view and the report are dropped and Self re-renders the snapshot.
+  for (const fn of listeners) fn(null);
+  assert.equal(lde.ctl.view, null);
+  assert.equal(lde.ctl.report, null);
+  assert.equal(lde.changes.at(-1), null);
+  const t = async () => { throw Object.assign(new Error("x"), { code: "timeout" }); };
+  const failing = await run("lde", { status: t, stats: t, top: t, coverage: t });
+  assert.equal(failing.ctl.view.source, "snapshot", "an error falls back to the snapshot");
+  assert.equal(failing.ctl.view.identity, identity);
+});
+
+test("a late vault response after sign-out is discarded", async () => {
+  const { identity, timeseries } = snapshotFixture();
+  const listeners = new Set();
+  const auth = { onChange: (fn) => { listeners.add(fn); return () => {}; } };
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  const inner = vaultClient();
+  const slow = { ...inner, invalidate() {}, async call(fn, a) { await gate; return inner.call(fn, a); } };
+  const ctl = createListeningDataController({ mode: "lde", provider: createLdeProvider({ client: slow, isSignedIn: signedIn }), auth });
+  ctl.setSnapshot(identity, timeseries);
+  const pending = ctl.refresh();
+  for (const fn of listeners) fn(null);
+  release();
+  await pending;
+  assert.equal(ctl.view, null);
+  assert.equal(ctl.report, null);
+});
+
+test("a new projection hash invalidates the cached reads", async () => {
+  const client = vaultClient({ hash: "h1" });
+  const p = createLdeProvider({ client, isSignedIn: signedIn });
+  await p.load();
+  assert.equal(client.invalidated, 0);
+  const client2 = vaultClient({ hash: "h2" });
+  client.call = client2.call.bind(client2);
+  await p.load();
+  assert.equal(client.invalidated, 1);
+});
+
+// ---------------------------------------------------------------- parity
+test("parity is never claimed before reconciliation; unlike sources are not comparable", async () => {
+  const { identity, timeseries } = snapshotFixture();
+  const snap = snapshotDataset(identity, timeseries);
+  const same = await createLdeProvider({ client: vaultClient({ sources: ["lastfm_export"] }), isSignedIn: signedIn }).load();
+  const r = compareListening(snap, same, { now: new Date("2026-12-08T12:00:00Z") });
+  assert.equal(r.overall, "not_established", "unreconciled vault: never parity, whatever the checks say");
+  assert.equal(r.private, true);
+  assert.match(r.claim, /No parity is claimed/);
+  const byId = Object.fromEntries(r.checks.map((c) => [c.id, c]));
+  assert.equal(byId.total_plays.verdict, "match", "Last.fm alone vs Last.fm snapshot is like for like");
+  assert.equal(byId.artist_counts.detail.match, 12);
+  assert.equal(byId.top_artists.verdict, "match");
+  assert.ok(["match", "differs"].includes(byId.yearly_totals.verdict));
+  const off = await createLdeProvider({ client: vaultClient({ sources: ["lastfm_export"], scale: 1.2 }), isSignedIn: signedIn }).load();
+  const r2 = compareListening(snap, off);
+  assert.equal(r2.checks.find((c) => c.id === "total_plays").verdict, "differs");
+  const multi = await createLdeProvider({ client: vaultClient({ sources: ["lastfm_export", "spotify_extended"] }), isSignedIn: signedIn }).load();
+  const r3 = compareListening(snap, multi);
+  for (const id of ["total_plays", "artist_counts", "yearly_totals"]) {
+    const c = r3.checks.find((x) => x.id === id);
+    assert.equal(c.verdict, "not_comparable", id);
+    assert.match(c.reason, /not reconciled/);
+  }
+  const spotifyOnly = await createLdeProvider({ client: vaultClient({ sources: ["spotify_extended"] }), isSignedIn: signedIn }).load();
+  assert.match(compareListening(snap, spotifyOnly).checks[0].reason, /no Last.fm import yet/);
+  const empty = compareListening(snap, { state: "empty", identity: null, quality: {} });
+  assert.equal(empty.overall, "unavailable");
+});

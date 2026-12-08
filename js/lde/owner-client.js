@@ -1,0 +1,137 @@
+// owner-client.js — LDE.6 reviewed client for the Listening Vault's
+// projection reads. THE ONLY module of the public site allowed to name an
+// LDE projection RPC (enforced by scripts/lde-privacy-guard.test.mjs).
+//
+// Rules, all deliberate:
+//   * read-only, closed allowlist: projection status, statistics, rankings
+//     and the coverage report. No projection start or step, no Wrapped, no
+//     affinity, no history, import, export or delete RPC;
+//   * owner session only: the bearer token comes from owner-auth.js. No
+//     request is sent without it, and no other credential is ever attached;
+//   * nothing is persisted: fetch with cache "no-store" and credentials
+//     "omit"; responses live in an in-memory cache keyed by the owner, which
+//     is dropped on sign-out, on a change of owner, and whenever the
+//     projection changes (invalidate());
+//   * nothing is logged: errors carry a code only (the server's code without
+//     its lde_ prefix, e.g. "projection_not_ready", or a transport code),
+//     never a response body;
+//   * other modules use the typed read methods (status, stats, top,
+//     coverage) and never name an RPC themselves;
+//   * session-bound: a response is used only if the owner session's epoch is
+//     unchanged since the request started. After a sign-out, a new sign-in
+//     (even by the same owner) or a rejected refresh it is discarded, never
+//     cached and never returned ("superseded");
+//   * projection-bound: a read can name the projection it expects (build,
+//     run and hash). A response from any other projection is never cached
+//     and never returned ("projection_mismatch"), and a cached entry from
+//     another projection is dropped instead of served.
+
+import { RELAY_URL, RELAY_ANON_KEY } from "../relay-config.js";
+import { ownerAuth } from "./owner-auth.js";
+
+export const READ_RPCS = Object.freeze(["lde_projection_status", "lde_stats", "lde_top", "lde_coverage_report"]);
+const ALLOWED = new Set(READ_RPCS);
+
+export class OwnerClientError extends Error {
+  constructor(code) { super(code); this.code = code; }
+}
+
+/**
+ * @param {{ auth?: ReturnType<typeof ownerAuth>, fetch?: typeof fetch, url?: string, anonKey?: string,
+ *           timeoutMs?: number, ttlMs?: number, now?: () => number }} [opts]
+ */
+export function createOwnerClient({
+  auth = ownerAuth(),
+  fetch: fetchFn = (...a) => globalThis.fetch(...a),
+  url = RELAY_URL,
+  anonKey = RELAY_ANON_KEY,
+  timeoutMs = 12_000,
+  ttlMs = 5 * 60_000,
+  now = () => Date.now(),
+} = {}) {
+  const cache = new Map(); // key -> { at, value }; memory only
+  let cacheEpoch = null;   // the session epoch the cache belongs to
+  let cacheGen = 0;        // bumps on every drop: a response requested before it is not cached
+  const drop = () => { cache.clear(); cacheEpoch = null; cacheGen++; };
+  auth.onChange(drop);
+  const epochOf = () => (typeof auth.epoch === "function" ? auth.epoch() : auth.ownerId());
+
+  async function rpc(fn, args, epoch) {
+    const token = await auth.getAccessToken().catch((e) => { throw new OwnerClientError(e.code || "auth"); });
+    if (epochOf() !== epoch) throw new OwnerClientError("superseded");
+    if (!token) throw new OwnerClientError("signed_out");
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    let res;
+    try {
+      res = await fetchFn(`${url}/rest/v1/rpc/${fn}`, {
+        method: "POST",
+        cache: "no-store",
+        credentials: "omit",
+        signal: ctrl.signal,
+        headers: { "Content-Type": "application/json", apikey: anonKey, Authorization: `Bearer ${token}` },
+        body: JSON.stringify(args),
+      });
+    } catch (e) {
+      throw new OwnerClientError(ctrl.signal.aborted ? "timeout" : "network");
+    } finally { clearTimeout(timer); }
+    if (!res.ok) {
+      // PostgREST puts the raised code in "message"; keep only a known code.
+      const body = await res.json().catch(() => null);
+      const code = /^lde_[a-z_]+$/.test(body?.message || "") ? body.message.slice(4) : res.status === 401 ? "unauthorized" : `http_${res.status}`;
+      throw new OwnerClientError(code);
+    }
+    return res.json();
+  }
+
+  /** Does a response belong to the expected projection? */
+  const matches = (value, expect) => !expect || ["build_id", "projection_run_id", "projection_hash"]
+    .every((k) => expect[k] !== undefined && expect[k] !== null && String(value?.meta?.[k] ?? "") === String(expect[k]));
+
+  const api = {
+    /** Call one allowlisted read RPC with named arguments. Cached in memory per owner unless `fresh`. */
+    async call(fn, args = {}, { fresh = false, projection = null } = {}) {
+      if (!ALLOWED.has(fn)) throw new OwnerClientError("rpc_not_allowed");
+      const ownerId = auth.ownerId();
+      if (!ownerId) { drop(); throw new OwnerClientError("signed_out"); }
+      const epoch = epochOf();
+      if (cacheEpoch !== epoch) { cache.clear(); cacheEpoch = epoch; cacheGen++; }
+      const cacheable = !fresh && fn !== "lde_projection_status"; // status is how a new projection is noticed: always fresh
+      const key = `${fn}:${JSON.stringify(args)}`;
+      const hit = cacheable && cache.get(key);
+      if (hit && now() - hit.at < ttlMs) {
+        if (matches(hit.value, projection)) return hit.value;
+        cache.delete(key);                 // from another projection: never served
+      }
+      const gen = cacheGen;
+      const value = await rpc(fn, args, epoch);
+      // The session changed while the request ran (sign-out, a new sign-in,
+      // even by the same owner, or a rejected refresh): discard.
+      if (epochOf() !== epoch || auth.ownerId() !== ownerId) throw new OwnerClientError("superseded");
+      if (!matches(value, projection)) throw new OwnerClientError("projection_mismatch");
+      if (cacheable && gen === cacheGen) cache.set(key, { at: now(), value });
+      return value;
+    },
+    /** Projection status of the active build (never cached). */
+    status: () => api.call("lde_projection_status", {}),
+    /** Statistics for a grain: all, year, month, week or day. `fresh` skips the cache (its meta says whether a rebuild is pending). */
+    stats: (grain, { fresh = false, projection = null } = {}) => api.call("lde_stats", { p_grain: grain }, { fresh, projection }),
+    /** Ranking of artists, tracks or albums for a period (all, YYYY, YYYY-MM, YYYY-MM-DD). */
+    top: (kind, period, limit, { fresh = false, projection = null } = {}) =>
+      api.call("lde_top", { p_kind: kind, p_period: period, p_limit: limit }, { fresh, projection }),
+    /** Coverage, provenance and gaps per source. */
+    coverage: ({ fresh = false, projection = null } = {}) => api.call("lde_coverage_report", {}, { fresh, projection }),
+    /** Drop every cached response (the projection changed, or the owner asked to refresh). */
+    invalidate: drop,
+    /** Number of cached responses (tests and diagnostics; never their content). */
+    get cachedEntries() { return cache.size; },
+  };
+  return api;
+}
+
+let shared = null;
+/** The app's single owner client (bound to the app's owner session). */
+export function ownerClient() {
+  if (!shared) shared = createOwnerClient();
+  return shared;
+}

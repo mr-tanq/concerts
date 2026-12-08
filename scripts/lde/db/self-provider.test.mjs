@@ -1,0 +1,227 @@
+// LDE.6 end to end on a real (throwaway) database: the reviewed owner client,
+// the vault provider, the compatibility adapters, the Self view and the
+// dual-run report, against the deployed LDE schema with SYNTHETIC histories.
+// The client's fetch is routed to psql as the signed-in owner (role
+// authenticated, request.jwt.claims), the way PostgREST would call the RPCs.
+
+import test from "node:test";
+import assert from "node:assert/strict";
+import { Cluster, skipUnlessPostgres, lit } from "./pg-harness.mjs";
+import { owner, row } from "./vault-helpers.mjs";
+import { project } from "./projection-helpers.mjs";
+import { psqlTransport } from "../import/psql-transport.mjs";
+import { createOwnerClient } from "../../../js/lde/owner-client.js";
+import { createLdeProvider } from "../../../js/listening-data/lde-provider.js";
+import { snapshotDataset } from "../../../js/listening-data/snapshot-provider.js";
+import { selfView, createListeningDataController } from "../../../js/listening-data/index.js";
+import { compareListening } from "../../../js/listening-data/parity.js";
+import { normalizeArtistKey } from "../../../js/listening-data/provider.js";
+
+const skip = skipUnlessPostgres();
+const A = "00000000-0000-4000-8000-0000000006a1";
+const B = "00000000-0000-4000-8000-0000000006b2";
+const TZ = "Europe/Amsterdam";
+const LASTFM = { ts_basis: "start", ms_played: null, reason_start: null, reason_end: null, skipped: null, shuffle: null, offline: null, private_session: null, platform: null };
+
+function mulberry32(a) {
+  return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+/** Synthetic Last.fm history: 2,400 scrobbles of 14 invented artists, 2021-2024. */
+function lastfmHistory() {
+  const rnd = mulberry32(11);
+  const rows = [];
+  for (let i = 0; i < 2400; i++) {
+    const a = Math.floor(14 * rnd() ** 2);
+    const t = Date.parse("2021-01-03T10:00:00Z") + Math.floor(rnd() * 1400) * 86_400_000 + Math.floor(rnd() * 12) * 3_600_000;
+    rows.push(row(`lf-${i}`, { ...LASTFM, ts: new Date(t).toISOString(), artist: `Self Artist ${String.fromCharCode(65 + a)}${a === 3 ? "é" : ""}`, track: `Track ${Math.floor(rnd() * 4)}`, album: `Album ${a % 3}` }));
+  }
+  return rows;
+}
+
+/** The public-snapshot shape a Last.fm job would write for the same scrobbles (weekly charts start on Sunday, UTC). */
+function snapshotOf(rows) {
+  const counts = {}, weeks = {}, names = {}, tracks = {};
+  for (const r of rows) {
+    const k = normalizeArtistKey(r.artist);
+    names[k] = r.artist;
+    counts[k] = (counts[k] || 0) + 1;
+    const d = new Date(r.ts); d.setUTCDate(d.getUTCDate() - d.getUTCDay());
+    const w = d.toISOString().slice(0, 10);
+    (weeks[k] ||= {})[w] = (weeks[k][w] || 0) + 1;
+    const tk = `${k}|${r.track}`;
+    tracks[tk] = (tracks[tk] || { name: r.track, artist: r.artist, playcount: 0 }); tracks[tk].playcount++;
+  }
+  const top = Object.entries(counts).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+  const weekStarts = [...new Set(Object.values(weeks).flatMap((w) => Object.keys(w)))].sort();
+  return {
+    identity: {
+      meta: { lastUpdated: "2025-01-01T00:00:00.000Z", artistCountsComplete: true },
+      profile: { totalScrobbles: rows.length, registeredAt: "2021-01-01T00:00:00.000Z", url: null },
+      topArtistsOverall: top.slice(0, 12).map(([k, n]) => ({ name: names[k], playcount: n, url: null })),
+      topArtistsMonth: [], artistCounts: { overall: counts, month: {} }, topTracksByArtist: {},
+      topTracks: Object.values(tracks).sort((a, b) => b.playcount - a.playcount || (a.artist + a.name < b.artist + b.name ? -1 : 1)).slice(0, 12),
+      topAlbums: [], recentTracks: [],
+    },
+    timeseries: { meta: { lastUpdated: "2025-01-01T00:00:00.000Z", weekStarts },
+      artists: Object.fromEntries(Object.entries(weeks).map(([k, w]) => [k, { name: names[k], weeks: w }])) },
+  };
+}
+
+/** A signed-in owner (fake session) whose client calls the database as that owner. */
+function signedInClient(c, db, sub) {
+  const t = psqlTransport(c, db, sub);
+  const fetch = async (url, init) => {
+    const fn = /\/rest\/v1\/rpc\/(\w+)$/.exec(url)[1];
+    assert.equal(init.headers.Authorization, `Bearer token-${sub}`);
+    try {
+      const value = await t.call(fn, JSON.parse(init.body));
+      return { ok: true, status: 200, json: async () => value };
+    } catch (e) {
+      return { ok: false, status: 400, json: async () => ({ message: e.code }) };
+    }
+  };
+  const listeners = new Set();
+  const auth = { ownerId: () => sub, isSignedIn: () => true, getAccessToken: async () => `token-${sub}`, onChange: (fn) => { listeners.add(fn); return () => listeners.delete(fn); } };
+  const client = createOwnerClient({ auth, fetch, url: "https://vault.example.invalid", anonKey: "k" });
+  return { client, auth, calls: t.calls, provider: createLdeProvider({ client, isSignedIn: () => true }) };
+}
+
+test("LDE.6: Self through the vault provider on a real database (synthetic histories)", { skip }, async (t) => {
+  const c = new Cluster();
+  t.after(() => c.stop());
+  const db = c.createDb("self6");
+  c.bootstrap(db);
+  c.sql(`insert into auth.users(id) values (${lit(A)}), (${lit(B)});`, { db });
+  const a = owner(c, db, A);
+  const lf = lastfmHistory();
+  const snap = snapshotOf(lf);
+  const snapshot = snapshotDataset(snap.identity, snap.timeseries);
+  const now = new Date("2026-12-08T12:00:00Z");
+  const A_ = signedInClient(c, db, A);
+
+  await t.test("an empty vault: state empty, Self keeps the snapshot", async () => {
+    const ds = await A_.provider.load({ now });
+    assert.equal(ds.state, "empty");
+    const v = selfView(snapshot, ds);
+    assert.equal(v.identity, snap.identity);
+    assert.ok(v.notes.some((n) => /vault is empty/i.test(n)));
+    assert.equal(compareListening(snapshot, ds).overall, "unavailable");
+  });
+
+  await t.test("a build without a projection: not ready, Self keeps the snapshot", async () => {
+    a.importAll(lf, { source: "lastfm_export" });
+    a.rebuild();
+    const ds = await A_.provider.load({ now });
+    assert.equal(ds.state, "not_ready");
+    assert.equal(selfView(snapshot, ds).source, "snapshot");
+  });
+
+  let first;
+  await t.test("a complete projection: the identity view matches the database and the synthetic oracle", async () => {
+    assert.equal(project(c, db, A, TZ).done, true);
+    first = await A_.provider.load({ now });
+    assert.equal(first.state, "ok");
+    const v = first.identity;
+    const stats = a.call("lde_stats", lit("all"));
+    assert.equal(v.profile.totalScrobbles, stats.rows[0].plays);
+    assert.equal(v.profile.totalScrobbles, lf.length, "every scrobble is a source-asserted play");
+    assert.deepEqual(v.topArtistsOverall.map((x) => [normalizeArtistKey(x.name), x.playcount]), snap.identity.topArtistsOverall.map((x) => [normalizeArtistKey(x.name), x.playcount]));
+    assert.deepEqual(v.artistCounts.overall, snap.identity.artistCounts.overall, "per-artist counts, keys normalised like identity.js");
+    assert.equal(v.meta.artistCountsComplete, true);
+    assert.equal(v.listening.shareMeasured, 0, "Last.fm has no durations: none is invented");
+    assert.ok(first.quality.notes.some((n) => /No play has a measured duration/.test(n)));
+    assert.equal(v.listening.measuredMs, 0);
+    assert.equal(v.profile.registeredAt.slice(0, 4), "2021");
+    assert.equal(first.quality.crossSourceReconciled, false);
+    assert.equal(first.quality.provenance.timezone, TZ);
+    assert.equal(first.quality.provenance.versions.matcher, "m0");
+    assert.ok(first.quality.provenance.projectionHash);
+    assert.deepEqual(new Set(A_.calls), new Set(["lde_projection_status", "lde_stats", "lde_top", "lde_coverage_report"]), "only the allowlisted reads");
+    const view = selfView(snapshot, first);
+    assert.deepEqual([view.sections.hero, view.sections.timeline, view.sections.insights], ["lde", "snapshot", "snapshot"]);
+    assert.equal(view.timeseries, snap.timeseries);
+  });
+
+  await t.test("dual-run report: Last.fm alone is like for like, and parity is still not established", () => {
+    const r = compareListening(snapshot, first, { now });
+    assert.equal(r.overall, "not_established");
+    const byId = Object.fromEntries(r.checks.map((x) => [x.id, x]));
+    assert.equal(byId.total_plays.verdict, "match");
+    assert.equal(byId.artist_counts.verdict, "match");
+    assert.equal(byId.top_artists.verdict, "match");
+    assert.equal(byId.top_tracks.verdict, "match");
+    assert.equal(r.vault.projectionHash, first.quality.provenance.projectionHash);
+  });
+
+  await t.test("new listening waits for a rebuild: stale, shown with a note; after the rebuild: not ready until projected", async () => {
+    a.importAll(lf.slice(0, 600).map((r, i) => row(`sp-${i}`, { ts: new Date(Date.parse(r.ts) + 180_000).toISOString(), artist: r.artist, track: r.track, album: r.album,
+      ms_played: i % 3 ? 210_000 : 20_000, reason_end: 1 })), { source: "spotify_extended" });
+    const stale = await A_.provider.load({ now });
+    assert.equal(stale.state, "stale");
+    assert.equal(selfView(snapshot, stale).source, "lde");
+    assert.ok(selfView(snapshot, stale).notes.some((n) => /waiting for a rebuild/.test(n)));
+    a.rebuild();
+    assert.equal((await A_.provider.load({ now })).state, "not_ready", "the projection of the old build is not shown for the new one");
+  });
+
+  await t.test("two unreconciled sources: notes say so, counts are not compared, measured time only from Spotify", async () => {
+    assert.equal(project(c, db, A, TZ).done, true);
+    const ds = await A_.provider.load({ now });
+    assert.equal(ds.state, "ok");
+    assert.notEqual(ds.quality.provenance.projectionHash, first.quality.provenance.projectionHash);
+    assert.ok(ds.quality.monthsWithMultipleSources.length > 0);
+    assert.ok(ds.quality.notes.some((n) => /not reconciled/.test(n)));
+    assert.ok(ds.identity.listening.shareMeasured > 0 && ds.identity.listening.shareMeasured < 1);
+    const spotifyMs = Number(c.sql(`select sum(l.ms_played) from lde.listens l join lde.owner_state s on s.active_build_id = l.build_id
+      where s.owner_id = ${lit(A)} and l.flags & 34 = 0`, { db }));
+    assert.equal(ds.identity.listening.measuredMs, spotifyMs, "measured time is exactly the sum of measured plays");
+    const r = compareListening(snapshot, ds);
+    assert.equal(r.overall, "not_established");
+    for (const id of ["total_plays", "artist_counts", "yearly_totals"]) assert.equal(r.checks.find((x) => x.id === id).verdict, "not_comparable", id);
+  });
+
+  await t.test("a newer projection run replaces cached reads: never a mix of runs (real meta)", async () => {
+    // Reads of the current run are now in the client's cache.
+    const before = await A_.provider.load({ now });
+    assert.equal(before.state, "ok");
+    assert.ok(A_.client.cachedEntries > 0);
+    // A second complete run of the same build (another time zone) becomes the
+    // latest: every read must come from it, none from the cache of the first.
+    assert.equal(project(c, db, A, "UTC").done, true);
+    const status = await A_.client.status();
+    const latest = status.runs.filter((r) => r.build_id === status.active_build_id && r.status === "complete")
+      .sort((x, y) => Number(y.run_id) - Number(x.run_id))[0];
+    assert.equal(latest.timezone, "UTC");
+    const after = await A_.provider.load({ now });
+    assert.equal(after.state, "ok");
+    assert.equal(after.quality.provenance.runId, latest.run_id);
+    assert.equal(after.quality.provenance.projectionHash, latest.projection_hash);
+    assert.notEqual(after.quality.provenance.runId, before.quality.provenance.runId);
+    assert.equal(after.identity.meta.timezone, "UTC", "the identity was built from the new run's reads");
+    // The client refuses a read for the old run outright.
+    const old = { build_id: before.quality.provenance.buildId, projection_run_id: before.quality.provenance.runId, projection_hash: before.quality.provenance.projectionHash };
+    await assert.rejects(A_.client.top("artist", "all", 5, { projection: old }), { code: "projection_mismatch" });
+  });
+
+  await t.test("owner isolation: another owner's session sees an empty vault and none of these rows", async () => {
+    const B_ = signedInClient(c, db, B);
+    const ds = await B_.provider.load({ now });
+    assert.equal(ds.state, "empty");
+    owner(c, db, B).importAll(lf.slice(0, 50).map((r, i) => row(`b-${i}`, { ...LASTFM, ts: r.ts, artist: "Owner B Artist", track: "B" })), { source: "lastfm_export" });
+    owner(c, db, B).rebuild();
+    assert.equal(project(c, db, B, TZ).done, true);
+    const b = await B_.provider.load({ now });
+    assert.deepEqual(b.identity.topArtistsOverall.map((x) => x.name), ["Owner B Artist"]);
+    const aAgain = await A_.provider.load({ now });
+    assert.ok(!aAgain.identity.topArtistsOverall.some((x) => x.name === "Owner B Artist"));
+  });
+
+  await t.test("controller in shadow mode on the real vault: the screen keeps the snapshot, the report is in memory", async () => {
+    const ctl = createListeningDataController({ mode: "shadow", provider: A_.provider, auth: A_.auth, now: () => now });
+    ctl.setSnapshot(snap.identity, snap.timeseries);
+    await ctl.refresh();
+    assert.equal(ctl.view, null);
+    assert.equal(ctl.report.overall, "not_established");
+  });
+});

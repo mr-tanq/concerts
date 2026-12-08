@@ -104,11 +104,24 @@ test("workflows never touch LDE history or the private database credentials", ()
   }
 });
 
-test("public site code never calls an LDE projection RPC (statistics, Wrapped, affinity)", () => {
+// LDE.6: the one reviewed module that may read projections in the browser,
+// as the signed-in owner, read-only.
+const OWNER_CLIENT = "js/lde/owner-client.js";
+const OWNER_CLIENT_RPCS = ["lde_coverage_report", "lde_projection_status", "lde_stats", "lde_top"];
+
+test("public site code never calls an LDE projection RPC (statistics, Wrapped, affinity), except the reviewed owner client", () => {
   const files = [...walkFiles(path.join(ROOT, "js"), (n) => /\.(m?js|html)$/.test(n)),
     ...["index.html", "sw.js", "mirror-android-debug.html"].map((f) => path.join(ROOT, f)),
     ...readdirSync(path.join(ROOT, "scripts")).filter((n) => /\.m?js$/.test(n) && !/\.test\.m?js$/.test(n)).map((n) => path.join(ROOT, "scripts", n))];
-  for (const f of files) assert.doesNotMatch(readFileSync(f, "utf8"), PROJECTION_RPC, path.relative(ROOT, f));
+  assert.ok(files.some((f) => path.relative(ROOT, f) === OWNER_CLIENT), "the owner client exists");
+  for (const f of files) {
+    if (path.relative(ROOT, f) === OWNER_CLIENT) continue;
+    assert.doesNotMatch(readFileSync(f, "utf8"), PROJECTION_RPC, path.relative(ROOT, f));
+  }
+  // The owner client names exactly its read-only allowlist: no projection
+  // start/step, no Wrapped, no affinity, no habits or discovery.
+  const client = readFileSync(path.join(ROOT, OWNER_CLIENT), "utf8").replace(/^\s*\/\/.*$/gm, "");
+  assert.deepEqual([...new Set(client.match(/\blde_[a-z_]+/g))].sort(), OWNER_CLIENT_RPCS);
   // ... and the guard recognises them.
   for (const rpc of ["lde_projection_start", "lde_stats", "lde_top", "lde_habits", "lde_discovery", "lde_coverage_report", "lde_wrapped", "lde_affinity_projection"])
     assert.match(`rpc("${rpc}")`, PROJECTION_RPC, rpc);
@@ -118,4 +131,63 @@ test(".gitignore keeps backups and raw exports out of the repository", () => {
   const ignore = readFileSync(path.join(ROOT, ".gitignore"), "utf8").split("\n").map((l) => l.trim());
   for (const pattern of ["*.ldebak", "*.ldebak.manifest.json", "/backups/", "/private-imports/", "Streaming_History_*.json", "lde-import-report*.json"])
     assert.ok(ignore.includes(pattern), `.gitignore must contain ${pattern}`);
+});
+
+// ---------------------------------------------------------------------
+// LDE.6: the browser's private Listening Vault path (owner session, owner
+// client, listening-data layer) is isolated, persists no response and logs
+// nothing.
+// ---------------------------------------------------------------------
+const VAULT_FILES = ["js/lde/owner-auth.js", "js/lde/owner-client.js",
+  ...readdirSync(path.join(ROOT, "js/listening-data")).filter((n) => n.endsWith(".js")).map((n) => `js/listening-data/${n}`)];
+const code = (f) => readFileSync(path.join(ROOT, f), "utf8").replace(/^\s*\/\/.*$/gm, "");
+
+test("the vault path persists no private response and logs nothing", () => {
+  for (const f of VAULT_FILES) {
+    const t = code(f);
+    assert.doesNotMatch(t, /\bindexedDB\b|\bcaches\.|\bdocument\.cookie\b|console\.(log|info|debug|table|dir)\b/, f);
+    if (f !== "js/listening-data/flags.js") assert.doesNotMatch(t, /\blocalStorage\b/, `${f} must not use localStorage`);
+    if (f !== "js/lde/owner-auth.js") assert.doesNotMatch(t, /\bsessionStorage\b/, `${f} must not use sessionStorage`);
+  }
+  // The flag is the only thing kept in localStorage: a preference, not data.
+  assert.deepEqual([...code("js/listening-data/flags.js").matchAll(/setItem\(([^,]+),/g)].map((m) => m[1].trim()), ["LDE_FLAG_KEY"]);
+  // The session keeps one key, and never an access token.
+  const auth = code("js/lde/owner-auth.js");
+  assert.deepEqual([...auth.matchAll(/setItem\(([^,]+),/g)].map((m) => m[1].trim()), ["OWNER_SESSION_KEY"]);
+  assert.match(auth, /writeStored\(\{ userId: session\.user\.id, refreshToken: session\.refresh_token \}\)/);
+  // Every vault request bypasses the HTTP cache and sends no cookies.
+  for (const f of ["js/lde/owner-auth.js", "js/lde/owner-client.js"]) {
+    const t = code(f);
+    assert.match(t, /cache: "no-store"/, f);
+    assert.match(t, /credentials: "omit"/, f);
+  }
+});
+
+test("the owner session is isolated from Spotify, the relay, GitHub and the Companion", () => {
+  for (const f of VAULT_FILES)
+    assert.doesNotMatch(code(f), /lm_spotify|lm_relay|getReadSecret|spotify-auth|github-api|lm_github|ticket-watch-store|transport_secret|history_write/, f);
+  for (const f of ["js/spotify-auth.js", "js/relay-config.js", "js/relay-client.js", "js/github-api.js", "js/mirror.js"])
+    assert.doesNotMatch(readFileSync(path.join(ROOT, f), "utf8"), /lm_lde_owner_session|owner-auth|owner-client/, f);
+  const android = walkFiles(path.join(ROOT, "android-companion"), (n) => /\.(kt|java|xml)$/.test(n));
+  for (const f of android) assert.doesNotMatch(readFileSync(f, "utf8"), /lm_lde_owner_session|auth\/v1\/verify/, path.relative(ROOT, f));
+});
+
+test("only the app bridge reaches the owner client; app.js loads the vault code only when the flag is on", () => {
+  const importers = walkFiles(path.join(ROOT, "js"), (n) => n.endsWith(".js"))
+    .filter((f) => /from\s+["'][^"']*owner-(client|auth)\.js["']|import\(\s*["'][^"']*owner-(client|auth)\.js/.test(readFileSync(f, "utf8")))
+    .map((f) => path.relative(ROOT, f)).sort();
+  assert.deepEqual(importers, ["js/lde/owner-client.js", "js/listening-data/app-bridge.js"]);
+  const app = readFileSync(path.join(ROOT, "js/app.js"), "utf8");
+  assert.deepEqual([...app.matchAll(/from\s+"\.\/listening-data\/([^"]+)"/g)].map((m) => m[1]), ["flags.js"], "statically, only the flag");
+  assert.ok([...app.matchAll(/import\("\.\/listening-data\/([^"]+)"\)/g)].every((m) => m[1] === "app-bridge.js"));
+  assert.match(app, /if \(ldeMode === "off" \|\| listeningData \|\| !archiveViewData\) return;/, "flag off: the bridge is never loaded");
+  assert.doesNotMatch(app, /\blde_[a-z_]+/, "app.js names no vault RPC");
+});
+
+test("concert features keep reading the public snapshot, not the vault view", () => {
+  const app = readFileSync(path.join(ROOT, "js/app.js"), "utf8");
+  assert.match(app, /counts: archiveViewData\?\.identityData\?\.artistCounts\?\.overall/);
+  assert.match(app, /listeningWindow\(archiveViewData\?\.timeseriesData/);
+  for (const f of ["js/concert-discovery.js", "js/going-season.js", "scripts/discover-concerts.mjs"])
+    assert.doesNotMatch(readFileSync(path.join(ROOT, f), "utf8"), /listening-data|owner-client|lde_/, f);
 });

@@ -1,0 +1,35 @@
+// app-bridge.js — how app.js reaches the LDE.6 listening-data layer. Loaded
+// with a dynamic import ONLY when the LDE flag is on, so with the flag off
+// (the default) none of the vault code is even loaded.
+
+import { ownerAuth } from "../lde/owner-auth.js";
+import { ownerClient } from "../lde/owner-client.js";
+import { createLdeProvider } from "./lde-provider.js";
+import { createListeningDataController } from "./index.js";
+
+export { mountVaultSettings } from "./vault-settings.js";
+
+const MIN_REFRESH_MS = 5 * 60_000;
+
+/** The app's controller: the shared owner session, the reviewed client, the vault provider. */
+export function createAppListeningData({ mode, onChange }) {
+  const auth = ownerAuth();
+  const client = ownerClient();
+  const provider = createLdeProvider({ client, isSignedIn: () => auth.isSignedIn() });
+  const controller = createListeningDataController({ mode, provider, auth, onChange });
+  let lastRefresh = 0;
+  return Object.assign(controller, {
+    auth,
+    /** Refresh when the page comes back, at most every five minutes. */
+    maybeRefresh() {
+      if (Date.now() - lastRefresh < MIN_REFRESH_MS) return;
+      lastRefresh = Date.now();
+      void controller.refresh();
+    },
+    async refreshNow() {
+      lastRefresh = Date.now();
+      client.invalidate();
+      return controller.refresh();
+    },
+  });
+}

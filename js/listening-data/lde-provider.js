@@ -1,0 +1,113 @@
+// lde-provider.js — the private Listening Vault as a listening-data provider
+// (LDE.6). Reads the owner's projection of the ACTIVE build through the
+// reviewed owner client (js/lde/owner-client.js) and adapts it to the views
+// the Self UI already uses. It never writes, never starts a projection, and
+// never stores a response: the client keeps them in memory only.
+//
+// States (ListeningDataset.state):
+//   signed_out  no owner session: nothing is requested
+//   empty       the vault has no active build, or the build has no plays
+//   not_ready   a build exists but no complete projection of it
+//   projecting  a projection of the active build is running
+//   stale       a complete projection exists, but new listening is waiting
+//               for a rebuild (shown, with a note)
+//   ok          complete and current
+//   error       anything else (a code only; never a response body)
+//
+// Projection consistency. The reads run in parallel, and a new projection
+// can complete between them. Every read names the projection it expects
+// (build id, run id and hash of the complete run that the status reported),
+// the client refuses and never caches a response from another projection,
+// and the provider checks every response's meta again before adapting. A
+// mixed set is never rendered: the provider drops the cache, reads the status
+// again and retries once; if the projection is still moving it returns
+// "projecting" (the snapshot stays on screen).
+
+import { ldeToIdentity, ldeQuality, monthKeyIn, LIMITS } from "./lde-adapters.js";
+
+const unusable = (state, extra = {}) => ({
+  source: "lde", state, identity: null, timeseries: null, capabilities: new Set(),
+  quality: { notes: [], crossSourceReconciled: false, monthsWithMultipleSources: [], duration: {}, classes: null, coverage: {}, provenance: null, caveats: [] },
+  ...extra,
+});
+
+/**
+ * @param {{ client: { status(), stats(grain), top(kind, period, limit), coverage(), invalidate?() }, isSignedIn: () => boolean }} deps
+ */
+/** Every response carries the same build, run and hash as the expected projection. */
+export function sameProjection(responses, expect) {
+  const keys = ["build_id", "projection_run_id", "projection_hash"];
+  return responses.every((x) => !!x?.meta && keys.every((k) => expect[k] != null && String(x.meta[k] ?? "") === String(expect[k])));
+}
+
+export function createLdeProvider({ client, isSignedIn }) {
+  let lastHash = null;
+  return {
+    id: "lde",
+    async load({ now = new Date() } = {}) {
+      if (!isSignedIn()) return unusable("signed_out");
+      let status, r = null;
+      for (let attempt = 0; attempt < 2 && !r; attempt++) {
+        try { status = await client.status(); }
+        catch (e) { return unusable("error", { error: e.code || "error" }); }
+
+        if (!status?.active_build_id) return unusable("empty");
+        // The run the reads use: the latest complete run of the active build
+        // (the server's rule, lde._proj_ready).
+        const run = (status.runs || []).filter((x) => x.build_id === status.active_build_id && x.status === "complete")
+          .sort((a, b) => Number(b.run_id) - Number(a.run_id))[0];
+        if (!status.ready || !run) {
+          const building = (status.runs || []).some((x) => x.build_id === status.active_build_id && x.status === "building");
+          return unusable(building ? "projecting" : "not_ready");
+        }
+        const expect = { build_id: run.build_id, projection_run_id: run.run_id, projection_hash: run.projection_hash };
+        if (expect.projection_run_id == null || !expect.projection_hash) return unusable("error", { error: "projection_unidentified" });
+        // A new projection replaces every cached read.
+        if (lastHash && run.projection_hash !== lastHash) client.invalidate?.();
+        lastHash = run.projection_hash;
+
+        const monthKey = monthKeyIn(now, run.timezone);
+        const o = { projection: expect };
+        try {
+          const [statsAll, statsYear, topArtists, topArtistsMonth, topTracks, topAlbums, coverage] = await Promise.all([
+            client.stats("all", { ...o, fresh: true }),   // its meta carries needs_rebuild: never from the cache
+            client.stats("year", o),
+            client.top("artist", "all", LIMITS.index, o),
+            client.top("artist", monthKey, LIMITS.index, o),
+            client.top("track", "all", LIMITS.index, o),
+            client.top("album", "all", LIMITS.topAlbums, o),
+            client.coverage(o),
+          ]);
+          const all = { statsAll, statsYear, topArtists, topArtistsMonth, topTracks, topAlbums, coverage };
+          // Checked here as well as in the client: one projection, or nothing.
+          if (!sameProjection(Object.values(all), expect)) throw Object.assign(new Error("projection_mismatch"), { code: "projection_mismatch" });
+          r = { ...all, meta: statsAll?.meta, monthKey };
+        } catch (e) {
+          // The projection changed between the status and the reads: drop
+          // every cached read and try once more from a fresh status.
+          if (e.code === "projection_mismatch" || e.code === "projection_not_ready") {
+            client.invalidate?.();
+            lastHash = null;
+            if (attempt === 0) continue;
+            return unusable(e.code === "projection_not_ready" ? "not_ready" : "projecting");
+          }
+          return unusable("error", { error: e.code || "error" });
+        }
+      }
+
+      const identity = ldeToIdentity(r);
+      const quality = ldeQuality({ meta: r.meta, statsAll: r.statsAll, coverage: r.coverage, status });
+      if (!(identity.profile.totalScrobbles > 0)) return unusable("empty", { quality });
+      const capabilities = new Set(["hero", "rankings", "artistCounts", "artistTracks"]);
+      return {
+        source: "lde",
+        state: r.meta?.needs_rebuild ? "stale" : "ok",
+        identity,
+        timeseries: null,            // no weekly per-artist series in LDE.5: Insights/Timeline keep the snapshot
+        capabilities,
+        quality,
+        years: (r.statsYear?.rows || []).map((y) => ({ year: Number(y.period), plays: Number(y.plays) || 0 })),
+      };
+    },
+  };
+}

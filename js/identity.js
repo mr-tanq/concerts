@@ -191,6 +191,8 @@ export function renderHero(root, data) {
     return false;
   }
 
+  if (data.meta?.source === "lde") return renderVaultHero(root, data, status);
+
   // Written like the Archive opening: a short sentence, then the figures.
   // Last.fm counts plays, not time, so "days of music" is an estimate at
   // about four minutes a song — marked ≈ and said so in the footnote.
@@ -224,6 +226,48 @@ export function renderHero(root, data) {
   return true;
 }
 
+// The same hero for the Listening Vault view (LDE.6 preview, behind the LDE
+// flag). Differences, all deliberate: listening time is MEASURED time only,
+// with the share of plays it covers (never the four-minutes-a-song
+// estimate); "this month" is the calendar month; the vault's quality notes
+// (stale projection, unreconciled sources, unmeasured plays, sections still
+// served by the snapshot) are shown under the figures.
+function renderVaultHero(root, data, status) {
+  const { el, esc } = renderDeps;
+  const songs = data.profile?.totalScrobbles || 0;
+  const sinceYear = data.profile?.registeredAt ? new Date(data.profile.registeredAt).getFullYear() : null;
+  const years = sinceYear ? new Date().getFullYear() - sinceYear : null;
+  const ms = data.listening?.measuredMs;
+  const share = data.listening?.shareMeasured;
+  const days = Number.isFinite(ms) && ms > 0 ? Math.round(ms / 86_400_000) : null;
+  const top = data.topArtistsOverall?.[0] || null;
+  const month = data.topArtistsMonth?.[0] || null;
+  const yearsWord = years >= 2 ? `${titleCaseSmall(yearWord(years))} years.` : "";
+  const measuredTitle = Number.isFinite(share)
+    ? `Measured play time; ${Math.round(share * 100)}% of plays have a measured duration and the others add none`
+    : "No play has a measured duration";
+  root.appendChild(el(`
+    <div class="opening self-opening" data-source="lde">
+      <p class="lede">
+        ${yearsWord ? `${yearsWord}<br>` : ""}${withCommas(songs)} songs.<br>
+        ${month ? `<em>Lately, ${esc(month.name)}.</em>` : ""}
+      </p>
+      <dl class="opening-stats is-three">
+        <div><dt>Songs</dt><dd>${withCommas(songs)}</dd></div>
+        <div><dt>Days measured</dt><dd title="${esc(measuredTitle)}">${days === null ? "—" : withCommas(days)}</dd></div>
+        <div><dt>Since</dt><dd>${sinceYear || "—"}</dd></div>
+      </dl>
+      <dl class="opening-signature">
+        ${top ? `<div><dt>Most played</dt><dd><b>${esc(top.name)}</b><span>${withCommas(top.playcount)}×</span></dd></div>` : ""}
+        ${month ? `<div><dt>This month</dt><dd><b>${esc(month.name)}</b><span>${withCommas(month.playcount)}×</span></dd></div>` : ""}
+      </dl>
+      <p class="hero-footnote">Listening Vault (preview) · measured time only</p>
+      ${(data.qualityNotes || []).map((n) => `<p class="hero-footnote" role="note">${esc(n)}</p>`).join("")}
+      ${status ? `<p class="hero-footnote" role="status">${status}</p>` : ""}
+    </div>
+  `));
+  return true;
+}
 
 // ---------- EXPLORE (Artists / Songs / Albums) ----------
 //
@@ -447,6 +491,10 @@ export function openArtistSheet(artistName) {
   const overallCount = artistCountFor(artistName, "overall");
   const monthCount = artistCountFor(artistName, "month");
   const liveShows = concertsFeaturing(artistName);
+  // Vault view only: the per-artist tracks come from a truncated track
+  // ranking, so an empty list does not mean no plays. (The snapshot has no
+  // such flag and keeps its wording.)
+  const tracksTruncated = currentData?.meta?.artistTracksComplete === false;
 
   root.innerHTML = "";
   const sheet = el(`
@@ -469,8 +517,8 @@ export function openArtistSheet(artistName) {
           </div>` : ""}
 
         <div class="sheet-section">
-          <p class="whisper">${tracks.length ? "What you've been playing" : "Nothing recent"}</p>
-          ${!tracks.length ? `<p class="footnote">No recent plays found.</p>` : ""}
+          <p class="whisper">${tracks.length ? "What you've been playing" : tracksTruncated ? "What you've been playing" : "Nothing recent"}</p>
+          ${!tracks.length ? `<p class="footnote">${tracksTruncated ? "This artist's songs are outside the vault preview's track list." : "No recent plays found."}</p>` : ""}
           <div id="artist-track-list"></div>
           <p class="status" id="artist-play-status"></p>
         </div>
