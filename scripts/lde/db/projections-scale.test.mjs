@@ -151,6 +151,50 @@ test("LDE.5 projections at scale (300,000+ observations)", { skip }, async (t) =
     t.diagnostic(`read timings (ms, incl. client start): ${JSON.stringify(timing)}`);
   });
 
+  await t.test("LDE.6b weekly artist series at scale: bounded pages under the timeout, equal to a whole-table oracle", () => {
+    const pages = [];
+    const times = [];
+    let cursor = 0;
+    for (let i = 0; i < 100; i++) {
+      const [p, ms] = call("lde_weekly_artist_series", cursor, 200);
+      times.push(ms);
+      pages.push(p);
+      if (p.next_cursor === null) break;
+      cursor = p.next_cursor;
+    }
+    const total = pages[0].entities;
+    timing.weekly = { pages: pages.length, calls: stats(times), maxPairs: Math.max(...pages.map((p) => p.pairs)),
+      maxBytes: Math.max(...pages.map((p) => JSON.stringify(p).length)) };
+    t.diagnostic(`weekly series: ${JSON.stringify(timing.weekly)}`);
+    assert.ok(pages.every((p) => p.available && p.returned >= 1 && p.returned <= 200 && (p.pairs <= p.max_pairs || p.returned === 1)));
+    assert.ok(timing.weekly.calls.max < 8000);
+    assert.equal(pages.reduce((n, p) => n + p.returned, 0), total);
+    assert.deepEqual(pages.flatMap((p) => p.artists.map((x) => x.rank)), Array.from({ length: total }, (_, i) => i + 1));
+    // Whole-table oracle (no projection function): counted plays per artist and legacy week.
+    const got = {};
+    for (const p of pages) {
+      for (const a of p.artists) {
+        for (const [wy, wk, plays] of a.weeks) {
+          const base = Date.parse(`${p.week_years[String(wy)]}T00:00:00Z`);
+          wk.forEach((i, j) => { got[`${a.key}|${new Date(base + i * 604_800_000).toISOString().slice(0, 10)}`] = plays[j]; });
+        }
+      }
+    }
+    const want = c.sql(`select json_object_agg(k, n) from (
+      select a.norm_key || '|' || to_char(((x.t_sort at time zone 'UTC') - interval '12 hours')::date
+               - extract(dow from (x.t_sort at time zone 'UTC') - interval '12 hours')::integer, 'YYYY-MM-DD') as k, count(*) as n
+      from lde.listens l join lde.owner_state s on s.active_build_id = l.build_id and s.owner_id = ${lit(O)}
+      join lde.observations x on x.id = l.id join lde.recordings r on r.id = l.recording_id join lde.artists a on a.id = r.artist_id
+      where l.qualification in ('qualified', 'source_asserted') and l.flags & 34 = 0 group by 1) z`, { db, json: true });
+    assert.equal(Object.keys(got).length, Object.keys(want).length);
+    assert.deepEqual(got, want);
+    assert.equal(Object.values(got).reduce((n, v) => n + v, 0), run.last.totals.plays, "every counted play in exactly one week");
+    const bytes = Number(c.sql(`select pg_total_relation_size('lde.proj_week_r${run.run}')`, { db }));
+    timing.weeklyStorage = { mb: +(bytes / 1048576).toFixed(2), bytesPerListen: +(bytes / run.last.totals.listens).toFixed(1), pairs: Object.keys(got).length };
+    t.diagnostic(`weekly storage: ${JSON.stringify(timing.weeklyStorage)}`);
+    assert.ok(timing.weeklyStorage.bytesPerListen <= 20, "compact rows: at most 20 bytes per listen");
+  });
+
   await t.test("storage: per-run partitions, peak bytes per listen within the start estimate, capacity untouched", () => {
     const [st] = call("lde_projection_status");
     const r = st.runs[0];
@@ -187,7 +231,7 @@ test("LDE.5 projections at scale (300,000+ observations)", { skip }, async (t) =
       ["lde_top", lit("track"), lit("all"), 500], ["lde_top", lit("album"), lit("all"), 500, lit("ms")], ["lde_top", lit("artist"), lit("2021"), 500],
       ["lde_top", lit("track"), lit("2025-07"), 500], ["lde_top", lit("album"), lit("2024-06-15"), 500], ["lde_habits"], ["lde_habits", 2020],
       ["lde_discovery"], ["lde_discovery", 2022], ["lde_coverage_report"], ["lde_wrapped"], ["lde_wrapped", 2023],
-      ["lde_affinity_projection", 500], ["lde_projection_status"]];
+      ["lde_affinity_projection", 500], ["lde_projection_status"], ["lde_weekly_artist_series", 0, 200], ["lde_weekly_artist_series", 1300, 500]];
     const costs = {};
     for (const [fn, ...args] of reads) {
       const r = planCost(c, db, O, fn, ...args);

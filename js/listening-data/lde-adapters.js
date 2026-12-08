@@ -2,15 +2,14 @@
 // projection reads (LDE.5 RPC responses) to the views the existing Self UI
 // already consumes. Pure functions: no network, no storage, no logging.
 //
-// What the vault can serve today (LDE.5 RPCs) and what it cannot:
+// What the vault can serve (LDE.5 and LDE.6b RPCs) and what it cannot:
 //   served   hero totals, all-time and calendar-month artist rankings, top
 //            tracks and albums, per-artist counts (top 500), per-artist top
 //            tracks (from the top 500 tracks), measured listening time,
-//            coverage, provenance
-//   not yet  weekly per-artist series (Insights, editorial moments,
-//            Listening Timeline) and recent plays: no projection RPC returns
-//            them. Those sections keep the public snapshot. Adding them needs
-//            a new projection RPC (a migration), which is a later step.
+//            coverage, provenance, and (LDE.6b) the complete weekly
+//            per-artist series for Insights, editorial moments and the
+//            Listening Timeline, in Sunday 12:00 UTC weeks
+//   not yet  recent plays: those keep the public snapshot.
 //
 // Rules carried over from LDE.5, never weakened here:
 //   * plays are the vault's plays (qualified + source_asserted). Indeterminate
@@ -183,4 +182,132 @@ export function monthKeyIn(now, timeZone) {
   } catch {
     return now.toISOString().slice(0, 7);
   }
+}
+
+// ---------------------------------------------------------------- weekly series (LDE.6b)
+//
+// Weekly-series RPC pages (owner client weeklySeries) → the shape of data/listening-timeseries.json
+// that computeListeningLife, selectEditorialMoments and computeInsights read:
+//   { meta: { weekStarts: [...], lastUpdated, ... }, artists: { key: { name, weeks: { "YYYY-MM-DD": plays } } } }
+// Weeks are the legacy snapshot's: Sunday 12:00 UTC to Sunday 12:00 UTC,
+// keyed by the Sunday.
+//
+// Never zero for something unknown:
+//   * the series is used only when EVERY page was read (ranks 1..entities,
+//     contiguous, the last page's next_cursor null) and every artist's weeks
+//     add up to its all-time plays; otherwise it is not used at all;
+//   * a week in weekStarts with no entry for an artist reads as 0 in the
+//     components. That holds only for weeks some source covers (inside a
+//     source's first and last day, and not wholly in its gap months): other
+//     weeks are LEFT OUT of weekStarts (unknown), never filled with zeros.
+
+export const WEEKLY = Object.freeze({ pageLimit: 500, maxPages: 60 });
+const WEEK_MS = 604_800_000;
+const addWeeks = (iso, n) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * WEEK_MS).toISOString().slice(0, 10);
+
+export class WeeklySeriesError extends Error {
+  constructor(code) { super(code); this.code = code; }
+}
+
+/** The legacy week key of an instant: the Sunday of [Sunday 12:00 UTC, next Sunday 12:00 UTC). */
+export function legacyWeekOf(iso) {
+  const d = new Date(Date.parse(iso) - 12 * 3_600_000);
+  d.setUTCDate(d.getUTCDate() - d.getUTCDay());
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Weeks some source covers: the Sunday (12:00 UTC) falls inside a source's
+ * [first_day, last_day + 1 day), and the week is not entirely inside that
+ * source's gap months (months without any listen from it, which the coverage
+ * report says are never filled in). Days in the coverage report are local; a
+ * day of slack on each side keeps a week at a source's edge.
+ */
+function coveredBy(coverage) {
+  const spans = Object.values(coverage?.sources || {})
+    .filter((s) => s?.first_day && s?.last_day)
+    .map((s) => ({
+      lo: Date.parse(`${s.first_day}T00:00:00Z`) - 86_400_000 - WEEK_MS,
+      hi: Date.parse(`${s.last_day}T00:00:00Z`) + 2 * 86_400_000,
+      gaps: new Set(Array.isArray(s.gap_months) ? s.gap_months : []),
+    }));
+  return (week) => {
+    const t = Date.parse(`${week}T12:00:00Z`);
+    const months = [new Date(t), new Date(t + WEEK_MS - 1)].map((d) => d.toISOString().slice(0, 7));
+    return spans.some((sp) => t >= sp.lo && t < sp.hi && !months.every((m) => sp.gaps.has(m)));
+  };
+}
+
+/**
+ * Build the timeseries view from every page of the weekly series.
+ * @returns {{ timeseries: object, info: { artists: number, pairs: number, weeks: number, uncoveredWeeks: number, multiSourceWeeks: number } }}
+ * @throws {WeeklySeriesError} not_projected | incomplete | inconsistent
+ */
+export function weeklyToTimeseries(pages, { coverage = null, computedAt = null } = {}) {
+  if (!pages?.length) throw new WeeklySeriesError("incomplete");
+  if (pages.some((p) => p?.available === false)) throw new WeeklySeriesError("not_projected");
+  const total = pages[0].entities;
+  if (!Number.isInteger(total)) throw new WeeklySeriesError("incomplete");
+  const ranks = pages.flatMap((p) => (p.artists || []).map((a) => a.rank));
+  if (ranks.length !== total || ranks.some((r, i) => r !== i + 1) || pages.at(-1).next_cursor !== null
+      || pages.some((p) => p.entities !== total)) throw new WeeklySeriesError("incomplete");
+
+  const artists = {};
+  let pairs = 0;
+  let multiSourceWeeks = 0;
+  for (const p of pages) {
+    for (const a of p.artists) {
+      const weeks = {};
+      let sum = 0;
+      for (const [wy, wk, plays, srcs] of a.weeks || []) {
+        const base = p.week_years?.[String(wy)];
+        if (!base || !Array.isArray(wk) || wk.length !== plays?.length) throw new WeeklySeriesError("inconsistent");
+        wk.forEach((i, j) => {
+          const n = Number(plays[j]) || 0;
+          weeks[addWeeks(base, i)] = n;
+          sum += n; pairs++;
+          const m = Number(srcs?.[j]) || 0;
+          if (m & (m - 1)) multiSourceWeeks++;
+        });
+      }
+      if (sum !== Number(a.plays)) throw new WeeklySeriesError("inconsistent");
+      const key = normalizeArtistKey(a.name);
+      if (!key) continue;
+      const prev = artists[key];
+      if (!prev) { artists[key] = { name: a.name, weeks, plays: sum }; continue; }
+      // Two vault artists with the same display key (as identity.js sums counts): add their weeks.
+      for (const [w, n] of Object.entries(weeks)) prev.weeks[w] = (prev.weeks[w] || 0) + n;
+      if (sum > prev.plays) prev.name = a.name;
+      prev.plays += sum;
+    }
+  }
+
+  const first = pages[0].first_week, last = pages[0].last_week;
+  const covered = coveredBy(coverage);
+  const weekStarts = [];
+  let uncoveredWeeks = 0;
+  if (first && last) {
+    for (let w = first; w <= last; w = addWeeks(w, 1)) {
+      if (covered(w)) weekStarts.push(w); else uncoveredWeeks++;
+    }
+  }
+  // A week left out has no plays by construction (no source covers it); a
+  // week with plays is always kept.
+  const listed = new Set(weekStarts);
+  for (const a of Object.values(artists)) for (const w of Object.keys(a.weeks)) {
+    if (!listed.has(w)) { listed.add(w); weekStarts.push(w); uncoveredWeeks = Math.max(0, uncoveredWeeks - 1); }
+  }
+  weekStarts.sort();
+
+  return {
+    timeseries: {
+      $schema: "Listening Mirror Timeseries v1 (LDE view)",
+      meta: {
+        source: "lde", lastUpdated: computedAt, weekStarts, backfillComplete: true,
+        weekBasis: pages[0].week_basis || null, artistsComplete: true, uncoveredWeeks,
+      },
+      artists: Object.fromEntries(Object.entries(artists).map(([k, a]) => [k, { name: a.name, weeks: a.weeks }])),
+    },
+    info: { artists: total, pairs, weeks: weekStarts.length, uncoveredWeeks, multiSourceWeeks },
+  };
 }

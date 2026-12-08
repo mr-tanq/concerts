@@ -85,7 +85,14 @@ export function mountVaultSettings(box, { el, esc, data, reload = () => location
   draw();
 }
 
-const VERDICT = { match: "matches", differs: "differs", incomplete: "incomplete (the vault's ranking is truncated; missing artists are unknown, not zero)", not_comparable: "not comparable yet" };
+const VERDICT = { match: "matches", differs: "differs", incomplete: "incomplete (a truncated ranking or top-40 snapshot week: missing values are unknown, not zero)", not_comparable: "not comparable yet" };
+
+// Weekly comparison summary (LDE.6b): counts only, no artist names inline.
+function weeklyDetail(d) {
+  if (!d || d.weeksCompared === undefined || !Array.isArray(d.rows)) return "";
+  const sum = (k) => d.rows.reduce((a, r) => a + (r[k] || 0), 0);
+  return ` (${d.weeksCompared} weeks compared, ${d.weeksNotInVault} not covered by the vault; artist-weeks: ${sum("match")} match, ${sum("differs")} differ, ${sum("unknown")} unknown)`;
+}
 
 function renderReport(host, report, { el, esc }) {
   host.innerHTML = "";
@@ -95,7 +102,7 @@ function renderReport(host, report, { el, esc }) {
       <p class="footnote"><b>${report.overall === "not_established" ? "Parity not established" : report.overall === "unavailable" ? "No comparison" : esc(report.overall)}.</b> ${esc(report.claim)}</p>
       ${report.note ? `<p class="footnote">${esc(report.note)}</p>` : ""}
       ${report.checks.map((c) => `
-        <p class="footnote"><b>${esc(c.title)}</b>: ${esc(VERDICT[c.verdict] || c.verdict)}${c.detail?.snapshot !== undefined && c.detail?.vault !== undefined ? ` (snapshot ${esc(String(c.detail.snapshot))}, vault ${esc(String(c.detail.vault))})` : ""}${c.detail?.shared !== undefined ? ` (${c.detail.shared} of ${c.detail.of} shared)` : ""}${c.reason ? `<br>${esc(c.reason)}` : ""}</p>`).join("")}
+        <p class="footnote"><b>${esc(c.title)}</b>: ${esc(VERDICT[c.verdict] || c.verdict)}${c.detail?.snapshot !== undefined && c.detail?.vault !== undefined ? ` (snapshot ${esc(String(c.detail.snapshot))}, vault ${esc(String(c.detail.vault))})` : ""}${c.detail?.shared !== undefined ? ` (${c.detail.shared} of ${c.detail.of} shared)` : ""}${c.id === "weekly_artist_counts" ? esc(weeklyDetail(c.detail)) : ""}${c.reason ? `<br>${esc(c.reason)}` : ""}</p>`).join("")}
       <p class="footnote">Computed on this device and kept only until you leave or sign out.</p>
     </div>`));
 }

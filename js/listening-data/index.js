@@ -23,6 +23,17 @@ const FALLBACK_NOTE = {
   error: "Your Listening Vault could not be read, so Self shows the public snapshot.",
 };
 
+// Why stories, the timeline and Insights stay on the snapshot when the vault
+// serves the hero (LDE.6b): the weekly series is used complete or not at all.
+const WEEKLY_FALLBACK_NOTE = {
+  not_projected: "Stories and the listening timeline come from the public snapshot: this vault projection has no weekly series yet (project again to add it).",
+  too_large: "Stories and the listening timeline come from the public snapshot: the vault's weekly series is larger than this page reads at once.",
+  incomplete: "Stories and the listening timeline come from the public snapshot: the vault's weekly series could not be read completely.",
+  inconsistent: "Stories and the listening timeline come from the public snapshot: the vault's weekly series did not add up, so it is not shown.",
+  error: "Stories and the listening timeline come from the public snapshot: the vault's weekly series could not be read.",
+  unavailable: "Stories and the listening timeline come from the public snapshot: the vault's weekly series is not available.",
+};
+
 /**
  * The Self view: per section, the dataset that serves it, plus the views the
  * existing components take.
@@ -38,7 +49,7 @@ export function selfView(snapshot, lde) {
   if (usable) {
     notes.push(...lde.quality.notes);
     if (Object.values(sections).includes("snapshot"))
-      notes.push("Stories and the listening timeline still come from the public snapshot: weekly artist series are not in the vault yet.");
+      notes.push(WEEKLY_FALLBACK_NOTE[lde.quality?.weekly?.state] || WEEKLY_FALLBACK_NOTE.unavailable);
   } else if (lde && FALLBACK_NOTE[lde.state]) {
     notes.push(FALLBACK_NOTE[lde.state]);
   }

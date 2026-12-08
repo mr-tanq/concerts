@@ -3,7 +3,7 @@
 --
 -- One SELECT. Safe to run in the Supabase SQL editor (as postgres) before
 -- and after every deployment step. It detects which stage the database is
--- at (baseline, lde1a, lde1b, lde4b, lde5) and checks every invariant that stage
+-- at (baseline, lde1a, lde1b, lde4b, lde5, lde6b) and checks every invariant that stage
 -- must hold. Each row: check, ok, detail. The first row ("ALL") is true only
 -- if every other row is.
 --
@@ -21,6 +21,7 @@
 with
 stage as (
   select case
+    when to_regclass('lde.proj_week') is not null then 'lde6b'
     when to_regclass('lde.proj_runs') is not null then 'lde5'
     when to_regclass('lde.ingest_devices') is not null then 'lde4b'
     when to_regnamespace('lde') is not null then 'lde1b'
@@ -28,7 +29,7 @@ stage as (
     else 'baseline' end as s
 ),
 lvl as (
-  select s, case s when 'baseline' then 0 when 'lde1a' then 1 when 'lde1b' then 2 when 'lde4b' then 3 else 4 end as n from stage
+  select s, case s when 'baseline' then 0 when 'lde1a' then 1 when 'lde1b' then 2 when 'lde4b' then 3 when 'lde5' then 4 else 5 end as n from stage
 ),
 relay_fp(fn, md5) as (values
   ('public.ack_ambient_control', 'b54e880ba5f3c698523d20913b87c234'),
@@ -111,8 +112,8 @@ checks(check_name, ok, detail) as (
 
   union all
   select 'public_functions_expected',
-    count(*) = 9 + case (select n from lvl) when 2 then 19 when 3 then 26 when 4 then 36 else 0 end
-      and count(*) filter (where proname like 'lde\_%') = case (select n from lvl) when 2 then 19 when 3 then 26 when 4 then 36 else 0 end,
+    count(*) = 9 + case (select n from lvl) when 2 then 19 when 3 then 26 when 4 then 36 when 5 then 37 else 0 end
+      and count(*) filter (where proname like 'lde\_%') = case (select n from lvl) when 2 then 19 when 3 then 26 when 4 then 36 when 5 then 37 else 0 end,
     count(*) || ' functions (' || count(*) filter (where proname like 'lde\_%') || ' lde_*)'
   from pub_fn
 
@@ -196,6 +197,18 @@ checks(check_name, ok, detail) as (
     case when (select n from lvl) < 4 then 'not deployed'
       when coalesce((select prosrc like '%''observations'', (%' from pg_proc where oid = to_regprocedure('lde._proj_step_finalize(lde.proj_runs)')), false)
         then 'follow-up applied' else 'apply 20261208130000_lde5_coverage_report_plan.sql' end
+
+  union all
+  -- LDE.6b: new projection runs are 'p2', partition and plan the weekly
+  -- steps, and the step dispatcher runs them; before LDE.6b, none of this.
+  select 'lde6b_weekly_series',
+    case when (select n from lvl) < 4 then true
+      else coalesce((select prosrc like '%''proj_week''%' from pg_proc where oid = to_regprocedure('lde._proj_tables()')), false) = ((select n from lvl) >= 5)
+       and coalesce((select prosrc like '%r.version = ''p2''%' and prosrc like '%''k:''%' from pg_proc where oid = to_regprocedure('public.lde_projection_start(text)')), false) = ((select n from lvl) >= 5)
+       and coalesce((select prosrc like '%lde._proj_step_week(pr,%' from pg_proc where oid = to_regprocedure('public.lde_projection_step(bigint)')), false) = ((select n from lvl) >= 5)
+       and (to_regprocedure('public.lde_weekly_artist_series(integer,integer)') is not null) = ((select n from lvl) >= 5) end,
+    case when (select n from lvl) < 4 then 'not deployed' when (select n from lvl) < 5 then 'not applied (LDE.5 only)'
+      else 'weekly series: table, steps, p2 runs and read RPC present' end
 
   union all
   select 'lde5_projection_runs',

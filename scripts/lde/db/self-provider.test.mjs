@@ -16,6 +16,9 @@ import { snapshotDataset } from "../../../js/listening-data/snapshot-provider.js
 import { selfView, createListeningDataController } from "../../../js/listening-data/index.js";
 import { compareListening } from "../../../js/listening-data/parity.js";
 import { normalizeArtistKey } from "../../../js/listening-data/provider.js";
+import { legacyWeekOf } from "../../../js/listening-data/lde-adapters.js";
+import { computeListeningLife, selectEditorialMoments } from "../../../js/self-timeline.js";
+import { computeInsights } from "../../../js/insights.js";
 
 const skip = skipUnlessPostgres();
 const A = "00000000-0000-4000-8000-0000000006a1";
@@ -39,21 +42,23 @@ function lastfmHistory() {
   return rows;
 }
 
-/** The public-snapshot shape a Last.fm job would write for the same scrobbles (weekly charts start on Sunday, UTC). */
+/** The public-snapshot shape a Last.fm job would write for the same scrobbles (weekly charts run Sunday 12:00 UTC to Sunday 12:00 UTC, every Sunday listed). */
 function snapshotOf(rows) {
   const counts = {}, weeks = {}, names = {}, tracks = {};
   for (const r of rows) {
     const k = normalizeArtistKey(r.artist);
     names[k] = r.artist;
     counts[k] = (counts[k] || 0) + 1;
-    const d = new Date(r.ts); d.setUTCDate(d.getUTCDate() - d.getUTCDay());
-    const w = d.toISOString().slice(0, 10);
+    const w = legacyWeekOf(r.ts);
     (weeks[k] ||= {})[w] = (weeks[k][w] || 0) + 1;
     const tk = `${k}|${r.track}`;
     tracks[tk] = (tracks[tk] || { name: r.track, artist: r.artist, playcount: 0 }); tracks[tk].playcount++;
   }
   const top = Object.entries(counts).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
-  const weekStarts = [...new Set(Object.values(weeks).flatMap((w) => Object.keys(w)))].sort();
+  const used = [...new Set(Object.values(weeks).flatMap((w) => Object.keys(w)))].sort();
+  const weekStarts = [];
+  for (let t = Date.parse(`${used[0]}T00:00:00Z`); new Date(t).toISOString().slice(0, 10) <= used.at(-1); t += 7 * 86_400_000)
+    weekStarts.push(new Date(t).toISOString().slice(0, 10));
   return {
     identity: {
       meta: { lastUpdated: "2025-01-01T00:00:00.000Z", artistCountsComplete: true },
@@ -137,10 +142,26 @@ test("LDE.6: Self through the vault provider on a real database (synthetic histo
     assert.equal(first.quality.provenance.timezone, TZ);
     assert.equal(first.quality.provenance.versions.matcher, "m0");
     assert.ok(first.quality.provenance.projectionHash);
-    assert.deepEqual(new Set(A_.calls), new Set(["lde_projection_status", "lde_stats", "lde_top", "lde_coverage_report"]), "only the allowlisted reads");
+    assert.deepEqual(new Set(A_.calls), new Set(["lde_projection_status", "lde_stats", "lde_top", "lde_coverage_report", "lde_weekly_artist_series"]), "only the allowlisted reads");
     const view = selfView(snapshot, first);
-    assert.deepEqual([view.sections.hero, view.sections.timeline, view.sections.insights], ["lde", "snapshot", "snapshot"]);
-    assert.equal(view.timeseries, snap.timeseries);
+    assert.deepEqual(view.sections, { hero: "lde", rankings: "lde", artistSheet: "lde", moments: "lde", timeline: "lde", insights: "lde" });
+    assert.equal(view.timeseries, first.timeseries);
+  });
+
+  await t.test("LDE.6b: the weekly series equals the snapshot's weeks, and the Timeline, moments and Insights tell the same stories", () => {
+    assert.equal(first.quality.weekly.state, "complete");
+    assert.ok(first.capabilities.has("weeklyArtistSeries"));
+    const ts = first.timeseries;
+    assert.deepEqual(ts.meta.weekStarts, snap.timeseries.meta.weekStarts, "Sunday 12:00 UTC weeks, every covered Sunday");
+    assert.deepEqual(ts.artists, snap.timeseries.artists, "per artist, per week, exactly the scrobbles");
+    assert.equal(ts.meta.lastUpdated, first.quality.provenance.computedAt);
+    const concerts = [{ artist: "Self Artist B", date: "2023-05-20", venue: "Synthetic Hall", city: "Nowhere" }];
+    const strip = (life) => ({ ...life, lastUpdated: null, lastFetchedAt: null, backfillComplete: null });
+    const vl = computeListeningLife(ts, concerts, { now }), sl = computeListeningLife({ ...snap.timeseries, meta: { ...snap.timeseries.meta, backfillComplete: true } }, concerts, { now });
+    assert.ok(sl.traces.length > 0);
+    assert.deepEqual(strip(vl), strip(sl));
+    assert.deepEqual(selectEditorialMoments(vl.traces, { now }), selectEditorialMoments(sl.traces, { now }));
+    assert.deepEqual(computeInsights(ts, concerts, { now }), computeInsights(snap.timeseries, concerts, { now }));
   });
 
   await t.test("dual-run report: Last.fm alone is like for like, and parity is still not established", () => {
@@ -151,6 +172,9 @@ test("LDE.6: Self through the vault provider on a real database (synthetic histo
     assert.equal(byId.artist_counts.verdict, "match");
     assert.equal(byId.top_artists.verdict, "match");
     assert.equal(byId.top_tracks.verdict, "match");
+    assert.equal(byId.weekly_artist_counts.verdict, "match", "every week lists fewer than 40 artists, so the snapshot weeks are complete");
+    assert.equal(r.weekly.weeksCompared, snap.timeseries.meta.weekStarts.length);
+    assert.equal(r.weekly.snapshotTruncatedWeeks, 0);
     assert.equal(r.vault.projectionHash, first.quality.provenance.projectionHash);
   });
 
@@ -178,7 +202,7 @@ test("LDE.6: Self through the vault provider on a real database (synthetic histo
     assert.equal(ds.identity.listening.measuredMs, spotifyMs, "measured time is exactly the sum of measured plays");
     const r = compareListening(snapshot, ds);
     assert.equal(r.overall, "not_established");
-    for (const id of ["total_plays", "artist_counts", "yearly_totals"]) assert.equal(r.checks.find((x) => x.id === id).verdict, "not_comparable", id);
+    for (const id of ["total_plays", "artist_counts", "yearly_totals", "weekly_artist_counts"]) assert.equal(r.checks.find((x) => x.id === id).verdict, "not_comparable", id);
   });
 
   await t.test("a newer projection run replaces cached reads: never a mix of runs (real meta)", async () => {

@@ -3,9 +3,10 @@
 // LDE projection RPC (enforced by scripts/lde-privacy-guard.test.mjs).
 //
 // Rules, all deliberate:
-//   * read-only, closed allowlist: projection status, statistics, rankings
-//     and the coverage report. No projection start or step, no Wrapped, no
-//     affinity, no history, import, export or delete RPC;
+//   * read-only, closed allowlist: projection status, statistics, rankings,
+//     the coverage report and the weekly artist series (LDE.6b). No
+//     projection start or step, no Wrapped, no affinity, no history, import,
+//     export or delete RPC;
 //   * owner session only: the bearer token comes from owner-auth.js. No
 //     request is sent without it, and no other credential is ever attached;
 //   * nothing is persisted: fetch with cache "no-store" and credentials
@@ -29,7 +30,7 @@
 import { RELAY_URL, RELAY_ANON_KEY } from "../relay-config.js";
 import { ownerAuth } from "./owner-auth.js";
 
-export const READ_RPCS = Object.freeze(["lde_projection_status", "lde_stats", "lde_top", "lde_coverage_report"]);
+export const READ_RPCS = Object.freeze(["lde_projection_status", "lde_stats", "lde_top", "lde_coverage_report", "lde_weekly_artist_series"]);
 const ALLOWED = new Set(READ_RPCS);
 
 export class OwnerClientError extends Error {
@@ -121,6 +122,9 @@ export function createOwnerClient({
       api.call("lde_top", { p_kind: kind, p_period: period, p_limit: limit }, { fresh, projection }),
     /** Coverage, provenance and gaps per source. */
     coverage: ({ fresh = false, projection = null } = {}) => api.call("lde_coverage_report", {}, { fresh, projection }),
+    /** One page of the weekly artist series (artists by all-time rank from `cursor`; at most `limit`, server-bounded). */
+    weeklySeries: (cursor, limit, { fresh = false, projection = null } = {}) =>
+      api.call("lde_weekly_artist_series", { p_cursor: cursor, p_limit: limit }, { fresh, projection }),
     /** Drop every cached response (the projection changed, or the owner asked to refresh). */
     invalidate: drop,
     /** Number of cached responses (tests and diagnostics; never their content). */

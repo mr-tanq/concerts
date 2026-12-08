@@ -280,7 +280,7 @@ test("LDE.5 projections", { skip }, async (t) => {
     for (const r of [cov, a.call("lde_stats"), a.call("lde_top", lit("artist")), a.call("lde_habits"), a.call("lde_discovery"),
       a.call("lde_wrapped", 2024), a.call("lde_affinity_projection")]) {
       assert.equal(r.meta.cross_source_reconciled, false);
-      assert.deepEqual(r.meta.versions, { matcher: "m0", qualifier: "q1", projection: "p1" });
+      assert.deepEqual(r.meta.versions, { matcher: "m0", qualifier: "q1", projection: "p2" }, "p2 since LDE.6b (weekly series)");
       assert.equal(r.meta.timezone, TZ);
       assert.equal(r.meta.projection_hash, ref.last.projection_hash);
       assert.match(r.meta.plays_definition, /qualified \+ source_asserted/);
@@ -442,7 +442,8 @@ test("LDE.5 rollback returns to LDE.4b; vault data untouched; re-applying works"
     const ref = c.createDb("ref4b");
     c.bootstrap(ref, { upTo: "20261208090000_lde4b_device_history_ingest.sql" });
     const db = c.createDb("rb5");
-    c.bootstrap(db);
+    // LDE.5 alone (LDE.6b is rolled back first; tested in weekly-series.test.mjs).
+    c.bootstrap(db, { upTo: "20261208130000_lde5_coverage_report_plan.sql" });
     assert.ok(listMigrations().some((m) => m.includes("lde5_projections")));
     c.sql(`insert into auth.users(id) values (${lit(A)});`, { db });
     const o = owner(c, db, A);

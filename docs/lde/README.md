@@ -12,8 +12,8 @@ repository, its Pages site, or Actions logs.
 | [SCHEMA_BASELINE_AND_DRIFT.md](SCHEMA_BASELINE_AND_DRIFT.md) | Live-schema baseline, drift findings, the LDE.1a migrations |
 | [BACKUP_RESTORE.md](BACKUP_RESTORE.md) | Encrypted backup, verify, tested restore, prerequisites |
 | [CAPACITY.md](CAPACITY.md) | Free-plan limits, thresholds, the capacity check |
-| [PRODUCTION_DEPLOYMENT.md](PRODUCTION_DEPLOYMENT.md) | Production deployment of LDE.1a, LDE.1b, LDE.4b and LDE.5 (deployed 8 December 2026, stage `lde5`): checks, backup, apply and verify order, rollback, rehearsal; LDE.6 prerequisites |
-| [SELF_INTEGRATION.md](SELF_INTEGRATION.md) | LDE.6: Self on the vault behind a flag; provider interface, owner sign-in, states and quality notes, dual-run parity report, privacy rules |
+| [PRODUCTION_DEPLOYMENT.md](PRODUCTION_DEPLOYMENT.md) | Production deployment of LDE.1a, LDE.1b, LDE.4b and LDE.5 (deployed 8 December 2026, stage `lde5`): checks, backup, apply and verify order, rollback, rehearsal; LDE.6 prerequisites; LDE.6b apply and rollback (prepared, not applied) |
+| [SELF_INTEGRATION.md](SELF_INTEGRATION.md) | LDE.6 and LDE.6b: Self on the vault behind a flag; provider interface, owner sign-in, states and quality notes, dual-run parity report, privacy rules; the weekly artist series (benchmark, week basis, completeness, weekly parity) |
 | [PROJECTIONS.md](PROJECTIONS.md) | LDE.5 projections: statistics, rankings, habits, discovery, Wrapped mart, private concert affinity; rules, RPC API, storage, measurements |
 | [LISTENING_VAULT.md](LISTENING_VAULT.md) | LDE.1b schema, semantics, RPC API, verification, deployment |
 | [STORAGE_BENCHMARK.md](STORAGE_BENCHMARK.md) | Synthetic storage and timing measurements of the as-built vault |
@@ -60,6 +60,9 @@ is set, as it is in CI by `.github/workflows/lde-tests.yml`.
 | `js/lde/owner-auth.js`, `js/lde/owner-client.js` | LDE.6 owner sign-in and the only reviewed reader of the projection RPCs |
 | `js/listening-data/` | LDE.6 provider interface, snapshot and vault providers, adapters, parity report, Settings panel |
 | `supabase/ops/lde5-rollback.sql` | Removes LDE.5, back to the LDE.4b state (tested) |
+| `supabase/migrations/20261209090000_lde6b_weekly_artist_series.sql` | LDE.6b weekly artist series: `lde.proj_week`, projection `p2`, `lde_weekly_artist_series` (prepared, not applied) |
+| `supabase/ops/lde6b-rollback.sql` | Removes LDE.6b, back to the LDE.5 state (tested) |
+| `scripts/lde/bench/weekly-series-benchmark.mjs` | LDE.6b storage-versus-live benchmark at 305,600 synthetic observations |
 | `supabase/ops/lde1a-rollback.sql` | Undoes LDE.1a, back to the recorded baseline (tested) |
 | `supabase/ops/lde-deploy-verify.sql` | Read-only, stage-aware deployment verification (run before and after every step) |
 | `scripts/lde-privacy-guard.test.mjs` | CI guard against publishing private data |

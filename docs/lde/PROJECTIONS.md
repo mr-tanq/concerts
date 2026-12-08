@@ -75,7 +75,7 @@ period with plays from more than one source carries
 
 **Source attribution.** Every day row is per source. Every entity has a
 source mask (`sources`). Every read names the build, the matcher, qualifier
-and projection versions (`m0`, `q1`, `p1`), the time zone, the projection
+and projection versions (`m0`, `q1`, `p1`; `p2` from LDE.6b), the time zone, the projection
 hash and whether a rebuild is pending.
 
 ## 3. Determinism, resumability, storage
@@ -90,7 +90,9 @@ hash and whether a rebuild is pending.
   `m:YYYY-MM-01` (one local month), `y:YYYY` (one local year), `a:1..3`
   (all time for artists, tracks, albums), `c` (drop the working rows,
   refresh planner statistics), `w:YYYY` (Wrapped), `f` (affinity,
-  invariants, totals). Each `lde_projection_step` does one item. A call with
+  invariants, totals). From LDE.6b (projection version `p2`) the plan adds
+  `k:YYYY` (the weekly artist series of one Sunday-12:00-UTC week-year) and
+  `v` (its invariants) before `f`. Each `lde_projection_step` does one item. A call with
   the same active build, time zone and version continues an unfinished run;
   another zone or build discards it. No row is ever updated (no dead
   tuples).
@@ -123,6 +125,7 @@ the active build is complete.
 | `lde_coverage_report()` | Per source: listens, plays by class, measured share, first and last day, months; months with more than one source |
 | `lde_wrapped(p_year)` | The Wrapped document of a year (or the list of years) |
 | `lde_affinity_projection(p_limit)` | Private: artists by affinity score (see section 5) |
+| `lde_weekly_artist_series(p_cursor, p_limit)` | LDE.6b: weekly plays per artist (Sunday 12:00 UTC weeks), paged by all-time artist rank, at most 500 artists and 20,000 artist-weeks per page. Read by the owner client for Self. A `p1` run answers `available: false` (`weekly_not_projected`). See SELF_INTEGRATION.md section 11 |
 
 Every read returns `meta`: build and run ids, versions, time zone,
 projection hash, `needs_rebuild`, `cross_source_reconciled: false`, the
@@ -238,3 +241,17 @@ Not changed: the 8 s timeout, the tests' limits, JIT on the test servers
 and the rollback (`lde5-rollback.sql` removes both files' functions).
 `lde-deploy-verify.sql` gains `lde5_coverage_report_bounded`, which fails if
 LDE.5 is applied without the follow-up.
+
+## 11. LDE.6b: weekly artist series
+
+Migration `20261209090000_lde6b_weekly_artist_series.sql` (not applied to
+production) adds `lde.proj_week`: one row per run, artist and week-year with
+compact arrays of week offsets, plays and source masks (4.34 MB, 15.2 bytes
+per listen at 305,600 observations; the whole run 13.6 MB, 47.5 bytes per
+listen, peak 90.4 within the 100-byte estimate). It is part of the run:
+listed in `_proj_tables`, partitioned per run, dropped with it, chained into
+the run hash, and verified by step `v` (weekly totals equal the counted
+plays; per-artist sums equal the all-time artist rows). Projection version
+`p2`. Benchmarks, the RPC, the week basis and the client are in
+SELF_INTEGRATION.md section 11; apply and rollback in PRODUCTION_DEPLOYMENT.md
+section 10. `lde6b-rollback.sql` restores the LDE.5 functions byte for byte.

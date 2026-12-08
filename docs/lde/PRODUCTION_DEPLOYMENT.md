@@ -297,3 +297,33 @@ this change; the default mode `off` needs none of them):
 
 Rollback: set the mode to `off` in Settings (or open the page with
 `#lde=off`). The public snapshot is then the only source, as before.
+
+## 10. LDE.6b weekly artist series (prepared, NOT applied)
+
+One file, after LDE.5, on the same terms: explicit owner approval, a fresh
+verified backup first (section 2), one transaction. Not applied by this
+change; nothing in production reads the new RPC until the owner turns the
+Self flag on.
+
+| # | Run | Expected `stage` | Then |
+|---|---|---|---|
+| 0 | `lde-deploy-verify.sql` | `lde5`, ALL true (now 25 checks; `lde6b_weekly_series` passes trivially before LDE.6b) | Stop if not |
+| 1 | `20261209090000_lde6b_weekly_artist_series.sql` | `lde6b`, ALL true | Relay live check (section 4); advisors |
+
+Expected advisor change: `authenticated_security_definer_function_executable`
+for `lde_weekly_artist_series`, by design (it checks `auth.uid()`). Capacity
+grows by well under 1 MB (an empty table and functions). Existing complete
+runs keep serving every LDE.5 read; they are projection version `p1` and
+answer the weekly RPC with `weekly_not_projected` until the owner projects
+again (then `p2`, about 15 bytes per listen more; the start check still
+refuses a run that would reach the 350 MB stop).
+
+Rollback: `supabase/ops/lde6b-rollback.sql`, then the verification shows
+stage `lde5`, ALL true. It drops the RPC, the weekly table and unfinished
+`p2` runs, and restores the LDE.5 function bodies byte for byte; complete
+runs stay readable. The chain is now 6b → 5 → 4b → 1b → 1a, rehearsed in CI
+(`deploy-rehearsal.test.mjs`), with the schema after the 6b rollback
+identical to LDE.5's.
+
+History (optional):
+`insert into supabase_migrations.schema_migrations (version, name) values ('20261209090000', 'lde6b_weekly_artist_series') on conflict do nothing;`
