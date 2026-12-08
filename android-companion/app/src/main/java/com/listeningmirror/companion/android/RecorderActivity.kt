@@ -199,7 +199,8 @@ class RecorderActivity : AppCompatActivity() {
     private fun confirmDelete() {
         AlertDialog.Builder(this)
             .setTitle("Delete all recorded listening?")
-            .setMessage("Every stored play and every play in progress is removed from this phone. This cannot be undone. Your settings are kept.")
+            .setMessage("Every stored play and every play in progress is removed from this phone. This cannot be undone. Your settings are kept." +
+                if (HistoryCredentialStore(this).isPaired()) " Plays already uploaded to your Vault are not affected: delete them in the Vault." else "")
             .setPositiveButton("Delete") { _, _ ->
                 val queued = ListeningRecorder.current?.deleteAll { ok ->
                     runOnUiThread {

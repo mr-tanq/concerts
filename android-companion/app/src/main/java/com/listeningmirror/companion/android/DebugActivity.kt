@@ -94,6 +94,10 @@ class DebugActivity : AppCompatActivity() {
             text = "Recorder settings, export and delete"
             setOnClickListener { startActivity(Intent(this@DebugActivity, RecorderActivity::class.java)) }
         })
+        column.addView(Button(this).apply {
+            text = "Upload to Vault (LDE.4b, not active yet)"
+            setOnClickListener { startActivity(Intent(this@DebugActivity, HistorySyncActivity::class.java)) }
+        })
 
         column.addView(heading("CONCERT DAY"))
         column.addView(body(

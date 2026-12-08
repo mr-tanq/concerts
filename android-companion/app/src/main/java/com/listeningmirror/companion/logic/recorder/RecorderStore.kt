@@ -1,5 +1,7 @@
 package com.listeningmirror.companion.logic.recorder
 
+import com.listeningmirror.companion.logic.sync.SyncOutbox
+
 /** Counts shown on the recorder screen. Never contains track names. */
 data class RecorderStats(
     val plays: Long,
@@ -45,9 +47,13 @@ interface RecorderStore {
     }
 }
 
-class InMemoryRecorderStore(override val capacity: Int = RecorderStore.DEFAULT_CAPACITY) : RecorderStore {
+class InMemoryRecorderStore(override val capacity: Int = RecorderStore.DEFAULT_CAPACITY) : RecorderStore, SyncOutbox {
     private var settings = RecorderSettings()
     private val plays = mutableListOf<StoredPlay>()
+    /** LDE.4b: plays the Vault rejected for good, with the reason code. Kept, never resent. */
+    private val aside = mutableMapOf<String, String>()
+    /** Test hook: makes the next acknowledge or setAside fail before changing anything. */
+    var failNextSyncWrite = false
     private val ids = mutableSetOf<String>()
     private var open = listOf<OpenPlay>()
     private var seq = 0L
@@ -95,10 +101,36 @@ class InMemoryRecorderStore(override val capacity: Int = RecorderStore.DEFAULT_C
         droppedFull = droppedFull, droppedEmpty = droppedEmpty, lastSeq = seq,
     )
 
+    @Synchronized
     override fun page(afterSeq: Long, limit: Int) = plays.filter { it.deviceSeq > afterSeq }.take(limit)
 
+    @Synchronized
+    override fun pendingPage(afterSeq: Long, limit: Int) =
+        plays.filter { it.deviceSeq > afterSeq && it.play.clientPlayId !in aside }.take(limit)
+
+    @Synchronized
+    override fun acknowledge(clientPlayIds: Collection<String>) {
+        if (failNextSyncWrite) { failNextSyncWrite = false; throw IllegalStateException("injected failure") }
+        val gone = clientPlayIds.toSet()
+        plays.removeAll { it.play.clientPlayId in gone }
+        ids.removeAll(gone)
+    }
+
+    @Synchronized
+    override fun setAside(rejected: Map<String, String>) {
+        if (failNextSyncWrite) { failNextSyncWrite = false; throw IllegalStateException("injected failure") }
+        for ((id, code) in rejected) if (id in ids) aside[id] = code
+    }
+
+    @Synchronized
+    override fun pendingCount() = plays.count { it.play.clientPlayId !in aside }.toLong()
+
+    @Synchronized
+    override fun setAsideCount() = aside.size.toLong()
+
+    @Synchronized
     override fun deleteAll() {
-        plays.clear(); ids.clear(); open = emptyList()
+        plays.clear(); ids.clear(); aside.clear(); open = emptyList()
         droppedFull = 0; droppedEmpty = 0
         // seq is deliberately kept: sequence numbers are never reused.
     }
