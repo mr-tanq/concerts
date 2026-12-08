@@ -1,8 +1,8 @@
 {
   "$schema": "Listening Mirror Recommendations Schema v2",
   "meta": {
-    "lastUpdated": "2026-12-08T04:08:12.984Z",
-    "discoveryFetchedAt": "2026-12-08T04:08:12.984Z",
+    "lastUpdated": "2026-12-08T19:27:47.042Z",
+    "discoveryFetchedAt": "2026-12-08T19:27:47.042Z",
     "listening": {
       "source": "snapshot",
       "fetchedAt": "2026-11-30T19:10:07.264Z",
@@ -15,12 +15,12 @@
     "runStatus": "DEGRADED",
     "crawl": {
       "daysTotal": 549,
-      "daysFresh": 1,
-      "daysCached": 548,
+      "daysFresh": 549,
+      "daysCached": 0,
       "daysStale": 0,
       "daysMissing": 0,
       "concertsFailed": 0,
-      "concertsOpened": 0,
+      "concertsOpened": 16,
       "rejectedByLineup": 0
     },
     "festivals": {
@@ -34,8 +34,8 @@
       "revisited": 0,
       "official": {
         "sources": 2,
-        "verified": 0,
-        "reused": 2,
+        "verified": 2,
+        "reused": 0,
         "failed": 0,
         "published": 2,
         "merge": {
@@ -46,5 +46,610 @@
       }
     }
   },
-  "concerts": []
+  "concerts": [
+    {
+      "id": "rec-podiuminfo-506430",
+      "source": "podiuminfo",
+      "sourceId": "506430",
+      "artist": "Maiden uniteD",
+      "lineup": [
+        "Maiden uniteD"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Maiden uniteD"
+      ],
+      "date": "2027-10-17",
+      "time": null,
+      "venue": "Paradox",
+      "city": "Tilburg",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/24790/100_Maiden_United_1.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/506430/Maiden-uniteD/Paradox/",
+      "match": {
+        "score": 47,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Maiden uniteD",
+        "matchedArtists": [
+          "Maiden uniteD"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-08T19:27:47.042Z",
+      "lastSeenAt": "2026-12-08T19:27:47.042Z"
+    },
+    {
+      "id": "rec-podiuminfo-506540",
+      "source": "podiuminfo",
+      "sourceId": "506540",
+      "artist": "Jungle by Night",
+      "lineup": [
+        "Jungle by Night"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Jungle by Night"
+      ],
+      "date": "2027-04-01",
+      "time": null,
+      "venue": "Luxor Live",
+      "city": "Arnhem",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/53027/100_Jungle_By_Night_4.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/506540/Jungle-by-Night/Luxor-Live/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Jungle by Night",
+        "matchedArtists": [
+          "Jungle by Night"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-08T19:27:47.042Z",
+      "lastSeenAt": "2026-12-08T19:27:47.042Z"
+    },
+    {
+      "id": "rec-podiuminfo-506435",
+      "source": "podiuminfo",
+      "sourceId": "506435",
+      "artist": "Jungle By Night",
+      "lineup": [
+        "Jungle By Night"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Jungle By Night"
+      ],
+      "date": "2027-04-09",
+      "time": null,
+      "venue": "Annabel",
+      "city": "Rotterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/53027/100_Jungle_By_Night_4.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/146280/cd/Jungle-By-Night/Annabel/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/506435/Jungle-By-Night/Annabel/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Jungle By Night",
+        "matchedArtists": [
+          "Jungle By Night"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-08T19:27:47.042Z",
+      "lastSeenAt": "2026-12-08T19:27:47.042Z"
+    },
+    {
+      "id": "rec-podiuminfo-506283",
+      "source": "podiuminfo",
+      "sourceId": "506283",
+      "artist": "Steel Pulse",
+      "lineup": [
+        "Steel Pulse"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Steel Pulse"
+      ],
+      "date": "2027-06-08",
+      "time": null,
+      "venue": "Paard",
+      "city": "Den Haag",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/8070/100_Steel_Pulse_1.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/506283/Steel-Pulse/Paard/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Steel Pulse",
+        "matchedArtists": [
+          "Steel Pulse"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-08T19:27:47.042Z",
+      "lastSeenAt": "2026-12-08T19:27:47.042Z"
+    },
+    {
+      "id": "rec-podiuminfo-506284",
+      "source": "podiuminfo",
+      "sourceId": "506284",
+      "artist": "Steel Pulse",
+      "lineup": [
+        "Steel Pulse"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Steel Pulse"
+      ],
+      "date": "2027-06-09",
+      "time": null,
+      "venue": "Melkweg",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/8070/100_Steel_Pulse_2.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/146353/cd/Steel-Pulse/Melkweg/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/506284/Steel-Pulse/Melkweg/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Steel Pulse",
+        "matchedArtists": [
+          "Steel Pulse"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-08T19:27:47.042Z",
+      "lastSeenAt": "2026-12-08T19:27:47.042Z"
+    },
+    {
+      "id": "rec-podiuminfo-506285",
+      "source": "podiuminfo",
+      "sourceId": "506285",
+      "artist": "The Wailers",
+      "lineup": [
+        "The Wailers"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "The Wailers"
+      ],
+      "date": "2027-06-16",
+      "time": null,
+      "venue": "Paradiso",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/5764/100_The_Wailers_1.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/506285/The-Wailers/Paradiso/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: The Wailers",
+        "matchedArtists": [
+          "The Wailers"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-08T19:27:47.042Z",
+      "lastSeenAt": "2026-12-08T19:27:47.042Z"
+    },
+    {
+      "id": "rec-festivalinfo-37174",
+      "source": "festivalinfo",
+      "sourceId": "37174",
+      "artist": "Lowlands",
+      "festivalName": "Lowlands",
+      "endDate": "2027-08-22",
+      "lineup": [
+        "De Jeugd Van Tegenwoordig",
+        "Robyn",
+        "Froukje",
+        "Sam Fender",
+        "Bicep",
+        "Ezra Collective",
+        "Westside Cowboy",
+        "Lola Young",
+        "Paris Paloma",
+        "Saint Levant",
+        "Emma Ogier"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Bicep"
+      ],
+      "date": "2027-08-20",
+      "time": null,
+      "venue": "Lowlands",
+      "city": "Biddinghuizen",
+      "country": "NL",
+      "isFestival": true,
+      "image": null,
+      "ticketUrl": "https://www.festivalinfo.nl/ticket/146553/df/Lowlands-2027-Easy-Camp-Belltent-4p-Easy/",
+      "sourceApis": [
+        "festivalinfo"
+      ],
+      "sourceUrl": "https://www.festivalinfo.nl/festival/37174/Lowlands/2027/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Bicep",
+        "matchedArtists": [
+          "Bicep"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-08T19:27:47.042Z",
+      "lastSeenAt": "2026-12-08T19:27:47.042Z"
+    },
+    {
+      "id": "rec-podiuminfo-506436",
+      "source": "podiuminfo",
+      "sourceId": "506436",
+      "artist": "Level 42",
+      "lineup": [
+        "Level 42"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Level 42"
+      ],
+      "date": "2027-11-05",
+      "time": null,
+      "venue": "Gashouder",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/3118/100_Level_42_2.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/146282/cd/Level-42/Gashouder/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/506436/Level-42/Gashouder/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Level 42",
+        "matchedArtists": [
+          "Level 42"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-08T19:27:47.042Z",
+      "lastSeenAt": "2026-12-08T19:27:47.042Z"
+    },
+    {
+      "id": "rec-podiuminfo-506439",
+      "source": "podiuminfo",
+      "sourceId": "506439",
+      "artist": "Level 42",
+      "lineup": [
+        "Level 42"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Level 42"
+      ],
+      "date": "2027-11-06",
+      "time": null,
+      "venue": "PHIL",
+      "city": "Haarlem",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/3118/100_Level_42_5.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/146283/cd/Level-42/PHIL/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/506439/Level-42/PHIL/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Level 42",
+        "matchedArtists": [
+          "Level 42"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-08T19:27:47.042Z",
+      "lastSeenAt": "2026-12-08T19:27:47.042Z"
+    },
+    {
+      "id": "rec-podiuminfo-506441",
+      "source": "podiuminfo",
+      "sourceId": "506441",
+      "artist": "Level 42",
+      "lineup": [
+        "Level 42"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Level 42"
+      ],
+      "date": "2027-11-07",
+      "time": null,
+      "venue": "Muziekgebouw Eindhoven",
+      "city": "Eindhoven",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/3118/100_Level_42_5.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/146286/cd/Level-42/Muziekgebouw-Eindhoven/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/506441/Level-42/Muziekgebouw-Eindhoven/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Level 42",
+        "matchedArtists": [
+          "Level 42"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-08T19:27:47.042Z",
+      "lastSeenAt": "2026-12-08T19:27:47.042Z"
+    },
+    {
+      "id": "rec-podiuminfo-506442",
+      "source": "podiuminfo",
+      "sourceId": "506442",
+      "artist": "Level 42",
+      "lineup": [
+        "Level 42"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Level 42"
+      ],
+      "date": "2027-11-08",
+      "time": null,
+      "venue": "Concertgebouw De Vereeniging",
+      "city": "Nijmegen",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/3118/100_Level_42_6.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/146287/cd/Level-42/Concertgebouw-De-Vereeniging/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/506442/Level-42/Concertgebouw-De-Vereeniging/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Level 42",
+        "matchedArtists": [
+          "Level 42"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-08T19:27:47.042Z",
+      "lastSeenAt": "2026-12-08T19:27:47.042Z"
+    },
+    {
+      "id": "rec-podiuminfo-506443",
+      "source": "podiuminfo",
+      "sourceId": "506443",
+      "artist": "Level 42",
+      "lineup": [
+        "Level 42"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Level 42"
+      ],
+      "date": "2027-11-09",
+      "time": null,
+      "venue": "SPOT / De Oosterpoort",
+      "city": "Groningen",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/3118/100_Level_42_4.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/146288/cd/Level-42/SPOT-De-Oosterpoort/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/506443/Level-42/SPOT-De-Oosterpoort/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Level 42",
+        "matchedArtists": [
+          "Level 42"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-08T19:27:47.042Z",
+      "lastSeenAt": "2026-12-08T19:27:47.042Z"
+    },
+    {
+      "id": "rec-podiuminfo-506444",
+      "source": "podiuminfo",
+      "sourceId": "506444",
+      "artist": "Level 42",
+      "lineup": [
+        "Level 42"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Level 42"
+      ],
+      "date": "2027-11-10",
+      "time": null,
+      "venue": "TivoliVredenburg",
+      "city": "Utrecht",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/3118/100_Level_42_4.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/146289/cd/Level-42/TivoliVredenburg/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/506444/Level-42/TivoliVredenburg/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Level 42",
+        "matchedArtists": [
+          "Level 42"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-08T19:27:47.042Z",
+      "lastSeenAt": "2026-12-08T19:27:47.042Z"
+    },
+    {
+      "id": "rec-podiuminfo-506445",
+      "source": "podiuminfo",
+      "sourceId": "506445",
+      "artist": "Level 42",
+      "lineup": [
+        "Level 42"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Level 42"
+      ],
+      "date": "2027-11-11",
+      "time": null,
+      "venue": "013",
+      "city": "Tilburg",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/3118/100_Level_42_3.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/146290/cd/Level-42/013/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/506445/Level-42/013/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Level 42",
+        "matchedArtists": [
+          "Level 42"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-08T19:27:47.042Z",
+      "lastSeenAt": "2026-12-08T19:27:47.042Z"
+    },
+    {
+      "id": "rec-podiuminfo-506447",
+      "source": "podiuminfo",
+      "sourceId": "506447",
+      "artist": "Level 42",
+      "lineup": [
+        "Level 42"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Level 42"
+      ],
+      "date": "2027-11-13",
+      "time": null,
+      "venue": "De Doelen",
+      "city": "Rotterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/3118/100_Level_42_2.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/146291/cd/Level-42/De-Doelen/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/506447/Level-42/De-Doelen/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Level 42",
+        "matchedArtists": [
+          "Level 42"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-08T19:27:47.042Z",
+      "lastSeenAt": "2026-12-08T19:27:47.042Z"
+    },
+    {
+      "id": "rec-podiuminfo-506429",
+      "source": "podiuminfo",
+      "sourceId": "506429",
+      "artist": "Maiden uniteD",
+      "lineup": [
+        "Maiden uniteD"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Maiden uniteD"
+      ],
+      "date": "2027-10-15",
+      "time": null,
+      "venue": "Nederland Drie",
+      "city": "Wateringen",
+      "country": "??",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/24790/100_Maiden_United_1.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/506429/Maiden-uniteD-The-Number-of-the-Beast/Nederland-Drie/",
+      "match": {
+        "score": 42,
+        "label": "Possible match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Maiden uniteD",
+        "matchedArtists": [
+          "Maiden uniteD"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-08T19:27:47.042Z",
+      "lastSeenAt": "2026-12-08T19:27:47.042Z"
+    }
+  ]
 }
