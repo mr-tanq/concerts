@@ -187,6 +187,17 @@ checks(check_name, ok, detail) as (
     case when (select n from lvl) < 2 then 'not deployed' when (select n from lvl) >= 4 then 'builds drop their projection runs' else 'no projections' end
 
   union all
+  -- LDE.5 follow-up (20261208130000): the coverage report reads the run's
+  -- day rows and the raw observation counts the finalize step recorded,
+  -- instead of correlated subqueries over every raw observation.
+  select 'lde5_coverage_report_bounded',
+    (select n from lvl) < 4 or coalesce((select prosrc like '%''observations'', (%' from pg_proc
+                                         where oid = to_regprocedure('lde._proj_step_finalize(lde.proj_runs)')), false),
+    case when (select n from lvl) < 4 then 'not deployed'
+      when coalesce((select prosrc like '%''observations'', (%' from pg_proc where oid = to_regprocedure('lde._proj_step_finalize(lde.proj_runs)')), false)
+        then 'follow-up applied' else 'apply 20261208130000_lde5_coverage_report_plan.sql' end
+
+  union all
   select 'lde5_projection_runs',
     true,
     case when to_regclass('lde.proj_runs') is null then 'not deployed'

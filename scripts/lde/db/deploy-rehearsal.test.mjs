@@ -22,7 +22,8 @@ const M = {
     "supabase/migrations/20261206090100_lde1a_legacy_trigger_search_path.sql"],
   lde1b: ["supabase/migrations/20261206100000_lde1b_listening_vault.sql"],
   lde4b: ["supabase/migrations/20261208090000_lde4b_device_history_ingest.sql"],
-  lde5: ["supabase/migrations/20261208120000_lde5_projections.sql"],
+  lde5: ["supabase/migrations/20261208120000_lde5_projections.sql",
+    "supabase/migrations/20261208130000_lde5_coverage_report_plan.sql"],
 };
 const STAGES = Object.keys(M);
 const ROLLBACK = {
@@ -148,6 +149,9 @@ test("LDE production deployment rehearsal", { skip }, async (t) => {
       "lde1a_ambient_control_rls": "alter table private.ambient_control disable row level security;",
       "lde5_build_gc_frees_projections": `create or replace function lde._drop_build_partitions(bid bigint) returns void
         language plpgsql set search_path = pg_catalog, pg_temp as $$ begin null; end $$;`,
+      // LDE.5 applied without its follow-up (the finalize body of 20261208120000).
+      "lde5_coverage_report_bounded": `create or replace function lde._proj_step_finalize(pr lde.proj_runs) returns jsonb
+        language plpgsql set search_path = pg_catalog, pg_temp as $$ begin return null; end $$;`,
     };
     for (const [check, sql] of Object.entries(broken)) {
       // Break, verify (in the same transaction, so the change is visible), roll back.
@@ -180,6 +184,9 @@ test("LDE production deployment rehearsal", { skip }, async (t) => {
     // The owner pastes LDE.1b a second time by mistake: it fails and changes nothing.
     assert.ok(c.sqlError(readFileSync(path.join(REPO_ROOT, M.lde1b[0]), "utf8"), { db: prod }));
     assert.ok(c.sqlError(readFileSync(path.join(REPO_ROOT, M.lde5[0]), "utf8"), { db: prod }));
+    assertAllOk(verify(c, prod), "lde5");
+    // The LDE.5 follow-up only replaces function bodies: running it again is harmless.
+    c.loadFile(M.lde5[1], prod);
     assertAllOk(verify(c, prod), "lde5");
   });
 });

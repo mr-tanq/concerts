@@ -1,8 +1,9 @@
 # LDE.5 — Projections
 
-Status, 8 December 2026: **prepared, not applied.** Migration
-`supabase/migrations/20261208120000_lde5_projections.sql`, rollback
-`supabase/ops/lde5-rollback.sql`. It requires LDE.1b and LDE.4b, which are
+Status, 8 December 2026: **prepared, not applied.** Migrations
+`supabase/migrations/20261208120000_lde5_projections.sql` and its follow-up
+`supabase/migrations/20261208130000_lde5_coverage_report_plan.sql`
+(section 10), rollback `supabase/ops/lde5-rollback.sql`. It requires LDE.1b and LDE.4b, which are
 deployed. Nothing calls these RPCs yet: Self, Insights, concert discovery
 and the relay are unchanged. Readers are switched over in LDE.6
 (flagged, dual-run) and LDE.7 (Wrapped).
@@ -155,7 +156,8 @@ oracle that uses no projection function.
 | Listens in the build | 300,533 (236,215 plays; 35,812 indeterminate; 25,077 not qualified; 3,337 private excluded; 92 duplicates excluded) |
 | Build | 145 calls, max 294 ms |
 | Projection (Europe/Berlin) | 176 steps, 25 s wall, p95 739 ms, max 1.1 s |
-| Reads | 14–741 ms (coverage report the slowest) |
+| Reads | 14–270 ms (daily statistics the slowest; the coverage report about 40 ms, 0.75 s before the follow-up) |
+| Planner cost | highest step about 31,000, highest read about 13,000; asserted below half of `jit_above_cost` (100,000) |
 | Projection size | 9.3 MB, 32 bytes per listen when complete |
 | Peak while running | about 26 MB, 90 bytes per listen (working rows, dropped by the cleanup step); the start estimate is 100 |
 | Build size, database | 70.6 MB, 194 MB in all |
@@ -171,7 +173,7 @@ run is kept until the new one completes). The database stays well under the
 | Test | What |
 |---|---|
 | `scripts/lde/db/projections.test.mjs` | Posture; bad arguments; a hand-written synthetic history against an independent JavaScript oracle (monthly stats, rankings all/year/month/day, habits, discovery, Wrapped, durations, classes, affinity); determinism with a reverse import order; interruption and a capacity halt; time zones, DST transitions and device offsets; owner isolation including RLS; projected capacity stop; private-session setting with rebuild; `lde_delete_all`; rollback to LDE.4b |
-| `scripts/lde/db/projections-scale.test.mjs` | Section 6 |
+| `scripts/lde/db/projections-scale.test.mjs` | Section 6, including the coverage report per source against the SQL oracle, its fallback for runs without recorded observation counts, and the planner cost of every step and read |
 | `scripts/lde/db/deploy-rehearsal.test.mjs` | Applies LDE.5 after 4b on the production baseline; verification at stage `lde5`; rollback chain 5 → 4b → 1b → 1a to the untouched baseline |
 | `scripts/lde-privacy-guard.test.mjs` | No workflow, site code or public script calls the projection RPCs |
 
@@ -179,12 +181,14 @@ run is kept until the new one completes). The database stays well under the
 
 1. A fresh, verified encrypted backup (PRODUCTION_DEPLOYMENT.md §2).
 2. `lde-deploy-verify.sql`: `ALL | true`, stage `lde4b`.
-3. Paste and run the migration in the SQL editor (one transaction).
-4. `lde-deploy-verify.sql`: `ALL | true`, stage `lde5`, 23 checks.
+3. Paste and run `20261208120000_lde5_projections.sql`, then
+   `20261208130000_lde5_coverage_report_plan.sql` (each one transaction).
+4. `lde-deploy-verify.sql`: `ALL | true`, stage `lde5`, 24 checks
+   (`lde5_coverage_report_bounded` is false until the follow-up is applied).
 5. Advisors: new `authenticated_security_definer_function_executable` for
    the 10 projection RPCs, by design. Anything else: roll back.
 6. Optionally record the history:
-   `insert into supabase_migrations.schema_migrations (version, name) values ('20261208120000', 'lde5_projections') on conflict do nothing;`
+   `insert into supabase_migrations.schema_migrations (version, name) values ('20261208120000', 'lde5_projections'), ('20261208130000', 'lde5_coverage_report_plan') on conflict do nothing;`
 
 Rollback: `supabase/ops/lde5-rollback.sql` (one transaction), then the
 verification shows stage `lde4b`. It drops every projection, never vault
@@ -196,3 +200,41 @@ Applying the migration needs the owner's explicit approval after a fresh
 backup. Running a projection on real data needs a real import first
 (LDE.3a, its own approval). Switching Self, Insights or Wrapped to these
 RPCs is LDE.6 and LDE.7.
+
+## 10. Follow-up: bounded plan for `lde_coverage_report`
+
+After #97 merged, CI on PostgreSQL 16 timed out in `lde_coverage_report`
+on the 305,600-observation history (the same call passed later in the same
+run).
+
+**Root cause.** The report ran correlated subqueries per source: gap months
+against the materialised day rows, and a count of every raw observation of
+the source. The planner estimated 200 groups for the GROUP BY over a CTE
+(its default without statistics), multiplied the subplan costs and reached
+a total cost of about 2.8 million: above `jit_above_cost` (100,000) and the
+inline and optimise thresholds (500,000). The CI servers have JIT on, so
+every call compiled 66 functions with LLVM optimisation: about 0.56 s of a
+0.75 s call locally, over 8 s on a cold runner. The real work was about
+0.18 s, mostly the observation scan, which also grew with the raw history
+on every read. Production runs with `jit = off` (checked read-only), so it
+would not have hit this exact failure, but the inflated cost and the
+per-read scan were wrong everywhere. No other read or step reached the
+JIT threshold.
+
+**Fix** (`20261208130000_lde5_coverage_report_plan.sql`, function bodies
+only):
+- the report folds the run's day rows once per source and local month and
+  loops over the few sources; gap months come from each source's month
+  array. Every statement is small and planned with real statistics (highest
+  cost about 400; 24–40 ms per call);
+- the finalize step counts raw observations per source and content kind
+  once and keeps them in the run's metrics. A run completed before the
+  follow-up falls back to counting them (tested to give the same report);
+- output is identical: compared byte for byte with the previous body on the
+  same run, and every per-source field is checked against the SQL oracle.
+
+Not changed: the 8 s timeout, the tests' limits, JIT on the test servers
+(stricter than production), capacity thresholds, privacy posture, grants,
+and the rollback (`lde5-rollback.sql` removes both files' functions).
+`lde-deploy-verify.sql` gains `lde5_coverage_report_bounded`, which fails if
+LDE.5 is applied without the follow-up.

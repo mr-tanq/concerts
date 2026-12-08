@@ -223,12 +223,13 @@ PostgreSQL 17 (production's major version, job `postgres-17-18`):
 - capacity grows by under 2 MB;
 - after deployment, ingestion is off and an upload is refused;
 - a migration that fails part-way leaves nothing behind, and then applies;
-- the verification catches 13 kinds of unsafe state (grants on `lde`, schema
+- the verification catches 14 kinds of unsafe state (grants on `lde`, schema
   usage, RPC permissions, internal helpers, RLS, ingestion on, changed relay
   bodies or grants, a new `public` view, an unpinned `search_path`, `private`
   usage, LDE.1a undone);
 - LDE.5 is applied after 4b (stage `lde5`), and the verification catches a
-  build GC that would no longer free projections;
+  build GC that would no longer free projections and LDE.5 applied without
+  its follow-up;
 - rollback 5 → 4b → 1b → 1a returns to a schema identical (`pg_dump -s`) to the
   untouched baseline; re-deployment then works; pasting an applied migration
   again fails without damage.
@@ -240,13 +241,14 @@ verified) and step B (exposure checked). The same applies to section 8.
 
 ## 8. LDE.5 projections (prepared, not applied)
 
-One more file, after LDE.4b, on the same terms: explicit approval, a fresh
-verified backup first (section 2), one transaction.
+Two files, after LDE.4b, on the same terms: explicit approval, a fresh
+verified backup first (section 2), each file one transaction.
 
 | # | Run | Expected `stage` | Then |
 |---|---|---|---|
-| 0 | `lde-deploy-verify.sql` | `lde4b`, ALL true (now 23 checks; the two LDE.5 checks pass trivially before LDE.5) | Stop if not |
-| 1 | `20261208120000_lde5_projections.sql` | `lde5`, ALL true | Relay live check (section 4); advisors |
+| 0 | `lde-deploy-verify.sql` | `lde4b`, ALL true (now 24 checks; the three LDE.5 checks pass trivially before LDE.5) | Stop if not |
+| 1 | `20261208120000_lde5_projections.sql` | `lde5`, only `lde5_coverage_report_bounded` false (by design, until step 2) | Continue |
+| 2 | `20261208130000_lde5_coverage_report_plan.sql` | `lde5`, ALL true | Relay live check (section 4); advisors |
 
 Expected advisor change: `authenticated_security_definer_function_executable`
 for the 10 new projection RPCs, by design (each checks `auth.uid()`). Capacity
@@ -258,4 +260,8 @@ Rollback: `supabase/ops/lde5-rollback.sql`, then the verification shows stage
 identical to the original baseline.
 
 History (optional):
-`insert into supabase_migrations.schema_migrations (version, name) values ('20261208120000', 'lde5_projections') on conflict do nothing;`
+`insert into supabase_migrations.schema_migrations (version, name) values ('20261208120000', 'lde5_projections'), ('20261208130000', 'lde5_coverage_report_plan') on conflict do nothing;`
+
+The follow-up only replaces two function bodies, so it applies the same
+whether LDE.5 was applied earlier or just now, and running it twice is
+harmless (rehearsed). Why it exists: [PROJECTIONS.md](PROJECTIONS.md) §10.

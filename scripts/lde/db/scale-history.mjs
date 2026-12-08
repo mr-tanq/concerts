@@ -130,6 +130,25 @@ export function oracleSql(c, db, what) {
       count(*) filter (where q = 'not_qualified' and flags & 34 = 0), count(*) filter (where flags & 34 = 32), count(*) filter (where flags & 2 = 2),
       coalesce(sum(ms) filter (where flags & 34 = 0), 0), count(ms) filter (where flags & 34 = 0),
       count(distinct src) filter (where counted) > 1) as j from l group by 1) z`, { db, json: true });
+  if (what === "sources") return c.sql(`${base}
+    , m as (select src, date_trunc('month', lt)::date as mo from l group by 1, 2)
+    select json_object_agg(src, j) from (select src::text as src, json_build_object(
+      'first_day', min(lt)::date, 'last_day', max(lt)::date,
+      'months_with_listens', (select count(*) from m where m.src = l.src),
+      'gap_months', (select coalesce(json_agg(to_char(g, 'YYYY-MM') order by g), '[]') from generate_series(
+          (select min(mo) from m where m.src = l.src)::timestamp, (select max(mo) from m where m.src = l.src)::timestamp, interval '1 month') g
+          where not exists (select 1 from m where m.src = l.src and m.mo = g::date)),
+      'plays', count(*) filter (where counted), 'qualified', count(*) filter (where q = 'qualified' and flags & 34 = 0),
+      'source_asserted', count(*) filter (where q = 'source_asserted' and flags & 34 = 0),
+      'indeterminate', count(*) filter (where q = 'indeterminate' and flags & 34 = 0),
+      'not_qualified', count(*) filter (where q = 'not_qualified' and flags & 34 = 0),
+      'excluded', json_build_object('private_session', count(*) filter (where flags & 34 = 32), 'duplicate_confirmed', count(*) filter (where flags & 2 = 2)),
+      'listening_ms_measured', coalesce(sum(ms) filter (where flags & 34 = 0), 0),
+      'listens_measured', count(ms) filter (where flags & 34 = 0),
+      'listens_unmeasured', count(*) filter (where flags & 34 = 0 and ms is null),
+      'observations', (select json_object_agg(content, n) from (select x.content::text as content, count(*) as n from lde.observations x
+          where x.owner_id = ${lit(O)} and x.source_kind = l.src group by 1) o)) as j
+    from l group by l.src) z`, { db, json: true });
   const [kind, period] = what;
   const key = kind === "artist" ? "artist" : "artist || ' / ' || track";
   const where = period === "all" ? "true" : `to_char(lt, ${lit(period.length === 4 ? "YYYY" : "YYYY-MM")}) = ${lit(period)}`;

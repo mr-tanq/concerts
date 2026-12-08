@@ -55,6 +55,7 @@ is set, as it is in CI by `.github/workflows/lde-tests.yml`.
 | `supabase/migrations/20261208090000_lde4b_device_history_ingest.sql` | Companion device pairing and ingestion (prepared, not applied) |
 | `supabase/ops/lde4b-rollback.sql` | Removes LDE.4b, back to the LDE.1b state (tested) |
 | `supabase/migrations/20261208120000_lde5_projections.sql` | Projections (prepared, not applied) |
+| `supabase/migrations/20261208130000_lde5_coverage_report_plan.sql` | LDE.5 follow-up: bounded coverage-report plan (prepared, not applied; apply right after LDE.5) |
 | `supabase/ops/lde5-rollback.sql` | Removes LDE.5, back to the LDE.4b state (tested) |
 | `supabase/ops/lde1a-rollback.sql` | Undoes LDE.1a, back to the recorded baseline (tested) |
 | `supabase/ops/lde-deploy-verify.sql` | Read-only, stage-aware deployment verification (run before and after every step) |
