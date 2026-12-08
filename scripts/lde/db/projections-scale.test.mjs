@@ -15,7 +15,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Cluster, skipUnlessPostgres, lit } from "./pg-harness.mjs";
-import { project, timedCall, stats } from "./projection-helpers.mjs";
+import { project, timedCall, stats, planCost } from "./projection-helpers.mjs";
 import { O, TZ, N, generate, oracleSql } from "./scale-history.mjs";
 
 const skip = skipUnlessPostgres();
@@ -97,6 +97,29 @@ test("LDE.5 projections at scale (300,000+ observations)", { skip }, async (t) =
     }
   });
 
+  await t.test("oracle: coverage report per source (days, months, gaps, classes, exclusions, durations, raw observations)", () => {
+    const [cov, ms] = call("lde_coverage_report");
+    timing.coverageFirst = Math.round(ms);
+    const ref = oracleSql(c, db, "sources");
+    assert.deepEqual(Object.keys(cov.sources).sort(), Object.keys(ref).sort());
+    for (const [src, r] of Object.entries(ref)) {
+      const got = cov.sources[src];
+      for (const k of Object.keys(r)) assert.deepEqual(got[k], r[k], `${src}.${k}`);
+      assert.equal(got.listens_measured + got.listens_unmeasured, got.plays + got.indeterminate + got.not_qualified, `${src} measured + unmeasured = counted classes`);
+    }
+    assert.ok(ref.spotify_extended.observations.podcast > 0, "podcasts are observations, not listens");
+    assert.deepEqual(cov.totals, run.last.totals);
+    // A run completed before the LDE.5 follow-up has no recorded observation
+    // counts: the report counts them itself and says the same.
+    const saved = c.sql(`select metrics -> 'observations' from lde.proj_runs where id = ${run.run}`, { db });
+    assert.ok(saved && saved !== "null", "the finalize step recorded the raw observation counts");
+    c.sql(`update lde.proj_runs set metrics = metrics - 'observations' where id = ${run.run}`, { db });
+    try {
+      const [old] = call("lde_coverage_report");
+      assert.deepEqual(old, cov);
+    } finally { c.sql(`update lde.proj_runs set metrics = metrics || jsonb_build_object('observations', ${lit(saved)}::jsonb) where id = ${run.run}`, { db }); }
+  });
+
   await t.test("durations are measured only; Last.fm adds plays, never time", () => {
     const [cov, ms] = call("lde_coverage_report");
     timing.coverage = Math.round(ms);
@@ -142,6 +165,36 @@ test("LDE.5 projections at scale (300,000+ observations)", { skip }, async (t) =
     assert.ok(peak / run.last.totals.listens <= estimate, "the capacity estimate covers the peak, not only the result");
     assert.equal(st.capacity.status, "ok");
     assert.deepEqual([st.capacity.warn_mb, st.capacity.stop_mb], [300, 350]);
+  });
+
+  await t.test("planner cost: every projection step and read stays below jit_above_cost", () => {
+    // A cost estimate above jit_above_cost makes a JIT-enabled server compile
+    // the statement, which costs seconds on a cold runner (the post-merge
+    // PostgreSQL 16 failure of lde_coverage_report). Bound the estimate, not
+    // the timing: deterministic for a given history and statistics.
+    const limit = Number(c.sql("select setting from pg_settings where name = 'jit_above_cost'", { db }));
+    const [s] = call("lde_projection_start", lit("Asia/Tokyo"));
+    const plan = c.sql(`select array_to_json(plan) from lde.proj_runs where id = ${s.run_id}`, { db, json: true });
+    let worst = { cost: 0 };
+    for (let i = 0; i < plan.length; i++) {
+      const r = planCost(c, db, O, "lde_projection_step", s.run_id);
+      if (r.cost > worst.cost) worst = { ...r, step: plan[i] };
+    }
+    assert.equal(c.sql(`select status from lde.proj_runs where id = ${s.run_id}`, { db }), "complete");
+    t.diagnostic(`highest step cost ${Math.round(worst.cost)} (${worst.step}); jit_above_cost ${limit}`);
+    assert.ok(worst.cost < limit / 2, JSON.stringify(worst));
+    const reads = [["lde_stats", lit("day")], ["lde_stats", lit("week")], ["lde_stats", lit("month")], ["lde_stats", lit("all")],
+      ["lde_top", lit("track"), lit("all"), 500], ["lde_top", lit("album"), lit("all"), 500, lit("ms")], ["lde_top", lit("artist"), lit("2021"), 500],
+      ["lde_top", lit("track"), lit("2025-07"), 500], ["lde_top", lit("album"), lit("2024-06-15"), 500], ["lde_habits"], ["lde_habits", 2020],
+      ["lde_discovery"], ["lde_discovery", 2022], ["lde_coverage_report"], ["lde_wrapped"], ["lde_wrapped", 2023],
+      ["lde_affinity_projection", 500], ["lde_projection_status"]];
+    const costs = {};
+    for (const [fn, ...args] of reads) {
+      const r = planCost(c, db, O, fn, ...args);
+      costs[`${fn}(${args.join(",")})`] = Math.round(r.cost);
+      assert.ok(r.cost < limit / 2, `${fn}: ${JSON.stringify(r)}`);
+    }
+    t.diagnostic(`read costs: ${JSON.stringify(costs)}`);
   });
 
   await t.test("deterministic and resumable at scale: interrupted run in another zone, then the first zone again", () => {

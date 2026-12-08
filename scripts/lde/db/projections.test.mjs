@@ -456,8 +456,9 @@ test("LDE.5 rollback returns to LDE.4b; vault data untouched; re-applying works"
     o.importAll([row("rb-extra", { ts: "2024-03-01T00:00:00.000Z" })]);
     o.rebuild();
     assert.equal(Number(c.sql(`select count(*) from lde.builds`, { db })), 1);
-    // Re-applying LDE.5 works and projects the current build.
-    c.loadFile(listMigrations().find((m) => m.includes("lde5_projections")), db);
+    // Re-applying LDE.5 (and its follow-up) works and projects the current build.
+    for (const m of listMigrations().filter((f) => f.includes("_lde5_"))) c.loadFile(m, db);
+    assert.equal(listMigrations().filter((f) => f.includes("_lde5_")).length, 2);
     const again = project(c, db, A, TZ);
     assert.equal(again.done, true);
     assert.equal(again.last.totals.listens, 301);

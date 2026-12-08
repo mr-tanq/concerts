@@ -3,6 +3,8 @@
 // plays the way lde_device_upload stores them, and an independent
 // JavaScript oracle of the projection rules. Nothing here reads real data.
 
+import { spawnSync } from "node:child_process";
+import path from "node:path";
 import { lit } from "./pg-harness.mjs";
 
 /** RPC call as a signed-in owner under the 8 s statement timeout of `authenticated`; returns [result, ms]. */
@@ -175,6 +177,34 @@ export function longestStreak(days) {
     const t = Date.parse(`${d}T00:00:00Z`);
     cur = prev !== null && t - prev === 86_400_000 ? cur + 1 : 1;
     best = Math.max(best, cur); prev = t;
+  }
+  return best;
+}
+
+/**
+ * Planner cost of an RPC call as a signed-in owner: the highest estimated
+ * total cost of any statement it runs (auto_explain, nested statements
+ * included, nothing executed twice). Used to keep every projection call
+ * below jit_above_cost, so a server with JIT enabled never compiles one.
+ * Returns { cost, statement } of the most expensive statement.
+ */
+export function planCost(c, db, sub, fn, ...args) {
+  const claims = JSON.stringify({ sub, role: "authenticated" });
+  const sql = `load 'auto_explain';
+set auto_explain.log_min_duration = 0;
+set auto_explain.log_nested_statements = on;
+set auto_explain.log_format = 'json';
+set client_min_messages = log;
+select set_config('request.jwt.claims', ${lit(claims)}, false) \\g /dev/null
+select public.${fn}(${args.join(", ")}) \\g /dev/null
+`;
+  const r = spawnSync(path.join(c.bin, "psql"), ["-X", "-q", "-At", "-v", "ON_ERROR_STOP=1", "-h", c.dir, "-p", c.port, "-U", "postgres", "-d", db],
+    { input: sql, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
+  if (r.status !== 0) throw new Error(`${fn}: ${r.stderr.split("\n").find((l) => l.includes("ERROR")) || r.status}`);
+  let best = { cost: 0, statement: null };
+  for (const m of r.stderr.matchAll(/"Query Text": "((?:[^"\\]|\\.)*)",\s*"Plan": \{[^{]*?"Total Cost": ([\d.]+)/g)) {
+    const cost = Number(m[2]);
+    if (cost > best.cost) best = { cost, statement: JSON.parse(`"${m[1]}"`).replace(/\s+/g, " ").slice(0, 160) };
   }
   return best;
 }
