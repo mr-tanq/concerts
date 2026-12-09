@@ -22,8 +22,9 @@ import java.util.Locale
 /**
  * LDE.4b: the owner's controls for uploading recorded plays to the Vault.
  * Not exported. Shows the status (pending plays, plays set aside, last
- * successful upload). While HistorySyncActivation.ACTIVATION_ALLOWED is
- * false, pairing, turning uploads on and "upload now" are disabled and the
+ * successful upload). In the historySync activation candidate it lists the
+ * activation gates instead. While HistorySyncActivation.ACTIVATION_ALLOWED is
+ * false (every published build), pairing, turning uploads on and "upload now" are disabled and the
  * screen lists what activation is waiting for. Unpairing is always possible.
  */
 class HistorySyncActivity : AppCompatActivity() {
@@ -42,6 +43,13 @@ class HistorySyncActivity : AppCompatActivity() {
             column.addView(label("NOT ACTIVE YET. Uploading stays off in this version until:\n" +
                 HistorySyncActivation.BLOCKERS.joinToString("\n") { "• $it" } +
                 "\n\nNothing is uploaded and no upload job is scheduled.", 12f))
+        } else {
+            column.addView(label("ACTIVATION CANDIDATE BUILD. Uploading can be turned on in this build. " +
+                "It is meant to be installed only after every gate below is satisfied:\n" +
+                HistorySyncActivation.GATES.joinToString("\n") { "• $it" } +
+                "\n\nNothing is uploaded until you pair this phone, accept the notice and turn uploads on, " +
+                "and the Vault accepts uploads only while you have enabled them in Listening Mirror Settings. " +
+                "Emergency pause: turn uploads off here, or pause ingestion in Settings.", 12f))
         }
         column.addView(label(SyncDisclosure.TEXT, 12f))
 

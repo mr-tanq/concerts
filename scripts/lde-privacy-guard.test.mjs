@@ -138,7 +138,7 @@ test(".gitignore keeps backups and raw exports out of the repository", () => {
 // client, listening-data layer) is isolated, persists no response and logs
 // nothing.
 // ---------------------------------------------------------------------
-const VAULT_FILES = ["js/lde/owner-auth.js", "js/lde/owner-client.js",
+const VAULT_FILES = ["js/lde/owner-auth.js", "js/lde/owner-client.js", "js/lde/device-admin.js",
   ...readdirSync(path.join(ROOT, "js/listening-data")).filter((n) => n.endsWith(".js")).map((n) => `js/listening-data/${n}`)];
 const code = (f) => readFileSync(path.join(ROOT, f), "utf8").replace(/^\s*\/\/.*$/gm, "");
 
@@ -156,7 +156,7 @@ test("the vault path persists no private response and logs nothing", () => {
   assert.deepEqual([...auth.matchAll(/setItem\(([^,]+),/g)].map((m) => m[1].trim()), ["OWNER_SESSION_KEY"]);
   assert.match(auth, /writeStored\(\{ userId: session\.user\.id, refreshToken: session\.refresh_token \}\)/);
   // Every vault request bypasses the HTTP cache and sends no cookies.
-  for (const f of ["js/lde/owner-auth.js", "js/lde/owner-client.js"]) {
+  for (const f of ["js/lde/owner-auth.js", "js/lde/owner-client.js", "js/lde/device-admin.js"]) {
     const t = code(f);
     assert.match(t, /cache: "no-store"/, f);
     assert.match(t, /credentials: "omit"/, f);
@@ -176,7 +176,7 @@ test("only the app bridge reaches the owner client; app.js loads the vault code 
   const importers = walkFiles(path.join(ROOT, "js"), (n) => n.endsWith(".js"))
     .filter((f) => /from\s+["'][^"']*owner-(client|auth)\.js["']|import\(\s*["'][^"']*owner-(client|auth)\.js/.test(readFileSync(f, "utf8")))
     .map((f) => path.relative(ROOT, f)).sort();
-  assert.deepEqual(importers, ["js/lde/owner-client.js", "js/listening-data/app-bridge.js"]);
+  assert.deepEqual(importers, ["js/lde/device-admin.js", "js/lde/owner-client.js", "js/listening-data/app-bridge.js"]);
   const app = readFileSync(path.join(ROOT, "js/app.js"), "utf8");
   assert.deepEqual([...app.matchAll(/from\s+"\.\/listening-data\/([^"]+)"/g)].map((m) => m[1]), ["flags.js"], "statically, only the flag");
   assert.ok([...app.matchAll(/import\("\.\/listening-data\/([^"]+)"\)/g)].every((m) => m[1] === "app-bridge.js"));
@@ -190,4 +190,42 @@ test("concert features keep reading the public snapshot, not the vault view", ()
   assert.match(app, /listeningWindow\(archiveViewData\?\.timeseriesData/);
   for (const f of ["js/concert-discovery.js", "js/going-season.js", "scripts/discover-concerts.mjs"])
     assert.doesNotMatch(readFileSync(path.join(ROOT, f), "utf8"), /listening-data|owner-client|lde_/, f);
+});
+
+// ---------------------------------------------------------------------
+// Companion history activation: the owner's device controls in Settings.
+// ---------------------------------------------------------------------
+const DEVICE_ADMIN = "js/lde/device-admin.js";
+const DEVICE_ADMIN_RPCS = ["lde_device_delete_history", "lde_device_ingest_set", "lde_device_list", "lde_device_pairing_code", "lde_device_revoke"];
+
+test("only the reviewed device admin names a device RPC, and never the phone's own RPCs", () => {
+  const files = [...walkFiles(path.join(ROOT, "js"), (n) => /\.(m?js|html)$/.test(n)),
+    ...["index.html", "sw.js", "mirror-android-debug.html"].map((f) => path.join(ROOT, f))];
+  for (const f of files) {
+    const rel = path.relative(ROOT, f);
+    const t = readFileSync(f, "utf8");
+    assert.doesNotMatch(t, /\blde_device_(pair|upload)\b/, `${rel}: pairing and uploads belong to the phone`);
+    if (rel !== DEVICE_ADMIN) assert.doesNotMatch(t, /\blde_device_\w+/, `${rel} names a device RPC`);
+  }
+  assert.deepEqual([...new Set(code(DEVICE_ADMIN).match(/\blde_[a-z_]+/g))].sort(), DEVICE_ADMIN_RPCS);
+  // Turning ingestion on is guarded locally; the pause is not.
+  const t = code(DEVICE_ADMIN);
+  assert.match(t, /if \(!ACTIVATION_GATES\.every\(\(g\) => ok\.has\(g\.id\)\)\) throw new DeviceAdminError\("gates_not_attested"\);/);
+  assert.match(t, /if \(phrase !== ENABLE_PHRASE\) throw new DeviceAdminError\("confirmation_required"\);/);
+  assert.match(t, /rpc\("lde_device_ingest_set", \{ p_enabled: false, p_confirm: null \}\)/);
+  // No workflow can pair, upload or change ingestion.
+  for (const w of readdirSync(path.join(ROOT, ".github/workflows")))
+    assert.doesNotMatch(readFileSync(path.join(ROOT, ".github/workflows", w), "utf8"), /\blde_device_\w+/, w);
+});
+
+test("only the app bridge constructs the device admin; Settings imports its constants only", () => {
+  const importers = walkFiles(path.join(ROOT, "js"), (n) => n.endsWith(".js"))
+    .filter((f) => /from\s+["'][^"']*device-admin\.js["']|import\(\s*["'][^"']*device-admin\.js/.test(readFileSync(f, "utf8")))
+    .map((f) => path.relative(ROOT, f)).sort();
+  assert.deepEqual(importers, ["js/listening-data/app-bridge.js", "js/listening-data/history-settings.js"]);
+  const settings = readFileSync(path.join(ROOT, "js/listening-data/history-settings.js"), "utf8");
+  assert.match(settings, /^import \{ ACTIVATION_GATES, ENABLE_PHRASE, DELETE_PHRASE \} from "\.\.\/lde\/device-admin\.js";$/m);
+  assert.doesNotMatch(code("js/listening-data/history-settings.js"), /createDeviceAdmin|deviceAdmin\(|fetch\(/);
+  // A pairing code is shown, never stored.
+  assert.doesNotMatch(code("js/listening-data/history-settings.js"), /Storage|setItem|indexedDB/);
 });

@@ -162,7 +162,10 @@ checks(check_name, ok, detail) as (
 
   union all
   -- Activation stays off: no owner has device ingestion on, no device is
-  -- paired, no pairing code is waiting.
+  -- paired, no pairing code is waiting. Once the owner activates Companion
+  -- history sync (docs/lde/HISTORY_SYNC_ACTIVATION.md) this check reports
+  -- false BY DESIGN; every other check must still be ok, and
+  -- lde-history-sync-status.sql takes its place.
   select 'lde4b_ingestion_disabled',
     (select n from lvl) < 3 or (
       (xpath('/row/c/text()', query_to_xml('select count(*) as c from lde.owner_state where device_ingest_enabled', false, true, '')))[1]::text = '0'

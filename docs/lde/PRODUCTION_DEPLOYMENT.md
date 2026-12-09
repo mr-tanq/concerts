@@ -1,4 +1,4 @@
-# Listening Vault production deployment (LDE.1a + LDE.1b + LDE.4b + LDE.5)
+# Listening Vault production deployment (LDE.1a + LDE.1b + LDE.4b + LDE.5 + LDE.6b)
 
 Status, 8 December 2026: **deployed.** The owner applied LDE.1a, LDE.1b and
 LDE.4b after a verified encrypted backup and the API exposure check. All 21
@@ -14,6 +14,13 @@ work (section 8). Production is at stage `lde5`.
 LDE.6 (Self integration, flagged) needs **no migration** and changes nothing
 in production: section 9 and [SELF_INTEGRATION.md](SELF_INTEGRATION.md).
 
+LDE.6b (weekly artist series) is **deployed** as reported by the owner (9 December
+2026): stage `lde6b`, 25/25 checks of `lde-deploy-verify.sql` true (section 10).
+
+Companion history sync is **prepared for a single-owner activation, not
+activated** (section 11 and [HISTORY_SYNC_ACTIVATION.md](HISTORY_SYNC_ACTIVATION.md)):
+production ingestion stays off until gates G1 to G6 are met.
+
 | Gate | State |
 |---|---|
 | A. Encrypted backup | **Done (owner, 8 December 2026):** created and verified on the owner's phone (Termux), PostgreSQL 18.7 client against the 17.6 server. 51,286 bytes, 7 tables, 6 rows, schemas `private` and `public`; manifest verification passed. This matches section 1: 3 `private` tables with 4 + 1 + 1 rows and 4 empty `public` tables. Restoring it needs PostgreSQL **18 or newer** client tools (section 2) |
@@ -21,7 +28,8 @@ in production: section 9 and [SELF_INTEGRATION.md](SELF_INTEGRATION.md).
 | C. Apply | **Done** (owner, 8 December 2026): stage `lde4b`, 21/21 checks true; relay, Mirror and Ambient Remote verified manually |
 | LDE.5 apply | **Done** (owner, 8 December 2026): fresh backup; both migrations; stage `lde5`, 24/24 checks true; Mirror and Ambient Remote verified manually |
 | LDE.6 | No migration. Owner sign-in prerequisites in section 9; the flag stays off by default |
-| Ingestion / Companion activation | Stays off (separate approval, HISTORY_SYNC.md §9) |
+| LDE.6b apply | **Reported done** (owner, 9 December 2026): stage `lde6b`, 25/25 checks true |
+| Ingestion / Companion activation | Stays off. Activation runbook ready (section 11); gates G1 (real-device validation), G2, G4 and G6 open |
 
 What is deployed:
 
@@ -298,7 +306,7 @@ this change; the default mode `off` needs none of them):
 Rollback: set the mode to `off` in Settings (or open the page with
 `#lde=off`). The public snapshot is then the only source, as before.
 
-## 10. LDE.6b weekly artist series (prepared, NOT applied)
+## 10. LDE.6b weekly artist series (deployed, as reported by the owner on 9 December 2026)
 
 One file, after LDE.5, on the same terms: explicit owner approval, a fresh
 verified backup first (section 2), one transaction. Not applied by this
@@ -327,3 +335,27 @@ identical to LDE.5's.
 
 History (optional):
 `insert into supabase_migrations.schema_migrations (version, name) values ('20261209090000', 'lde6b_weekly_artist_series') on conflict do nothing;`
+
+## 11. Companion history sync activation (prepared, NOT activated)
+
+No migration: LDE.4b's pairing and ingestion RPCs are already deployed. What
+remains is an owner procedure, in [HISTORY_SYNC_ACTIVATION.md](HISTORY_SYNC_ACTIVATION.md):
+
+| Item | Where |
+|---|---|
+| Gates G1 to G7, with evidence status | runbook section 1 |
+| Activation candidate APK (`historySync` build type, CI artifact only, never on `companion-latest`) and install safety | runbook sections 2 and 3 |
+| Owner controls: pairing code, paired phones, revoke, pause, enable behind the gates, delete | Settings → Listening Vault → Companion history (runbook section 4) |
+| Activation and verification | runbook sections 5 and 6 |
+| Emergency pause | Settings → *Pause uploads now*, or `supabase/ops/lde-history-sync-emergency-pause.sql`; revoke every phone with `supabase/ops/lde-history-sync-revoke-all.sql` |
+| Read-only status (counts only) | `supabase/ops/lde-history-sync-status.sql` |
+
+**Expected change to the verification after activation:** `lde4b_ingestion_disabled`
+reports **false by design** once ingestion is on or a phone is paired. Every
+other check must stay true, and `lde-history-sync-status.sql` replaces that
+check. After an emergency pause plus revoke-all, the check is true again
+(tested in `scripts/lde/db/device-admin.test.mjs`).
+
+Before activation day: take a fresh verified backup (section 2), re-run
+`lde-deploy-verify.sql` (ALL true at `lde6b`), and keep the status query's
+all-zero output as the baseline.

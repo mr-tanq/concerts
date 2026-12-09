@@ -10,19 +10,33 @@ package com.listeningmirror.companion.logic.sync
 
 /**
  * The build-time switch. Synchronisation cannot run, pair or be turned on
- * while this is false, whatever the owner's settings say. It stays false
- * until every item in [BLOCKERS] is done and the owner approves; flipping it
- * is a reviewed code change, not a setting.
+ * while this is false, whatever the owner's settings say.
+ *
+ * It comes from BuildConfig.HISTORY_SYNC_ACTIVATION: false in the debug and
+ * release builds (the published companion-latest APK), true only in the
+ * `historySync` activation candidate, which CI builds as a separate artifact
+ * and never publishes. Installing the candidate is the owner's activation
+ * step, taken only once every gate in [GATES] is satisfied
+ * (docs/lde/HISTORY_SYNC_ACTIVATION.md). Even in the candidate, nothing is
+ * uploaded until the owner pairs the phone, accepts the notice and turns
+ * uploads on, and the Vault refuses uploads until the owner enables ingestion.
  */
 object HistorySyncActivation {
-    const val ACTIVATION_ALLOWED = false
+    val ACTIVATION_ALLOWED: Boolean = com.listeningmirror.companion.BuildConfig.HISTORY_SYNC_ACTIVATION
 
-    val BLOCKERS = listOf(
-        "Real-device validation of the recorder and battery (COMPANION_BATTERY.md section 5)",
-        "A fresh encrypted backup of the database",
-        "The production Listening Vault deployment (LDE.1b and LDE.4b migrations)",
+    /** What the owner confirms before installing the candidate (G1 to G7 in the runbook). */
+    val GATES = listOf(
+        "Real-device validation of the recorder and battery (COMPANION_BATTERY.md section 5, COMPANION_RECORDER.md section 8)",
+        "A fresh, verified, encrypted backup of the database",
+        "The production Listening Vault deployment, verified (lde-deploy-verify.sql all ok)",
+        "The storage-provider review (HISTORY_SYNC.md section 7) confirmed by the owner",
         "The owner's explicit approval",
+        "A safe install: the candidate updates the existing app, or the recorder was exported first",
+        "A 7-day controlled soak before this becomes the default build",
     )
+
+    /** Shown in builds where activation is off. */
+    val BLOCKERS = GATES.take(5)
 }
 
 /** The text the owner accepts before uploads start. A material change must raise [VERSION]. */

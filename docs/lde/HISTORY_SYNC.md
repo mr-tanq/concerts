@@ -270,6 +270,14 @@ copy.
 
 ## 9. Activation checklist (all required, in order)
 
+> **Superseded for the procedure by [HISTORY_SYNC_ACTIVATION.md](HISTORY_SYNC_ACTIVATION.md)**
+> (9 December 2026). That runbook audits this list as gates G1–G7, adds G6
+> (install safety: the candidate must update the installed app), and replaces
+> item 5's code change with a separate `historySync` build type: the
+> published build keeps activation off; only the CI-artifact candidate can
+> activate. Status: G1 (real-device validation) has **no recorded evidence**;
+> production ingestion stays off.
+
 1. Real-device validation of 1.5-battery: COMPANION_BATTERY.md §5 runs R1–R7,
    and the 7-day recorder soak in COMPANION_RECORDER.md §8.
 2. A fresh **encrypted backup**, verified (BACKUP_RESTORE.md).
@@ -280,9 +288,10 @@ copy.
    - the relay works on phone and web;
    - posture queries as in `device-ingest.test.mjs`.
 4. The owner confirms the storage-provider items in §7.
-5. The **owner's explicit approval**, then a reviewed code change that sets
-   `ACTIVATION_ALLOWED = true`. `SyncGateTests.activationIsDisabledInThisVersion`
-   must be updated in the same change.
+5. The **owner's explicit approval**. (Originally a code change setting
+   `ACTIVATION_ALLOWED = true`; now the `historySync` candidate build, with
+   `SyncGateTests.activationFollowsTheBuildType` checking that only that build
+   type can activate.)
 6. On the Vault side:
    - `lde_device_ingest_set(true, …)`;
    - create a pairing code;
