@@ -116,6 +116,60 @@ problem. That needs a keystore stored as a repository secret, which is a
 credential change. It was deliberately **not** done here and needs the
 owner's approval.
 
+### 3a. Hotfix 1.7.1 (9 December 2026): "Upload now" threw a SecurityException
+
+**What happened.** On the owner's phone, the 1.7 candidate threw a
+SecurityException when "Upload now" was pressed. Pairing had worked and
+ingestion was enabled, but "last attempt" stayed "never" with 5 plays waiting.
+
+**Cause.** The manifest did not declare `android.permission.ACCESS_NETWORK_STATE`.
+- The upload job's `JobInfo.setRequiredNetworkType()` requires that
+  permission, so `JobScheduler.schedule()` refuses the job without it.
+  Android enforces this for apps targeting Android 14+, and the app targets
+  API 35.
+- The JVM unit tests could not see this.
+
+**Fix.**
+- The permission is declared. It is a normal permission: granted at install,
+  with no prompt.
+- A unit test maps each JobInfo constraint the job uses to the permission it
+  needs:
+  - `setRequiredNetworkType` → `ACCESS_NETWORK_STATE`;
+  - `setPersisted` → `RECEIVE_BOOT_COMPLETED`.
+
+  It fails if a new constraint is added without being reviewed.
+- CI checks the built APKs' permissions with `aapt2`.
+- A refused schedule no longer throws:
+  - it is recorded with a fixed code;
+  - "Upload now" says it failed;
+  - the History screen shows a `scheduler` line until the next successful
+    schedule.
+
+**Unchanged.** The battery constraints (6 h, battery not low, persisted,
+backoff, optional unmetered) and every other behaviour.
+
+**Installing 1.7.1.** It comes from a different CI run, so it is very likely
+signed with a different key, and Android will then refuse it as an update
+(section 3).
+- If Android refuses it, uninstalling is unavoidable. Uninstalling loses:
+  - the recorder database, including the waiting plays;
+  - the relay pairing;
+  - the history pairing.
+- So before uninstalling:
+  1. Export the recorder (Recorder settings → Export).
+  2. Note the relay setup.
+  3. In Settings → Companion history, revoke the old phone entry.
+- After installing, pair again.
+
+On main, the published APK and the candidate of the same run share a key.
+Later updates installed from that same run avoid this.
+
+**Real-device verification still required.** Check all of these:
+1. "Upload now" shows "Upload queued".
+2. "last attempt" gets a time.
+3. The waiting count drops to 0.
+4. `lde-history-sync-status.sql` counts the plays.
+
 ## 4. Owner controls in Listening Mirror Settings
 
 The controls are in Settings → Listening Vault (preview) → *Companion

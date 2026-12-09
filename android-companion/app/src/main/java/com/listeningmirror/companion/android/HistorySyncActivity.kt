@@ -12,6 +12,8 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.listeningmirror.companion.logic.sync.HistorySyncActivation
+import com.listeningmirror.companion.logic.sync.ScheduleHealth
+import com.listeningmirror.companion.logic.sync.ScheduleResult
 import com.listeningmirror.companion.logic.sync.SyncBlock
 import com.listeningmirror.companion.logic.sync.SyncDisclosure
 import com.listeningmirror.companion.logic.sync.SyncSettings
@@ -56,7 +58,18 @@ class HistorySyncActivity : AppCompatActivity() {
         pairButton = Button(this).apply { text = "Pair with a code from the Vault…"; setOnClickListener { askCode() } }
         toggle = Button(this).apply { setOnClickListener { onToggle() } }
         unmetered = CheckBox(this).apply { text = "Upload on Wi-Fi (unmetered networks) only" }
-        syncNow = Button(this).apply { text = "Upload now (when battery and network allow)"; setOnClickListener { io({ HistorySync.syncNow(this@HistorySyncActivity) }) { refresh() } } }
+        syncNow = Button(this).apply { text = "Upload now (when battery and network allow)"; setOnClickListener {
+            io({ HistorySync.syncNow(this@HistorySyncActivity) }) { r ->
+                toast(when (r) {
+                    ScheduleResult.SCHEDULED -> "Upload queued: it runs when the battery is not low and the network allows."
+                    ScheduleResult.DEFERRED_RUNNING -> "An upload is already running."
+                    ScheduleResult.CANCELLED -> "Nothing to upload, or uploads are blocked (see status)."
+                    ScheduleResult.UNAVAILABLE -> "The job scheduler is not available."
+                    ScheduleResult.FAILED -> "Could not schedule the upload: " + ScheduleHealth.describe(HistorySync.scheduleFailure(this@HistorySyncActivity))
+                })
+                refresh()
+            }
+        } }
         unpair = Button(this).apply { text = "Unpair this phone"; setOnClickListener { confirmUnpair() } }
         for (v in listOf(pairButton, toggle, unmetered, syncNow, unpair)) column.addView(v)
 
@@ -71,14 +84,15 @@ class HistorySyncActivity : AppCompatActivity() {
     }
 
     private data class View(val settings: SyncSettings, val paired: Boolean, val block: SyncBlock?,
-                            val pending: Long?, val aside: Long?, val st: com.listeningmirror.companion.logic.sync.SyncStatus)
+                            val pending: Long?, val aside: Long?, val st: com.listeningmirror.companion.logic.sync.SyncStatus,
+                            val sched: com.listeningmirror.companion.logic.sync.ScheduleFailure?)
 
     private fun refresh() {
         io({
             val store = runCatching { SqliteRecorderStore.get(this) }.getOrNull()
             View(HistorySync.settings(this), HistoryCredentialStore(this).isPaired(), HistorySync.block(this),
                 store?.let { runCatching { it.pendingCount() }.getOrNull() }, store?.let { runCatching { it.setAsideCount() }.getOrNull() },
-                HistorySync.status(this))
+                HistorySync.status(this), HistorySync.scheduleFailure(this))
         }) { v ->
             val active = HistorySyncActivation.ACTIVATION_ALLOWED
             pairButton.isEnabled = active && !v.paired
@@ -100,6 +114,7 @@ class HistorySyncActivity : AppCompatActivity() {
                 append("not accepted    ").append(v.aside ?: "?").append(" play(s) (kept on the phone, see export)\n")
                 append("last success    ").append(fmt(v.st.lastSuccessWallMs)).append('\n')
                 append("last attempt    ").append(fmt(v.st.lastAttemptWallMs)).append("  ").append(v.st.lastResult ?: "-").append('\n')
+                append("scheduler       ").append(ScheduleHealth.describe(v.sched)).append(v.sched?.let { " at " + fmt(it.atWallMs) } ?: "").append('\n')
                 append("uploaded        ").append(v.st.uploadedTotal).append(" (+").append(v.st.duplicateTotal).append(" already there)\n")
                 append("blocked by      ").append(v.block?.name?.lowercase() ?: "nothing")
             }

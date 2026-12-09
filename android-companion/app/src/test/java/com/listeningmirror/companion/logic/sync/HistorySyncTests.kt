@@ -414,6 +414,23 @@ class SyncPlannerTests {
     }
 }
 
+class ScheduleHealthTests {
+    @Test fun failuresMapToFixedCodesAndRoundTrip() {
+        assertEquals("missing_permission", ScheduleHealth.code(SecurityException("requires android.permission.ACCESS_NETWORK_STATE")))
+        assertEquals("rejected_by_system", ScheduleHealth.code(null))
+        assertEquals("invalid_job", ScheduleHealth.code(IllegalArgumentException("x")))
+        assertEquals("scheduler_limit", ScheduleHealth.code(IllegalStateException("x")))
+        assertEquals("error", ScheduleHealth.code(RuntimeException("artist name here")))
+        val f = ScheduleFailure("missing_permission", 1_700_000_000_000)
+        assertEquals(f, ScheduleHealth.decode(ScheduleHealth.encode(f)))
+        assertNull(ScheduleHealth.decode(null))
+        assertNull(ScheduleHealth.decode("v1\tNot A Code!\t1"))
+        assertNull(ScheduleHealth.decode("garbage"))
+        assertEquals("ok", ScheduleHealth.describe(null))
+        assertTrue(ScheduleHealth.describe(f).startsWith("FAILED"))
+    }
+}
+
 class SyncGateTests {
     @Test fun activationFollowsTheBuildType() {
         // Only the historySync candidate may activate; debug and release (the
@@ -480,6 +497,39 @@ class SyncStaticChecks {
         assertFalse("applicationIdSuffix" in g, "the candidate must update the existing app")
         assertTrue("const val ACTIVATION_ALLOWED" !in src("logic/sync/SyncModel.kt"))
         assertTrue("BuildConfig.HISTORY_SYNC_ACTIVATION" in src("logic/sync/SyncModel.kt"))
+    }
+
+    @Test fun theManifestDeclaresWhatTheJobConstraintsRequire() {
+        // Regression: "Upload now" threw a SecurityException on a real device
+        // because setRequiredNetworkType() needs ACCESS_NETWORK_STATE.
+        val manifest = File("src/main/AndroidManifest.xml").readText()
+        val declared = Regex("<uses-permission\\s+android:name=\"([^\"]+)\"").findAll(manifest).map { it.groupValues[1] }.toSet()
+        val job = src("android/HistorySync.kt").substringAfter("private fun jobInfo(").substringBefore(".build()")
+        val required = mapOf(
+            ".setRequiredNetworkType(" to "android.permission.ACCESS_NETWORK_STATE",
+            ".setPersisted(" to "android.permission.RECEIVE_BOOT_COMPLETED",
+        )
+        for ((call, permission) in required) {
+            assertTrue(call in job, "the upload job uses $call")
+            assertTrue(permission in declared, "$call requires $permission in the manifest")
+        }
+        // Every JobInfo builder call in the app is covered by the table above or needs no permission.
+        val calls = Regex("\\.set[A-Za-z]+\\(").findAll(job).map { it.value }.toSet()
+        val noPermission = setOf(".setRequiresBatteryNotLow(", ".setMinimumLatency(", ".setBackoffCriteria(")
+        assertEquals(emptySet(), calls - required.keys - noPermission, "a new JobInfo constraint: check its permission")
+        // The job service is protected and bound only by the system scheduler.
+        assertTrue(Regex("android:name=\"\\.android\\.HistorySyncJobService\"[^>]*android:permission=\"android\\.permission\\.BIND_JOB_SERVICE\"", RegexOption.DOT_MATCHES_ALL).containsMatchIn(manifest))
+        assertTrue("android.permission.INTERNET" in declared)
+    }
+
+    @Test fun aRefusedScheduleIsRecordedNotThrown() {
+        val h = src("android/HistorySync.kt")
+        val body = h.substringAfter("fun reschedule(").substringBefore("\n    fun syncNow")
+        assertTrue("catch (e: Exception)" in body && "ScheduleHealth.code(e)" in body, "schedule() failures are caught")
+        assertTrue("JobScheduler.RESULT_SUCCESS" in body, "RESULT_FAILURE is not ignored")
+        assertTrue("recordSchedule(ctx, ScheduleFailure(" in body)
+        assertTrue("ScheduleHealth.describe(v.sched)" in src("android/HistorySyncActivity.kt"), "the screen shows it")
+        assertTrue("ScheduleResult.FAILED ->" in src("android/HistorySyncActivity.kt"), "Upload now says it failed")
     }
 
     @Test fun theWorkflowNeverPublishesTheCandidate() {
