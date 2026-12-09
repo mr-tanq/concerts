@@ -64,6 +64,17 @@ so this command works as written -- but it still requires an Android SDK
 neither of which the wrapper can provide. Easiest path: open the project
 in Android Studio and let it sync.
 
+### History sync activation candidate
+
+`./gradlew :app:assembleHistorySync` builds `app-historySync.apk`
+(`1.7-sync-ready-history-sync`): the same app with
+`BuildConfig.HISTORY_SYNC_ACTIVATION = true`, so Companion history uploads
+*can* be turned on. Every other build (debug, release, the published
+`companion-latest`) has it false. CI uploads the candidate only as an
+Actions artifact and never publishes it. Install it only by following
+[docs/lde/HISTORY_SYNC_ACTIVATION.md](../docs/lde/HISTORY_SYNC_ACTIVATION.md);
+`./gradlew :app:testHistorySyncUnitTest` runs the unit tests against it.
+
 ## Run the unit tests
 
 ```

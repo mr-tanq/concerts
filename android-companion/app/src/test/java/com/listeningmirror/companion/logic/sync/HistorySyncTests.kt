@@ -1,5 +1,7 @@
 package com.listeningmirror.companion.logic.sync
 
+import com.listeningmirror.companion.BuildConfig
+
 import com.listeningmirror.companion.logic.SourceMapper
 import com.listeningmirror.companion.logic.recorder.CompletedPlay
 import com.listeningmirror.companion.logic.recorder.Confidence
@@ -413,11 +415,15 @@ class SyncPlannerTests {
 }
 
 class SyncGateTests {
-    @Test fun activationIsDisabledInThisVersion() {
-        // Turning this on is a reviewed change after real-device validation, an
-        // encrypted backup, the production Vault deployment and owner approval.
-        assertFalse(HistorySyncActivation.ACTIVATION_ALLOWED)
-        assertEquals(4, HistorySyncActivation.BLOCKERS.size)
+    @Test fun activationFollowsTheBuildType() {
+        // Only the historySync candidate may activate; debug and release (the
+        // published APK) never can. The same tests run against both variants.
+        val candidate = BuildConfig.BUILD_TYPE == "historySync"
+        assertEquals(candidate, HistorySyncActivation.ACTIVATION_ALLOWED, BuildConfig.BUILD_TYPE)
+        assertEquals(candidate, BuildConfig.VERSION_NAME.endsWith("-history-sync"), BuildConfig.VERSION_NAME)
+        assertEquals("com.listeningmirror.companion", BuildConfig.APPLICATION_ID, "the candidate updates the same app")
+        assertEquals(7, HistorySyncActivation.GATES.size)
+        assertEquals(HistorySyncActivation.GATES.take(5), HistorySyncActivation.BLOCKERS)
     }
 
     @Test fun everyConditionMustHold() {
@@ -463,6 +469,26 @@ class SyncStaticChecks {
                 assertFalse(h in src(relay), "$relay must not know about history sync ($h)")
         assertFalse("RelayHttp" in src("transport/HistoryIngestClient.kt"))
         assertFalse("DeviceSecretStore" in src("android/HistorySync.kt"))
+    }
+
+    @Test fun onlyTheCandidateBuildTypeEnablesActivation() {
+        val g = File("build.gradle.kts").readText()
+        assertEquals(2, Regex("buildConfigField\\(\"boolean\", \"HISTORY_SYNC_ACTIVATION\"").findAll(g).count())
+        assertTrue("buildConfigField(\"boolean\", \"HISTORY_SYNC_ACTIVATION\", \"false\")" in g.substringBefore("buildTypes {"), "default is off")
+        val candidate = g.substringAfter("create(\"historySync\")").substringBefore("\n        }")
+        assertTrue("\"HISTORY_SYNC_ACTIVATION\", \"true\"" in candidate)
+        assertFalse("applicationIdSuffix" in g, "the candidate must update the existing app")
+        assertTrue("const val ACTIVATION_ALLOWED" !in src("logic/sync/SyncModel.kt"))
+        assertTrue("BuildConfig.HISTORY_SYNC_ACTIVATION" in src("logic/sync/SyncModel.kt"))
+    }
+
+    @Test fun theWorkflowNeverPublishesTheCandidate() {
+        val wf = File("../../.github/workflows/build-android-companion.yml").readText()
+        val publish = wf.substringAfter("Publish as the latest Companion download")
+        assertTrue("app-debug.apk" in publish)
+        assertFalse("historySync" in publish || "history-sync" in publish, "companion-latest is always the debug build")
+        assertTrue("testHistorySyncUnitTest" in wf)
+        assertTrue("assembleHistorySync" in wf)
     }
 
     @Test fun everyEntryPointChecksActivationFirst() {

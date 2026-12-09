@@ -14,13 +14,31 @@ android {
         // 26 is a comfortable modern floor with no feature cost here.
         minSdk = 26
         targetSdk = 35
-        versionCode = 15
-        versionName = "1.6-sync-preview"
+        versionCode = 16
+        versionName = "1.7-sync-ready"
+        // History sync activation is a build-time switch (see
+        // HistorySyncActivation and docs/lde/HISTORY_SYNC_ACTIVATION.md). It is
+        // false in every published build; only the historySync candidate
+        // below sets it, and that APK is never published to companion-latest.
+        buildConfigField("boolean", "HISTORY_SYNC_ACTIVATION", "false")
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+        }
+        // The single-owner activation candidate: identical to debug (same
+        // applicationId, so it installs over the existing app when signed with
+        // the same key) except that history sync may be activated.
+        create("historySync") {
+            initWith(getByName("debug"))
+            versionNameSuffix = "-history-sync"
+            buildConfigField("boolean", "HISTORY_SYNC_ACTIVATION", "true")
+            matchingFallbacks += listOf("debug")
         }
     }
 

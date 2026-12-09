@@ -321,8 +321,9 @@ class SyncJobLifecycleTests {
         assertTrue("HistoryCredentialStore(ctx).load() != credential" in h, "the gate pins the key the run started with")
     }
 
-    @Test fun activationStaysDisabled() {
-        assertFalse(HistorySyncActivation.ACTIVATION_ALLOWED)
+    @Test fun activationStaysDisabledOutsideTheCandidate() {
+        assertEquals(com.listeningmirror.companion.BuildConfig.BUILD_TYPE == "historySync", HistorySyncActivation.ACTIVATION_ALLOWED)
+        // Whatever the build, a disabled gate never schedules anything.
         assertNull(SyncPlanner.plan(SyncBlock.ACTIVATION_DISABLED, 10_000, SyncSettings(true, SyncDisclosure.VERSION), null, 0))
     }
 }

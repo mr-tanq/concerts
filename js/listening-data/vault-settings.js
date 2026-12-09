@@ -4,6 +4,7 @@
 // The report is rendered here, on request, and kept nowhere else.
 
 import { writeLdeMode } from "./flags.js";
+import { mountHistorySettings } from "./history-settings.js";
 
 const STATE_TEXT = {
   off: "Off.",
@@ -31,6 +32,9 @@ const ERROR_TEXT = {
 export function mountVaultSettings(box, { el, esc, data, reload = () => location.reload() }) {
   const { auth } = data;
   let email = "";
+  // Companion history (pairing, devices, pause): mounted once, kept across redraws.
+  const historyBox = el(`<div data-history></div>`);
+  if (data.devices) mountHistorySettings(historyBox, { el, esc, admin: data.devices, auth });
   const draw = () => {
     const signedIn = auth.isSignedIn();
     const state = signedIn ? data.vaultState : "signed_out";
@@ -51,7 +55,8 @@ export function mountVaultSettings(box, { el, esc, data, reload = () => location
             <button type="button" class="plain-act" data-act="report">Compare with the snapshot</button>
             <button type="button" class="plain-act" data-act="signout">Sign out</button>
           </div>
-          <div data-report></div>` : `
+          <div data-report></div>
+          <div data-history-slot></div>` : `
           <div class="field"><label for="vault-email">Owner email</label><input id="vault-email" type="email" autocomplete="email" value="${esc(email)}" /></div>
           <div class="field"><label for="vault-code">Code</label><input id="vault-code" type="text" inputmode="numeric" autocomplete="one-time-code" /></div>
           <div class="act-row" style="padding-left:0;padding-right:0;gap:28px">
@@ -60,6 +65,7 @@ export function mountVaultSettings(box, { el, esc, data, reload = () => location
           </div>`}
         <p class="status" data-status role="status"></p>
       </div>`));
+    box.querySelector("[data-history-slot]")?.replaceWith(historyBox);
     const status = box.querySelector("[data-status]");
     const fail = (e) => { status.textContent = ERROR_TEXT[e?.code] || "That didn't work."; status.className = "status bad"; };
     box.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => {

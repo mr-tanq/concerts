@@ -48,13 +48,15 @@ jobs:
         with:
           packages: platform-tools
 
+      # The same unit tests run against both variants: debug (history sync
+      # cannot activate) and the historySync activation candidate (it can).
       - name: Run unit tests
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon :app:testDebugUnitTest
+          ./gradlew --no-daemon :app:testDebugUnitTest :app:testHistorySyncUnitTest
 
-      - name: Build debug APK
-        run: ./gradlew --no-daemon :app:assembleDebug
+      - name: Build debug APK and the activation candidate
+        run: ./gradlew --no-daemon :app:assembleDebug :app:assembleHistorySync
 
       - name: Show APK checksum
         run: |
@@ -70,6 +72,28 @@ jobs:
           path: android-companion/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      # The single-owner activation candidate (docs/lde/HISTORY_SYNC_ACTIVATION.md).
+      # Only ever an Actions artifact: it is not published to any release.
+      # It is signed with this run's debug key, the same key as the debug APK
+      # of this run (and, on main, the APK published below).
+      - name: Show activation candidate checksum
+        run: |
+          APK=app/build/outputs/apk/historySync/app-historySync.apk
+          test -f "$APK"
+          ls -lh "$APK"
+          sha256sum "$APK"
+
+      - name: Upload activation candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: listening-mirror-companion-history-sync-candidate-apk
+          path: android-companion/app/build/outputs/apk/historySync/app-historySync.apk
+          if-no-files-found: error
+          # Kept longer: the candidate from the main run that published the
+          # installed companion-latest shares its signing key, so it installs
+          # as an update without losing the phone's data.
+          retention-days: 90
 
       # A phone can't easily use the zipped, login-only artifact above, so
       # every build on main also replaces the APK on one fixed release:

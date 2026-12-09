@@ -4,6 +4,7 @@
 
 import { ownerAuth } from "../lde/owner-auth.js";
 import { ownerClient } from "../lde/owner-client.js";
+import { deviceAdmin } from "../lde/device-admin.js";
 import { createLdeProvider } from "./lde-provider.js";
 import { createListeningDataController } from "./index.js";
 
@@ -20,6 +21,8 @@ export function createAppListeningData({ mode, onChange }) {
   let lastRefresh = 0;
   return Object.assign(controller, {
     auth,
+    /** Companion history: pairing codes, paired phones, the ingestion switch (owner only). */
+    devices: deviceAdmin(),
     /** Refresh when the page comes back, at most every five minutes. */
     maybeRefresh() {
       if (Date.now() - lastRefresh < MIN_REFRESH_MS) return;

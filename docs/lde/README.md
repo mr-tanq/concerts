@@ -12,7 +12,7 @@ repository, its Pages site, or Actions logs.
 | [SCHEMA_BASELINE_AND_DRIFT.md](SCHEMA_BASELINE_AND_DRIFT.md) | Live-schema baseline, drift findings, the LDE.1a migrations |
 | [BACKUP_RESTORE.md](BACKUP_RESTORE.md) | Encrypted backup, verify, tested restore, prerequisites |
 | [CAPACITY.md](CAPACITY.md) | Free-plan limits, thresholds, the capacity check |
-| [PRODUCTION_DEPLOYMENT.md](PRODUCTION_DEPLOYMENT.md) | Production deployment of LDE.1a, LDE.1b, LDE.4b and LDE.5 (deployed 8 December 2026, stage `lde5`): checks, backup, apply and verify order, rollback, rehearsal; LDE.6 prerequisites; LDE.6b apply and rollback (prepared, not applied) |
+| [PRODUCTION_DEPLOYMENT.md](PRODUCTION_DEPLOYMENT.md) | Production deployment of LDE.1a, LDE.1b, LDE.4b and LDE.5 (deployed 8 December 2026) and LDE.6b (reported deployed 9 December 2026, stage `lde6b`): checks, backup, apply and verify order, rollback, rehearsal; LDE.6 prerequisites; Companion history activation (section 11) |
 | [SELF_INTEGRATION.md](SELF_INTEGRATION.md) | LDE.6 and LDE.6b: Self on the vault behind a flag; provider interface, owner sign-in, states and quality notes, dual-run parity report, privacy rules; the weekly artist series (benchmark, week basis, completeness, weekly parity) |
 | [PROJECTIONS.md](PROJECTIONS.md) | LDE.5 projections: statistics, rankings, habits, discovery, Wrapped mart, private concert affinity; rules, RPC API, storage, measurements |
 | [LISTENING_VAULT.md](LISTENING_VAULT.md) | LDE.1b schema, semantics, RPC API, verification, deployment |
@@ -20,6 +20,7 @@ repository, its Pages site, or Actions logs.
 | [SPOTIFY_IMPORT.md](SPOTIFY_IMPORT.md) | LDE.2a: Spotify Extended Streaming History parser, import client and CLI |
 | [COMPANION_RECORDER.md](COMPANION_RECORDER.md) | LDE.4a: on-phone listening recorder, provider policy review, 7-day soak plan |
 | [HISTORY_SYNC.md](HISTORY_SYNC.md) | LDE.4b: Companion → Vault synchronisation (activation disabled), pairing, protocol, cloud policy review, activation checklist |
+| [HISTORY_SYNC_ACTIVATION.md](HISTORY_SYNC_ACTIVATION.md) | Single-owner activation of Companion history sync: gates G1–G7 and their evidence status, the `historySync` candidate APK, install safety, Settings controls, activation, verification and emergency pause (prepared, not activated) |
 | [COMPANION_BATTERY.md](COMPANION_BATTERY.md) | Companion battery audit, optimisations, benchmarks and measurement protocol, LDE.4b batch-upload design |
 | [PUBLIC_SNAPSHOT_PRIVACY.md](PUBLIC_SNAPSHOT_PRIVACY.md) | Strategy for the existing public listening files, and the CI guard |
 
@@ -53,16 +54,19 @@ is set, as it is in CI by `.github/workflows/lde-tests.yml`.
 | `scripts/lde/import/` | Parser and end-to-end import tests, psql test transport |
 | `supabase/migrations/20261206100000_lde1b_listening_vault.sql` | The Listening Vault (prepared, not applied) |
 | `supabase/ops/lde1b-rollback.sql` | Complete vault removal (tested) |
-| `supabase/migrations/20261208090000_lde4b_device_history_ingest.sql` | Companion device pairing and ingestion (prepared, not applied) |
+| `supabase/migrations/20261208090000_lde4b_device_history_ingest.sql` | Companion device pairing and ingestion (deployed; ingestion off) |
 | `supabase/ops/lde4b-rollback.sql` | Removes LDE.4b, back to the LDE.1b state (tested) |
 | `supabase/migrations/20261208120000_lde5_projections.sql` | Projections (deployed) |
 | `supabase/migrations/20261208130000_lde5_coverage_report_plan.sql` | LDE.5 follow-up: bounded coverage-report plan (deployed) |
 | `js/lde/owner-auth.js`, `js/lde/owner-client.js` | LDE.6 owner sign-in and the only reviewed reader of the projection RPCs |
 | `js/listening-data/` | LDE.6 provider interface, snapshot and vault providers, adapters, parity report, Settings panel |
 | `supabase/ops/lde5-rollback.sql` | Removes LDE.5, back to the LDE.4b state (tested) |
-| `supabase/migrations/20261209090000_lde6b_weekly_artist_series.sql` | LDE.6b weekly artist series: `lde.proj_week`, projection `p2`, `lde_weekly_artist_series` (prepared, not applied) |
+| `supabase/migrations/20261209090000_lde6b_weekly_artist_series.sql` | LDE.6b weekly artist series: `lde.proj_week`, projection `p2`, `lde_weekly_artist_series` (reported deployed) |
 | `supabase/ops/lde6b-rollback.sql` | Removes LDE.6b, back to the LDE.5 state (tested) |
 | `scripts/lde/bench/weekly-series-benchmark.mjs` | LDE.6b storage-versus-live benchmark at 305,600 synthetic observations |
 | `supabase/ops/lde1a-rollback.sql` | Undoes LDE.1a, back to the recorded baseline (tested) |
 | `supabase/ops/lde-deploy-verify.sql` | Read-only, stage-aware deployment verification (run before and after every step) |
+| `js/lde/device-admin.js`, `js/listening-data/history-settings.js` | Owner-only Companion history controls in Settings: pairing code, paired phones, revoke, pause, enable behind the gates, delete |
+| `supabase/ops/lde-history-sync-status.sql` | Read-only Companion history status, counts only |
+| `supabase/ops/lde-history-sync-emergency-pause.sql`, `supabase/ops/lde-history-sync-revoke-all.sql` | Emergency pause (ingestion off for every owner) and revoke every phone, by SQL; no data deleted (tested) |
 | `scripts/lde-privacy-guard.test.mjs` | CI guard against publishing private data |
