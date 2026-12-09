@@ -43,6 +43,13 @@ import { initIdentity, renderHero, renderExplore as renderIdentityExplore, openA
 import { initRealm, renderRealm } from "./realm.js";
 import { computeListeningLife, selectEditorialMoments, renderListeningLife, renderEditorialMoments } from "./self-timeline.js?v=self-20261004-rotation";
 import { applyLdeModeFromHash } from "./listening-data/flags.js";
+import { captureVaultAuthCallback, handoffWaiting, sweepHandoff, CALLBACK_TEXT, HANDOFF_TTL_MS } from "./lde/auth-callback.js";
+
+// Listening Vault Magic Link landing: strip the one-time code (and any auth
+// parameter) from the address before anything else reads it, including the
+// Spotify login handler, which also looks for ?code=. See auth-callback.js.
+const vaultCallback = captureVaultAuthCallback();
+sweepHandoff();
 
 // ---------- global error visibility ----------
 //
@@ -3469,6 +3476,53 @@ function setActiveTab(name, { record = false } = {}) {
   }
 }
 
+// A short, code-free message about the vault sign-in link (never the server's text).
+function showVaultNotice(text, kind = "done", ms = 12_000) {
+  let node = document.getElementById("vault-notice");
+  if (!node) {
+    node = el(`<div class="saving" id="vault-notice" role="status" aria-live="polite"></div>`);
+    node.addEventListener("click", () => node.remove());
+    document.body.appendChild(node);
+  }
+  node.className = `saving is-${kind}`;
+  node.textContent = text;
+  clearTimeout(node._timer);
+  if (ms) node._timer = setTimeout(() => node.remove(), ms);
+}
+
+async function handleVaultCallback() {
+  const cb = vaultCallback;
+  if (!cb) return;
+  if (cb.error) { showVaultNotice(CALLBACK_TEXT[cb.error] || CALLBACK_TEXT.link_error, "bad", 0); return; }
+  if (!cb.own) {
+    if (!cb.parked) { showVaultNotice(CALLBACK_TEXT.not_parked, "bad", 0); return; }
+    // The link opened in a new tab: the tab that asked for it finishes the
+    // sign-in. Say so, and tell the person when it has (or hasn't).
+    showVaultNotice(CALLBACK_TEXT.parked, "busy", 0);
+    const until = Date.now() + HANDOFF_TTL_MS;
+    const check = () => {
+      if (handoffWaiting(cb.id)) return false;
+      showVaultNotice(Date.now() >= until ? CALLBACK_TEXT.expired : CALLBACK_TEXT.taken, Date.now() >= until ? "bad" : "done", 0);
+      return true;
+    };
+    const timer = setInterval(() => { if (check()) { clearInterval(timer); window.removeEventListener("storage", onStorage); } }, 1000);
+    const onStorage = () => { if (check()) { clearInterval(timer); window.removeEventListener("storage", onStorage); } };
+    window.addEventListener("storage", onStorage);
+    return;
+  }
+  // This tab asked for the link: exchange the code here.
+  if (ldeMode === "off") { showVaultNotice(CALLBACK_TEXT.no_request, "bad", 0); return; }
+  try {
+    const { completeVaultSignIn } = await import("./listening-data/app-bridge.js");
+    await completeVaultSignIn(cb.code);
+    showVaultNotice("Signed in to the Listening Vault.");
+    await startListeningData();
+    await listeningData?.refreshNow();
+  } catch (err) {
+    showVaultNotice(CALLBACK_TEXT[err?.code] || CALLBACK_TEXT.link_error, "bad", 0);
+  }
+}
+
 async function init() {
   TABS.forEach((t) => {
     document.getElementById(`nav-${t}`).addEventListener("click", () => setActiveTab(t, { record: true }));
@@ -3484,6 +3538,7 @@ async function init() {
   });
   adoptConfigFromUrl();
   markConnected();
+  void handleVaultCallback();
   // artistPhoto: Mirror's last-resort artwork when a song has no cover.
   initMirror({
     el, esc,

@@ -12,6 +12,11 @@ export { mountVaultSettings } from "./vault-settings.js";
 
 const MIN_REFRESH_MS = 5 * 60_000;
 
+/** Finish a Magic Link sign-in in the tab that requested it (auth-callback.js found the code). */
+export function completeVaultSignIn(code) {
+  return ownerAuth().completeMagicLink(code);
+}
+
 /** The app's controller: the shared owner session, the reviewed client, the vault provider. */
 export function createAppListeningData({ mode, onChange }) {
   const auth = ownerAuth();
@@ -19,6 +24,8 @@ export function createAppListeningData({ mode, onChange }) {
   const provider = createLdeProvider({ client, isSignedIn: () => auth.isSignedIn() });
   const controller = createListeningDataController({ mode, provider, auth, onChange });
   let lastRefresh = 0;
+  // A link opened in another tab finishes here in the background: read the vault then.
+  auth.onLinkResult((r) => { if (r.ok) { lastRefresh = Date.now(); client.invalidate(); void controller.refresh(); } });
   return Object.assign(controller, {
     auth,
     /** Companion history: pairing codes, paired phones, the ingestion switch (owner only). */

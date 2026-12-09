@@ -1,6 +1,7 @@
 // vault-settings.js — the Settings section for the LDE.6 preview: the flag,
-// the owner sign-in (email one-time code, separate from Spotify and the
-// Companion), and the local dual-run report. Shown only when the flag is on.
+// the owner sign-in (Supabase's default Magic Link with PKCE, separate from
+// Spotify and the Companion), and the local dual-run report. Shown only when
+// the flag is on.
 // The report is rendered here, on request, and kept nowhere else.
 
 import { writeLdeMode } from "./flags.js";
@@ -23,7 +24,15 @@ const ERROR_TEXT = {
   rate_limited: "Too many attempts. Try again in a few minutes.",
   rejected: "That code was not accepted.",
   network: "No connection.",
+  storage: "This browser blocks storage for this site, so a sign-in link can't be completed here.",
+  unsupported: "This browser can't create a secure sign-in link.",
+  link_invalid: "That sign-in link was not accepted. Request a new one.",
+  link_expired: "That sign-in request is more than an hour old. Request a new one.",
+  no_request: "Request a sign-in link first.",
 };
+const LINK_SENT = "If that is the owner's address, a sign-in link is on its way. Open it on this device, in this browser " +
+  "(on Android: in Chrome, or whichever browser this page is open in). This tab finishes signing in when you come back to it. " +
+  "The link works once, for an hour; asking again replaces it.";
 
 /**
  * @param {HTMLElement} box
@@ -35,6 +44,15 @@ export function mountVaultSettings(box, { el, esc, data, reload = () => location
   // Companion history (pairing, devices, pause): mounted once, kept across redraws.
   const historyBox = el(`<div data-history></div>`);
   if (data.devices) mountHistorySettings(historyBox, { el, esc, admin: data.devices, auth });
+  // A link opened in another tab signs this tab in in the background: redraw then.
+  let note = null;
+  const stopChange = auth.onChange(() => { if (!box.isConnected) return stopAll(); draw(); });
+  const stopLink = auth.onLinkResult?.((r) => {
+    if (!box.isConnected) return stopAll();
+    note = r.ok ? { text: "Signed in from the email link.", bad: false } : { text: ERROR_TEXT[r.code] || "That sign-in link didn't work. Request a new one.", bad: true };
+    draw();
+  }) || (() => {});
+  function stopAll() { stopChange(); stopLink(); }
   const draw = () => {
     const signedIn = auth.isSignedIn();
     const state = signedIn ? data.vaultState : "signed_out";
@@ -58,26 +76,34 @@ export function mountVaultSettings(box, { el, esc, data, reload = () => location
           <div data-report></div>
           <div data-history-slot></div>` : `
           <div class="field"><label for="vault-email">Owner email</label><input id="vault-email" type="email" autocomplete="email" value="${esc(email)}" /></div>
-          <div class="field"><label for="vault-code">Code</label><input id="vault-code" type="text" inputmode="numeric" autocomplete="one-time-code" /></div>
           <div class="act-row" style="padding-left:0;padding-right:0;gap:28px">
-            <button type="button" class="plain-act" data-act="send">Email me a code</button>
-            <button type="button" class="plain-act is-primary" data-act="verify">Sign in</button>
-          </div>`}
+            <button type="button" class="plain-act is-primary" data-act="link">Email me a sign-in link</button>
+          </div>
+          ${auth.hasPendingLink?.() ? `<p class="footnote">Waiting for the sign-in link. Open it in this browser; this tab finishes signing in when you come back to it.</p>` : ""}
+          <details>
+            <summary class="footnote">The email shows a 6-digit code instead?</summary>
+            <div class="field"><label for="vault-code">Code</label><input id="vault-code" type="text" inputmode="numeric" autocomplete="one-time-code" /></div>
+            <div class="act-row" style="padding-left:0;padding-right:0"><button type="button" class="plain-act" data-act="verify">Sign in with the code</button></div>
+          </details>`}
         <p class="status" data-status role="status"></p>
       </div>`));
     box.querySelector("[data-history-slot]")?.replaceWith(historyBox);
     const status = box.querySelector("[data-status]");
     const fail = (e) => { status.textContent = ERROR_TEXT[e?.code] || "That didn't work."; status.className = "status bad"; };
+    if (note) { status.textContent = note.text; status.className = note.bad ? "status bad" : "status"; note = null; }
     box.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => {
       if (b.dataset.mode === data.mode) return;
       writeLdeMode(b.dataset.mode);
       if (b.dataset.mode === "off") void auth.signOut();
       reload();
     }));
-    box.querySelector('[data-act="send"]')?.addEventListener("click", async () => {
+    box.querySelector('[data-act="link"]')?.addEventListener("click", async (ev) => {
+      const button = ev.currentTarget;
       email = box.querySelector("#vault-email").value.trim();
-      try { await auth.requestCode(email); status.textContent = "If that is the owner's address, a code is on its way."; status.className = "status"; }
+      button.disabled = true;
+      try { await auth.requestLink(email); status.textContent = LINK_SENT; status.className = "status"; }
       catch (e) { fail(e); }
+      finally { button.disabled = false; }
     });
     box.querySelector('[data-act="verify"]')?.addEventListener("click", async () => {
       email = box.querySelector("#vault-email").value.trim();

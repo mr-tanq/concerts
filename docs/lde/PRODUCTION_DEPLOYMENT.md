@@ -296,10 +296,20 @@ production, and `lde-deploy-verify.sql` is unchanged (stage `lde5`).
 Owner prerequisites, before using the `shadow` or `lde` mode (not done by
 this change; the default mode `off` needs none of them):
 
-- Supabase Auth email sign-in (one-time code) enabled, **new sign-ups
-  disabled**, and the owner's existing Auth user able to receive the code.
-  The client sends `create_user: false`, so it never creates a user.
-- The email template sends the 6-digit code (`{{ .Token }}`), not only a link.
+- Supabase Auth email sign-in enabled, **new sign-ups disabled**, and the
+  owner's existing Auth user able to receive email. The client sends
+  `create_user: false`, so it never creates a user.
+- **Magic Link with PKCE, Supabase's default email template** (no template
+  edit, no custom SMTP; the built-in email service and its rate limits). Since
+  9 December 2026 the Settings button emails a sign-in link; the numeric code
+  is only a fallback for a template that shows `{{ .Token }}`.
+- **URL configuration (done by the owner, 9 December 2026):** Site URL and
+  Redirect URLs `https://mr-tanq.github.io/concerts/`. The link returns to
+  `https://mr-tanq.github.io/concerts/?lm_vault_auth=<request id>`; Supabase
+  accepts it because it is on the Site URL's host. Optional, harmless: also add
+  `https://mr-tanq.github.io/concerts/**` to Redirect URLs. Should Supabase ever
+  fall back to the bare Site URL, the page still recognises the code (it has no
+  Spotify `state`). See [SELF_INTEGRATION.md](SELF_INTEGRATION.md) §3a.
 - No new key: the page uses the existing public anon key. Spotify OAuth,
   the relay secret, the GitHub token and Companion credentials are not used.
 
