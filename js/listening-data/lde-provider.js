@@ -147,7 +147,9 @@ export function createLdeProvider({ client, isSignedIn }) {
           capabilities.add("weeklyArtistSeries");
           quality.weekly = { state: "complete", ...w.info };
           if (w.info.uncoveredWeeks > 0)
-            quality.notes.push(`${w.info.uncoveredWeeks} week${w.info.uncoveredWeeks === 1 ? " is" : "s are"} not covered by any source: left out of stories and the timeline (unknown, not zero).`);
+            quality.notes.push(`${w.info.uncoveredWeeks} week${w.info.uncoveredWeeks === 1 ? " is" : "s are"} not covered by any source: shown as unknown, never as silence, and no story spans ${w.info.uncoveredWeeks === 1 ? "it" : "them"}.`);
+          if (w.info.unconfirmedWeeks > 0)
+            quality.notes.push(`${w.info.unconfirmedWeeks} week${w.info.unconfirmedWeeks === 1 ? " has" : "s have"} plays but no confirmed source coverage: artists without plays there are unknown, not silent.`);
         } catch (e) {
           quality.weekly = { state: e.code || "incomplete" };
         }

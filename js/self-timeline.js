@@ -15,7 +15,7 @@
 //   renderEditorialMoments()  -> the 3 large blocks, each with a mini trace
 
 import {
-  normalizeKey, fullSeriesFor, detectStayed, detectComebacks, detectObsessions,
+  normalizeKey, fullSeriesFor, weekCoverage, weekStatus, knownThroughout, detectStayed, detectComebacks, detectObsessions,
   detectPostConcertSurge, detectConcertRevival, buildCanonicalNameIndex, canonicalNameFor,
   humanizeWeeks, humanizeDays, monthYear, spellSmall,
 } from "./insights.js";
@@ -69,7 +69,11 @@ export function computeListeningLife(timeseries, archiveConcerts, options = {}) 
   const weekStarts = timeseries?.meta?.weekStarts || [];
   if (!weekStarts.length) return { years: [], traces: [], allTraces: [], lastUpdated: timeseries?.meta?.lastUpdated, lastFetchedAt: timeseries?.meta?.lastFetchedAt };
 
-  const years = [...new Set(weekStarts.map((w) => Number(w.slice(0, 4))))].sort((a, b) => a - b);
+  // Coverage-aware: every calendar week from the first to the last, so a
+  // stretch no source covers keeps its place on the time axis (shown as
+  // unknown) instead of being collapsed or read as silence.
+  const coverage = weekCoverage(timeseries);
+  const years = [...new Set(coverage.weeks.map((w) => Number(w.slice(0, 4))))].sort((a, b) => a - b);
   if (!years.length) return { years: [], traces: [], allTraces: [], lastUpdated: timeseries?.meta?.lastUpdated, lastFetchedAt: timeseries?.meta?.lastFetchedAt };
   const currentYear = years[years.length - 1];
 
@@ -88,7 +92,7 @@ export function computeListeningLife(timeseries, archiveConcerts, options = {}) 
 
   const candidates = [];
   for (const entry of Object.values(artists)) {
-    const series = fullSeriesFor(entry, weekStarts);
+    const series = fullSeriesFor(entry, weekStarts, coverage);
     const totalPlays = series.reduce((s, w) => s + w.playcount, 0);
     if (totalPlays < 5) continue; // too little signal to draw an honest trace
 
@@ -96,10 +100,20 @@ export function computeListeningLife(timeseries, archiveConcerts, options = {}) 
     const key = normalizeKey(displayName);
 
     const yearTotals = {};
-    for (const { weekStart, playcount } of series) {
-      const y = Number(weekStart.slice(0, 4));
-      yearTotals[y] = (yearTotals[y] || 0) + playcount;
+    // Share of each year's weeks with a known value for this artist (played,
+    // or silent where coverage is confirmed). 1 everywhere for the legacy
+    // snapshot; below 1, the year's total is a lower bound.
+    const yearKnown = {}, yearWeeks = {};
+    let lastPlayed;
+    for (const w of series) {
+      if (w.playcount > 0) lastPlayed = w.weekStart;
+      const y = Number(w.weekStart.slice(0, 4));
+      yearTotals[y] = (yearTotals[y] || 0) + w.playcount;
+      yearWeeks[y] = (yearWeeks[y] || 0) + 1;
+      if (weekStatus(w) !== "unknown") yearKnown[y] = (yearKnown[y] || 0) + 1;
     }
+    const yearCoverage = {};
+    for (const y of Object.keys(yearWeeks)) yearCoverage[y] = (yearKnown[y] || 0) / yearWeeks[y];
     const activeYears = Object.keys(yearTotals).map(Number).filter((y) => yearTotals[y] > 0).sort((a, b) => a - b);
     if (!activeYears.length) continue;
     const firstYear = activeYears[0];
@@ -118,7 +132,10 @@ export function computeListeningLife(timeseries, archiveConcerts, options = {}) 
       if (best && (!concertEvent || best.score > concertEvent.score)) concertEvent = best;
     }
 
-    const isDormant = currentYear - lastYear >= 3 && !comeback;
+    // "Quiet since" is a silence claim: every week after the last play must be
+    // covered; an unknown stretch at the end is not dormancy.
+    const isDormant = currentYear - lastYear >= 3 && !comeback
+      && !!lastPlayed && knownThroughout(series, `${lastPlayed}~`, "9999-12-31");
     const isRecentObsession = obsession && Number(obsession.windowStart.slice(0, 4)) >= currentYear - 2;
 
     const archetypes = [];
@@ -132,8 +149,8 @@ export function computeListeningLife(timeseries, archiveConcerts, options = {}) 
     for (const y of activeYears) { if (yearTotals[y] > peakPlays) { peakYear = y; peakPlays = yearTotals[y]; } }
 
     candidates.push({
-      name: displayName, key, totalPlays, yearTotals, firstYear, lastYear, peakYear,
-      lastActiveWeek: series.filter(w => w.playcount > 0).at(-1)?.weekStart,
+      name: displayName, key, totalPlays, yearTotals, yearCoverage, firstYear, lastYear, peakYear,
+      lastActiveWeek: lastPlayed,
       liveCount: concerts.length, concerts,
       archetypes, stayed, comeback, obsession, concertEvent,
     });
@@ -260,8 +277,14 @@ function momentCopy(m) {
 const ROW_H = 34;
 const YEAR_W = 20; // svg units per year
 
-function strandSegments(trace, years) {
+export function strandSegments(trace, years) {
   return years.map((y, i) => {
+    const x0 = i * YEAR_W;
+    // A year no source covers for this artist is unknown: an outline, not a
+    // quiet (faint) bar, so a gap in coverage never reads as silence.
+    if (trace.yearCoverage && trace.yearCoverage[y] === 0) {
+      return `<rect class="strand-unknown" x="${x0 + 0.5}" y="${(ROW_H - 3) / 2}" width="${YEAR_W * 0.92 - 1}" height="3" rx="1.5" fill="none" stroke="var(--ember)" stroke-dasharray="1.5 2" opacity="0.35" />`;
+    }
     const intensity = trace.yearIntensity[y] || 0;
     const h = 2.2 + intensity * 7.5;
     const opacity = 0.1 + intensity * 0.75;

@@ -196,10 +196,13 @@ export function monthKeyIn(now, timeZone) {
 //   * the series is used only when EVERY page was read (ranks 1..entities,
 //     contiguous, the last page's next_cursor null) and every artist's weeks
 //     add up to its all-time plays; otherwise it is not used at all;
-//   * a week in weekStarts with no entry for an artist reads as 0 in the
-//     components. That holds only for weeks some source covers (inside a
-//     source's first and last day, and not wholly in its gap months): other
-//     weeks are LEFT OUT of weekStarts (unknown), never filled with zeros.
+//   * a week in weekStarts with no entry for an artist is a confirmed 0 only
+//     where some source covers it (inside a source's first and last day, and
+//     not wholly in its gap months). Other weeks are LEFT OUT of weekStarts
+//     (unknown for everyone), or, when they hold observed plays, listed in
+//     meta.unconfirmedWeekStarts (unknown for artists without plays there).
+//     The components (insights.js weekCoverage) never bridge an unknown
+//     week and never read it as silence.
 
 export const WEEKLY = Object.freeze({ pageLimit: 500, maxPages: 60 });
 const WEEK_MS = 604_800_000;
@@ -291,23 +294,27 @@ export function weeklyToTimeseries(pages, { coverage = null, computedAt = null }
       if (covered(w)) weekStarts.push(w); else uncoveredWeeks++;
     }
   }
-  // A week left out has no plays by construction (no source covers it); a
-  // week with plays is always kept.
+  // A week with plays is always kept: its plays are observed. When no
+  // source is confirmed to cover it, it is listed as UNCONFIRMED, so an
+  // artist with no plays there reads as unknown, not as silence
+  // (insights.js weekCoverage). Weeks left out are unknown for everyone.
   const listed = new Set(weekStarts);
+  const unconfirmedWeekStarts = [];
   for (const a of Object.values(artists)) for (const w of Object.keys(a.weeks)) {
-    if (!listed.has(w)) { listed.add(w); weekStarts.push(w); uncoveredWeeks = Math.max(0, uncoveredWeeks - 1); }
+    if (!listed.has(w)) { listed.add(w); weekStarts.push(w); unconfirmedWeekStarts.push(w); uncoveredWeeks = Math.max(0, uncoveredWeeks - 1); }
   }
   weekStarts.sort();
+  unconfirmedWeekStarts.sort();
 
   return {
     timeseries: {
       $schema: "Listening Mirror Timeseries v1 (LDE view)",
       meta: {
         source: "lde", lastUpdated: computedAt, weekStarts, backfillComplete: true,
-        weekBasis: pages[0].week_basis || null, artistsComplete: true, uncoveredWeeks,
+        weekBasis: pages[0].week_basis || null, artistsComplete: true, uncoveredWeeks, unconfirmedWeekStarts,
       },
       artists: Object.fromEntries(Object.entries(artists).map(([k, a]) => [k, { name: a.name, weeks: a.weeks }])),
     },
-    info: { artists: total, pairs, weeks: weekStarts.length, uncoveredWeeks, multiSourceWeeks },
+    info: { artists: total, pairs, weeks: weekStarts.length, uncoveredWeeks, unconfirmedWeeks: unconfirmedWeekStarts.length, multiSourceWeeks },
   };
 }

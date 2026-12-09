@@ -69,11 +69,68 @@ function addDays(iso, days) {
 // ---------- normalization ----------
 //
 // The shape every detector actually works with: one artist's plays across
-// EVERY known week in the dataset, zero-filled where they had none — so a
-// gap is a real, countable silence, not just an absence of a key.
-export function fullSeriesFor(artistEntry, weekStarts) {
+// EVERY week of the dataset, in calendar order, one entry per week.
+//
+// Observed plays and confirmed coverage are different facts:
+//   playcount  plays observed that week (a fact whenever it is > 0)
+//   covered    a source is CONFIRMED to cover that week, so 0 plays there is
+//              a real, countable silence
+// A week with 0 plays that no source is confirmed to cover is UNKNOWN: it is
+// never read as silence, and a detector never bridges it.
+//
+// Coverage (timeseries.meta):
+//   weekStarts               weeks with known values. A Sunday between the
+//                            first and last listed week that is NOT listed
+//                            is unknown (the vault leaves out weeks no
+//                            source covers).
+//   unconfirmedWeekStarts    listed weeks whose plays were observed but that
+//                            no source is confirmed to cover: an artist with
+//                            0 plays there is unknown, not silent.
+// The legacy public snapshot lists every Sunday and has no unconfirmed
+// weeks, so every week is covered and nothing changes for it.
+const WEEK_MS = 7 * 86400000;
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+export function weekCoverage(timeseries) {
+  const listed = [...new Set((timeseries?.meta?.weekStarts || []).filter((w) => ISO_DAY.test(w)))].sort();
+  const listedSet = new Set(listed);
+  const unconfirmed = new Set((timeseries?.meta?.unconfirmedWeekStarts || []).filter((w) => listedSet.has(w)));
+  const all = new Set(listed);
+  if (listed.length) {
+    const end = Date.parse(`${listed[listed.length - 1]}T00:00:00Z`);
+    for (let t = Date.parse(`${listed[0]}T00:00:00Z`); t <= end; t += WEEK_MS) all.add(new Date(t).toISOString().slice(0, 10));
+  }
+  const weeks = [...all].sort();
+  return {
+    weeks,
+    isConfirmed: (w) => listedSet.has(w) && !unconfirmed.has(w),
+    unknownWeeks: weeks.length - listed.length,
+    unconfirmedWeeks: unconfirmed.size,
+    complete: weeks.length === listed.length && unconfirmed.size === 0,
+  };
+}
+
+/**
+ * One artist's weekly series. With a coverage (weekCoverage), every calendar
+ * week from the first to the last, each marked covered or not; without one,
+ * the listed weeks, all covered (the legacy behaviour).
+ */
+export function fullSeriesFor(artistEntry, weekStarts, coverage = null) {
   const weeksMap = artistEntry?.weeks || {};
-  return weekStarts.map((weekStart) => ({ weekStart, playcount: weeksMap[weekStart] || 0 }));
+  if (!coverage) return weekStarts.map((weekStart) => ({ weekStart, playcount: weeksMap[weekStart] || 0, covered: true }));
+  return coverage.weeks.map((weekStart) => ({ weekStart, playcount: weeksMap[weekStart] || 0, covered: coverage.isConfirmed(weekStart) }));
+}
+
+/** "played" (plays observed), "silent" (0 plays, coverage confirmed) or "unknown". */
+export function weekStatus(w) {
+  if (w.playcount > 0) return "played";
+  return w.covered === false ? "unknown" : "silent";
+}
+const isUnknown = (w) => weekStatus(w) === "unknown";
+
+/** True when every week of the series in [startIso, endIso) has a known value (played or confirmed silent). */
+export function knownThroughout(series, startIso, endIso) {
+  return !series.some((w) => w.weekStart >= startIso && w.weekStart < endIso && isUnknown(w));
 }
 
 function playsInWindow(series, startIso, endIso) {
@@ -119,8 +176,12 @@ export function detectComebacks(artistName, series) {
   while (i < series.length) {
     if (series[i].playcount > 0) { i++; continue; }
     const gapStart = i;
-    while (i < series.length && series[i].playcount === 0) i++;
+    let bridgesUnknown = false;
+    while (i < series.length && series[i].playcount === 0) { if (isUnknown(series[i])) bridgesUnknown = true; i++; }
     const gapEnd = i; // exclusive
+    // A gap is only a confirmed silence: a run that contains a week no
+    // source covers is not a gap we can measure, so it is never a comeback.
+    if (bridgesUnknown) continue;
 
     const hasActivityBefore = gapStart > 0;
     const hasActivityAfter = gapEnd < series.length;
@@ -153,7 +214,10 @@ export function detectObsessions(artistName, series) {
   let best = null;
   for (let windowSize = 1; windowSize <= MAX_WINDOW; windowSize++) {
     for (let start = 0; start <= series.length - windowSize; start++) {
-      const windowPlays = series.slice(start, start + windowSize).reduce((s, w) => s + w.playcount, 0);
+      const window = series.slice(start, start + windowSize);
+      // A stretch is measured over weeks with known values only.
+      if (window.some(isUnknown)) continue;
+      const windowPlays = window.reduce((s, w) => s + w.playcount, 0);
       const share = windowPlays / totalPlays;
       if (share >= 0.3 && windowPlays >= 10 && (!best || share > best.share)) {
         best = { start, windowSize, windowPlays, share, weekStart: series[start].weekStart };
@@ -185,6 +249,9 @@ export function detectPostConcertSurge(artistName, series, concertDate) {
   const totalBeforeEver = playsInWindow(series, series[0]?.weekStart || "0000-01-01", concertDate);
   const after = playsInWindow(series, concertDate, addDays(concertDate, 30));
   if (totalBeforeEver > 5 || after < 10) return null;
+  // "Barely listened before" claims silence before the show: every week
+  // before it must be covered, and the history must start before it.
+  if (!series.length || series[0].weekStart > concertDate || !knownThroughout(series, series[0].weekStart, concertDate)) return null;
 
   return {
     type: "postConcertSurge",
@@ -210,6 +277,9 @@ export function detectConcertRevival(artistName, series, concertDate) {
     if (w.playcount > 0) lastActiveBeforeDormancy = w.weekStart;
   }
   if (!lastActiveBeforeDormancy) return null;
+  // "After N days away" and the quiet window claim silence: every week from
+  // the last play before it to the end of the quiet window must be covered.
+  if (!knownThroughout(series, addDays(lastActiveBeforeDormancy, 1), addDays(concertDate, -60))) return null;
 
   const gapDays = Math.round((new Date(concertDate) - new Date(lastActiveBeforeDormancy)) / 86400000);
   return {
@@ -303,6 +373,7 @@ export function computeInsights(timeseries, archiveConcerts, options = {}) {
   const maxInsights = options.maxInsights ?? 6;
   const weekStarts = timeseries?.meta?.weekStarts || [];
   if (!weekStarts.length) return [];
+  const coverage = weekCoverage(timeseries);
 
   const artists = timeseries.artists || {};
   const canonicalNames = buildCanonicalNameIndex(archiveConcerts);
@@ -320,7 +391,7 @@ export function computeInsights(timeseries, archiveConcerts, options = {}) {
     for (const name of actuallySeenArtistsOf(concert)) {
       const entry = findArtistEntry(artists, name);
       if (!entry) continue;
-      const series = fullSeriesFor(entry, weekStarts);
+      const series = fullSeriesFor(entry, weekStarts, coverage);
       // 'name' here is already the Archive's own spelling — the most
       // authoritative one available, no lookup needed.
       const surge = detectPostConcertSurge(name, series, concert.date);
@@ -331,7 +402,7 @@ export function computeInsights(timeseries, archiveConcerts, options = {}) {
   }
 
   for (const entry of Object.values(artists)) {
-    const series = fullSeriesFor(entry, weekStarts);
+    const series = fullSeriesFor(entry, weekStarts, coverage);
     const displayName = canonicalNameFor(canonicalNames, entry.name);
     const stayed = detectStayed(displayName, series);
     if (stayed) candidates.push(stayed);

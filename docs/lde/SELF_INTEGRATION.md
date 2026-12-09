@@ -246,6 +246,7 @@ artifacts) are unchanged.
 | `scripts/listening-data.test.mjs` | Flag, adapters, durations, unchanged snapshot hero, states, sections, controller, late responses, hash invalidation, parity |
 | `scripts/lde-owner-session.test.mjs` | Sign-in against a fake server, storage isolation, allowlist, cache, sign-out, owner switch, rejected refresh, timeout |
 | `scripts/lde/db/self-provider.test.mjs` | The real client against PostgreSQL with the LDE.5 and LDE.6b schema: empty → not ready → ok → stale → rebuilt; measured time equals SQL; the weekly series equal to the snapshot oracle week by week, with identical Timeline, moments and Insights; weekly parity `match`; two sources unreconciled; a newer run of the same build replacing cached reads (real `meta`); owner isolation; shadow mode |
+| `scripts/self-coverage.test.mjs` | Coverage-aware detectors: discontinuous and partially covered histories for comebacks, obsessions, dormancy, post-concert surges and revivals; unconfirmed weeks; timeline axis and unknown-year markup; legacy snapshot fully covered; end-to-end hole between sources; parity lower bound |
 | `scripts/lde-weekly.test.mjs` | LDE.6b on the client: legacy week boundaries, the adapter against a snapshot-shaped oracle (any page size, spellings merged), the components on both, partial or inconsistent series refused, uncovered and gap-month weeks left out, provider fallbacks with notes, retry on a projection change between pages, weekly parity with top-40 truncation, yearly lower bounds |
 | `scripts/lde/db/weekly-series.test.mjs` | LDE.6b server: not ready, Sunday 12:00 UTC boundaries and year ends, SQL oracle, source masks, provenance `p2`, pagination and capacity cap, clamping and bad cursors, time-zone independence, owner isolation, anon denied, a `p1` run answering `weekly_not_projected`, the invariant failure, grants, rollback |
 | `scripts/lde/db/projections-scale.test.mjs` | Adds the weekly series at 305,600 observations: page time, contiguous ranks, whole-table oracle, storage per listen, planner cost |
@@ -349,6 +350,48 @@ and isolated per owner like the other projection tables.
   week. In a week listing 40 artists, an absent artist is unknown (at most
   the week's smallest listed count), not 0; only weeks listing fewer than 40
   are complete.
+
+### 11.5a Coverage-aware detectors
+
+Leaving weeks out is not enough on its own: the detectors in `js/insights.js`
+and `js/self-timeline.js` used to walk `weekStarts` as if consecutive entries
+were consecutive weeks, so a left-out stretch would be bridged and an
+unlisted week read as silence. They now work on a calendar-contiguous series
+(`weekCoverage`, `fullSeriesFor(entry, weekStarts, coverage)`) where each
+artist-week is one of:
+
+| Status | Meaning |
+|---|---|
+| `played` | plays observed (a fact, whatever the coverage) |
+| `silent` | 0 plays in a week a source is **confirmed** to cover |
+| `unknown` | 0 plays in a week not listed (no source), or listed in `meta.unconfirmedWeekStarts` (plays observed for others, no confirmed coverage) |
+
+| Detector | Silence it claims | Rule |
+|---|---|---|
+| Comeback | the gap between two listening periods | every gap week `silent`; a gap containing an unknown week is no comeback |
+| Obsession | none, but a stretch is a calendar window | no window contains an unknown week |
+| Dormant ("quiet since") | every week after the last play | all `silent`, otherwise not dormant |
+| Post-concert surge ("barely listened before") | the whole history before the show | every earlier week known, and the history starts before the show |
+| Concert revival ("after N days away") | from the last play to 60 days before the show | every week known |
+| Stayed | none | unchanged (observed plays only) |
+
+The timeline's year axis spans every calendar year, so an unknown year keeps
+its place. A year no source covers for an artist is drawn as a dashed outline
+(`strand-unknown`), not as a faint "quiet" bar. Each trace carries
+`yearCoverage` (the share of the year's weeks with a known value; below 1,
+the year's total is a lower bound). In the parity report, a vault week in
+`unconfirmedWeekStarts` is a lower bound too.
+
+**Legacy snapshot unchanged.** The public snapshot lists every Sunday
+(1,137 weeks, no gaps) and no unconfirmed weeks, so every week is `silent`
+or `played` and the detectors take exactly the old path. Checked by hashing
+`computeListeningLife`, `selectEditorialMoments` and `computeInsights` on
+the public snapshot and archive for 40 story weeks, before and after: all
+identical. `scripts/self-coverage.test.mjs` asserts that the public snapshot
+is fully covered, and tests discontinuous and partially covered histories
+for every detector (each also showing that the old reading would have
+invented the story), the timeline axis and markup, an end-to-end vault
+series with a hole between sources, and the parity lower bound.
 
 ### 11.6 Notes in Self
 

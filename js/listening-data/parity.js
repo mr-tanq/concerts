@@ -178,6 +178,10 @@ function weeklyComparison(snapTs, sWeeks, lde) {
   };
   if (!vaultWeekly) return { reason: "The vault's weekly artist series is not available, so weeks cannot be compared.", summary };
   const vWeeks = new Set(vTs.meta.weekStarts || []);
+  // Weeks the vault lists for observed plays without confirmed coverage:
+  // its value there is a lower bound, never an exact count or a zero.
+  const vUnconfirmed = new Set(vTs.meta.unconfirmedWeekStarts || []);
+  summary.vaultUnconfirmedWeeks = weeks0(vUnconfirmed, sWeeks);
   const weeks = sWeekList.filter((w) => vWeeks.has(w));
   summary.weeksCompared = weeks.length;
   summary.weeksNotInVault = sWeekList.length - weeks.length;
@@ -192,8 +196,11 @@ function weeklyComparison(snapTs, sWeeks, lde) {
       const listed = Number(sw[w]) > 0;
       const snap = listed ? Number(sw[w]) : info.complete ? 0 : null;
       const vault = Number(vw[w]) || 0;
+      const vaultExact = !vUnconfirmed.has(w);
       let verdict;
-      if (snap !== null) verdict = within(snap, vault) ? "match" : "differs";
+      if (snap !== null && vaultExact) verdict = within(snap, vault) ? "match" : "differs";
+      // The vault is at least `vault`: only exceeding the snapshot's value (or bound) proves a difference.
+      else if (snap !== null) verdict = vault > snap && !within(snap, vault) ? "differs" : "unknown";
       else verdict = info.min !== null && vault > info.min && !within(vault, info.min) ? "differs" : "unknown";
       r[verdict]++;
       if (verdict === "differs" && r.examples.length < 5)
@@ -203,6 +210,8 @@ function weeklyComparison(snapTs, sWeeks, lde) {
   });
   return { rows, summary };
 }
+
+const weeks0 = (set, sWeeks) => [...set].filter((w) => sWeeks.has(w)).length;
 
 function report({ now, lde, checks, overall, note = null, weekly = null }) {
   const p = lde?.quality?.provenance || null;
