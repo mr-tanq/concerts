@@ -12,7 +12,8 @@ import {
   detectComebacks, detectObsessions, detectPostConcertSurge, detectConcertRevival, detectStayed, computeInsights,
 } from "../js/insights.js";
 import { computeListeningLife, strandSegments } from "../js/self-timeline.js";
-import { weeklyToTimeseries } from "../js/listening-data/lde-adapters.js";
+import { weeklyToTimeseries, completeCoverage } from "../js/listening-data/lde-adapters.js";
+import { createLdeProvider } from "../js/listening-data/lde-provider.js";
 import { compareListening } from "../js/listening-data/parity.js";
 
 const DAY = 86_400_000, WEEK = 7 * DAY;
@@ -193,7 +194,10 @@ test("the timeline keeps unknown years on the axis and draws them as unknown, no
 
 // ---------------------------------------------------------------- end to end
 const anchor = (y) => { const d = Date.UTC(y, 0, 1); return d + ((7 - new Date(d).getUTCDay()) % 7) * DAY + 12 * 3_600_000; };
-function pagesOf(cells) {
+/** A declared coverage period as the run freezes it. */
+const period = (source, from, to, completeness = "complete", o = {}) => ({ source, from, to, from_inclusive: true, to_inclusive: true,
+  completeness, basis: completeness === "complete" ? "declared_by_owner" : "observed_range", ...o });
+function pagesOf(cells, coverage = []) {
   // cells: { name: { "YYYY-MM-DD" (Sunday): plays } } → one RPC page.
   const years = new Set();
   const artists = Object.entries(cells).map(([name, weeks]) => {
@@ -211,29 +215,129 @@ function pagesOf(cells) {
   }).sort((a, b) => b.plays - a.plays).map((a, i) => ({ rank: i + 1, key: a.name.toLowerCase(), ...a }));
   const all = Object.values(cells).flatMap((w) => Object.keys(w)).sort();
   return [{ available: true, entities: artists.length, artists, next_cursor: null, first_week: all[0], last_week: all.at(-1),
-    week_years: Object.fromEntries([...years].map((y) => [String(y), iso(anchor(y))])), week_basis: { start: "Sunday 12:00 UTC" } }];
+    week_years: Object.fromEntries([...years].map((y) => [String(y), iso(anchor(y))])), week_basis: { start: "Sunday 12:00 UTC" }, coverage }];
 }
 
-test("end to end: a vault series with a hole between sources tells no story across the hole; the same history fully covered does", () => {
+// Plays Jan-May 2019 and Jan-Mar 2021; nothing in between.
+function twoPeriods() {
   const y19 = between("2019-01-06", "2019-06-01"), y21 = between("2021-01-03", "2021-04-01");
-  const cells = { "Synthetic Fan": { ...weeksOf(y19, 3), ...weeksOf(y21, 4) }, "Synthetic Filler": weeksOf([...y19, ...y21], 1) };
-  const twoSources = { sources: {
-    lastfm_export: { first_day: "2019-01-06", last_day: "2019-05-26", gap_months: [] },
-    spotify_extended: { first_day: "2021-01-03", last_day: "2021-03-28", gap_months: [] },
-  } };
-  const holed = weeklyToTimeseries(pagesOf(cells), { coverage: twoSources }).timeseries;
+  return { "Synthetic Fan": { ...weeksOf(y19, 3), ...weeksOf(y21, 4) }, "Synthetic Filler": weeksOf([...y19, ...y21], 1) };
+}
+const comeback = (t) => detectComebacks("Fan", series(t, "synthetic fan"));
+
+test("end to end: a hole between two declared periods tells no story across it; one complete period around both does", () => {
+  const cells = twoPeriods();
+  const holed = weeklyToTimeseries(pagesOf(cells, [
+    period("lastfm_export", "2019-01-01T00:00:00Z", "2019-06-30T00:00:00Z"),
+    period("spotify_extended", "2020-12-28T00:00:00Z", "2021-04-30T00:00:00Z")])).timeseries;
   assert.ok(holed.meta.uncoveredWeeks > 50);
-  assert.equal(detectComebacks("Fan", series(holed, "synthetic fan")), null);
+  assert.equal(comeback(holed), null);
   assert.ok(!computeInsights(holed, []).some((c) => c.type === "comeback"));
-  // One source covering 2019-2021 confirms the silence: now it is a comeback.
-  const oneSource = { sources: { lastfm_export: { first_day: "2019-01-06", last_day: "2021-03-28", gap_months: [] } } };
-  const covered = weeklyToTimeseries(pagesOf(cells), { coverage: oneSource }).timeseries;
+  const covered = weeklyToTimeseries(pagesOf(cells, [period("lastfm_export", "2018-12-01T00:00:00Z", "2021-05-01T00:00:00Z")])).timeseries;
   assert.equal(covered.meta.uncoveredWeeks, 0);
-  assert.ok(detectComebacks("Fan", series(covered, "synthetic fan")));
-  // No coverage report: weeks with plays are listed as unconfirmed, and nothing is read as silence.
-  const bare = weeklyToTimeseries(pagesOf(cells), { coverage: null }).timeseries;
-  assert.deepEqual(bare.meta.unconfirmedWeekStarts, bare.meta.weekStarts);
-  assert.ok(series(bare, "synthetic fan").every((w) => weekStatus(w) !== "silent"));
+  assert.ok(comeback(covered), "declared complete across the silence: a real comeback");
+});
+
+test("an observed range is not coverage: the same span with completeness unknown or partial confirms no week", () => {
+  const cells = twoPeriods();
+  const span = ["2018-12-01T00:00:00Z", "2021-05-01T00:00:00Z"];
+  for (const completeness of ["unknown", "partial"]) {
+    const t = weeklyToTimeseries(pagesOf(cells, [period("lastfm_export", ...span, completeness)])).timeseries;
+    assert.equal(t.meta.confirmedWeeks, 0, completeness);
+    assert.deepEqual(t.meta.unconfirmedWeekStarts, t.meta.weekStarts, `${completeness}: only weeks with plays, all unconfirmed`);
+    assert.ok(series(t, "synthetic fan").every((w) => weekStatus(w) !== "silent"), `${completeness}: no silence anywhere`);
+    assert.equal(comeback(t), null, completeness);
+    assert.deepEqual(t.meta.declaredCoverage[completeness], 1);
+  }
+  // "complete" needs the owner's declaration: an observed range marked complete is not trusted.
+  const odd = weeklyToTimeseries(pagesOf(cells, [period("lastfm_export", ...span, "complete", { basis: "observed_range" })])).timeseries;
+  assert.equal(odd.meta.confirmedWeeks, 0);
+  // Unreadable or open bounds confirm nothing.
+  assert.deepEqual(completeCoverage([period("lastfm_export", null, span[1]), period("lastfm_export", span[0], "not a date")]).spans, []);
+});
+
+test("silence-based stories need confirmed coverage: dormancy, 'barely listened before' and revivals vanish over an observed range", () => {
+  // An old favourite (2015-2016), a quiet stretch, a show in 2021 and plays after it; a newcomer first heard at a show.
+  const all = between("2015-01-04", "2022-01-01");
+  const cells = {
+    "Old Favourite": { ...weeksOf(all.filter((w) => w < "2017-01-01"), 3), ...weeksOf(all.filter((w) => w >= "2021-05-16" && w < "2021-07-01"), 2) },
+    "Newcomer": weeksOf(all.filter((w) => w >= "2021-06-13" && w < "2021-07-11"), 5),
+    "Gone": weeksOf(all.filter((w) => w < "2017-06-01"), 2),
+    "Filler": weeksOf(all, 1),
+  };
+  const concerts = [
+    { artist: "Old Favourite", date: "2021-05-15", venue: "Synthetic Hall", city: "Nowhere" },
+    { artist: "Newcomer", date: "2021-06-12", venue: "Synthetic Hall", city: "Nowhere" },
+  ];
+  const now = new Date("2021-12-20T12:00:00Z");
+  const run = (coverage) => {
+    const t = weeklyToTimeseries(pagesOf(cells, coverage)).timeseries;
+    const life = computeListeningLife(t, concerts, { now });
+    const trace = (k) => life.allTraces.find((x) => x.key === k);
+    return { t, insights: computeInsights(t, concerts, { now }), trace };
+  };
+  const span = ["2014-12-01T00:00:00Z", "2022-01-31T00:00:00Z"];
+  const confirmed = run([period("lastfm_export", ...span)]);
+  assert.ok(confirmed.insights.some((c) => c.type === "concertRevival"), "revival with declared complete coverage");
+  assert.ok(confirmed.insights.some((c) => c.type === "postConcertSurge"), "surge with declared complete coverage");
+  assert.ok(confirmed.trace("gone").archetypes.includes("dormant"), "dormant with declared complete coverage");
+  for (const completeness of ["unknown", "partial"]) {
+    const observed = run([period("lastfm_export", ...span, completeness)]);
+    assert.ok(!observed.insights.some((c) => ["concertRevival", "postConcertSurge", "comeback"].includes(c.type)), completeness);
+    assert.ok(!observed.trace("gone").archetypes.includes("dormant"), completeness);
+    assert.ok(!observed.trace("old favourite").comeback, completeness);
+    assert.ok(observed.trace("filler").stayed, `${completeness}: 'stayed' needs only observed plays`);
+  }
+});
+
+test("boundary weeks: a week is confirmed only when its whole Sunday-12:00-UTC interval is inside complete periods", () => {
+  const cells = { A: weeksOf(between("2020-03-01", "2020-04-30"), 2) };
+  const confirmedOf = (coverage) => {
+    const t = weeklyToTimeseries(pagesOf(cells, coverage)).timeseries;
+    return t.meta.weekStarts.filter((w) => !t.meta.unconfirmedWeekStarts.includes(w));
+  };
+  // A period from Wednesday 4 March to Saturday 18 April: the edge weeks are partly covered.
+  assert.deepEqual(confirmedOf([period("lastfm_export", "2020-03-04T00:00:00Z", "2020-04-18T23:00:00Z")]),
+    between("2020-03-08", "2020-04-12"), "1 March and 12 April weeks run past the period: unconfirmed");
+  // Exact edges: from Sunday 12:00 to the next Sunday 11:59:59.999 inclusive covers the week…
+  assert.deepEqual(confirmedOf([period("lastfm_export", "2020-03-08T12:00:00.000Z", "2020-03-15T11:59:59.999Z")]), ["2020-03-08"]);
+  // …one millisecond less does not, and neither does an exclusive end before the next Sunday's noon.
+  assert.deepEqual(confirmedOf([period("lastfm_export", "2020-03-08T12:00:00.000Z", "2020-03-15T11:59:59.998Z")]), []);
+  assert.deepEqual(confirmedOf([period("lastfm_export", "2020-03-08T12:00:00.001Z", "2020-03-15T12:00:00.000Z", "complete", { to_inclusive: false })]), []);
+  assert.deepEqual(confirmedOf([period("lastfm_export", "2020-03-08T12:00:00.000Z", "2020-03-15T12:00:00.000Z", "complete", { to_inclusive: false })]), ["2020-03-08"]);
+  // Two complete periods meeting inside a week cover it together; a gap of a millisecond between them does not.
+  assert.deepEqual(confirmedOf([period("lastfm_export", "2020-03-01T00:00:00Z", "2020-03-11T09:00:00Z"),
+    period("spotify_extended", "2020-03-11T09:00:00Z", "2020-03-31T00:00:00Z")]), between("2020-03-01", "2020-03-29"));
+  assert.deepEqual(confirmedOf([period("lastfm_export", "2020-03-01T00:00:00Z", "2020-03-11T09:00:00Z"),
+    period("spotify_extended", "2020-03-11T09:00:00.002Z", "2020-03-31T00:00:00Z")]).includes("2020-03-08"), false);
+  // A partial period next to a complete one does not complete the week.
+  assert.deepEqual(confirmedOf([period("lastfm_export", "2020-03-01T00:00:00Z", "2020-03-11T09:00:00Z"),
+    period("spotify_extended", "2020-03-11T09:00:00Z", "2020-03-31T00:00:00Z", "partial")]), ["2020-03-01"]);
+});
+
+test("pages disagreeing about coverage are a mixed read; the provider ignores the coverage report's observed range", async () => {
+  const cells = twoPeriods();
+  const a = pagesOf(cells, [period("lastfm_export", "2018-12-01T00:00:00Z", "2021-05-01T00:00:00Z")])[0];
+  const pages = [{ ...a, artists: a.artists.slice(0, 1), next_cursor: 1 }, { ...a, artists: a.artists.slice(1), cursor: 1, coverage: [] }];
+  assert.throws(() => weeklyToTimeseries(pages), { code: "inconsistent" });
+  // The provider: a coverage report saying "Last.fm 2019-2021, no gap months" (observed) while the run declares nothing.
+  const meta = { build_id: 7, projection_run_id: 3, projection_hash: "h1", versions: { projection: "p2" }, timezone: "UTC", computed_at: "2026-12-08T10:00:00Z", needs_rebuild: false, cross_source_reconciled: false };
+  const page = { ...pagesOf(cells, [])[0], meta };
+  const total = page.artists.reduce((x, y) => x + y.plays, 0);
+  const client = {
+    invalidate() {},
+    async status() { return { active_build_id: 7, ready: true, runs: [{ run_id: 3, build_id: 7, status: "complete", projection_hash: "h1", completed_at: meta.computed_at, timezone: "UTC" }] }; },
+    async stats(grain) { return { rows: grain === "all" ? [{ period: "all", plays: total, qualified: total, source_asserted: 0, indeterminate: 0, not_qualified: 0, listening_ms_measured: 0, listens_measured: 0, listens_unmeasured: total, share_measured: null }] : [], meta }; },
+    async top(kind, p) { return { kind, period: p, entities: page.artists.length, items: page.artists.map((x, i) => ({ rank: i + 1, key: x.key, name: x.name, artist: kind === "artist" ? undefined : x.name, plays: x.plays })), meta }; },
+    async coverage() { return { sources: { lastfm_export: { first_day: "2019-01-06", last_day: "2021-03-28", gap_months: [], declared_coverage: [] } }, months_with_multiple_sources: [], meta }; },
+    async weeklySeries() { return page; },
+  };
+  const ds = await createLdeProvider({ client, isSignedIn: () => true }).load();
+  assert.equal(ds.quality.weekly.state, "complete");
+  assert.equal(ds.quality.weekly.confirmedWeeks, 0);
+  assert.equal(ds.timeseries.meta.confirmedWeeks, 0);
+  assert.ok(ds.quality.notes.some((n) => /no week is confirmed/.test(n)));
+  assert.equal(comeback(ds.timeseries), null);
 });
 
 test("parity: a vault week with observed plays but no confirmed coverage is a lower bound", () => {

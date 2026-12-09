@@ -245,8 +245,8 @@ artifacts) are unchanged.
 |---|---|
 | `scripts/listening-data.test.mjs` | Flag, adapters, durations, unchanged snapshot hero, states, sections, controller, late responses, hash invalidation, parity |
 | `scripts/lde-owner-session.test.mjs` | Sign-in against a fake server, storage isolation, allowlist, cache, sign-out, owner switch, rejected refresh, timeout |
-| `scripts/lde/db/self-provider.test.mjs` | The real client against PostgreSQL with the LDE.5 and LDE.6b schema: empty → not ready → ok → stale → rebuilt; measured time equals SQL; the weekly series equal to the snapshot oracle week by week, with identical Timeline, moments and Insights; weekly parity `match`; two sources unreconciled; a newer run of the same build replacing cached reads (real `meta`); owner isolation; shadow mode |
-| `scripts/self-coverage.test.mjs` | Coverage-aware detectors: discontinuous and partially covered histories for comebacks, obsessions, dormancy, post-concert surges and revivals; unconfirmed weeks; timeline axis and unknown-year markup; legacy snapshot fully covered; end-to-end hole between sources; parity lower bound |
+| `scripts/lde/db/self-provider.test.mjs` | The real client against PostgreSQL with the LDE.5 and LDE.6b schema: empty → not ready → ok → stale → rebuilt; measured time equals SQL; the weekly series equal to the snapshot oracle week by week, with identical Timeline, moments and Insights given the same coverage; the run's frozen declared coverage (exactly the two boundary weeks unconfirmed; a batch committed after the build excluded; both after rebuild); an observed-range-only owner with no confirmed week and no silence-based story; weekly parity `incomplete` only at the unconfirmed weeks, nothing `differs`; two sources unreconciled; a newer run of the same build replacing cached reads (real `meta`); owner isolation; shadow mode |
+| `scripts/self-coverage.test.mjs` | Coverage-aware detectors: discontinuous and partially covered histories for comebacks, obsessions, dormancy, post-concert surges and revivals; unconfirmed weeks; timeline axis and unknown-year markup; legacy snapshot fully covered; observed ranges (unknown, partial, undeclared "complete") versus declared complete periods; silence-based stories withheld without confirmation; boundary weeks to the millisecond, adjacent and gapped periods; pages disagreeing on coverage; the coverage report's observed range ignored; parity lower bound |
 | `scripts/lde-weekly.test.mjs` | LDE.6b on the client: legacy week boundaries, the adapter against a snapshot-shaped oracle (any page size, spellings merged), the components on both, partial or inconsistent series refused, uncovered and gap-month weeks left out, provider fallbacks with notes, retry on a projection change between pages, weekly parity with top-40 truncation, yearly lower bounds |
 | `scripts/lde/db/weekly-series.test.mjs` | LDE.6b server: not ready, Sunday 12:00 UTC boundaries and year ends, SQL oracle, source masks, provenance `p2`, pagination and capacity cap, clamping and bad cursors, time-zone independence, owner isolation, anon denied, a `p1` run answering `weekly_not_projected`, the invariant failure, grants, rollback |
 | `scripts/lde/db/projections-scale.test.mjs` | Adds the weekly series at 305,600 observations: page time, contiguous ranks, whole-table oracle, storage per listen, planner cost |
@@ -303,7 +303,12 @@ and isolated per owner like the other projection tables.
   week-year and a verify step `v` before `f`. Each step inserts one
   week-year and returns a natural-key hash; `v` checks that the weekly
   totals equal the run's counted plays and each artist's weekly sum equals
-  its all-time plays (`invariant_weekly` otherwise, and the run fails).
+  its all-time plays (`invariant_weekly` otherwise, and the run fails). It
+  also freezes the **declared coverage of the build's own batches** into the
+  run (`metrics.week_coverage`: source, period, bounds, completeness, basis;
+  no batch ids) and folds it into the step hash, so it is part of the
+  projection hash. A batch committed after the build, or rolled back since,
+  changes nothing in the run.
 - Plays are the LDE.5 definition (qualified or source-asserted; duplicate
   suspects and excluded private sessions, flags 2 and 32, are not plays), so
   the weekly series adds up to the hero total. `srcs` is a per-week source bit mask (bit *i*−1 = the *i*-th
@@ -315,7 +320,8 @@ and isolated per owner like the other projection tables.
   stops at **20,000 artist-weeks** (capacity protection; always at least one
   artist). Returns `entities`, `cursor`, `next_cursor` (null on the last
   page), `week_basis`, `week_years`, `first_week`, `last_week`,
-  `source_bits`, the artists and the run's `meta`. A `p1` run (projected
+  `source_bits`, `coverage` (the run's frozen declared coverage, identical
+  on every page), the artists and the run's `meta`. A `p1` run (projected
   before LDE.6b) answers `available: false, reason: "weekly_not_projected"`;
   projecting again adds the series. A bad cursor is `lde_bad_cursor`.
 - At 305,600 observations: 10 pages, at most 185 ms and 185 KB each;
@@ -340,12 +346,27 @@ and isolated per owner like the other projection tables.
 
 - **Partial series.** A series that is not complete is not used at all; the
   three sections stay on the snapshot.
-- **Weeks no source covers.** In the components a week listed in
-  `weekStarts` without an entry reads as 0. `weekStarts` therefore lists only
-  Sundays some source covers: inside a source's first and last day, and not
-  wholly in its gap months (months without any listen from it). Weeks
-  between sources, before the first or after the last, are left out
-  (unknown), and counted in `meta.uncoveredWeeks` with a note.
+- **An observed range is not coverage.** A source's first and last day,
+  its gap months and an import's observed range only say where plays were
+  seen, not that nothing else was played. A week is **confirmed** only when
+  its whole interval, Sunday 12:00 UTC to the next Sunday 12:00 UTC, lies
+  inside the union of the run's declared periods with completeness
+  `complete` and basis `declared_by_owner` (`lde.coverage`, set when the
+  owner declares an import complete). `partial` and `unknown` periods
+  (every import without a declaration is an `observed_range` of
+  completeness `unknown`), and Companion device batches (which record no
+  coverage), confirm nothing. A boundary week a period only partly covers,
+  including the weeks of a declared export's first and last play, is not
+  confirmed. The coverage report's first and last days and gap months are
+  not used for this at all.
+- **What gets listed.** Confirmed weeks are listed in `weekStarts`, where an
+  artist without an entry has a confirmed 0. A week with observed plays but
+  no confirmation is listed too, and also in `meta.unconfirmedWeekStarts`:
+  unknown for every artist without plays there. A week with neither is left
+  out (unknown for everyone) and counted in `meta.uncoveredWeeks`.
+  `meta.confirmedWeeks` and `meta.declaredCoverage` (periods by
+  completeness) say how much is confirmed; with none, Self notes that
+  stories resting on silence are not told.
 - **Snapshot truncation (parity).** The snapshot keeps the top 40 artists per
   week. In a week listing 40 artists, an absent artist is unknown (at most
   the week's smallest listed count), not 0; only weeks listing fewer than 40
@@ -364,7 +385,7 @@ artist-week is one of:
 |---|---|
 | `played` | plays observed (a fact, whatever the coverage) |
 | `silent` | 0 plays in a week a source is **confirmed** to cover |
-| `unknown` | 0 plays in a week not listed (no source), or listed in `meta.unconfirmedWeekStarts` (plays observed for others, no confirmed coverage) |
+| `unknown` | 0 plays in a week not listed, or listed in `meta.unconfirmedWeekStarts` (plays observed for others, no declared complete coverage) |
 
 | Detector | Silence it claims | Rule |
 |---|---|---|

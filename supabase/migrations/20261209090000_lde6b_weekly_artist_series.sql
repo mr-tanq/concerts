@@ -146,7 +146,7 @@ end $$;
 -- its all-time count. A mismatch fails the run (it never completes).
 create function lde._proj_step_week_verify(pr lde.proj_runs) returns jsonb
 language plpgsql set search_path = pg_catalog, pg_temp as $$
-declare v_weekly bigint; v_days bigint; v_bad bigint; v_rows bigint; v_pairs bigint; v_artists bigint;
+declare v_weekly bigint; v_days bigint; v_bad bigint; v_rows bigint; v_pairs bigint; v_artists bigint; v_cov jsonb;
 begin
   select coalesce(sum(w.total), 0), count(*), coalesce(sum(cardinality(w.wk)), 0), count(distinct w.artist_id)
     into v_weekly, v_rows, v_pairs, v_artists
@@ -163,8 +163,23 @@ begin
     return jsonb_build_object('failure', 'invariant_weekly', 'detail', jsonb_build_object(
       'weekly_plays', v_weekly, 'plays', v_days, 'artists_mismatched', v_bad));
   end if;
+  -- Declared coverage of the batches IN THIS BUILD, frozen into the run (a
+  -- batch committed after the build, or rolled back since, never confirms
+  -- anything about this run). Natural keys only (no batch ids), so the hash
+  -- stays independent of import order. Only 'complete' periods can confirm
+  -- silence; 'partial' and 'unknown' (an observed range) never do.
+  select coalesce(jsonb_agg(jsonb_build_object('source', c.source_kind::text,
+           'from', lower(c.period), 'to', upper(c.period),
+           'from_inclusive', lower_inc(c.period), 'to_inclusive', upper_inc(c.period),
+           'completeness', c.completeness, 'basis', c.basis)
+         order by c.source_kind::text, lower(c.period), upper(c.period), c.completeness, c.basis), '[]'::jsonb)
+    into v_cov
+  from lde.coverage c join lde.builds b on b.id = pr.build_id
+  where c.owner_id = pr.owner_id and c.batch_id = any(b.batch_ids);
+  update lde.proj_runs set metrics = metrics || jsonb_build_object('week_coverage', v_cov) where id = pr.id;
   execute format('analyze lde.%I', 'proj_week_r' || pr.id);   -- planner statistics for the paged reads
-  return jsonb_build_object('hash', concat_ws(':', 'weekly', v_weekly, v_rows, v_pairs, v_artists));
+  return jsonb_build_object('hash', concat_ws(':', 'weekly', v_weekly, v_rows, v_pairs, v_artists,
+    encode(pg_catalog.sha256(convert_to(v_cov::text, 'UTF8')), 'hex')));
 end $$;
 
 -- ---------------------------------------------------------------------
@@ -416,8 +431,10 @@ begin
     'returned', v_returned, 'pairs', v_pairs,
     'next_cursor', case when p_cursor + v_returned < v_total then p_cursor + v_returned end,
     'artists', v_page,
+    -- The declared coverage of this run's build, frozen when it was projected.
+    'coverage', coalesce(pr.metrics -> 'week_coverage', '[]'::jsonb),
     'meta', lde._proj_meta(pr) || jsonb_build_object('weekly_note',
-      'Weeks with no entry for an artist had no counted play by that artist in this run. Artists on later pages are not absent: read until next_cursor is null.'));
+      'Weeks with no entry for an artist had no counted play by that artist in this run. That is silence only where coverage declares the period complete: an observed range (completeness unknown) or a partial period is not proof that nothing was played. Artists on later pages are not absent: read until next_cursor is null.'));
 end $$;
 
 -- ---------------------------------------------------------------------

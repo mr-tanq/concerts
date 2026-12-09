@@ -142,12 +142,14 @@ export function createLdeProvider({ client, isSignedIn }) {
       let timeseries = null;
       if (r.weekly.pages) {
         try {
-          const w = weeklyToTimeseries(r.weekly.pages, { coverage: r.coverage, computedAt: r.meta?.computed_at || null });
+          const w = weeklyToTimeseries(r.weekly.pages, { computedAt: r.meta?.computed_at || null });
           timeseries = w.timeseries;
           capabilities.add("weeklyArtistSeries");
           quality.weekly = { state: "complete", ...w.info };
-          if (w.info.uncoveredWeeks > 0)
-            quality.notes.push(`${w.info.uncoveredWeeks} week${w.info.uncoveredWeeks === 1 ? " is" : "s are"} not covered by any source: shown as unknown, never as silence, and no story spans ${w.info.uncoveredWeeks === 1 ? "it" : "them"}.`);
+          if (w.info.confirmedWeeks === 0)
+            quality.notes.push("No import declares its period complete, so no week is confirmed: stories that rest on silence (a return after a gap, a quiet period, “barely listened before” a show) are not told.");
+          else if (w.info.uncoveredWeeks > 0)
+            quality.notes.push(`${w.info.uncoveredWeeks} week${w.info.uncoveredWeeks === 1 ? " is" : "s are"} without declared complete coverage: shown as unknown, never as silence, and no story spans ${w.info.uncoveredWeeks === 1 ? "it" : "them"}.`);
           if (w.info.unconfirmedWeeks > 0)
             quality.notes.push(`${w.info.unconfirmedWeeks} week${w.info.unconfirmedWeeks === 1 ? " has" : "s have"} plays but no confirmed source coverage: artists without plays there are unknown, not silent.`);
         } catch (e) {

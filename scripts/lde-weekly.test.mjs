@@ -61,11 +61,17 @@ function syntheticListens() {
   return out;
 }
 
+/** A declared coverage period as the run freezes it (lde.coverage of the build's batches). */
+const declared = (source, from, to, completeness = "complete") => ({ source, from, to, from_inclusive: true, to_inclusive: true,
+  completeness, basis: completeness === "complete" ? "declared_by_owner" : "observed_range" });
+// Complete, declared by the owner, well around the synthetic history (2019-2021).
+const COVER_ALL = [declared("lastfm_export", "2018-12-01T00:00:00+00:00", "2022-01-31T00:00:00+00:00")];
+
 const META = (o = {}) => ({ build_id: 7, projection_run_id: 3, projection_hash: "h1", versions: { projection: "p2" },
   timezone: "Europe/Amsterdam", computed_at: "2026-12-08T10:00:00.000Z", needs_rebuild: false, cross_source_reconciled: false, ...o });
 
 /** Pages as lde_weekly_artist_series returns them (one vault artist per distinct spelling). */
-function pagesFrom(listens, { limit = 3, meta = META() } = {}) {
+function pagesFrom(listens, { limit = 3, meta = META(), coverage = COVER_ALL } = {}) {
   const by = new Map();
   for (const l of listens) {
     const a = by.get(l.name) || { name: l.name, plays: 0, cells: new Map() };
@@ -90,7 +96,7 @@ function pagesFrom(listens, { limit = 3, meta = META() } = {}) {
   });
   const week_years = Object.fromEntries([...years].sort().map((y) => [String(y), iso(anchor(y))]));
   const common = { available: true, week_basis: { start: "Sunday 12:00 UTC" }, week_years,
-    first_week: iso(Math.min(...weekTimes)), last_week: iso(Math.max(...weekTimes)), source_bits: SOURCES, entities: artists.length, meta };
+    first_week: iso(Math.min(...weekTimes)), last_week: iso(Math.max(...weekTimes)), source_bits: SOURCES, entities: artists.length, coverage, meta };
   const pages = [];
   for (let c = 0; c < artists.length; c += limit) {
     const slice = artists.slice(c, c + limit);
@@ -122,7 +128,6 @@ function oracleTimeseries(listens) {
     artists: Object.fromEntries(Object.entries(artists).map(([k, a]) => [k, { name: a.name, weeks: a.weeks }])) };
 }
 
-const COVER_ALL = { sources: { lastfm_export: { first_day: "2019-01-01", last_day: "2021-12-31", gap_months: [] } } };
 
 // ---------------------------------------------------------------- adapter
 test("legacy weeks: Sunday 12:00 UTC to Sunday 12:00 UTC, keyed by the Sunday, whatever the time zone", () => {
@@ -144,7 +149,7 @@ test("legacy weeks: Sunday 12:00 UTC to Sunday 12:00 UTC, keyed by the Sunday, w
 test("the adapter rebuilds the snapshot's shape exactly: same weeks, same per-artist counts, spellings merged", () => {
   const listens = syntheticListens();
   const oracle = oracleTimeseries(listens);
-  const { timeseries, info } = weeklyToTimeseries(pagesFrom(listens), { coverage: COVER_ALL, computedAt: "2026-12-08T10:00:00.000Z" });
+  const { timeseries, info } = weeklyToTimeseries(pagesFrom(listens), { computedAt: "2026-12-08T10:00:00.000Z" });
   assert.deepEqual(timeseries.meta.weekStarts, oracle.meta.weekStarts);
   assert.deepEqual(timeseries.artists, oracle.artists);
   assert.equal(timeseries.meta.source, "lde");
@@ -156,14 +161,14 @@ test("the adapter rebuilds the snapshot's shape exactly: same weeks, same per-ar
   assert.equal(timeseries.artists[normalizeArtistKey(NAMES[0])].weeks["2020-06-07"] >= 2, true);
   assert.equal(timeseries.artists[normalizeArtistKey(NAMES[1])].weeks["2020-12-27"] >= 1, true);
   // Page size does not change the result.
-  assert.deepEqual(weeklyToTimeseries(pagesFrom(listens, { limit: 1 }), { coverage: COVER_ALL }).timeseries.artists, oracle.artists);
-  assert.deepEqual(weeklyToTimeseries(pagesFrom(listens, { limit: 50 }), { coverage: COVER_ALL }).timeseries.artists, oracle.artists);
+  assert.deepEqual(weeklyToTimeseries(pagesFrom(listens, { limit: 1 })).timeseries.artists, oracle.artists);
+  assert.deepEqual(weeklyToTimeseries(pagesFrom(listens, { limit: 50 })).timeseries.artists, oracle.artists);
 });
 
 test("the Listening Timeline, editorial moments and Insights read the vault series exactly as the snapshot-shaped oracle", () => {
   const listens = syntheticListens();
   const oracle = oracleTimeseries(listens);
-  const { timeseries } = weeklyToTimeseries(pagesFrom(listens), { coverage: COVER_ALL, computedAt: oracle.meta.lastUpdated });
+  const { timeseries } = weeklyToTimeseries(pagesFrom(listens), { computedAt: oracle.meta.lastUpdated });
   const now = new Date("2021-12-20T12:00:00Z");
   const concerts = [{ artist: NAMES[2], date: "2021-10-20", venue: "Synthetic Hall", city: "Nowhere" }];
   const a = computeListeningLife(timeseries, concerts, { now }), b = computeListeningLife(oracle, concerts, { now });
@@ -191,28 +196,34 @@ test("a partial or inconsistent series is never used: missing pages, open cursor
   assert.equal(code(() => weeklyToTimeseries([{ available: false, reason: "weekly_not_projected" }])), "not_projected");
 });
 
-test("weeks no source covers are left out (unknown), never zero; a week with plays is always kept", () => {
-  // Two artists, plays in 2019 and 2021 only; Last.fm covers 2019, Spotify 2021 with a gap month.
+test("only weeks wholly inside declared complete periods are confirmed; observed plays elsewhere are listed unconfirmed", () => {
+  // Plays in 2019 and 2021 only; Last.fm declared complete around March 2019,
+  // Spotify declared complete for spring 2021 and for June-10 July 2021 (May not declared).
   const listens = [
     { name: "Synthetic Alpha", t: Date.UTC(2019, 2, 6, 15), src: 1 },
     { name: "Synthetic Alpha", t: Date.UTC(2021, 2, 3, 15), src: 2 },
     { name: "Synthetic Béta", t: Date.UTC(2021, 6, 7, 15), src: 2 },
   ];
-  const coverage = { sources: {
-    lastfm_export: { first_day: "2019-03-06", last_day: "2019-03-06", gap_months: [] },
-    spotify_extended: { first_day: "2021-03-03", last_day: "2021-07-07", gap_months: ["2021-05"] },
-  } };
-  const { timeseries, info } = weeklyToTimeseries(pagesFrom(listens, { limit: 5 }), { coverage });
-  const ws = timeseries.meta.weekStarts;
-  assert.ok(ws.includes("2019-03-03") && ws.includes("2021-02-28") && ws.includes("2021-07-04"), "weeks with plays");
-  assert.ok(!ws.some((w) => w > "2019-03-10" && w < "2021-02-21"), "the hole between sources is unknown, not zero");
-  assert.ok(!ws.includes("2021-05-09") && !ws.includes("2021-05-16"), "a week wholly in a gap month is unknown");
-  assert.ok(ws.includes("2021-04-25") && ws.includes("2021-05-30"), "a week touching a month with listens stays");
+  const coverage = [
+    declared("lastfm_export", "2019-03-01T00:00:00+00:00", "2019-03-20T00:00:00+00:00"),
+    declared("spotify_extended", "2021-02-25T00:00:00+00:00", "2021-04-30T00:00:00+00:00"),
+    declared("spotify_extended", "2021-06-01T00:00:00+00:00", "2021-07-10T00:00:00+00:00"),
+  ];
+  const { timeseries, info } = weeklyToTimeseries(pagesFrom(listens, { limit: 5, coverage }));
+  const ws = timeseries.meta.weekStarts, un = timeseries.meta.unconfirmedWeekStarts;
+  assert.ok(ws.includes("2019-03-03") && ws.includes("2021-02-28") && ws.includes("2021-07-04"), "weeks with plays are always listed");
+  assert.ok(!ws.some((w) => w > "2019-03-10" && w < "2021-02-21"), "the hole between declared periods is unknown, not zero");
+  assert.ok(!ws.some((w) => w >= "2021-04-25" && w <= "2021-05-30"), "May is not declared: unknown, including the weeks at its edges");
+  assert.ok(ws.includes("2021-04-18") && ws.includes("2021-06-06"), "full weeks inside the periods are confirmed");
+  assert.deepEqual(un, ["2021-07-04"], "the week of 7 July runs past 10 July: plays observed, coverage not confirmed");
+  assert.equal(info.confirmedWeeks, ws.length - un.length);
   assert.equal(info.uncoveredWeeks, timeseries.meta.uncoveredWeeks);
   assert.ok(info.uncoveredWeeks > 90);
-  // No coverage report at all: only weeks with plays are listed.
-  const bare = weeklyToTimeseries(pagesFrom(listens, { limit: 5 }), { coverage: null }).timeseries;
+  // No declared period at all: only weeks with plays are listed, and none is confirmed.
+  const bare = weeklyToTimeseries(pagesFrom(listens, { limit: 5, coverage: [] })).timeseries;
   assert.deepEqual(bare.meta.weekStarts, ["2019-03-03", "2021-02-28", "2021-07-04"]);
+  assert.deepEqual(bare.meta.unconfirmedWeekStarts, bare.meta.weekStarts);
+  assert.equal(bare.meta.confirmedWeeks, 0);
 });
 
 // ---------------------------------------------------------------- provider
@@ -274,7 +285,7 @@ test("the provider serves the weekly series only complete: Timeline, moments and
   assert.equal(ds.state, "ok");
   assert.ok(ds.capabilities.has("weeklyArtistSeries"));
   assert.equal(ds.quality.weekly.state, "complete");
-  assert.deepEqual(ds.timeseries.artists, weeklyToTimeseries(pagesFrom(listens), { coverage: COVER_ALL }).timeseries.artists);
+  assert.deepEqual(ds.timeseries.artists, weeklyToTimeseries(pagesFrom(listens)).timeseries.artists);
   assert.deepEqual(client.calls.filter((c) => c.startsWith("weekly")), ["weekly:0", "weekly:3", "weekly:6"]);
   const snap = snapshotDataset({ meta: {}, profile: { totalScrobbles: 1 } }, oracleTimeseries(listens));
   const v = selfView(snap, ds);

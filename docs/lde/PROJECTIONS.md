@@ -251,7 +251,10 @@ per listen at 305,600 observations; the whole run 13.6 MB, 47.5 bytes per
 listen, peak 90.4 within the 100-byte estimate). It is part of the run:
 listed in `_proj_tables`, partitioned per run, dropped with it, chained into
 the run hash, and verified by step `v` (weekly totals equal the counted
-plays; per-artist sums equal the all-time artist rows). Projection version
-`p2`. Benchmarks, the RPC, the week basis and the client are in
+plays; per-artist sums equal the all-time artist rows). Step `v` also
+freezes the declared coverage of the build's batches into the run
+(`metrics.week_coverage`) and into its hash; only periods the owner declared
+complete confirm silence in a week (SELF_INTEGRATION.md §11.5). Projection
+version `p2`. Benchmarks, the RPC, the week basis and the client are in
 SELF_INTEGRATION.md section 11; apply and rollback in PRODUCTION_DEPLOYMENT.md
 section 10. `lde6b-rollback.sql` restores the LDE.5 functions byte for byte.
