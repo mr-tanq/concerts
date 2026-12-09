@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-12-09T01:10:54.617Z",
+    "lastUpdated": "2026-12-09T12:46:07.932Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -455,6 +455,106 @@
         "kind": "lateStart",
         "status": "notYet",
         "askedOn": "2026-12-08"
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2026-12-16",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": "19:30",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.tivolivredenburg.nl/agenda/22804567/arstidir-16-12-2026",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-09T12:46:05.374Z",
+          "evidence": "Deuren open 19:30",
+          "at": "2026-12-16T18:30:00.000Z"
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [],
+        "main": {
+          "name": "Árstíðir",
+          "time": "20:15",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.tivolivredenburg.nl/agenda/22804567/arstidir-16-12-2026",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-09T12:46:05.374Z",
+          "evidence": "Aanvang 20:15",
+          "at": "2026-12-16T19:15:00.000Z"
+        },
+        "end": {
+          "name": "END",
+          "time": "22:29",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.tivolivredenburg.nl/agenda/22804567/arstidir-16-12-2026",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-09T12:46:05.374Z",
+          "evidence": "endDate: 2026-12-16T22:29",
+          "at": "2026-12-16T21:29:00.000Z"
+        },
+        "sources": [
+          {
+            "url": "https://www.tivolivredenburg.nl/agenda/22804567/arstidir-16-12-2026",
+            "kind": "official",
+            "label": "tivolivredenburg.nl",
+            "checkedAt": "2026-12-09T12:46:05.374Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-09T12:46:05.374Z",
+        "lastAttemptAt": "2026-12-09T12:46:05.374Z",
+        "checks": {
+          "initial": "2026-12-09T12:46:05.374Z"
+        },
+        "lastError": null,
+        "noSupport": {
+          "url": "https://www.tivolivredenburg.nl/agenda/22804567/arstidir-16-12-2026",
+          "kind": "official",
+          "label": "tivolivredenburg.nl",
+          "checkedAt": "2026-12-09T12:46:05.374Z"
+        },
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-09T12:46:05.374Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://tivolivredenburg.nl/agenda/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.tivolivredenburg.nl/agenda/page/2/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://tivolivredenburg.nl/agenda/page/2/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://tivolivredenburg.nl/agenda/page/3/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.tivolivredenburg.nl/agenda/22804567/arstidir-16-12-2026",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.tivolivredenburg.nl/agenda/22804567/arstidir-16-12-2026",
+              "status": "verified"
+            }
+          ],
+          "configured": [
+            "tivolivredenburg.nl"
+          ],
+          "requests": 5
+        },
+        "availability": "published"
       }
     },
     {
@@ -4456,7 +4556,7 @@
         },
         "sources": [],
         "lastCheckedAt": null,
-        "lastAttemptAt": "2026-12-08T03:11:24.987Z",
+        "lastAttemptAt": "2026-12-09T12:46:05.374Z",
         "checks": {},
         "lastError": "No matching source could be checked",
         "noSupport": null,
