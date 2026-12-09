@@ -68,9 +68,11 @@ this.
 
 ## 3. Owner sign-in
 
-`js/lde/owner-auth.js` uses Supabase Auth email one-time codes:
-`/auth/v1/otp` with `create_user: false` (it never creates a user), then
-`/auth/v1/verify`, refresh, and `/auth/v1/logout?scope=local`.
+`js/lde/owner-auth.js` signs in with Supabase's **default Magic Link, using
+PKCE** (section 3a): `/auth/v1/otp` with `create_user: false` (it never creates
+a user) and an S256 code challenge, then `/auth/v1/token?grant_type=pkce`,
+refresh, and `/auth/v1/logout?scope=local`. The numeric one-time code
+(`/auth/v1/verify`) remains as a fallback for a template that shows the code.
 
 - Separate from every other credential: it never reads or sends the Spotify
   OAuth tokens, the relay secret, the GitHub token or Companion credentials
@@ -100,9 +102,74 @@ a finished refresh clears only its own slot.
   `cache: "no-store"` and `credentials: "omit"`. The service worker ignores
   cross-origin requests, so vault responses are never cached by it.
 
-Prerequisites (owner, not done by this change): email sign-in enabled, new
-sign-ups disabled, the code in the email template. See
+Prerequisites (owner): email sign-in enabled, new sign-ups disabled, Site URL
+and Redirect URLs set to `https://mr-tanq.github.io/concerts/` (done 9 December
+2026). No email template change and no custom SMTP. See
 [PRODUCTION_DEPLOYMENT.md](PRODUCTION_DEPLOYMENT.md) §9.
+
+## 3a. Magic Link with PKCE (9 December 2026)
+
+Supabase's default Magic Link email contains only a link, so the earlier
+numeric-code sign-in could not work without editing the template (which needs
+custom SMTP). The flow:
+
+1. **Request (Settings → "Email me a sign-in link").** The tab makes a random
+   request id (16 bytes) and a PKCE code verifier (32 random bytes). The
+   verifier is kept **only in this tab's `sessionStorage`**
+   (`lm_lde_owner_pkce`, with a one-hour expiry, the link's lifetime). The
+   server receives the email, `create_user: false`, and the verifier's SHA-256
+   challenge (`code_challenge_method: s256`), with
+   `redirect_to=https://mr-tanq.github.io/concerts/?lm_vault_auth=<id>`. The
+   shared `localStorage` gets the request id only (`lm_lde_owner_link_request`,
+   no secret), so that a redirect without the id is still recognised.
+2. **The link.** Supabase verifies the emailed token and redirects to that
+   address with `&code=<authorization code>`, or with `error_code=…` (in the
+   query or the fragment).
+3. **Landing (`js/lde/auth-callback.js`).** Imported statically by `app.js`
+   and run as its first statement, before the Spotify login handler (which
+   also reads `?code=`; Spotify's always carries `state=mirror`, Supabase's
+   never does). It removes the code, the request id, any error and any
+   token-like fragment from the address with `history.replaceState`, so
+   nothing remains in the address bar, the history entry, a bookmark or a
+   reload. The service worker already stores the page under a query-less key.
+   Errors show a fixed message for known codes only; the server's
+   `error_description` (any text, in a crafted link) is never shown. Tokens
+   in a fragment (an implicit flow this app never requests) are discarded.
+4. **Exchange.** The code is worthless without the requesting tab's verifier:
+   - **Same tab** (a desktop browser that reuses the tab): exchanged at once.
+   - **New tab** (an email app opens links in a new tab; on Android usually a
+     Chrome tab or a Chrome Custom Tab, which share Chrome's storage): the
+     landing tab **parks** `{ id, code, expiresAt }` in `localStorage` for at
+     most 5 minutes under `lm_lde_owner_handoff`, keeps no copy, and says
+     "go back to the tab where you asked". The requesting tab takes it on the
+     `storage` event or when it returns to the foreground (`focus`,
+     `pageshow`, `visibilitychange`), so a tab Android froze or discarded in
+     the background still finishes when the owner switches back. It deletes
+     the parked code, exchanges it with its verifier, deletes the verifier,
+     and the landing tab then says "signed in in your other tab". The session
+     stays where it was asked for (this tab only, as before), never in the
+     landing tab.
+   - **Another browser or device**, or an in-app browser (a WebView with its
+     own storage): the code cannot be used. The owner is told to request a
+     new link and open it in the same browser. (The emailed token is single
+     use, so re-opening the same link fails.)
+5. **Single use, bound to the request.** The verifier is deleted before the
+   exchange; a new request replaces the old one; a parked code is taken only
+   by the tab whose pending request id matches. A crafted link with the right
+   id but someone else's code fails PKCE, so it cannot sign the owner into
+   another account (login CSRF).
+
+**Not device-validated.** The Android behaviour above (Custom Tabs and the
+installed app sharing Chrome's storage, a frozen tab receiving the event
+when resumed) follows Chrome's documented behaviour and was exercised in a
+headless Chromium with two tabs. It was **not** tested on the owner's phone.
+Mail scanners that open links before the owner does consume the single-use
+token; the owner then sees "expired or already used" and requests a new link.
+
+Tests: `scripts/lde-magic-link.test.mjs` (PKCE, stripping, same tab, new tab
+and handoff, expiry, crafted links, errors, Spotify untouched, fragment
+tokens, epochs, watchers) and the privacy guard (the code is captured before
+the Spotify handler; storage keys and their contents).
 
 ## 4. The reviewed client
 

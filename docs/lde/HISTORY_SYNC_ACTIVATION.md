@@ -120,7 +120,7 @@ owner's approval.
 
 The controls are in Settings → Listening Vault (preview) → *Companion
 history*. They appear only when the vault preview flag is on and the owner is
-signed in, with the email one-time code, as the owner.
+signed in as the owner with the email sign-in link (Magic Link, PKCE).
 
 | Control | RPC | Notes |
 |---|---|---|

@@ -138,7 +138,7 @@ test(".gitignore keeps backups and raw exports out of the repository", () => {
 // client, listening-data layer) is isolated, persists no response and logs
 // nothing.
 // ---------------------------------------------------------------------
-const VAULT_FILES = ["js/lde/owner-auth.js", "js/lde/owner-client.js", "js/lde/device-admin.js",
+const VAULT_FILES = ["js/lde/owner-auth.js", "js/lde/owner-client.js", "js/lde/device-admin.js", "js/lde/auth-callback.js",
   ...readdirSync(path.join(ROOT, "js/listening-data")).filter((n) => n.endsWith(".js")).map((n) => `js/listening-data/${n}`)];
 const code = (f) => readFileSync(path.join(ROOT, f), "utf8").replace(/^\s*\/\/.*$/gm, "");
 
@@ -146,18 +146,29 @@ test("the vault path persists no private response and logs nothing", () => {
   for (const f of VAULT_FILES) {
     const t = code(f);
     assert.doesNotMatch(t, /\bindexedDB\b|\bcaches\.|\bdocument\.cookie\b|console\.(log|info|debug|table|dir)\b/, f);
-    if (f !== "js/listening-data/flags.js") assert.doesNotMatch(t, /\blocalStorage\b/, `${f} must not use localStorage`);
-    if (f !== "js/lde/owner-auth.js") assert.doesNotMatch(t, /\bsessionStorage\b/, `${f} must not use sessionStorage`);
+    // localStorage: the flag (a preference), and for the Magic Link the request
+    // id (no secret) and the briefly parked one-time code (auth-callback.js).
+    if (!["js/listening-data/flags.js", "js/lde/owner-auth.js", "js/lde/auth-callback.js"].includes(f))
+      assert.doesNotMatch(t, /\blocalStorage\b/, `${f} must not use localStorage`);
+    if (!["js/lde/owner-auth.js", "js/lde/auth-callback.js"].includes(f)) assert.doesNotMatch(t, /\bsessionStorage\b/, `${f} must not use sessionStorage`);
   }
   // The flag is the only thing kept in localStorage: a preference, not data.
   assert.deepEqual([...code("js/listening-data/flags.js").matchAll(/setItem\(([^,]+),/g)].map((m) => m[1].trim()), ["LDE_FLAG_KEY"]);
   // The session keeps one key, and never an access token.
   const auth = code("js/lde/owner-auth.js");
-  assert.deepEqual([...auth.matchAll(/setItem\(([^,]+),/g)].map((m) => m[1].trim()), ["OWNER_SESSION_KEY"]);
+  assert.deepEqual([...auth.matchAll(/setItem\(([^,]+),/g)].map((m) => m[1].trim()), ["OWNER_SESSION_KEY", "PENDING_KEY", "REQUEST_KEY"]);
+  // The verifier stays in this tab's sessionStorage; the shared localStorage gets the request id only.
+  assert.match(auth, /storage\?\.setItem\(PENDING_KEY, JSON\.stringify\(\{ id, verifier, expiresAt \}\)\)/);
+  assert.match(auth, /local\?\.setItem\(REQUEST_KEY, JSON\.stringify\(\{ id, expiresAt \}\)\)/);
+  // The landing page parks only { id, code, expiresAt } under one key, and writes nothing else.
+  const cb = code("js/lde/auth-callback.js");
+  assert.deepEqual([...cb.matchAll(/\bwrite\(([^,]+), ([^,]+),/g)].map((m) => `${m[1]} ${m[2]}`), ["local HANDOFF_KEY"]);
+  assert.match(cb, /write\(local, HANDOFF_KEY, \{ id, code, expiresAt: now\(\) \+ HANDOFF_TTL_MS \}\)/);
   assert.match(auth, /writeStored\(\{ userId: session\.user\.id, refreshToken: session\.refresh_token \}\)/);
   // Every vault request bypasses the HTTP cache and sends no cookies.
   for (const f of ["js/lde/owner-auth.js", "js/lde/owner-client.js", "js/lde/device-admin.js"]) {
     const t = code(f);
+    assert.doesNotMatch(t, /\bfetchFn\([^)]*\?code=|access_token=|refresh_token=/, `${f} puts no token in a URL`);
     assert.match(t, /cache: "no-store"/, f);
     assert.match(t, /credentials: "omit"/, f);
   }
@@ -228,4 +239,24 @@ test("only the app bridge constructs the device admin; Settings imports its cons
   assert.doesNotMatch(code("js/listening-data/history-settings.js"), /createDeviceAdmin|deviceAdmin\(|fetch\(/);
   // A pairing code is shown, never stored.
   assert.doesNotMatch(code("js/listening-data/history-settings.js"), /Storage|setItem|indexedDB/);
+});
+
+// ---------------------------------------------------------------------
+// Magic Link (PKCE): the code never stays in the address, never reaches the
+// Spotify handler, and no error text from the server is shown.
+// ---------------------------------------------------------------------
+test("the vault sign-in callback is stripped first, before the Spotify login handler", () => {
+  const app = readFileSync(path.join(ROOT, "js/app.js"), "utf8");
+  const capture = app.indexOf("const vaultCallback = captureVaultAuthCallback();");
+  assert.ok(capture > 0, "app.js captures the callback at module start");
+  assert.ok(capture < app.indexOf("async function init()") && capture < app.indexOf("initMirror({"), "before init and Mirror (Spotify)");
+  assert.ok(app.lastIndexOf("\nimport ", capture) < capture && !/\n(?:const|let|function|async)\b/.test(app.slice(app.indexOf("\n", app.lastIndexOf("\nimport ", capture) + 1), capture).replace(/^\/\/.*$/gm, "")),
+    "the first statement after the imports");
+  // Only known codes are rendered; the callback handler never shows server text.
+  assert.doesNotMatch(app, /error_description/);
+  const cb = code("js/lde/auth-callback.js");
+  assert.match(cb, /ERROR_RE\.test\(rawError\) \? rawError : "link_error"/);
+  assert.match(cb, /history\?\.replaceState/);
+  // Spotify's handler is unchanged: it still owns ?code= with state.
+  assert.match(readFileSync(path.join(ROOT, "js/spotify-auth.js"), "utf8"), /url\.searchParams\.set\("state", "mirror"\);/);
 });
