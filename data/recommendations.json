@@ -1,8 +1,8 @@
 {
   "$schema": "Listening Mirror Recommendations Schema v2",
   "meta": {
-    "lastUpdated": "2026-12-09T01:14:03.395Z",
-    "discoveryFetchedAt": "2026-12-09T01:14:03.395Z",
+    "lastUpdated": "2026-12-09T22:09:31.996Z",
+    "discoveryFetchedAt": "2026-12-09T22:09:31.996Z",
     "listening": {
       "source": "snapshot",
       "fetchedAt": "2026-11-30T19:10:07.264Z",
@@ -15,12 +15,12 @@
     "runStatus": "DEGRADED",
     "crawl": {
       "daysTotal": 549,
-      "daysFresh": 1,
-      "daysCached": 548,
+      "daysFresh": 549,
+      "daysCached": 0,
       "daysStale": 0,
       "daysMissing": 0,
       "concertsFailed": 0,
-      "concertsOpened": 0,
+      "concertsOpened": 6,
       "rejectedByLineup": 0
     },
     "festivals": {
@@ -34,8 +34,8 @@
       "revisited": 0,
       "official": {
         "sources": 2,
-        "verified": 0,
-        "reused": 2,
+        "verified": 2,
+        "reused": 0,
         "failed": 0,
         "published": 2,
         "merge": {
@@ -46,5 +46,157 @@
       }
     }
   },
-  "concerts": []
+  "concerts": [
+    {
+      "id": "rec-podiuminfo-506646",
+      "source": "podiuminfo",
+      "sourceId": "506646",
+      "artist": "Blaze Bayley",
+      "lineup": [
+        "Blaze Bayley"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Blaze Bayley"
+      ],
+      "date": "2027-03-02",
+      "time": null,
+      "venue": "Iduna",
+      "city": "Drachten",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/53068/100_Blaze_Bayley_1.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/506646/Blaze-Bayley-Iron-Maiden-anniversary/Iduna/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Blaze Bayley",
+        "matchedArtists": [
+          "Blaze Bayley"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-09T22:09:31.996Z",
+      "lastSeenAt": "2026-12-09T22:09:31.996Z"
+    },
+    {
+      "id": "rec-podiuminfo-506652",
+      "source": "podiuminfo",
+      "sourceId": "506652",
+      "artist": "Jungle by Night",
+      "lineup": [
+        "Jungle by Night"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Jungle by Night"
+      ],
+      "date": "2027-03-25",
+      "time": null,
+      "venue": "Hedon",
+      "city": "Zwolle",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/53027/100_Jungle_By_Night_4.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/146607/cd/Jungle-by-Night-Bar-Dancing/Hedon/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/506652/Jungle-by-Night-Bar-Dancing/Hedon/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Jungle by Night",
+        "matchedArtists": [
+          "Jungle by Night"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-09T22:09:31.996Z",
+      "lastSeenAt": "2026-12-09T22:09:31.996Z"
+    },
+    {
+      "id": "rec-podiuminfo-506581",
+      "source": "podiuminfo",
+      "sourceId": "506581",
+      "artist": "Jungle by Night",
+      "lineup": [
+        "Jungle by Night"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Jungle by Night"
+      ],
+      "date": "2027-04-02",
+      "time": null,
+      "venue": "Patronaat",
+      "city": "Haarlem",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/53027/100_Jungle_By_Night_4.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/146593/cd/Jungle-By-Night/Patronaat/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/506581/Jungle-by-Night/Patronaat/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Jungle by Night",
+        "matchedArtists": [
+          "Jungle by Night"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-09T22:09:31.996Z",
+      "lastSeenAt": "2026-12-09T22:09:31.996Z"
+    },
+    {
+      "id": "rec-podiuminfo-506675",
+      "source": "podiuminfo",
+      "sourceId": "506675",
+      "artist": "Septicflesh",
+      "lineup": [
+        "Septicflesh",
+        "Old Man's Child"
+      ],
+      "supportingArtists": [
+        "Old Man's Child"
+      ],
+      "matchedArtists": [
+        "Septicflesh"
+      ],
+      "date": "2027-10-22",
+      "time": null,
+      "venue": "Doornroosje",
+      "city": "Nijmegen",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/57045/100_Septicflesh_2.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/506675/Septicflesh-Old-Mans-Child/Doornroosje/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Septicflesh",
+        "matchedArtists": [
+          "Septicflesh"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-09T22:09:31.996Z",
+      "lastSeenAt": "2026-12-09T22:09:31.996Z"
+    }
+  ]
 }
