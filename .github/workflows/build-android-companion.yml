@@ -58,6 +58,20 @@ jobs:
       - name: Build debug APK and the activation candidate
         run: ./gradlew --no-daemon :app:assembleDebug :app:assembleHistorySync
 
+      # Regression guard: the history upload job needs ACCESS_NETWORK_STATE
+      # (setRequiredNetworkType) and RECEIVE_BOOT_COMPLETED (setPersisted);
+      # check the built APKs' merged manifests, not just the source.
+      - name: Verify APK permissions
+        run: |
+          AAPT2="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2"
+          for APK in app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/historySync/app-historySync.apk; do
+            PERMS="$("$AAPT2" dump permissions "$APK")"
+            for P in android.permission.INTERNET android.permission.ACCESS_NETWORK_STATE android.permission.RECEIVE_BOOT_COMPLETED; do
+              echo "$PERMS" | grep -q "name='$P'" || { echo "::error::$APK lacks $P"; exit 1; }
+            done
+            echo "$APK: required permissions present"
+          done
+
       - name: Show APK checksum
         run: |
           APK=app/build/outputs/apk/debug/app-debug.apk

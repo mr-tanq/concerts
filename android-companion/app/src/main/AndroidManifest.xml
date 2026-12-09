@@ -13,6 +13,11 @@
 
     <!-- Relay transport (Phase 1B-2). No location. Ambient audio is opt-in below. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- History sync (LDE.4b): the upload job's JobInfo.setRequiredNetworkType()
+         needs this; without it JobScheduler.schedule() throws a
+         SecurityException (enforced for apps targeting Android 14+).
+         Normal permission, granted at install, no prompt. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- Keepalive so MediaSession observation and the 20s relay heartbeat
          are not suspended when the UI is backgrounded or the screen is

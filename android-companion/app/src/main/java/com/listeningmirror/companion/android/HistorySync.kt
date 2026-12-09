@@ -12,6 +12,9 @@ import com.listeningmirror.companion.logic.sync.HistorySyncActivation
 import com.listeningmirror.companion.logic.sync.JobPlan
 import com.listeningmirror.companion.logic.sync.RunGate
 import com.listeningmirror.companion.logic.sync.RunOutcome
+import com.listeningmirror.companion.logic.sync.ScheduleFailure
+import com.listeningmirror.companion.logic.sync.ScheduleHealth
+import com.listeningmirror.companion.logic.sync.ScheduleResult
 import com.listeningmirror.companion.logic.sync.SyncBlock
 import com.listeningmirror.companion.logic.sync.SyncCodec
 import com.listeningmirror.companion.logic.sync.SyncGate
@@ -60,6 +63,18 @@ object HistorySync {
     fun saveSettings(ctx: Context, s: SyncSettings) {
         AtomicFile.write(File(dir(ctx), "settings.txt"), SyncCodec.encodeSettings(s).toByteArray())
         reschedule(ctx)
+    }
+
+    /** The last scheduling failure, or null when the last schedule() succeeded. */
+    fun scheduleFailure(ctx: Context): ScheduleFailure? =
+        ScheduleHealth.decode(runCatching { File(dir(ctx), "schedule.txt").readText() }.getOrNull())
+
+    private fun recordSchedule(ctx: Context, failure: ScheduleFailure?) {
+        val f = File(dir(ctx), "schedule.txt")
+        try {
+            if (failure == null) { if (f.exists()) f.delete() }
+            else AtomicFile.write(f, ScheduleHealth.encode(failure).toByteArray())
+        } catch (e: Exception) { Log.w(TAG, "schedule state not saved: ${e.javaClass.simpleName}") }
     }
 
     fun status(ctx: Context): SyncStatus =
@@ -116,24 +131,42 @@ object HistorySync {
         }
     }
 
-    /** Recomputes the single job from the plan: schedules it, or cancels it (no job while nothing can or needs to be sent). */
-    fun reschedule(ctx: Context, continuing: Boolean = false, now: Boolean = false) {
-        val js = ctx.getSystemService(JobScheduler::class.java) ?: return
+    /**
+     * Recomputes the single job from the plan: schedules it, or cancels it (no
+     * job while nothing can or needs to be sent). Never throws for a refused
+     * schedule: the failure is recorded (scheduleFailure) and shown, and the
+     * next successful schedule clears it.
+     */
+    fun reschedule(ctx: Context, continuing: Boolean = false, now: Boolean = false): ScheduleResult {
+        val js = ctx.getSystemService(JobScheduler::class.java) ?: return ScheduleResult.UNAVAILABLE
         val b = block(ctx)
         val pending = if (b != null) 0L else runCatching { SqliteRecorderStore.get(ctx).pendingCount() }
             .onSuccess { pendingEstimate = it }.getOrDefault(1L)
         val plan = SyncPlanner.plan(b, pending, settings(ctx), status(ctx).lastSuccessWallMs, System.currentTimeMillis(), continuing)
         if (plan == null) {
             js.cancel(JOB_ID)   // also stops a run in progress (pause, unpair, nothing left)
-            return
+            recordSchedule(ctx, null)
+            return ScheduleResult.CANCELLED
         }
         // Replacing the job while it runs would stop the run half-way; the
         // run re-plans itself when it ends.
-        if (jobs.isRunning) return
-        js.schedule(jobInfo(ctx, if (now) plan.copy(minLatencyMs = 0) else plan))
+        if (jobs.isRunning) return ScheduleResult.DEFERRED_RUNNING
+        val error = try {
+            if (js.schedule(jobInfo(ctx, if (now) plan.copy(minLatencyMs = 0) else plan)) == JobScheduler.RESULT_SUCCESS) null
+            else ScheduleHealth.code(null)
+        } catch (e: Exception) {
+            ScheduleHealth.code(e)
+        }
+        if (error != null) {
+            Log.w(TAG, "upload job not scheduled: $error")
+            recordSchedule(ctx, ScheduleFailure(error, System.currentTimeMillis()))
+            return ScheduleResult.FAILED
+        }
+        recordSchedule(ctx, null)
+        return ScheduleResult.SCHEDULED
     }
 
-    fun syncNow(ctx: Context) = reschedule(ctx, now = true)
+    fun syncNow(ctx: Context): ScheduleResult = reschedule(ctx, now = true)
 
     private fun jobInfo(ctx: Context, p: JobPlan): JobInfo =
         JobInfo.Builder(JOB_ID, ComponentName(ctx, HistorySyncJobService::class.java))

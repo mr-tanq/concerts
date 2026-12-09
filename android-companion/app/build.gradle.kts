@@ -14,8 +14,8 @@ android {
         // 26 is a comfortable modern floor with no feature cost here.
         minSdk = 26
         targetSdk = 35
-        versionCode = 16
-        versionName = "1.7-sync-ready"
+        versionCode = 17
+        versionName = "1.7.1-sync-ready"
         // History sync activation is a build-time switch (see
         // HistorySyncActivation and docs/lde/HISTORY_SYNC_ACTIVATION.md). It is
         // false in every published build; only the historySync candidate
