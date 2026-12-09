@@ -22,8 +22,15 @@
 // mixed set is never rendered: the provider drops the cache, reads the status
 // again and retries once; if the projection is still moving it returns
 // "projecting" (the snapshot stays on screen).
+//
+// Weekly series (LDE.6b). Read in the same consistent attempt, page by page,
+// each page checked against the expected projection. It is used only when
+// every page was read and the adapter validated it; otherwise the dataset
+// carries no timeseries (quality.weekly.state says why) and Insights,
+// editorial moments and the Listening Timeline keep the public snapshot. A
+// partial series is never shown, so missing weeks are never read as 0 plays.
 
-import { ldeToIdentity, ldeQuality, monthKeyIn, LIMITS } from "./lde-adapters.js";
+import { ldeToIdentity, ldeQuality, monthKeyIn, LIMITS, WEEKLY, weeklyToTimeseries } from "./lde-adapters.js";
 
 const unusable = (state, extra = {}) => ({
   source: "lde", state, identity: null, timeseries: null, capabilities: new Set(),
@@ -34,6 +41,35 @@ const unusable = (state, extra = {}) => ({
 /**
  * @param {{ client: { status(), stats(grain), top(kind, period, limit), coverage(), invalidate?() }, isSignedIn: () => boolean }} deps
  */
+const mismatch = () => Object.assign(new Error("projection_mismatch"), { code: "projection_mismatch" });
+
+/**
+ * Every page of the weekly series of the expected projection, bounded by
+ * WEEKLY.maxPages. Returns { pages } when every page was read, or { state }
+ * saying why not (never a partial series). A projection change or a run
+ * that is no longer ready is thrown, so the whole load retries.
+ */
+async function readWeekly(client, o, expect) {
+  if (typeof client.weeklySeries !== "function") return { state: "unsupported" };
+  const pages = [];
+  let cursor = 0;
+  try {
+    for (let i = 0; i < WEEKLY.maxPages; i++) {
+      const p = await client.weeklySeries(cursor, WEEKLY.pageLimit, o);
+      if (!sameProjection([p], expect)) throw mismatch();
+      if (p.available === false) return { state: p.reason === "weekly_not_projected" ? "not_projected" : "unavailable" };
+      pages.push(p);
+      if (p.next_cursor === null || p.next_cursor === undefined) return { pages };
+      if (!(p.next_cursor > cursor)) return { state: "incomplete" };
+      cursor = p.next_cursor;
+    }
+    return { state: "too_large" };   // capacity protection: never a partial series
+  } catch (e) {
+    if (e.code === "projection_mismatch" || e.code === "projection_not_ready" || e.code === "superseded") throw e;
+    return { state: "error" };
+  }
+}
+
 /** Every response carries the same build, run and hash as the expected projection. */
 export function sameProjection(responses, expect) {
   const keys = ["build_id", "projection_run_id", "projection_hash"];
@@ -80,8 +116,10 @@ export function createLdeProvider({ client, isSignedIn }) {
           ]);
           const all = { statsAll, statsYear, topArtists, topArtistsMonth, topTracks, topAlbums, coverage };
           // Checked here as well as in the client: one projection, or nothing.
-          if (!sameProjection(Object.values(all), expect)) throw Object.assign(new Error("projection_mismatch"), { code: "projection_mismatch" });
-          r = { ...all, meta: statsAll?.meta, monthKey };
+          if (!sameProjection(Object.values(all), expect)) throw mismatch();
+          // Weekly series (LDE.6b): every page, from the same projection.
+          const weekly = await readWeekly(client, o, expect);
+          r = { ...all, meta: statsAll?.meta, monthKey, weekly };
         } catch (e) {
           // The projection changed between the status and the reads: drop
           // every cached read and try once more from a fresh status.
@@ -99,11 +137,32 @@ export function createLdeProvider({ client, isSignedIn }) {
       const quality = ldeQuality({ meta: r.meta, statsAll: r.statsAll, coverage: r.coverage, status });
       if (!(identity.profile.totalScrobbles > 0)) return unusable("empty", { quality });
       const capabilities = new Set(["hero", "rankings", "artistCounts", "artistTracks"]);
+      // Weekly series: complete, or not used at all (the snapshot serves
+      // stories, the timeline and Insights, with a note saying why).
+      let timeseries = null;
+      if (r.weekly.pages) {
+        try {
+          const w = weeklyToTimeseries(r.weekly.pages, { computedAt: r.meta?.computed_at || null });
+          timeseries = w.timeseries;
+          capabilities.add("weeklyArtistSeries");
+          quality.weekly = { state: "complete", ...w.info };
+          if (w.info.confirmedWeeks === 0)
+            quality.notes.push("No import declares its period complete, so no week is confirmed: stories that rest on silence (a return after a gap, a quiet period, “barely listened before” a show) are not told.");
+          else if (w.info.uncoveredWeeks > 0)
+            quality.notes.push(`${w.info.uncoveredWeeks} week${w.info.uncoveredWeeks === 1 ? " is" : "s are"} without declared complete coverage: shown as unknown, never as silence, and no story spans ${w.info.uncoveredWeeks === 1 ? "it" : "them"}.`);
+          if (w.info.unconfirmedWeeks > 0)
+            quality.notes.push(`${w.info.unconfirmedWeeks} week${w.info.unconfirmedWeeks === 1 ? " has" : "s have"} plays but no confirmed source coverage: artists without plays there are unknown, not silent.`);
+        } catch (e) {
+          quality.weekly = { state: e.code || "incomplete" };
+        }
+      } else {
+        quality.weekly = { state: r.weekly.state };
+      }
       return {
         source: "lde",
         state: r.meta?.needs_rebuild ? "stale" : "ok",
         identity,
-        timeseries: null,            // no weekly per-artist series in LDE.5: Insights/Timeline keep the snapshot
+        timeseries,
         capabilities,
         quality,
         years: (r.statsYear?.rows || []).map((y) => ({ year: Number(y.period), plays: Number(y.plays) || 0 })),

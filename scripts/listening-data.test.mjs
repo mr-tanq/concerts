@@ -199,7 +199,7 @@ test("section by section: the vault serves what it can, the snapshot the rest; a
   assert.equal(v.identity.meta.source, "lde");
   assert.equal(v.timeseries, timeseries, "Insights and the Timeline keep the snapshot");
   assert.ok(v.notes.some((n) => /not reconciled/.test(n) && /2 months/.test(n)), "unreconciled sources are said");
-  assert.ok(v.notes.some((n) => /weekly artist series are not in the vault/.test(n)));
+  assert.ok(v.notes.some((n) => /public snapshot: the vault's weekly series is not available/.test(n)));
   const stale = await createLdeProvider({ client: vaultClient({ needsRebuild: true }), isSignedIn: signedIn }).load();
   assert.equal(selfView(snap, stale).source, "lde");
   assert.ok(selfView(snap, stale).notes.some((n) => /waiting for a rebuild/.test(n)));

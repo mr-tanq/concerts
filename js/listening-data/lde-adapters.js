@@ -2,15 +2,14 @@
 // projection reads (LDE.5 RPC responses) to the views the existing Self UI
 // already consumes. Pure functions: no network, no storage, no logging.
 //
-// What the vault can serve today (LDE.5 RPCs) and what it cannot:
+// What the vault can serve (LDE.5 and LDE.6b RPCs) and what it cannot:
 //   served   hero totals, all-time and calendar-month artist rankings, top
 //            tracks and albums, per-artist counts (top 500), per-artist top
 //            tracks (from the top 500 tracks), measured listening time,
-//            coverage, provenance
-//   not yet  weekly per-artist series (Insights, editorial moments,
-//            Listening Timeline) and recent plays: no projection RPC returns
-//            them. Those sections keep the public snapshot. Adding them needs
-//            a new projection RPC (a migration), which is a later step.
+//            coverage, provenance, and (LDE.6b) the complete weekly
+//            per-artist series for Insights, editorial moments and the
+//            Listening Timeline, in Sunday 12:00 UTC weeks
+//   not yet  recent plays: those keep the public snapshot.
 //
 // Rules carried over from LDE.5, never weakened here:
 //   * plays are the vault's plays (qualified + source_asserted). Indeterminate
@@ -183,4 +182,170 @@ export function monthKeyIn(now, timeZone) {
   } catch {
     return now.toISOString().slice(0, 7);
   }
+}
+
+// ---------------------------------------------------------------- weekly series (LDE.6b)
+//
+// Weekly-series RPC pages (owner client weeklySeries) → the shape of data/listening-timeseries.json
+// that computeListeningLife, selectEditorialMoments and computeInsights read:
+//   { meta: { weekStarts: [...], lastUpdated, ... }, artists: { key: { name, weeks: { "YYYY-MM-DD": plays } } } }
+// Weeks are the legacy snapshot's: Sunday 12:00 UTC to Sunday 12:00 UTC,
+// keyed by the Sunday.
+//
+// Never zero for something unknown:
+//   * the series is used only when EVERY page was read (ranks 1..entities,
+//     contiguous, the last page's next_cursor null) and every artist's weeks
+//     add up to its all-time plays; otherwise it is not used at all;
+//   * an observed date range is NOT coverage. A week is CONFIRMED only when
+//     its whole interval [Sunday 12:00 UTC, next Sunday 12:00 UTC) lies
+//     inside periods the owner declared complete (the run's frozen
+//     `coverage`: completeness "complete", basis "declared_by_owner").
+//     "partial" and "unknown" periods, observed ranges, first/last days and
+//     gap months confirm nothing, and a boundary week a period only partly
+//     covers is not confirmed;
+//   * a week in weekStarts with no entry for an artist is a confirmed 0 only
+//     in a confirmed week. A week with observed plays but no confirmation is
+//     listed in meta.unconfirmedWeekStarts (unknown for artists without
+//     plays there); a week with neither is LEFT OUT (unknown for everyone).
+//     The components (insights.js weekCoverage) never bridge an unknown week
+//     and never read it as silence.
+
+export const WEEKLY = Object.freeze({ pageLimit: 500, maxPages: 60 });
+const WEEK_MS = 604_800_000;
+const addWeeks = (iso, n) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * WEEK_MS).toISOString().slice(0, 10);
+
+export class WeeklySeriesError extends Error {
+  constructor(code) { super(code); this.code = code; }
+}
+
+/** The legacy week key of an instant: the Sunday of [Sunday 12:00 UTC, next Sunday 12:00 UTC). */
+export function legacyWeekOf(iso) {
+  const d = new Date(Date.parse(iso) - 12 * 3_600_000);
+  d.setUTCDate(d.getUTCDate() - d.getUTCDay());
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * The periods that can confirm silence: declared complete by the owner.
+ * Returns the merged union as half-open millisecond intervals [lo, hi), and
+ * counts of every declared period by completeness. A period without both
+ * bounds, or with an unreadable bound, confirms nothing.
+ */
+export function completeCoverage(periods) {
+  const counts = { complete: 0, partial: 0, unknown: 0, other: 0 };
+  const spans = [];
+  for (const p of Array.isArray(periods) ? periods : []) {
+    const kind = ["complete", "partial", "unknown"].includes(p?.completeness) ? p.completeness : "other";
+    counts[kind]++;
+    if (kind !== "complete" || p.basis !== "declared_by_owner") continue;
+    const from = Date.parse(p.from), to = Date.parse(p.to);
+    if (!Number.isFinite(from) || !Number.isFinite(to)) continue;
+    // Closed bounds by default (the vault stores '[]' ranges).
+    const lo = p.from_inclusive === false ? from + 1 : from;
+    const hi = p.to_inclusive === false ? to : to + 1;
+    if (hi > lo) spans.push([lo, hi]);
+  }
+  spans.sort((a, b) => a[0] - b[0]);
+  const merged = [];
+  for (const [lo, hi] of spans) {
+    const last = merged[merged.length - 1];
+    if (last && lo <= last[1]) last[1] = Math.max(last[1], hi); else merged.push([lo, hi]);
+  }
+  return { spans: merged, counts };
+}
+
+/** A legacy week is confirmed when [Sunday 12:00 UTC, +7 days) lies inside one merged complete span. */
+function confirmedBy(spans) {
+  return (week) => {
+    const s = Date.parse(`${week}T12:00:00Z`), e = s + WEEK_MS;
+    return spans.some(([lo, hi]) => lo <= s && e <= hi);
+  };
+}
+
+/**
+ * Build the timeseries view from every page of the weekly series.
+ * Confirmed coverage comes only from the pages' own `coverage` (the run's
+ * declared periods), never from the coverage report's observed ranges.
+ * @returns {{ timeseries: object, info: { artists: number, pairs: number, weeks: number, confirmedWeeks: number, uncoveredWeeks: number, unconfirmedWeeks: number, declaredCoverage: object, multiSourceWeeks: number } }}
+ * @throws {WeeklySeriesError} not_projected | incomplete | inconsistent
+ */
+export function weeklyToTimeseries(pages, { computedAt = null } = {}) {
+  if (!pages?.length) throw new WeeklySeriesError("incomplete");
+  if (pages.some((p) => p?.available === false)) throw new WeeklySeriesError("not_projected");
+  const total = pages[0].entities;
+  if (!Number.isInteger(total)) throw new WeeklySeriesError("incomplete");
+  const ranks = pages.flatMap((p) => (p.artists || []).map((a) => a.rank));
+  if (ranks.length !== total || ranks.some((r, i) => r !== i + 1) || pages.at(-1).next_cursor !== null
+      || pages.some((p) => p.entities !== total)) throw new WeeklySeriesError("incomplete");
+
+  const artists = {};
+  let pairs = 0;
+  let multiSourceWeeks = 0;
+  for (const p of pages) {
+    for (const a of p.artists) {
+      const weeks = {};
+      let sum = 0;
+      for (const [wy, wk, plays, srcs] of a.weeks || []) {
+        const base = p.week_years?.[String(wy)];
+        if (!base || !Array.isArray(wk) || wk.length !== plays?.length) throw new WeeklySeriesError("inconsistent");
+        wk.forEach((i, j) => {
+          const n = Number(plays[j]) || 0;
+          weeks[addWeeks(base, i)] = n;
+          sum += n; pairs++;
+          const m = Number(srcs?.[j]) || 0;
+          if (m & (m - 1)) multiSourceWeeks++;
+        });
+      }
+      if (sum !== Number(a.plays)) throw new WeeklySeriesError("inconsistent");
+      const key = normalizeArtistKey(a.name);
+      if (!key) continue;
+      const prev = artists[key];
+      if (!prev) { artists[key] = { name: a.name, weeks, plays: sum }; continue; }
+      // Two vault artists with the same display key (as identity.js sums counts): add their weeks.
+      for (const [w, n] of Object.entries(weeks)) prev.weeks[w] = (prev.weeks[w] || 0) + n;
+      if (sum > prev.plays) prev.name = a.name;
+      prev.plays += sum;
+    }
+  }
+
+  const first = pages[0].first_week, last = pages[0].last_week;
+  // Coverage is the run's own (frozen when it was projected), identical on
+  // every page; a page that disagrees is a mixed read.
+  const coverageText = JSON.stringify(pages[0].coverage ?? null);
+  if (pages.some((p) => JSON.stringify(p.coverage ?? null) !== coverageText)) throw new WeeklySeriesError("inconsistent");
+  const declared = completeCoverage(pages[0].coverage);
+  const confirmed = confirmedBy(declared.spans);
+  const weekStarts = [];
+  let uncoveredWeeks = 0;
+  if (first && last) {
+    for (let w = first; w <= last; w = addWeeks(w, 1)) {
+      if (confirmed(w)) weekStarts.push(w); else uncoveredWeeks++;
+    }
+  }
+  const confirmedWeeks = weekStarts.length;
+  // A week with plays is always kept: its plays are observed. When no
+  // source is confirmed to cover it, it is listed as UNCONFIRMED, so an
+  // artist with no plays there reads as unknown, not as silence
+  // (insights.js weekCoverage). Weeks left out are unknown for everyone.
+  const listed = new Set(weekStarts);
+  const unconfirmedWeekStarts = [];
+  for (const a of Object.values(artists)) for (const w of Object.keys(a.weeks)) {
+    if (!listed.has(w)) { listed.add(w); weekStarts.push(w); unconfirmedWeekStarts.push(w); uncoveredWeeks = Math.max(0, uncoveredWeeks - 1); }
+  }
+  weekStarts.sort();
+  unconfirmedWeekStarts.sort();
+
+  return {
+    timeseries: {
+      $schema: "Listening Mirror Timeseries v1 (LDE view)",
+      meta: {
+        source: "lde", lastUpdated: computedAt, weekStarts, backfillComplete: true,
+        weekBasis: pages[0].week_basis || null, artistsComplete: true, uncoveredWeeks, unconfirmedWeekStarts,
+        confirmedWeeks, declaredCoverage: declared.counts,
+      },
+      artists: Object.fromEntries(Object.entries(artists).map(([k, a]) => [k, { name: a.name, weeks: a.weeks }])),
+    },
+    info: { artists: total, pairs, weeks: weekStarts.length, confirmedWeeks, uncoveredWeeks, unconfirmedWeeks: unconfirmedWeekStarts.length,
+      declaredCoverage: declared.counts, multiSourceWeeks },
+  };
 }

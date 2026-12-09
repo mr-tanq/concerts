@@ -13,18 +13,42 @@
 
 import { normalizeArtistKey } from "./provider.js";
 
-export const PARITY_VERSION = "lde6-parity-1";
+export const PARITY_VERSION = "lde6b-parity-2";
+// The public snapshot keeps only the top 40 artists of each week
+// (scripts/fetch-listening-history.mjs, TOP_N_PER_WEEK). In a week that lists
+// 40 artists, an absent artist is UNKNOWN (at most the week's smallest listed
+// count), and the week's total is a lower bound. Only a week listing fewer
+// than 40 artists is complete, so only there does absence mean 0.
+export const SNAPSHOT_TOP_N_PER_WEEK = 40;
 const TOLERANCE = { relative: 0.01, absolute: 2 };
 
 const within = (a, b, tol = TOLERANCE) => Math.abs(a - b) <= Math.max(tol.absolute, tol.relative * Math.max(a, b));
 
-function snapshotYearTotals(timeseries) {
-  const out = {};
+// Per snapshot week: how many artists it lists and the smallest listed count.
+function snapshotWeeks(timeseries) {
+  const weeks = new Map();
+  for (const w of timeseries?.meta?.weekStarts || []) weeks.set(w, { artists: 0, min: null, total: 0 });
   for (const entry of Object.values(timeseries?.artists || {})) {
-    for (const [week, n] of Object.entries(entry.weeks || {})) {
-      const y = Number(week.slice(0, 4));
-      if (Number.isFinite(y)) out[y] = (out[y] || 0) + (Number(n) || 0);
+    for (const [week, n0] of Object.entries(entry.weeks || {})) {
+      const n = Number(n0) || 0;
+      if (n <= 0) continue;
+      const w = weeks.get(week) || { artists: 0, min: null, total: 0 };
+      w.artists++; w.total += n; w.min = w.min === null ? n : Math.min(w.min, n);
+      weeks.set(week, w);
     }
+  }
+  for (const w of weeks.values()) w.complete = w.artists < SNAPSHOT_TOP_N_PER_WEEK;
+  return weeks;
+}
+
+function snapshotYearTotals(weeks) {
+  const out = {};
+  for (const [week, w] of weeks) {
+    const y = Number(week.slice(0, 4));
+    if (!Number.isFinite(y)) continue;
+    const o = (out[y] ||= { plays: 0, complete: true });
+    o.plays += w.total;
+    if (!w.complete) o.complete = false;
   }
   return out;
 }
@@ -93,14 +117,36 @@ export function compareListening(snapshot, lde, { now = new Date() } = {}) {
       unknown: rows.filter((r) => r.verdict === "unknown").length, indexComplete: vComplete });
 
   // 3. Yearly totals (snapshot weeks counted by the year their week starts).
-  const sYears = snapshotYearTotals(snapshot.timeseries);
+  // A year with a top-40 week is a LOWER BOUND in the snapshot: it can only
+  // differ when the snapshot already exceeds the vault, otherwise it is unknown.
+  const sWeeks = snapshotWeeks(snapshot.timeseries);
+  const sYears = snapshotYearTotals(sWeeks);
+  const yTol = { relative: 0.02, absolute: 2 };
   const yRows = [...new Set([...Object.keys(sYears).map(Number), ...(lde.years || []).map((y) => y.year)])].sort((a, b) => a - b).map((year) => {
-    const snap = sYears[year] || 0, vault = (lde.years || []).find((y) => y.year === year)?.plays || 0;
+    const sy = sYears[year] || { plays: 0, complete: true };
+    const snap = sy.plays, vault = (lde.years || []).find((y) => y.year === year)?.plays || 0;
     // A week that starts in late December can belong to the next year: allow one week's worth.
-    return { year, snapshot: snap, vault, verdict: within(snap, vault, { relative: 0.02, absolute: 2 }) ? "match" : "differs" };
+    const verdict = within(snap, vault, yTol) ? (sy.complete ? "match" : "unknown")
+      : sy.complete || snap > vault ? "differs" : "unknown";
+    return { year, snapshot: snap, snapshotComplete: sy.complete, vault, verdict };
   });
-  add("yearly_totals", "Plays per year", countsComparable && yRows.length > 0, yRows.every((r) => r.verdict === "match"),
-    { rows: yRows, note: "Snapshot weeks start on Sunday (UTC) and are counted in the year they start; the vault counts local calendar years." });
+  const yDiffers = yRows.some((r) => r.verdict === "differs"), yUnknown = yRows.some((r) => r.verdict === "unknown");
+  add("yearly_totals", "Plays per year", countsComparable && yRows.length > 0, yDiffers ? false : yUnknown ? null : true,
+    { rows: yRows, note: "Snapshot weeks start on Sunday 12:00 UTC and are counted in the year they start; the vault counts local calendar years. A snapshot year with a week of 40 listed artists is a lower bound (top 40 per week only)." });
+
+  // 3b. Weekly plays per artist (LDE.6b): the snapshot's 25 most played
+  // artists, week by week, over the weeks both sides cover. The vault's
+  // series is complete for every week it lists (the adapter guarantees it);
+  // the snapshot's is complete only in weeks with fewer than 40 artists.
+  const weekly = weeklyComparison(snapshot.timeseries, sWeeks, lde);
+  if (weekly.reason) {
+    checks.push({ id: "weekly_artist_counts", title: "Weekly plays of the 25 most played artists", comparable: false,
+      reason: weekly.reason, verdict: "not_comparable", detail: weekly.summary });
+  } else {
+    const wDiffers = weekly.rows.some((r) => r.differs > 0), wUnknown = weekly.rows.some((r) => r.unknown > 0);
+    add("weekly_artist_counts", "Weekly plays of the 25 most played artists", countsComparable && weekly.summary.weeksCompared > 0,
+      wDiffers ? false : wUnknown ? null : true, { rows: weekly.rows, ...weekly.summary });
+  }
 
   // 4. Ranking agreement (names only; independent of how plays are counted).
   const a = overlap(topKeys(s.topArtistsOverall, 10), topKeys(v.topArtistsOverall, 10));
@@ -110,10 +156,64 @@ export function compareListening(snapshot, lde, { now = new Date() } = {}) {
   add("top_tracks", "Top 10 tracks, all time", true, t.shared >= 7, t);
 
   const overall = !reconciled ? "not_established" : checks.every((c) => c.verdict === "match") ? "candidate" : "differs";
-  return report({ now, lde, checks, overall });
+  return report({ now, lde, checks, overall, weekly: weekly.summary });
 }
 
-function report({ now, lde, checks, overall, note = null }) {
+/**
+ * Week-by-week comparison of per-artist plays. Never treats a missing or
+ * truncated value as 0: a cell is "unknown" unless both sides are known,
+ * except that a vault count above the snapshot week's smallest listed count
+ * (with tolerance) proves the snapshot should have listed the artist.
+ */
+function weeklyComparison(snapTs, sWeeks, lde) {
+  const vTs = lde?.timeseries;
+  const vaultWeekly = lde?.capabilities?.has?.("weeklyArtistSeries") && vTs?.meta?.source === "lde";
+  const sWeekList = [...sWeeks.keys()].sort();
+  const summary = {
+    vaultWeekly: lde?.quality?.weekly?.state || (vaultWeekly ? "complete" : "unavailable"),
+    snapshotWeeks: sWeekList.length,
+    snapshotTruncatedWeeks: sWeekList.filter((w) => !sWeeks.get(w).complete).length,
+    vaultWeeks: vaultWeekly ? (vTs.meta.weekStarts || []).length : 0,
+    weeksCompared: 0, weeksNotInVault: 0, weekBasis: "Sunday 12:00 UTC to the next Sunday 12:00 UTC",
+  };
+  if (!vaultWeekly) return { reason: "The vault's weekly artist series is not available, so weeks cannot be compared.", summary };
+  const vWeeks = new Set(vTs.meta.weekStarts || []);
+  // Weeks the vault lists for observed plays without confirmed coverage:
+  // its value there is a lower bound, never an exact count or a zero.
+  const vUnconfirmed = new Set(vTs.meta.unconfirmedWeekStarts || []);
+  summary.vaultUnconfirmedWeeks = weeks0(vUnconfirmed, sWeeks);
+  const weeks = sWeekList.filter((w) => vWeeks.has(w));
+  summary.weeksCompared = weeks.length;
+  summary.weeksNotInVault = sWeekList.length - weeks.length;
+  const totals = Object.entries(snapTs?.artists || {}).map(([k, e]) =>
+    [k, Object.values(e.weeks || {}).reduce((a, n) => a + (Number(n) || 0), 0)]);
+  const top = totals.sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, 25);
+  const rows = top.map(([k]) => {
+    const sw = snapTs.artists[k]?.weeks || {}, vw = vTs.artists[k]?.weeks || {};
+    const r = { artist: k, weeks: weeks.length, match: 0, differs: 0, unknown: 0, examples: [] };
+    for (const w of weeks) {
+      const info = sWeeks.get(w);
+      const listed = Number(sw[w]) > 0;
+      const snap = listed ? Number(sw[w]) : info.complete ? 0 : null;
+      const vault = Number(vw[w]) || 0;
+      const vaultExact = !vUnconfirmed.has(w);
+      let verdict;
+      if (snap !== null && vaultExact) verdict = within(snap, vault) ? "match" : "differs";
+      // The vault is at least `vault`: only exceeding the snapshot's value (or bound) proves a difference.
+      else if (snap !== null) verdict = vault > snap && !within(snap, vault) ? "differs" : "unknown";
+      else verdict = info.min !== null && vault > info.min && !within(vault, info.min) ? "differs" : "unknown";
+      r[verdict]++;
+      if (verdict === "differs" && r.examples.length < 5)
+        r.examples.push({ week: w, snapshot: snap, snapshotAtMost: snap === null ? info.min : null, vault });
+    }
+    return r;
+  });
+  return { rows, summary };
+}
+
+const weeks0 = (set, sWeeks) => [...set].filter((w) => sWeeks.has(w)).length;
+
+function report({ now, lde, checks, overall, note = null, weekly = null }) {
   const p = lde?.quality?.provenance || null;
   return {
     kind: "lde-dual-run-report",
@@ -128,8 +228,10 @@ function report({ now, lde, checks, overall, note = null }) {
     summary: {
       match: checks.filter((c) => c.verdict === "match").length,
       differs: checks.filter((c) => c.verdict === "differs").length,
+      incomplete: checks.filter((c) => c.verdict === "incomplete").length,
       notComparable: checks.filter((c) => c.verdict === "not_comparable").length,
     },
+    weekly,
     checks,
   };
 }

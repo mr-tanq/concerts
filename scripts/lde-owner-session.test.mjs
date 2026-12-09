@@ -134,7 +134,7 @@ test("the client sends only the owner's bearer token, never caches to storage, r
 test("a closed, read-only allowlist: no projection writes, Wrapped, affinity or history RPCs", async () => {
   const { auth, client, server } = setup();
   await auth.verifyCode("owner@example.invalid", "123456");
-  assert.deepEqual([...READ_RPCS].sort(), ["lde_coverage_report", "lde_projection_status", "lde_stats", "lde_top"]);
+  assert.deepEqual([...READ_RPCS].sort(), ["lde_coverage_report", "lde_projection_status", "lde_stats", "lde_top", "lde_weekly_artist_series"]);
   const before = server.requests.length;
   for (const fn of ["lde_affinity_projection", "lde_wrapped", "lde_projection_start", "lde_projection_step", "lde_habits",
     "lde_export_page", "lde_delete_all", "lde_import_begin", "read_playback", "lde_device_upload"])
@@ -146,6 +146,7 @@ test("a closed, read-only allowlist: no projection writes, Wrapped, affinity or 
   assert.deepEqual((await client.stats("week")).args, { p_grain: "week" });
   assert.equal((await client.coverage()).fn, "lde_coverage_report");
   assert.equal((await client.status()).fn, "lde_projection_status");
+  assert.deepEqual((await client.weeklySeries(200, 50)).args, { p_cursor: 200, p_limit: 50 });
 });
 
 test("sign-out revokes, forgets the session and drops every cached response", async () => {
