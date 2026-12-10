@@ -48,7 +48,7 @@ self.addEventListener("fetch", (event) => {
         : await fetch(req, { cache: req.cache === "no-store" ? "no-store" : "no-cache" });
       if (fresh.ok && fresh.type === "basic") {
         const copy = fresh.clone();
-        caches.open(CACHE).then((c) => c.put(isPage ? pageKey : req, copy)).catch(() => {});
+        event.waitUntil(caches.open(CACHE).then((c) => c.put(isPage ? pageKey : req, copy)).catch(() => {}));
       }
       return fresh;
     } catch (err) {

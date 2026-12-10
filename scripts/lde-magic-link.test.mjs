@@ -394,3 +394,31 @@ test("a code picked up but never reported, or never picked up, ends as expired, 
   reportHandoffResult("d".repeat(32), false, "<script>", { local, now });
   assert.equal(JSON.parse(local.getItem(RESULT_KEY)).code, "link_error");
 });
+
+test("sign-out cancels a Magic Link request still preparing its challenge", async () => {
+  const { server, requester, local } = setup();
+  let finishDigest;
+  const auth = createOwnerAuth({
+    fetch: server.fetch, storage: requester.session, local, url: URL_, anonKey: KEY,
+    crypto: {
+      getRandomValues: (bytes) => globalThis.crypto.getRandomValues(bytes),
+      subtle: { digest: () => new Promise((resolve) => { finishDigest = resolve; }) },
+    },
+  });
+
+  const request = auth.requestLink("owner@example.invalid");
+  await auth.signOut();
+  finishDigest(new Uint8Array(32));
+  await assert.rejects(request, { code: "superseded" });
+  assert.equal(local.getItem(REQUEST_KEY), null);
+  assert.equal(requester.session.getItem(PENDING_KEY), null);
+  assert.equal(server.requests.length, 0);
+});
+
+test("a Magic Link is not sent when the requesting tab cannot store its verifier", async () => {
+  const { server, local } = setup();
+  const auth = createOwnerAuth({ fetch: server.fetch, storage: null, local, url: URL_, anonKey: KEY });
+  await assert.rejects(auth.requestLink("owner@example.invalid"), { code: "storage" });
+  assert.equal(local.getItem(REQUEST_KEY), null);
+  assert.equal(server.requests.length, 0);
+});

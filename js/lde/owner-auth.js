@@ -73,6 +73,7 @@ export function createOwnerAuth({
   let access = null;          // { token, expiresAt } in memory only
   let refreshing = null;      // in-flight refresh: { promise, gen }
   let generation = 0;         // the epoch: bumps when a session begins, ends or is rejected
+  let linkAttempt = 0;        // bumps on each link request and sign-out
   const listeners = new Set();
 
   const readStored = () => {
@@ -167,11 +168,14 @@ export function createOwnerAuth({
       const e = String(email || "").trim();
       if (!EMAIL_RE.test(e)) throw new OwnerAuthError("bad_email");
       if (!cryptoImpl?.subtle || !cryptoImpl?.getRandomValues) throw new OwnerAuthError("unsupported");
+      if (!storage) throw new OwnerAuthError("storage");
+      const attempt = ++linkAttempt;
       const id = hex(cryptoImpl.getRandomValues(new Uint8Array(16)));
       const verifier = base64url(cryptoImpl.getRandomValues(new Uint8Array(32)));
       const challenge = base64url(new Uint8Array(await cryptoImpl.subtle.digest("SHA-256", new TextEncoder().encode(verifier))));
+      if (attempt !== linkAttempt) throw new OwnerAuthError("superseded");
       const expiresAt = now() + LINK_TTL_MS;
-      try { storage?.setItem(PENDING_KEY, JSON.stringify({ id, verifier, expiresAt })); } catch { throw new OwnerAuthError("storage"); }
+      try { storage.setItem(PENDING_KEY, JSON.stringify({ id, verifier, expiresAt })); } catch { throw new OwnerAuthError("storage"); }
       try { local?.setItem(REQUEST_KEY, JSON.stringify({ id, expiresAt })); } catch { /* only for an id-less redirect */ }
       try {
         await authRequest(`otp?redirect_to=${encodeURIComponent(redirectUrl(id))}`,
@@ -277,6 +281,7 @@ export function createOwnerAuth({
     /** Sign out: revoke on the server (best effort), forget everything locally, notify. */
     async signOut() {
       const token = access?.token;
+      linkAttempt++;
       generation++;
       access = null; refreshing = null;
       const had = !!readStored();

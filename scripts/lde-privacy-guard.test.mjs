@@ -158,7 +158,7 @@ test("the vault path persists no private response and logs nothing", () => {
   const auth = code("js/lde/owner-auth.js");
   assert.deepEqual([...auth.matchAll(/setItem\(([^,]+),/g)].map((m) => m[1].trim()), ["OWNER_SESSION_KEY", "PENDING_KEY", "REQUEST_KEY"]);
   // The verifier stays in this tab's sessionStorage; the shared localStorage gets the request id only.
-  assert.match(auth, /storage\?\.setItem\(PENDING_KEY, JSON\.stringify\(\{ id, verifier, expiresAt \}\)\)/);
+  assert.match(auth, /storage\.setItem\(PENDING_KEY, JSON\.stringify\(\{ id, verifier, expiresAt \}\)\)/);
   assert.match(auth, /local\?\.setItem\(REQUEST_KEY, JSON\.stringify\(\{ id, expiresAt \}\)\)/);
   // The landing page parks only { id, code, expiresAt } under one key, and writes nothing else.
   const cb = code("js/lde/auth-callback.js");

@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { runInNewContext } from "node:vm";
+
+test("the service worker stays alive until an offline page is cached", async () => {
+  const location = new URL("https://example.invalid/concerts/sw.js");
+  const page = "https://example.invalid/concerts/";
+  const handlers = new Map();
+  const entries = new Map();
+  let finishWrite;
+  const write = new Promise((resolve) => { finishWrite = resolve; });
+  const response = { ok: true, type: "basic", clone: () => ({ body: "offline shell" }) };
+  let online = true;
+
+  runInNewContext(readFileSync(new URL("../sw.js", import.meta.url), "utf8"), {
+    URL, Request,
+    self: { location, addEventListener: (type, handler) => handlers.set(type, handler) },
+    fetch: async () => {
+      if (!online) throw new Error("offline");
+      return response;
+    },
+    caches: {
+      open: async () => ({ put: async (key, value) => { await write; entries.set(key, value); } }),
+      match: async (key) => entries.get(key),
+    },
+  });
+
+  let result;
+  const lifetime = [];
+  const event = {
+    request: { url: `${page}?code=synthetic`, method: "GET", mode: "navigate" },
+    respondWith: (promise) => { result = promise; },
+    waitUntil: (promise) => lifetime.push(promise),
+  };
+  handlers.get("fetch")(event);
+  assert.equal(await result, response);
+  assert.equal(lifetime.length, 1);
+  assert.equal(entries.size, 0);
+  finishWrite();
+  await lifetime[0];
+  assert.deepEqual([...entries.keys()], [page]);
+
+  online = false;
+  handlers.get("fetch")(event);
+  assert.deepEqual(await result, { body: "offline shell" });
+});
