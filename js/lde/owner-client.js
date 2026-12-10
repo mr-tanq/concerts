@@ -5,8 +5,8 @@
 // Rules, all deliberate:
 //   * read-only, closed allowlist: projection status, statistics, rankings,
 //     the coverage report, the weekly artist series (LDE.6b) and the
-//     owner's listening history (LDE.6c, read-only, never cached). No
-//     projection start or step, no Wrapped, no affinity, no import, export,
+//     owner's listening history (LDE.6c, read-only, never cached) and the
+//     yearly Wrapped document (LDE.7). No projection start or step, no affinity, no import, export,
 //     decision or delete RPC;
 //   * owner session only: the bearer token comes from owner-auth.js. No
 //     request is sent without it, and no other credential is ever attached;
@@ -31,7 +31,7 @@
 import { RELAY_URL, RELAY_ANON_KEY } from "../relay-config.js";
 import { ownerAuth } from "./owner-auth.js";
 
-export const READ_RPCS = Object.freeze(["lde_projection_status", "lde_stats", "lde_top", "lde_coverage_report", "lde_weekly_artist_series", "lde_listening_history"]);
+export const READ_RPCS = Object.freeze(["lde_projection_status", "lde_stats", "lde_top", "lde_coverage_report", "lde_weekly_artist_series", "lde_listening_history", "lde_wrapped"]);
 const ALLOWED = new Set(READ_RPCS);
 
 export class OwnerClientError extends Error {
@@ -138,6 +138,12 @@ export function createOwnerClient({
     history: ({ cursor = null, limit = 50, from = null, to = null, sources = null, timezone = "UTC" } = {}) =>
       api.call("lde_listening_history", { p_cursor: cursor, p_limit: limit, p_from: from, p_to: to,
         p_sources: sources && sources.length ? sources : null, p_timezone: timezone }, { fresh: true }),
+    /**
+     * Wrapped (LDE.7): with no year, the years that have one; with a year,
+     * that year's document. Bound to `projection` like the other reads.
+     */
+    wrapped: (year = null, { fresh = false, projection = null } = {}) =>
+      api.call("lde_wrapped", { p_year: year ?? null }, { fresh, projection }),
     /** Drop every cached response (the projection changed, or the owner asked to refresh). */
     invalidate: drop,
     /** Number of cached responses (tests and diagnostics; never their content). */

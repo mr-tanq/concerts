@@ -860,6 +860,8 @@ function renderSelfPanel() {
   const heroRoot = el(`<div id="self-hero-root"></div>`);
   selfPanel.appendChild(heroRoot);
   const hasIdentity = renderHero(heroRoot, identityData);
+  // LDE.7: the owner's years in music, right under the hero.
+  mountSelfWrapped(selfPanel);
 
   // Stories first (what this week says about you), then the long view, then
   // the plain rankings. "Recent listening" is left to Mirror, which shows
@@ -901,6 +903,21 @@ function mountSelfHistory(selfPanel) {
       .catch(() => { selfHistoryRoot.innerHTML = ""; });
   }
   selfPanel.appendChild(selfHistoryRoot);
+}
+
+// LDE.7: Wrapped, one story deck per year, from the vault. Only with the LDE
+// flag on (Compare only or Vault); Self's own statistics are untouched. The
+// element persists across Self re-renders, like the history.
+let selfWrappedRoot = null;
+function mountSelfWrapped(selfPanel) {
+  if (ldeMode === "off") return;
+  if (!selfWrappedRoot) {
+    selfWrappedRoot = el(`<section id="self-wrapped-root" class="wrapped" aria-labelledby="wrapped-heading"></section>`);
+    import("./listening-data/app-bridge.js")
+      .then(({ mountWrapped }) => mountWrapped(selfWrappedRoot, { el, esc, artworkFor: localHistoryArtwork }))
+      .catch(() => { selfWrappedRoot.innerHTML = ""; });
+  }
+  selfPanel.appendChild(selfWrappedRoot);
 }
 
 // Use only existing public metadata. The view accepts bundled raster assets

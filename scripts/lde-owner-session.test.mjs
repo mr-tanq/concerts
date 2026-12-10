@@ -131,12 +131,12 @@ test("the client sends only the owner's bearer token, never caches to storage, r
   assert.ok(server.requests.at(-1).init.headers.Authorization.startsWith("Bearer access-user-a-"));
 });
 
-test("a closed, read-only allowlist: no projection writes, Wrapped, affinity, import or delete RPCs", async () => {
+test("a closed, read-only allowlist: no projection writes, affinity, import or delete RPCs", async () => {
   const { auth, client, server } = setup();
   await auth.verifyCode("owner@example.invalid", "123456");
-  assert.deepEqual([...READ_RPCS].sort(), ["lde_coverage_report", "lde_listening_history", "lde_projection_status", "lde_stats", "lde_top", "lde_weekly_artist_series"]);
+  assert.deepEqual([...READ_RPCS].sort(), ["lde_coverage_report", "lde_listening_history", "lde_projection_status", "lde_stats", "lde_top", "lde_weekly_artist_series", "lde_wrapped"]);
   const before = server.requests.length;
-  for (const fn of ["lde_affinity_projection", "lde_wrapped", "lde_projection_start", "lde_projection_step", "lde_habits",
+  for (const fn of ["lde_affinity_projection", "lde_projection_start", "lde_projection_step", "lde_habits",
     "lde_export_page", "lde_delete_all", "lde_import_begin", "read_playback", "lde_device_upload"])
     await assert.rejects(client.call(fn, {}), { code: "rpc_not_allowed" }, fn);
   assert.equal(server.requests.length, before, "refused before any request");
@@ -147,6 +147,9 @@ test("a closed, read-only allowlist: no projection writes, Wrapped, affinity, im
   assert.equal((await client.coverage()).fn, "lde_coverage_report");
   assert.equal((await client.status()).fn, "lde_projection_status");
   assert.deepEqual((await client.weeklySeries(200, 50)).args, { p_cursor: 200, p_limit: 50 });
+  // LDE.7: Wrapped, the year list and one year.
+  assert.deepEqual(await client.wrapped(), { fn: "lde_wrapped", owner: "user-a", args: { p_year: null } });
+  assert.deepEqual((await client.wrapped(2024)).args, { p_year: 2024 });
 });
 
 test("sign-out revokes, forgets the session and drops every cached response", async () => {

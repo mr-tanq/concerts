@@ -1,0 +1,233 @@
+// LDE.7 Listening Mirror Wrapped: honesty rules of the story deck, safe
+// rendering, bundled-only artwork, projection binding and session isolation.
+// SYNTHETIC documents only (scripts/lde/fixtures/wrapped-synthetic.mjs).
+
+import test from "node:test";
+import assert from "node:assert/strict";
+import { buildWrapped, yearCoverage, companionOnlyVault, listeningTime, yearChips, aura, TOP_N } from "../js/listening-data/wrapped-model.js";
+import { storyHTML, isBundledImage, artHTML, mountWrapped } from "../js/listening-data/wrapped.js";
+import { doc2023, doc2024, doc2025, doc2026, coverageMixed, coverageCompanionOnly, syntheticVault } from "./lde/fixtures/wrapped-synthetic.mjs";
+
+const TODAY = "2026-12-10";
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const BASE = "https://owner.example.invalid/concerts/";
+const ids = (w) => w.stories.map((s) => s.id);
+const story = (w, id) => w.stories.find((s) => s.id === id);
+const allText = (w) => JSON.stringify(w);
+
+const build = (year, doc, coverage = coverageMixed()) => buildWrapped({ year, doc, coverage, years: [2023, 2024, 2025, 2026], today: TODAY });
+
+test("a complete year: the full framing, top fives only, overlap and partial duration stated", () => {
+  const w = build(2024, doc2024());
+  assert.equal(w.available, true);
+  assert.equal(w.framing.mode, "full");
+  assert.equal(w.framing.title, "Your 2024 in music");
+  assert.deepEqual(ids(w), ["intro", "time", "plays", "top-artist", "top-artists", "top-tracks", "top-albums", "discoveries", "rhythm", "moments", "method", "outro"]);
+  for (const id of ["top-artists", "top-tracks", "top-albums"]) assert.equal(story(w, id).items.length, TOP_N, id);
+  assert.ok(doc2024().top_artists.length > TOP_N, "the document has more; only five are shown");
+  // Duration measured for part of the plays: a lower bound, never a total.
+  const t = story(w, "time");
+  assert.equal(t.lead, "You spent at least");
+  assert.match(t.note, /Measured for 76% of your plays/);
+  assert.match(t.note, /none is guessed/);
+  // Sources overlap in some months and aren't reconciled: said, twice.
+  assert.match(story(w, "plays").note, /aren't reconciled yet/);
+  assert.ok(story(w, "method").lines.some((l) => /may be counted twice/.test(l)));
+  assert.match(story(w, "discoveries").note, /New on record/);
+});
+
+test("a year with a gap in coverage is framed as recorded, not as the whole year", () => {
+  const w = build(2025, doc2025());
+  assert.equal(w.framing.mode, "partial");
+  assert.equal(w.framing.title, "2025, as recorded");
+  assert.equal(w.framing.subtitle, "Your vault holds January–December, except February. Missing months are unknown, not silent.");
+  assert.deepEqual(yearCoverage(2025, coverageMixed(), TODAY).innerGaps, [1]);
+  assert.ok(story(w, "method").lines.some((l) => /unknown, not as silence/.test(l)));
+  assert.equal(yearCoverage(2025, coverageMixed(), TODAY).months[1], "gap");
+  // Fully measured: a plain total.
+  assert.equal(story(w, "time").lead, "You spent");
+  assert.doesNotMatch(allText(w), /Your 2025 in music/);
+});
+
+test("unknown listening time is absent, never shown as zero", () => {
+  const doc = doc2023();
+  assert.equal(listeningTime(doc).known, false);
+  const w = build(2023, doc);
+  assert.ok(!ids(w).includes("time"), "no time story");
+  assert.match(story(w, "plays").note, /wasn't measured/);
+  assert.ok(story(w, "method").lines.includes("No listening time was measured for these plays."));
+  assert.doesNotMatch(allText(w), /\b0 (hours|minutes)\b/);
+  // Measured rows but zero milliseconds, or no measured rows: still unknown.
+  assert.equal(listeningTime({ listening_ms_measured: 0, duration_coverage: { listens_measured: 3, share_measured: 1 } }).known, false);
+  assert.equal(listeningTime({ listening_ms_measured: 5000, duration_coverage: { listens_measured: 0, share_measured: 0 } }).known, false);
+});
+
+test("the first year on record has no discoveries story: everything would be new", () => {
+  const w = build(2023, doc2023());
+  assert.ok(ids(w).includes("first-year"));
+  assert.ok(!ids(w).includes("discoveries"));
+  assert.equal(w.framing.mode, "partial", "Last.fm starts in March");
+  assert.equal(w.framing.subtitle, "Your vault holds March–December. Missing months are unknown, not silent.");
+});
+
+test("Companion-only data is never presented as the owner's complete history", () => {
+  for (const coverage of [coverageMixed(), coverageCompanionOnly()]) {
+    const w = build(2026, doc2026(), coverage);
+    assert.equal(w.framing.mode, "companion");
+    assert.equal(w.framing.title, "2026, as your phone heard it");
+    assert.match(w.framing.subtitle, /This is not your complete listening history/);
+    assert.match(w.framing.subtitle, /since 3 December/);
+    assert.doesNotMatch(allText(w), /Your 2026 in music|this year in music/);
+    assert.ok(!ids(w).includes("discoveries") && !ids(w).includes("first-year"), "no 'new to you' claims from a week of data");
+    assert.equal(story(w, "top-artist").scope, "on record");
+    assert.ok(story(w, "method").lines[0].startsWith("Only the Companion recorded plays here"));
+    const html = storyHTML(story(w, "top-artist"), { esc, base: BASE });
+    assert.match(html, /of your plays on record/);
+    assert.doesNotMatch(html, /all your plays/);
+  }
+  assert.equal(companionOnlyVault(coverageCompanionOnly()), true);
+  assert.equal(companionOnlyVault(coverageMixed()), false);
+});
+
+test("the current year is 'so far', through today", () => {
+  const cov = yearCoverage(2026, coverageMixed(), TODAY);
+  assert.equal(cov.inProgress, true);
+  assert.equal(cov.months[11], "recorded");
+  const chips = yearChips([2024, 2026, 2025], TODAY);
+  assert.deepEqual(chips.map((c) => [c.year, c.inProgress]), [[2026, true], [2025, false], [2024, false]]);
+});
+
+test("a missing document is not a Wrapped", () => {
+  assert.deepEqual(build(2022, null), { year: 2022, available: false, stories: [] });
+});
+
+test("every story renders as escaped HTML with no external URL", () => {
+  const evil = '<img src=x onerror="alert(1)">';
+  const doc = doc2024();
+  doc.top_artists[0].name = evil;
+  doc.top_tracks[0].name = evil;
+  doc.top_albums[0].name = evil;
+  doc.top_new_artists[0].name = evil;
+  const w = build(2024, doc);
+  for (const s of w.stories) {
+    const html = storyHTML(s, { esc, base: BASE, artworkFor: () => ({ artist: "https://cdn.example.com/a.jpg", album: "//evil.example/x.png" }) });
+    assert.doesNotMatch(html, /<img src=x/, s.id);
+    assert.doesNotMatch(html, /onerror="/, s.id);
+    assert.doesNotMatch(html, /https?:\/\/|\/\/evil/, s.id);
+    // Inline styles carry numbers only.
+    for (const m of html.matchAll(/style="([^"]*)"/g)) assert.match(m[1], /^[-\w:;.%() ]*$/, `${s.id}: ${m[1]}`);
+  }
+});
+
+test("artwork: only bundled raster images of this site, otherwise a generated aura", () => {
+  assert.equal(isBundledImage("assets/artists/velvet.jpg", BASE), true);
+  assert.equal(isBundledImage(`${BASE}assets/covers/a-b_c.webp`, BASE), true);
+  for (const bad of ["https://cdn.example.com/assets/a.jpg", "//evil.example/assets/a.jpg", "assets/a.svg", "assets/a.jpg?x=1", "assets/a.jpg#t",
+    "data:image/png;base64,AAAA", "javascript:alert(1)", "../assets/a.jpg", "assets/../../a.jpg", "img/a.jpg", "", null, "assets/" + "a".repeat(3000) + ".jpg"])
+    assert.equal(isBundledImage(bad, BASE), false, String(bad).slice(0, 60));
+  assert.match(artHTML(esc, { name: "Velvet Arcade", url: "assets/artists/velvet.jpg", base: BASE }), /<img src="https:\/\/owner\.example\.invalid\/concerts\/assets\/artists\/velvet\.jpg"/);
+  const aurHtml = artHTML(esc, { name: "Velvet Arcade", url: "https://cdn.example.com/v.jpg", base: BASE });
+  assert.doesNotMatch(aurHtml, /<img/);
+  assert.match(aurHtml, />VA</);
+  assert.deepEqual(aura("Velvet Arcade"), aura("Velvet Arcade"), "deterministic");
+});
+
+// ---------------------------------------------------------------------
+// mountWrapped: projection binding and session isolation (fake client).
+// ---------------------------------------------------------------------
+const P1 = { build_id: 41, projection_run_id: 77, projection_hash: "a".repeat(64) };
+const P2 = { build_id: 42, projection_run_id: 78, projection_hash: "b".repeat(64) };
+const tick = () => new Promise((r) => setTimeout(r, 0));
+
+function harness({ signedIn = true } = {}) {
+  const vault = syntheticVault();
+  let meta = { ...vault.meta, ...P1 };
+  const calls = [];
+  const listeners = new Set();
+  const auth = { signedIn, isSignedIn() { return this.signedIn; }, onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); } };
+  let failNext = null;
+  let gate = null;
+  const client = {
+    async wrapped(year = null, { fresh = false, projection = null } = {}) {
+      calls.push(["wrapped", year, projection, fresh]);
+      if (gate) await gate;
+      if (projection && projection.projection_hash !== meta.projection_hash) throw Object.assign(new Error("x"), { code: "projection_mismatch" });
+      if (failNext) { const c = failNext; failNext = null; throw Object.assign(new Error("x"), { code: c }); }
+      return year == null ? { years: vault.years, meta } : { year, available: !!vault.docs[year], wrapped: vault.docs[year] || null, meta };
+    },
+    async coverage({ fresh = false, projection = null } = {}) {
+      calls.push(["coverage", null, projection, fresh]);
+      return { ...vault.coverage, meta };
+    },
+  };
+  const root = { innerHTML: "", addEventListener() {} };
+  const view = mountWrapped(root, { esc, client, auth, base: BASE, now: () => Date.parse(`${TODAY}T12:00:00Z`), doc: null, win: null });
+  return {
+    view, root, calls, auth,
+    setProjection(p) { meta = { ...meta, ...p }; },
+    failNext(code) { failNext = code; },
+    hold() { let release; gate = new Promise((r) => { release = r; }); return () => { gate = null; release(); }; },
+    changeSession(signedIn) { auth.signedIn = signedIn; for (const fn of listeners) fn(); },
+  };
+}
+
+test("the year list, the coverage and every year's deck come from one projection", async () => {
+  const h = harness();
+  await tick(); await tick();
+  assert.equal(h.view.state.phase, "ready");
+  assert.deepEqual(h.view.state.years, [2023, 2024, 2025, 2026]);
+  assert.deepEqual(h.calls[0], ["wrapped", null, null, false]);
+  assert.deepEqual(h.calls[1], ["coverage", null, P1, false], "coverage is bound to the list's projection");
+  assert.match(h.root.innerHTML, /data-year="2026"[\s\S]*So far/);
+  const deck = await h.view.deck(2024);
+  assert.deepEqual(h.calls.at(-1), ["wrapped", 2024, P1, false]);
+  assert.equal(deck.framing.title, "Your 2024 in music");
+});
+
+test("if the statistics change meanwhile, it re-reads everything from the new projection once", async () => {
+  const h = harness();
+  await tick(); await tick();
+  h.setProjection(P2);
+  const deck = await h.view.deck(2025);
+  assert.equal(deck.year, 2025);
+  const tail = h.calls.slice(2).map(([k, y, p, f]) => [k, y, p?.projection_hash?.[0] ?? null, f]);
+  assert.deepEqual(tail, [["wrapped", 2025, "a", false], ["wrapped", null, null, true], ["coverage", null, "b", true], ["wrapped", 2025, "b", false]]);
+});
+
+test("a session change mid-read drops the result and starts again; nothing is kept", async () => {
+  const h = harness();
+  await tick(); await tick();
+  const release = h.hold();
+  const pending = h.view.deck(2024);
+  h.changeSession(true);
+  release();
+  await assert.rejects(pending, { code: "superseded" });
+  await tick(); await tick();
+  assert.equal(h.view.state.phase, "ready", "reloaded for the new session");
+  // Signing out empties the view.
+  h.changeSession(false);
+  await tick();
+  assert.equal(h.view.state.phase, "signed_out");
+  assert.deepEqual(h.view.state.years, []);
+  assert.doesNotMatch(h.root.innerHTML, /data-year/);
+});
+
+test("signed out: no request is made", async () => {
+  const h = harness({ signedIn: false });
+  await tick();
+  assert.equal(h.calls.length, 0);
+  assert.equal(h.view.state.phase, "signed_out");
+});
+
+test("server errors are shown by code; a not-ready projection offers no retry loop", async () => {
+  const h = harness();
+  await tick(); await tick();
+  h.failNext("projection_not_ready");
+  await h.view.refresh();
+  assert.equal(h.view.state.phase, "error");
+  assert.doesNotMatch(h.root.innerHTML, /data-wr="retry"/);
+  assert.doesNotMatch(h.root.innerHTML, /projection_not_ready/, "a sentence, not a code");
+  h.failNext("network");
+  await h.view.refresh();
+  assert.match(h.root.innerHTML, /data-wr="retry"/);
+});
