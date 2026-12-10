@@ -1,8 +1,8 @@
 {
   "$schema": "Listening Mirror Recommendations Schema v2",
   "meta": {
-    "lastUpdated": "2026-12-10T05:35:53.848Z",
-    "discoveryFetchedAt": "2026-12-10T05:35:53.848Z",
+    "lastUpdated": "2026-12-10T23:55:20.008Z",
+    "discoveryFetchedAt": "2026-12-10T23:55:20.008Z",
     "listening": {
       "source": "snapshot",
       "fetchedAt": "2026-11-30T19:10:07.264Z",
@@ -15,12 +15,12 @@
     "runStatus": "DEGRADED",
     "crawl": {
       "daysTotal": 549,
-      "daysFresh": 1,
-      "daysCached": 548,
+      "daysFresh": 549,
+      "daysCached": 0,
       "daysStale": 0,
       "daysMissing": 0,
       "concertsFailed": 0,
-      "concertsOpened": 0,
+      "concertsOpened": 7,
       "rejectedByLineup": 0
     },
     "festivals": {
@@ -34,8 +34,8 @@
       "revisited": 0,
       "official": {
         "sources": 2,
-        "verified": 0,
-        "reused": 2,
+        "verified": 2,
+        "reused": 0,
         "failed": 0,
         "published": 2,
         "merge": {
@@ -46,5 +46,243 @@
       }
     }
   },
-  "concerts": []
+  "concerts": [
+    {
+      "id": "rec-podiuminfo-506937",
+      "source": "podiuminfo",
+      "sourceId": "506937",
+      "artist": "HAEVN",
+      "lineup": [
+        "HAEVN"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "HAEVN"
+      ],
+      "date": "2027-11-07",
+      "time": null,
+      "venue": "AFAS Live",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/96210/100_HAEVN_8.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/146777/cd/HAEVN-ANIMA-Symphonic-Colours/AFAS-Live/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/506937/HAEVN/AFAS-Live/",
+      "match": {
+        "score": 47,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: HAEVN",
+        "matchedArtists": [
+          "HAEVN"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-10T23:55:20.008Z",
+      "lastSeenAt": "2026-12-10T23:55:20.008Z"
+    },
+    {
+      "id": "rec-podiuminfo-506916",
+      "source": "podiuminfo",
+      "sourceId": "506916",
+      "artist": "Sabrina Starke",
+      "lineup": [
+        "Sabrina Starke"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Sabrina Starke"
+      ],
+      "date": "2027-03-27",
+      "time": null,
+      "venue": "Cacaofabriek",
+      "city": "Helmond",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/23593/100_Sabrina_Starke_2.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/146745/cd/Sabrina-Starke/Cacaofabriek/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/506916/Sabrina-Starke/Cacaofabriek/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Sabrina Starke",
+        "matchedArtists": [
+          "Sabrina Starke"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-10T23:55:20.008Z",
+      "lastSeenAt": "2026-12-10T23:55:20.008Z"
+    },
+    {
+      "id": "rec-podiuminfo-506830",
+      "source": "podiuminfo",
+      "sourceId": "506830",
+      "artist": "Valerie June",
+      "lineup": [
+        "Valerie June"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Valerie June"
+      ],
+      "date": "2027-05-12",
+      "time": null,
+      "venue": "TivoliVredenburg",
+      "city": "Utrecht",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/15086/100_Editors_1.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/146751/cd/Valerie-June/TivoliVredenburg/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/506830/Valerie-June/TivoliVredenburg/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Valerie June",
+        "matchedArtists": [
+          "Valerie June"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-10T23:55:20.008Z",
+      "lastSeenAt": "2026-12-10T23:55:20.008Z"
+    },
+    {
+      "id": "rec-podiuminfo-506831",
+      "source": "podiuminfo",
+      "sourceId": "506831",
+      "artist": "Valerie June",
+      "lineup": [
+        "Valerie June"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Valerie June"
+      ],
+      "date": "2027-05-13",
+      "time": null,
+      "venue": "Doornroosje",
+      "city": "Nijmegen",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/15086/100_Editors_4.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/146764/cd/Valerie-June/Doornroosje/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/506831/Valerie-June/Doornroosje/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Valerie June",
+        "matchedArtists": [
+          "Valerie June"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-10T23:55:20.008Z",
+      "lastSeenAt": "2026-12-10T23:55:20.008Z"
+    },
+    {
+      "id": "rec-podiuminfo-506837",
+      "source": "podiuminfo",
+      "sourceId": "506837",
+      "artist": "Bell X1",
+      "lineup": [
+        "Bell X1"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Bell X1"
+      ],
+      "date": "2027-05-21",
+      "time": null,
+      "venue": "Tolhuistuin",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/8737/100_Bell_X1_2.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/146874/cd/Bell-X1/Tolhuistuin/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/506837/Bell-X1/Tolhuistuin/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Bell X1",
+        "matchedArtists": [
+          "Bell X1"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-10T23:55:20.008Z",
+      "lastSeenAt": "2026-12-10T23:55:20.008Z"
+    },
+    {
+      "id": "rec-festivalinfo-37700",
+      "source": "festivalinfo",
+      "sourceId": "37700",
+      "artist": "Nirwana Tuinfeest",
+      "festivalName": "Nirwana Tuinfeest",
+      "endDate": "2027-08-29",
+      "lineup": [
+        "Razorlight",
+        "Extince",
+        "Tröckener Kecks",
+        "Apesjit",
+        "Ramkot",
+        "Tramhaus",
+        "Bizkit Park",
+        "The Reytons",
+        "The Blue Stones",
+        "Alle Kleuren (K3 tribute)",
+        "Jet van der Steen",
+        "Michael Bublé imitator",
+        "MICHA",
+        "Retroasis"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Razorlight"
+      ],
+      "date": "2027-08-27",
+      "time": null,
+      "venue": "Nirwana Tuinfeest",
+      "city": "Lierop",
+      "country": "NL",
+      "isFestival": true,
+      "image": null,
+      "ticketUrl": "https://www.festivalinfo.nl/ticket/146778/df/Nirwana-Tuinfeest-2027/",
+      "sourceApis": [
+        "festivalinfo"
+      ],
+      "sourceUrl": "https://www.festivalinfo.nl/festival/37700/Nirwana-Tuinfeest/2027/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Razorlight",
+        "matchedArtists": [
+          "Razorlight"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-10T23:55:20.008Z",
+      "lastSeenAt": "2026-12-10T23:55:20.008Z"
+    }
+  ]
 }
