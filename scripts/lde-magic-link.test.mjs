@@ -7,8 +7,8 @@ import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
 import { createOwnerAuth, OWNER_SESSION_KEY } from "../js/lde/owner-auth.js";
 import {
-  captureVaultAuthCallback, takeHandoff, handoffWaiting, sweepHandoff, callbackUrl,
-  CALLBACK_PARAM, PENDING_KEY, REQUEST_KEY, HANDOFF_KEY, HANDOFF_TTL_MS, CALLBACK_TEXT,
+  captureVaultAuthCallback, takeHandoff, handoffWaiting, sweepHandoff, callbackUrl, landingStatus, reportHandoffResult,
+  CALLBACK_PARAM, PENDING_KEY, REQUEST_KEY, HANDOFF_KEY, RESULT_KEY, HANDOFF_TTL_MS, CALLBACK_TEXT,
 } from "../js/lde/auth-callback.js";
 
 const URL_ = "https://project.example.invalid";
@@ -298,4 +298,99 @@ test("a failed request leaves no verifier behind; a new request replaces the old
   await auth.requestLink("owner@example.invalid");
   requester.go(old);
   assert.deepEqual(capture(requester, l2, now).own, false, "the older link's id is no longer this tab's");
+});
+
+// ---------------------------------------------------------------------
+// Hardening (after PR #102)
+// ---------------------------------------------------------------------
+
+test("signing out abandons a pending link request: no later sign-in from it, here or by handoff", async () => {
+  const { server, local, requester, auth, now } = setup();
+  await auth.requestLink("owner@example.invalid");
+  const link = server.click();
+  await auth.signOut();
+  assert.equal(requester.session.getItem(PENDING_KEY), null, "verifier gone");
+  assert.equal(local.getItem(REQUEST_KEY), null, "request id gone");
+  assert.equal(auth.hasPendingLink(), false);
+  // The link opened in another tab afterwards: parked, but this tab never takes it.
+  const cb = capture(tab(link), local, now);
+  assert.equal(cb.parked, true);
+  assert.equal(await auth.pollHandoff(), false);
+  assert.equal(auth.isSignedIn(), false);
+  // ... nor in this tab.
+  requester.go(link);
+  const own = capture(requester, local, now);
+  assert.equal(own.own, false, "no pending request in this tab any more");
+  await assert.rejects(auth.completeMagicLink("pkce-dddddddddddd"), { code: "no_request" });
+  assert.equal(auth.isSignedIn(), false);
+  assert.ok(!server.requests.some((r) => r.url.includes("grant_type=pkce")), "never exchanged");
+});
+
+test("signing out drops a code already parked for this tab's request", async () => {
+  const { server, local, auth, now } = setup();
+  await auth.requestLink("owner@example.invalid");
+  capture(tab(server.click()), local, now);
+  assert.ok(local.getItem(HANDOFF_KEY));
+  await auth.signOut();
+  assert.equal(local.getItem(HANDOFF_KEY), null);
+});
+
+test("signing out does not drop another request's parked code", async () => {
+  const { local, auth, now } = setup();
+  const other = JSON.stringify({ id: "e".repeat(32), code: "pkce-eeeeeeeeeeee", expiresAt: now() + 1000 });
+  local.setItem(HANDOFF_KEY, other);
+  await auth.signOut();
+  assert.equal(local.getItem(HANDOFF_KEY), other);
+});
+
+test("the landing tab says 'signed in' only when the other tab reports success", async () => {
+  const { server, local, auth, now } = setup();
+  await auth.requestLink("owner@example.invalid");
+  const cb = capture(tab(server.click()), local, now);
+  const until = now() + HANDOFF_TTL_MS;
+  assert.deepEqual(landingStatus(cb.id, until, { local, now }), { state: "waiting" });
+  // Picked up but not finished yet: not success.
+  const parked = local.getItem(HANDOFF_KEY);
+  local.removeItem(HANDOFF_KEY);
+  assert.deepEqual(landingStatus(cb.id, until, { local, now }), { state: "finishing" });
+  local.setItem(HANDOFF_KEY, parked);
+  assert.equal(await auth.pollHandoff(), true);
+  assert.deepEqual(landingStatus(cb.id, until, { local, now }), { state: "ok" });
+  assert.equal(local.getItem(RESULT_KEY), null, "read once");
+});
+
+test("a failed exchange in the other tab is reported as a failure, not success", async () => {
+  const { server, local, auth, now } = setup();
+  await auth.requestLink("owner@example.invalid");
+  const id = new URL(server.links[0].redirectTo).searchParams.get(CALLBACK_PARAM);
+  const cb = capture(tab(`${SITE}?${CALLBACK_PARAM}=${id}&code=${server.foreignCode()}`), local, now);
+  assert.equal(cb.parked, true);
+  const results = [];
+  auth.onLinkResult((r) => results.push(r));
+  assert.equal(await auth.pollHandoff(), true);
+  assert.deepEqual(results, [{ ok: false, code: "link_invalid" }]);
+  assert.equal(auth.isSignedIn(), false);
+  assert.deepEqual(landingStatus(cb.id, now() + 1000, { local, now }), { state: "failed", code: "link_invalid" });
+  assert.notEqual(CALLBACK_TEXT.link_invalid, CALLBACK_TEXT.taken);
+});
+
+test("a code picked up but never reported, or never picked up, ends as expired, not success", () => {
+  const { local, now, advance } = setup();
+  const id = "c".repeat(32);
+  const until = now() + HANDOFF_TTL_MS;
+  assert.deepEqual(landingStatus(id, until, { local, now }), { state: "finishing" });
+  local.setItem(HANDOFF_KEY, JSON.stringify({ id, code: "pkce-ffffffffffff", expiresAt: until }));
+  advance(HANDOFF_TTL_MS);
+  assert.deepEqual(landingStatus(id, until, { local, now }), { state: "expired" });
+  assert.equal(local.getItem(HANDOFF_KEY), null);
+  // Another request's result is not ours.
+  reportHandoffResult("d".repeat(32), true, null, { local, now });
+  assert.deepEqual(landingStatus(id, now() + 1000, { local, now }), { state: "finishing" });
+  // Results carry no secret and expire.
+  assert.deepEqual(Object.keys(JSON.parse(local.getItem(RESULT_KEY))).sort(), ["code", "expiresAt", "id", "ok"]);
+  advance(HANDOFF_TTL_MS + 1);
+  sweepHandoff({ local, now });
+  assert.equal(local.getItem(RESULT_KEY), null);
+  reportHandoffResult("d".repeat(32), false, "<script>", { local, now });
+  assert.equal(JSON.parse(local.getItem(RESULT_KEY)).code, "link_error");
 });

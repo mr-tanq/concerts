@@ -159,6 +159,21 @@ custom SMTP). The flow:
    id but someone else's code fails PKCE, so it cannot sign the owner into
    another account (login CSRF).
 
+**Hardening (10 December 2026).**
+- **Sign-out abandons a pending request.** Signing out deletes the tab's
+  verifier, the shared request id and any code already parked for that
+  request. A link opened after sign-out can no longer sign the tab back in,
+  in the same tab or by handoff.
+- **The landing tab reports what actually happened.** It used to say
+  "signed in in your other tab" as soon as the parked code disappeared,
+  which also happened when the exchange failed or the code expired. Now:
+  - the requesting tab writes an outcome record
+    (`lm_lde_owner_handoff_result`: the request id, ok or not, and a fixed
+    error code; no secret; expires in 5 minutes);
+  - the landing tab shows *finishing* while it waits, *signed in* only on
+    success, the specific failure, or *expired* when nothing was reported in
+    time.
+
 **Not device-validated.** The Android behaviour above (Custom Tabs and the
 installed app sharing Chrome's storage, a frozen tab receiving the event
 when resumed) follows Chrome's documented behaviour and was exercised in a
