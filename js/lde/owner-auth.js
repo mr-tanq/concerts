@@ -45,7 +45,7 @@
 import { RELAY_URL, RELAY_ANON_KEY } from "../relay-config.js";
 import { PENDING_KEY, REQUEST_KEY, HANDOFF_KEY, callbackUrl, takeHandoff, dropHandoff, reportHandoffResult } from "./auth-callback.js";
 
-import { createOwnerBrowserState, REMEMBERED_KEY, SIGNOUT_KEY, STANDALONE_PENDING_KEY } from "./owner-browser-state.js";
+import { ownerCredentialStore, createOwnerBrowserState, REMEMBERED_KEY, SIGNOUT_KEY, STANDALONE_PENDING_KEY } from "./owner-browser-state.js";
 
 export const OWNER_SESSION_KEY = "lm_lde_owner_session";
 const REFRESH_MARGIN_MS = 60_000;
@@ -71,10 +71,11 @@ export function createOwnerAuth({
   now = () => Date.now(),
   crypto: cryptoImpl = globalThis.crypto,
   locks = globalThis.navigator?.locks,
+  credentials = ownerCredentialStore(),
   standalone = globalThis.matchMedia?.("(display-mode: standalone)")?.matches === true,
   redirectUrl = (id) => callbackUrl(id),
 } = {}) {
-  const browser = createOwnerBrowserState(local, locks, cryptoImpl, now);
+  const browser = createOwnerBrowserState(local, credentials, locks, cryptoImpl, now);
   const recoverInPwa = standalone && browser.available;
   let access = null;          // { token, expiresAt } in memory only
   let refreshing = null;      // in-flight refresh: { promise, gen }
@@ -150,12 +151,13 @@ export function createOwnerAuth({
   }
 
   const validSession = (session) => !!session?.access_token && !!session?.refresh_token && typeof session?.user?.id === "string";
-  const store = (session, { id, revision }) => {
+  const store = async (session, { id, revision }, current) => {
     const record = { userId: session.user.id, refreshToken: session.refresh_token };
     if (revision !== null) record.revision = revision;
     if (id) {
-      try { browser.remember({ ...record, id, revision }); }
+      try { await browser.remember({ ...record, id, revision }); }
       catch { throw new OwnerAuthError("storage"); }
+      if (!current()) throw new OwnerAuthError("superseded");
       clearStored();
     } else writeStored(record);
     access = { token: session.access_token, expiresAt: now() + Math.max(0, Number(session.expires_in) || 0) * 1000 };
@@ -174,7 +176,8 @@ export function createOwnerAuth({
     catch (err) { throw current() ? err : new OwnerAuthError("superseded"); }
     if (!current()) throw new OwnerAuthError("superseded");
     if (!validSession(session)) throw new OwnerAuthError("bad_session");
-    store(session, { id: remember ? browser.newId() : null, revision });
+    await store(session, { id: remember ? browser.newId() : null, revision }, current);
+    if (!current()) throw new OwnerAuthError("superseded");
     generation++;
     emit(session.user.id);
     return session.user.id;
@@ -247,22 +250,23 @@ export function createOwnerAuth({
       const pending = { id, verifier, expiresAt };
       if (remember) pending.remember = true;
       if (revision !== null) pending.revision = revision;
-      const prepare = () => {
+      const prepare = async () => {
         if (attempt !== linkAttempt || revision !== browser.revision()) throw new OwnerAuthError("superseded");
         try {
-          if (recoverInPwa) browser.savePending({ ...pending, revision });
+          if (recoverInPwa) await browser.savePending({ ...pending, revision });
           else storage.setItem(PENDING_KEY, JSON.stringify(pending));
         } catch { throw new OwnerAuthError("storage"); }
+        if (attempt !== linkAttempt || revision !== browser.revision()) throw new OwnerAuthError("superseded");
         try { local?.setItem(REQUEST_KEY, JSON.stringify({ id, expiresAt })); } catch { /* only for an id-less redirect */ }
       };
       if (recoverInPwa) await browser.lock(prepare);
-      else prepare();
+      else await prepare();
       try {
         await authRequest(`otp?redirect_to=${encodeURIComponent(redirectUrl(id))}`,
           { email: e, create_user: false, code_challenge: challenge, code_challenge_method: "s256" });
       } catch (err) {
-        if (recoverInPwa) await browser.lock(() => {
-          if (browser.pending()?.id === id) { browser.clearPending(); clearRequest(id); }
+        if (recoverInPwa) await browser.lock(async () => {
+          if ((await browser.pending())?.id === id) { await browser.clearPending(); clearRequest(id); }
         });
         else if (readPending()?.id === id) clearPending();
         throw err;
@@ -271,7 +275,8 @@ export function createOwnerAuth({
 
     /** Is this context waiting for its email link? */
     hasPendingLink() {
-      const pending = recoverInPwa ? browser.pending() : readPending();
+      if (recoverInPwa && browser.hasPending()) return true;
+      const pending = readPending();
       return !!pending && pending.expiresAt > now();
     },
 
@@ -286,14 +291,14 @@ export function createOwnerAuth({
     /** A reopened standalone app can consume its one-time handoff under the origin lock. */
     async pollHandoff() {
       if (recoverInPwa) {
-        const recovered = await browser.lock(() => {
-          browser.clearInvalidated();
-          browser.sweepPending();
-          const pending = browser.pending();
+        const recovered = await browser.lock(async () => {
+          await browser.clearInvalidated();
+          await browser.sweepPending();
+          const pending = await browser.pending();
           if (!pending) return false;
           const code = takeHandoff({ pendingId: pending.id, local, now });
           if (!code) return false;
-          browser.clearPending();
+          await browser.clearPending();
           clearRequest(pending.id);
           return finishHandoff(pending, () => exchangeLink(code, pending));
         });
@@ -341,20 +346,20 @@ export function createOwnerAuth({
         const entry = { gen, promise: null };
         const refresh = async () => {
           // Read the latest rotated credential after acquiring the browser lock.
-          const latest = syncSession();
-          if (gen !== generation || !latest) return;
+          const latest = stored.id ? await browser.readRemembered() : syncSession();
+          if (gen !== generation || !latest || identity(latest) !== identity(stored)) return;
           const revision = browser.revision();
           const current = () => gen === generation && revision === browser.revision()
-            && readStored()?.refreshToken === latest.refreshToken;
+            && (latest.id ? readStored()?.id === latest.id : readStored()?.refreshToken === latest.refreshToken);
           try {
             const session = await authRequest("token?grant_type=refresh_token", { refresh_token: latest.refreshToken });
             if (!current()) return;
             if (!validSession(session) || session.user.id !== latest.userId) throw new OwnerAuthError("bad_session");
-            store(session, { id: latest.id, revision });
+            await store(session, { id: latest.id, revision }, current);
           } catch (err) {
             if (!current()) return;
             if (err.code === "rejected") {
-              if (latest.id) browser.forget();
+              if (latest.id) await browser.forget();
               else clearStored();
               syncSession();
             }
@@ -380,7 +385,7 @@ export function createOwnerAuth({
       const stored = syncSession();
       let token = access?.token;
       const pending = readPending();
-      const pwaPending = browser.pending();
+      const revision = browser.revision();
       linkAttempt++;
       generation++;
       access = null;
@@ -390,18 +395,25 @@ export function createOwnerAuth({
       clearStored();
       // Publish invalidation before any await. The lock protects cleanup from
       // a concurrent new sign-in, and old responses check the revision.
-      try { browser.invalidate(); }
-      catch { browser.forget(); browser.clearPending(); }
+      try { browser.invalidate(); } catch { /* still clear the credential below */ }
       if (pending) dropHandoff(pending.id, { local });
-      if (pwaPending) { clearRequest(pwaPending.id); dropHandoff(pwaPending.id, { local }); }
       if (stored || token) emit(null);
-      if (browser.available) await browser.lock(() => browser.clearInvalidated());
+      let forgotten;
+      try {
+        if (browser.available) {
+          forgotten = await browser.lock(() => browser.signOut(revision, { force: revision === browser.revision() }));
+        }
+      } catch { /* the sign-out revision keeps the old records invalid */ }
+      if (forgotten?.pending) {
+        clearRequest(forgotten.pending.id);
+        dropHandoff(forgotten.pending.id, { local });
+      }
       try {
         // A cold-started app may have only the refresh credential. Use it
         // solely to revoke the old server session, without storing the reply.
-        if (!token && stored?.id) {
-          const session = await authRequest("token?grant_type=refresh_token", { refresh_token: stored.refreshToken });
-          if (session?.user?.id === stored.userId) token = session.access_token;
+        if (!token && forgotten?.remembered) {
+          const session = await authRequest("token?grant_type=refresh_token", { refresh_token: forgotten.remembered.refreshToken });
+          if (session?.user?.id === forgotten.remembered.userId) token = session.access_token;
         }
         if (token) await authRequest("logout?scope=local", {}, token);
       } catch { /* already forgotten locally */ }

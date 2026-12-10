@@ -452,12 +452,18 @@ function pwaSetup() {
       return result;
     },
   };
+  const durable = new Map();
+  const credentials = {
+    read: async (key) => structuredClone(durable.get(key)),
+    write: async (key, value) => { durable.set(key, structuredClone(value)); },
+    remove: async (key) => { durable.delete(key); },
+  };
   const context = (opts = {}) => createOwnerAuth({
-    fetch: server.fetch, storage: memoryStorage(), local, locks, standalone: true,
+    fetch: server.fetch, storage: memoryStorage(), local, credentials, locks, standalone: true,
     url: URL_, anonKey: KEY, now, redirectUrl: (id) => callbackUrl(id, new URL(SITE)), ...opts,
   });
   const click = (href = server.click()) => capture(tab(href), local, now);
-  return { server, local, locks, context, click, now, advance: (ms) => { time += ms; } };
+  return { server, local, durable, locks, context, click, now, advance: (ms) => { time += ms; } };
 }
 
 const owner = "owner@example.invalid";
@@ -489,7 +495,7 @@ test("an email landing tab hands off to a restarted PWA; an unchecked Remember m
 });
 
 test("two reopened PWAs claim one handoff, and Remember me restores with refresh-only storage", async () => {
-  const { server, context, click, local } = pwaSetup();
+  const { server, context, click, local, durable } = pwaSetup();
   await context().requestLink(owner, { remember: true });
   const href = server.click();
   const landing = click(href);
@@ -497,13 +503,14 @@ test("two reopened PWAs claim one handoff, and Remember me restores with refresh
   assert.deepEqual(await Promise.all([restarted.pollHandoff(), context().pollHandoff()]), [true, false]);
   assert.equal(landing.id, JSON.parse(local.getItem(RESULT_KEY)).id);
   assert.equal(JSON.parse(local.getItem(RESULT_KEY)).ok, true);
-  const remembered = JSON.parse(local.getItem(REMEMBERED_KEY));
+  const remembered = durable.get(REMEMBERED_KEY);
   assert.deepEqual(Object.keys(remembered).sort(), ["id", "refreshToken", "revision", "userId"]);
-  assert.doesNotMatch(local.getItem(REMEMBERED_KEY), /access-|pkce-|owner@example/);
+  assert.doesNotMatch(JSON.stringify(remembered), /access-|pkce-|owner@example/);
+  assert.deepEqual(Object.keys(JSON.parse(local.getItem(REMEMBERED_KEY))).sort(), ["id", "revision", "userId"]);
   const coldStart = context();
   assert.equal(coldStart.ownerId(), "user-a");
   assert.match(await coldStart.getAccessToken(), /^access-user-a-/);
-  assert.notEqual(JSON.parse(local.getItem(REMEMBERED_KEY)).refreshToken, remembered.refreshToken);
+  assert.notEqual(durable.get(REMEMBERED_KEY).refreshToken, remembered.refreshToken);
   click(href);
   assert.equal(await coldStart.pollHandoff(), false, "a replay cannot re-exchange the code");
   assert.equal(tokenRequests(server, "pkce").length, 1);
@@ -531,10 +538,10 @@ test("foreground return consumes the email handoff after missing the storage eve
 });
 
 test("remembered refreshes serialize and each context uses the latest rotated credential", async () => {
-  const { server, context, local, advance } = pwaSetup();
+  const { server, context, durable, advance } = pwaSetup();
   const first = context();
   await first.verifyCode(owner, "123456", { remember: true });
-  const original = JSON.parse(local.getItem(REMEMBERED_KEY));
+  const original = durable.get(REMEMBERED_KEY);
   const second = context({ standalone: false });
   const entered = gate(), release = gate();
   const stalled = context({ fetch: async (url, init) => {
@@ -551,22 +558,22 @@ test("remembered refreshes serialize and each context uses the latest rotated cr
   assert.equal(rotations.length, 2);
   assert.equal(rotations[0].body.refresh_token, original.refreshToken);
   assert.notEqual(rotations[1].body.refresh_token, original.refreshToken);
-  assert.equal(JSON.parse(local.getItem(REMEMBERED_KEY)).id, original.id);
+  assert.equal(durable.get(REMEMBERED_KEY).id, original.id);
   advance(3600_000);
   assert.notEqual(await second.getAccessToken(), values[1], "an expired in-memory token is renewed");
 });
 
 test("offline refresh retains consent; a refused rotated credential clears it across contexts", async () => {
-  const { server, context, local } = pwaSetup();
+  const { server, context, local, durable } = pwaSetup();
   const first = context();
   await first.verifyCode(owner, "123456", { remember: true });
   const firstEpoch = first.epoch();
   const offline = context({ fetch: async () => { throw new Error("offline"); } });
   await assert.rejects(offline.getAccessToken(), { code: "network" });
   assert.ok(local.getItem(REMEMBERED_KEY));
-  const saved = JSON.parse(local.getItem(REMEMBERED_KEY));
+  const saved = durable.get(REMEMBERED_KEY);
   // The issuer no longer knows the stored token after revocation or expiry.
-  local.setItem(REMEMBERED_KEY, JSON.stringify({ ...saved, refreshToken: "expired" }));
+  durable.set(REMEMBERED_KEY, { ...saved, refreshToken: "expired" });
   await assert.rejects(context({ fetch: server.fetch }).getAccessToken(), { code: "rejected" });
   assert.equal(local.getItem(REMEMBERED_KEY), null);
   assert.equal(first.ownerId(), null);

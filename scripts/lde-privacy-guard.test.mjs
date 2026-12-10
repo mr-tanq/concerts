@@ -145,7 +145,8 @@ const code = (f) => readFileSync(path.join(ROOT, f), "utf8").replace(/^\s*\/\/.*
 test("the vault path persists no private response and logs nothing", () => {
   for (const f of VAULT_FILES) {
     const t = code(f);
-    assert.doesNotMatch(t, /\bindexedDB\b|\bcaches\.|\bdocument\.cookie\b|console\.(log|info|debug|table|dir)\b/, f);
+    assert.doesNotMatch(t, /\bcaches\.|\bdocument\.cookie\b|console\.(log|info|debug|table|dir)\b/, f);
+    if (f !== "js/lde/owner-browser-state.js") assert.doesNotMatch(t, /\bindexedDB\b/, f);
     // localStorage: the flag (a preference), and for the Magic Link the request
     // id (no secret) and the briefly parked one-time code (auth-callback.js).
     if (!["js/listening-data/flags.js", "js/lde/owner-auth.js", "js/lde/auth-callback.js"].includes(f))
@@ -162,7 +163,10 @@ test("the vault path persists no private response and logs nothing", () => {
   // Shared browser storage holds only the opt-in refresh credential, expiring
   // standalone PKCE verifier and a sign-out revision. No access token or response.
   const browser = code("js/lde/owner-browser-state.js");
-  assert.deepEqual([...browser.matchAll(/\bwrite\(([A-Z_]+),/g)].map((m) => m[1]), ["REMEMBERED_KEY", "STANDALONE_PENDING_KEY", "SIGNOUT_KEY"]);
+  assert.deepEqual([...browser.matchAll(/credentials\.write\(([A-Z_]+),/g)].map((m) => m[1]), ["REMEMBERED_KEY", "STANDALONE_PENDING_KEY"]);
+  assert.deepEqual([...browser.matchAll(/writeHint\(([A-Z_]+),/g)].map((m) => m[1]), ["REMEMBERED_KEY", "STANDALONE_PENDING_KEY", "SIGNOUT_KEY"]);
+  assert.match(browser, /writeHint\(REMEMBERED_KEY, \{ id, userId, revision \}\)/);
+  assert.match(browser, /writeHint\(STANDALONE_PENDING_KEY, \{ id, expiresAt, revision \}\)/);
   assert.match(auth, /const record = \{ userId: session\.user\.id, refreshToken: session\.refresh_token \}/);
   assert.match(auth, /browser\.remember\(\{ \.\.\.record, id, revision \}\)/);
   assert.match(auth, /const pending = \{ id, verifier, expiresAt \}/);
