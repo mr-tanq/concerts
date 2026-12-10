@@ -76,7 +76,7 @@ test("actual discovery entry point reaches all three crawlers, publishes with sa
       export async function discoverEvents({trackedArtistNames,startDate}) {
         if(!trackedArtistNames.includes("MONO")) throw Error("snapshot not used");
         console.log("CRAWLER_PODIUMINFO");
-        return {events:[{concertId:"1",date:startDate,venue:"Venue",city:"City",country:"NL",lineup:["MONO"],matchedTracked:["MONO"]}],
+        return {events:process.env.EMPTY_CRAWL ? [] : [{concertId:"1",date:startDate,venue:"Venue",city:"City",country:"NL",lineup:["MONO"],matchedTracked:["MONO"]}],
           stats:{daysTotal:1,daysMissing:0,daysStale:0,concertsFailed:0}};
       }`);
     await write("scripts/sources/festivalinfo.mjs",'export const watchedFestivalUrls=()=>[]; export async function discoverFestivals(){console.log("CRAWLER_FESTIVALINFO");return {events:[],stats:{}}}');
@@ -90,7 +90,7 @@ test("actual discovery entry point reaches all three crawlers, publishes with sa
     await json("data/recommendation-history.json",{dismissedIds:[],plannedIds:[]});
     await json("data/recommendations.json",{concerts:[]});
     await json("data/identity.json",snapshot());
-    const run=()=>spawnSync(process.execPath,["--import",join(root,"mock.mjs"),join(root,"scripts/discover-concerts.mjs")],{encoding:"utf8",env:{...process.env,LASTFM_USER:"tester",LASTFM_API_KEY:"fake"},timeout:15000});
+    const run=(extraEnv={})=>spawnSync(process.execPath,["--import",join(root,"mock.mjs"),join(root,"scripts/discover-concerts.mjs")],{encoding:"utf8",env:{...process.env,LASTFM_USER:"tester",LASTFM_API_KEY:"fake",...extraEnv},timeout:15000});
     const result=run();assert.equal(result.status,0,result.stderr+"\n"+result.stdout);
     for(const marker of ["CRAWLER_PODIUMINFO","CRAWLER_FESTIVALINFO","CRAWLER_OFFICIAL"])assert.match(result.stdout,new RegExp(marker));
     const path=join(root,"data/recommendations.json"),published=await readFile(path,"utf8"),parsed=JSON.parse(published);
@@ -98,7 +98,13 @@ test("actual discovery entry point reaches all three crawlers, publishes with sa
     assert.equal(parsed.meta.listening.source,"snapshot");assert.equal(parsed.meta.listening.similarComplete,false);
     assert.equal(parsed.meta.listening.fetchedAt,snapshot().meta.lastUpdated);
     assert.ok(parsed.meta.discoveryFetchedAt>parsed.meta.listening.fetchedAt);
+    const empty=run({EMPTY_CRAWL:"1"});assert.equal(empty.status,0,empty.stderr+"\n"+empty.stdout);
+    const emptyPublished=await readFile(path,"utf8"),emptyResult=JSON.parse(emptyPublished);
+    assert.deepEqual(emptyResult.concerts,[]);
+    assert.equal(emptyResult.meta.runStatus,"DEGRADED");
+    assert.equal(emptyResult.meta.listening.recencyAvailable,false);
+    assert.match(emptyResult.meta.listening.providerFailure,/error 33/);
     await json("data/identity.json",{});const failed=run();assert.notEqual(failed.status,0);
-    assert.doesNotMatch(failed.stdout,/CRAWLER_/);assert.equal(await readFile(path,"utf8"),published);
+    assert.doesNotMatch(failed.stdout,/CRAWLER_/);assert.equal(await readFile(path,"utf8"),emptyPublished);
   } finally {await rm(root,{recursive:true,force:true});}
 });

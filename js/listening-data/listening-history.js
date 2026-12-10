@@ -2,6 +2,17 @@
 // Rows and filter state are in memory only. Artwork can use bundled public assets only.
 const RECENT_LIMIT = 8;
 const FULL_LIMIT = 50;
+const MAX_SCAN_PAGES = 5;
+
+// The vault retains raw observations; the music history presents counted plays.
+// A pending observation uses the same provisional q1 rule until a build decides.
+export function isMusicPlay(item) {
+  if (item?.content !== "music" || item.skipped === true) return false;
+  const state = item.canonical?.state;
+  const q = state === "listen" ? item.canonical.qualification
+    : state === "pending" ? item.provisional : null;
+  return q === "qualified" || q === "source_asserted";
+}
 
 export const SOURCE_LABEL = Object.freeze({
   companion: "Companion",
@@ -79,13 +90,28 @@ export function mountListeningHistory(root, { el, esc, client, auth, artworkFor 
     const mine = ++gen;
     loading = true; message = ""; draw(focus);
     try {
-      const page = await client.history({
-        cursor: more ? next : null, limit: full ? FULL_LIMIT : RECENT_LIMIT,
-        from: filters.from, to: filters.to, sources: filters.source ? [filters.source] : null, timezone: tz,
-      });
-      if (mine !== gen) return;
-      items = more ? items.concat(page.items || []) : (page.items || []);
-      next = page.next_cursor || null;
+      const limit = full ? FULL_LIMIT : RECENT_LIMIT;
+      let cursor = more ? next : null;
+      const visible = [];
+      const seen = new Set(more ? items.map((it) => it.id) : []);
+      for (let scan = 0; scan < MAX_SCAN_PAGES; scan++) {
+        const page = await client.history({
+          cursor, limit: limit - visible.length,
+          from: filters.from, to: filters.to, sources: filters.source ? [filters.source] : null, timezone: tz,
+        });
+        if (mine !== gen) return;
+        const raw = page.items || [];
+        for (const it of raw) {
+          if (!isMusicPlay(it) || seen.has(it.id)) continue;
+          seen.add(it.id); visible.push(it);
+        }
+        const previous = cursor;
+        cursor = page.next_cursor || null;
+        if (cursor === previous) cursor = null;
+        if (!cursor || visible.length >= limit || raw.length === 0 || raw.every(isMusicPlay)) break;
+      }
+      items = more ? items.concat(visible) : visible;
+      next = cursor;
     } catch (e) {
       if (mine !== gen) return;
       if (e?.code === "bad_timezone" && tz !== "UTC") { tz = "UTC"; return load(); }
@@ -166,10 +192,10 @@ export function mountListeningHistory(root, { el, esc, client, auth, artworkFor 
         <h3 class="history-day-title">${esc(dayTitle(group.day, tz, today))}</h3>
         <ol class="history-list">${group.items.map((it) => row(it, timeFormat)).join("")}</ol>
       </section>`).join("")}
-      ${!loading && !items.length && !message ? `<p class="history-empty">${filtered() ? "No plays match these filters." : "No plays yet."}</p>` : ""}
+      ${!loading && !items.length && !message && !next ? `<p class="history-empty">${filtered() ? "No plays match these filters." : "No plays yet."}</p>` : ""}
       <div class="history-more">
         ${loading ? `<span class="life-page-label" role="status">Loading…</span>`
-          : !full && items.length ? `<button type="button" class="life-page" data-act="full">View full history</button>`
+          : !full && (items.length || next) ? `<button type="button" class="life-page" data-act="full">View full history</button>`
           : full && next ? `<button type="button" class="life-page" data-act="more">Load more</button>`
           : message ? `<button type="button" class="life-page" data-act="refresh">Refresh</button>` : ""}
       </div>
