@@ -191,7 +191,11 @@ Rules (tested):
 - Who was seen follows the archive: the curated `seenArtists` when set,
   otherwise everyone on the bill (the archive's own rule, `archive-stats.js`).
 - Artists match the listening record by name only (lowercase, no accents,
-  single spaces: the archive's `artistKey`). Nothing is guessed.
+  single spaces: the archive's `artistKey`), or by an explicit alias
+  (`ARTIST_ALIASES`, the same list as `js/identity.js`: Last.fm's "Gonzales"
+  is the archive's "Chilly Gonzales"). The plays of an artist's two names add
+  up. Nothing looser: "Muse" never matches "Museum". A test keeps the list in
+  step with `identity.js`.
 - *After the show* is shown only when both months are on record in the vault,
   and only for a rise to at least 5 plays. Overlap months are flagged.
 - An artist without a known origin is not placed in any country, and the
