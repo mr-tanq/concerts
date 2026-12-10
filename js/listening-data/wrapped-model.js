@@ -411,3 +411,128 @@ export function stencil(name) {
   const tag = { x: rnd() < 0.5 ? 8 : 70, y: rnd() < 0.5 ? 14 : 94 };
   return { dots, shapes, drips, tag, initials: aura(name).initials };
 }
+
+const monthDay = (d) => (d ? `${MONTHS[monthIndex(d)]} ${d.slice(0, 4)}` : null);
+
+/**
+ * "All years, on record": one deck across every year the vault holds.
+ * Exact figures only:
+ *   rows      client.stats("year") rows: plays, active days, measured time per year
+ *   top       client.top(kind, "all", 5) items for artist, track and album
+ *   ones      { [year]: client.top("artist", year, 1).items[0] }: each year's number one
+ * Totals are sums of per-year figures (a day belongs to one year, so days add
+ * up). Measured time stays "at least" unless every play was measured. Years
+ * the vault holds only in part are marked, never filled in.
+ * @param {{ rows: any[], top: {artist?: any[], track?: any[], album?: any[]}, ones?: Record<string, any>, coverage: any, today: string, overlapMonths?: string[] }} input
+ */
+export function buildAllTime({ rows = [], top: tops = {}, ones = {}, coverage, today, overlapMonths = [] }) {
+  const yrs = rows.filter((r) => /^\d{4}$/.test(String(r.period)) && Number(r.plays) > 0)
+    .map((r) => ({ year: Number(r.period), plays: Number(r.plays) || 0, activeDays: Number(r.active_days) || 0,
+      ms: Number(r.listening_ms_measured) || 0, measured: Number(r.listens_measured) || 0, unmeasured: Number(r.listens_unmeasured) || 0,
+      double: !!r.possible_double_count }))
+    .sort((a, b) => a.year - b.year);
+  if (!yrs.length) return { year: "all", available: false, stories: [] };
+  const companionOnly = companionOnlyVault(coverage);
+  const ty = Number(today.slice(0, 4));
+  const first = yrs[0].year, last = yrs.at(-1).year;
+  const plays = yrs.reduce((n, y) => n + y.plays, 0);
+  const days = yrs.reduce((n, y) => n + y.activeDays, 0);
+  const ms = yrs.reduce((n, y) => n + y.ms, 0);
+  const measured = yrs.reduce((n, y) => n + y.measured, 0);
+  const unmeasured = yrs.reduce((n, y) => n + y.unmeasured, 0);
+  const share = measured + unmeasured > 0 ? measured / (measured + unmeasured) : 0;
+  const marks = yrs.map((y) => {
+    const c = yearCoverage(y.year, coverage, today);
+    return { ...y, partial: c.partial || c.inProgress, inProgress: c.inProgress };
+  });
+  const peak = [...marks].sort((a, b) => b.plays - a.plays || a.year - b.year)[0];
+  const item = (x, i) => ({ rank: i + 1, name: x?.name || "Unknown", artist: x?.artist || null, plays: Number(x?.plays) || 0,
+    activeDays: Number(x?.active_days) || 0, firstDay: x?.first_day || null, lastDay: x?.last_day || null });
+  const artists = (tops.artist || []).slice(0, TOP_N).map(item);
+  const tracks = (tops.track || []).slice(0, TOP_N).map(item);
+  const albums = (tops.album || []).slice(0, TOP_N).map(item);
+  const span = last - first + 1;
+  const framing = {
+    mode: companionOnly ? "companion" : "all",
+    kicker: companionOnly ? "Recorded on your phone" : BRAND,
+    title: companionOnly ? "Everything your phone has heard" : "Every year, on record",
+    subtitle: [
+      `${first === last ? first : `${first}–${last}`}: ${fmt(yrs.length)} year${yrs.length === 1 ? "" : "s"} in your vault.`,
+      companionOnly ? "This is not your complete listening history." : null,
+      marks.some((m) => m.partial && !m.inProgress) ? "Years the vault holds only in part are marked, not filled in." : null,
+    ].filter(Boolean).join(" "),
+    scope: "on record",
+  };
+  const stories = [{ id: "all-intro", year: "all", framing, first, last, span, count: yrs.length, bars: marks.map((m) => ({ year: m.year, plays: m.plays, partial: m.partial })) }];
+
+  stories.push({
+    id: "all-count", year: "all", plays, days,
+    headline: `${fmt(plays)} plays on record.`,
+    line: `On ${fmt(days)} days with music, across ${fmt(yrs.length)} year${yrs.length === 1 ? "" : "s"}.`,
+    hours: ms > 0 && measured > 0 ? Math.floor(ms / 3_600_000) : null,
+    hoursLead: share >= 1 ? "Measured listening:" : "At least",
+    note: [
+      ms > 0 && measured > 0 && share < 1 ? `Time is measured for ${Math.round(share * 100)}% of these plays. The rest have no duration on record, and none is guessed.` : null,
+      !(ms > 0 && measured > 0) ? "No listening time was measured for these plays." : null,
+      overlapMonths.length ? `In ${overlapMonths.length} month${overlapMonths.length === 1 ? "" : "s"} more than one source recorded plays; they aren't reconciled yet.` : null,
+    ].filter(Boolean).join(" ") || null,
+  });
+
+  if (yrs.length > 1) {
+    stories.push({
+      id: "all-skyline", year: "all", bars: marks.map((m) => ({ year: m.year, plays: m.plays, partial: m.partial, inProgress: m.inProgress, peak: m.year === peak.year })),
+      headline: `${peak.year} was the fullest.`,
+      line: `${fmt(peak.plays)} plays${peak.partial ? ", even as only part of it is on record" : ""}.`,
+    });
+  }
+
+  const oneList = marks.map((m) => ({ year: m.year, name: ones[m.year]?.name || null, partial: m.partial })).filter((x) => x.name);
+  if (oneList.length > 1) {
+    const counts = new Map();
+    for (const o of oneList) counts.set(o.name, (counts.get(o.name) || 0) + 1);
+    const [champ, n] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
+    stories.push({
+      id: "all-ones", year: "all", items: oneList,
+      headline: n > 1 ? `${champ} topped ${n} years.` : "A different number one, every year.",
+      line: n > 1 ? "Your number one, year by year." : `${fmt(oneList.length)} years, ${fmt(oneList.length)} number ones.`,
+      champ: n > 1 ? champ : null,
+    });
+  }
+
+  if (artists.length) stories.push({ id: "all-artists", year: "all", title: "The artists of your record", line: "All years together, in order of plays.", items: artists });
+  if (tracks.length) stories.push({ id: "all-tracks", year: "all", title: "The songs of your record", items: tracks });
+  if (albums.length) stories.push({ id: "all-albums", year: "all", title: "The albums of your record", items: albums });
+
+  // The longest companion: of the five, the widest span between first and last play on record.
+  const longest = artists.filter((a) => a.firstDay && a.lastDay)
+    .sort((a, b) => (Date.parse(b.lastDay) - Date.parse(b.firstDay)) - (Date.parse(a.lastDay) - Date.parse(a.firstDay)) || a.rank - b.rank)[0];
+  if (longest && longest.firstDay.slice(0, 4) !== longest.lastDay.slice(0, 4)) {
+    stories.push({
+      id: "all-longest", year: "all", artist: longest,
+      headline: "Still with you.",
+      line: `From ${monthDay(longest.firstDay)} to ${monthDay(longest.lastDay)}: first and last play on record.`,
+      from: Number(longest.firstDay.slice(0, 4)), to: Number(longest.lastDay.slice(0, 4)),
+    });
+  }
+
+  stories.push({
+    id: "all-outro", year: "all", framing,
+    headline: last === ty ? "The record isn't finished." : "That's the record, so far.",
+    line: `${fmt(span)} year${span === 1 ? "" : "s"} from the first play on record to the last.`,
+  });
+
+  const sources = Object.entries(coverage?.sources || {}).map(([k, s]) => ({ key: k, name: SOURCE_NAME[k] || k, from: s?.first_day || null, to: s?.last_day || null }))
+    .sort((a, b) => String(a.from).localeCompare(String(b.from)));
+  stories.push({
+    id: "all-notes", year: "all", sources, marks: marks.map((m) => ({ year: m.year, partial: m.partial, inProgress: m.inProgress })),
+    headline: "How this was put together, and what it doesn't know.",
+    lines: [
+      "Totals add up each year's figures; rankings are counted over every play on record.",
+      companionOnly ? "Only the Companion recorded plays here. Your earlier listening isn't in the vault yet." : null,
+      marks.some((m) => m.partial && !m.inProgress) ? "Years marked as partial are missing months; those months are unknown, not silent." : null,
+      ms > 0 && measured > 0 && share < 1 ? `Listening time is measured for ${Math.round(share * 100)}% of plays; the rest have no duration on record.` : null,
+      overlapMonths.length ? `In ${overlapMonths.length} month${overlapMonths.length === 1 ? "" : "s"} more than one source recorded plays. They aren't reconciled yet, so a play there may be counted twice.` : "Each play comes from one source; nothing here needed reconciling.",
+    ].filter(Boolean),
+  });
+  return { year: "all", available: true, framing, stories };
+}

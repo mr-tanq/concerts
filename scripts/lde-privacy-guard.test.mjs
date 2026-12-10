@@ -349,6 +349,10 @@ test("Wrapped reads only through the owner client, stores nothing and shows no t
   assert.match(t, /client\.wrapped\(null, \{ fresh \}\)/);
   assert.match(t, /client\.coverage\(\{ fresh, projection \}\)/);
   assert.match(t, /client\.wrapped\(year, \{ projection: state\.projection \}\)/);
+  // All years: statistics and top lists, bound to the same projection.
+  assert.match(t, /client\.stats\("year", opt\)/);
+  assert.match(t, /const opt = \{ projection \};/);
+  assert.deepEqual([...t.matchAll(/client\.([a-z]+)\(/gi)].map((m) => m[1]).filter((n, i, a) => a.indexOf(n) === i).sort(), ["coverage", "stats", "top", "wrapped"]);
   // The history entry that lets "back" close the player carries no data and no URL.
   assert.match(t, /pushState\?\.\(\{ wrapped: true \}, ""\)/);
   assert.doesNotMatch(t, /location\.|replaceState|pushState\?\.\([^)]*,[^)]*,/);

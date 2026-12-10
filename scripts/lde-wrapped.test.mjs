@@ -4,9 +4,9 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildWrapped, yearCoverage, companionOnlyVault, listeningTime, yearChips, aura, stencil, TOP_N } from "../js/listening-data/wrapped-model.js";
-import { storyHTML, isBundledImage, artHTML, mountWrapped, stencilSVG, storyDuration } from "../js/listening-data/wrapped.js";
-import { doc2023, doc2024, doc2025, doc2026, coverageMixed, coverageCompanionOnly, syntheticVault } from "./lde/fixtures/wrapped-synthetic.mjs";
+import { buildWrapped, buildAllTime, yearCoverage, companionOnlyVault, listeningTime, yearChips, aura, stencil, TOP_N } from "../js/listening-data/wrapped-model.js";
+import { storyHTML, isBundledImage, artHTML, mountWrapped, stencilSVG, storyDuration, inkSet } from "../js/listening-data/wrapped.js";
+import { doc2023, doc2024, doc2025, doc2026, coverageMixed, coverageCompanionOnly, syntheticVault, syntheticAllTime } from "./lde/fixtures/wrapped-synthetic.mjs";
 
 const TODAY = "2026-12-10";
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -186,14 +186,72 @@ test("artwork: only bundled raster images of this site, otherwise a generated au
 });
 
 // ---------------------------------------------------------------------
+// All years: one deck over the whole record.
+// ---------------------------------------------------------------------
+function allTime({ companionOnly = false } = {}) {
+  const a = syntheticAllTime({ companionOnly });
+  const v = syntheticVault({ companionOnly });
+  const ones = {};
+  for (const y of v.years) ones[y] = a.top("artist", String(y), 1).items[0] || null;
+  const top = { artist: a.top("artist", "all", 5).items, track: a.top("track", "all", 5).items, album: a.top("album", "all", 5).items };
+  return buildAllTime({ rows: a.stats.rows, top, ones, coverage: v.coverage, today: TODAY, overlapMonths: a.top("artist", "all", 5).possible_double_count_months });
+}
+
+test("all years: totals add up, the arc is fixed, and nothing is guessed", () => {
+  const w = allTime();
+  assert.equal(w.year, "all");
+  assert.equal(w.available, true);
+  assert.deepEqual(w.stories.map((s) => s.id),
+    ["all-intro", "all-count", "all-skyline", "all-ones", "all-artists", "all-tracks", "all-albums", "all-longest", "all-outro", "all-notes"]);
+  const rows = syntheticAllTime().stats.rows;
+  const plays = rows.reduce((n, r) => n + r.plays, 0);
+  const count = w.stories.find((s) => s.id === "all-count");
+  assert.equal(count.headline, `${plays.toLocaleString("en-US")} plays on record.`);
+  assert.match(JSON.stringify(count), /At least|Measured listening/, "partial time is a floor, never a total");
+  assert.match(JSON.stringify(count), /more than one source/, "overlap months are flagged");
+  assert.equal(w.stories.find((s) => s.id === "all-skyline").headline, "2024 was the fullest.");
+  assert.equal(w.stories.find((s) => s.id === "all-ones").headline, "Velvet Arcade topped 3 years.");
+  for (const k of ["all-artists", "all-tracks", "all-albums"]) assert.ok(w.stories.find((s) => s.id === k).items.length <= TOP_N, k);
+  assert.doesNotMatch(JSON.stringify(w), /Wrapped|loudest|night owl|only \d/i);
+  assert.equal(w.stories.find((s) => s.id === "all-outro").headline, "The record isn't finished.", "the current year is still open");
+});
+
+test("all years from Companion only: never called the whole history; no year-over-year stories", () => {
+  const w = allTime({ companionOnly: true });
+  assert.equal(w.framing.mode, "companion");
+  assert.match(w.framing.subtitle, /not your complete listening history/);
+  assert.doesNotMatch(JSON.stringify(w), /every year|all your listening|whole history/i);
+  assert.doesNotMatch(JSON.stringify(w), /more than one source/, "no overlap claimed where there is none");
+  const ids = w.stories.map((s) => s.id);
+  for (const k of ["all-skyline", "all-ones"]) assert.ok(!ids.includes(k), `${k} needs more than one year`);
+  assert.equal(buildAllTime({ rows: [], top: {}, ones: {}, coverage: coverageMixed(), today: TODAY }).available, false);
+});
+
+test("all-years stories render escaped, with numeric-only inline styles", () => {
+  const evil = '<img src=x onerror="alert(1)">';
+  const a = syntheticAllTime();
+  const top = { artist: a.top("artist", "all", 5).items, track: a.top("track", "all", 5).items, album: a.top("album", "all", 5).items };
+  top.artist[0] = { ...top.artist[0], name: evil };
+  top.track[0] = { ...top.track[0], name: evil, artist: evil };
+  const w = buildAllTime({ rows: a.stats.rows, top, ones: { 2023: { name: evil, plays: 3 }, 2024: { name: "B", plays: 2 } }, coverage: coverageMixed(), today: TODAY });
+  for (const s of w.stories) {
+    const html = storyHTML(s, { esc, base: BASE, artworkFor: () => ({ artist: "https://cdn.example.com/a.jpg" }) });
+    assert.doesNotMatch(html, /<img src=x|onerror="|https?:\/\//, s.id);
+    for (const m of html.matchAll(/style="([^"]*)"/g)) assert.match(m[1], /^[-\w:;.%() ]*$/, `${s.id}: ${m[1]}`);
+  }
+  for (const y of [2023, 2024, 2025, 2026, 1999]) assert.ok(inkSet(y) >= 0 && inkSet(y) < 6);
+  assert.equal(inkSet("all"), 0);
+});
+
+// ---------------------------------------------------------------------
 // mountWrapped: projection binding and session isolation (fake client).
 // ---------------------------------------------------------------------
 const P1 = { build_id: 41, projection_run_id: 77, projection_hash: "a".repeat(64) };
 const P2 = { build_id: 42, projection_run_id: 78, projection_hash: "b".repeat(64) };
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
-function harness({ signedIn = true } = {}) {
-  const vault = syntheticVault();
+function harness({ signedIn = true, companionOnly = false } = {}) {
+  const vault = syntheticVault({ companionOnly });
   let meta = { ...vault.meta, ...P1 };
   const calls = [];
   const listeners = new Set();
@@ -211,6 +269,15 @@ function harness({ signedIn = true } = {}) {
     async coverage({ fresh = false, projection = null } = {}) {
       calls.push(["coverage", null, projection, fresh]);
       return { ...vault.coverage, meta };
+    },
+    async stats(grain, { projection = null } = {}) {
+      calls.push(["stats", grain, projection, false]);
+      if (projection && projection.projection_hash !== meta.projection_hash) throw Object.assign(new Error("x"), { code: "projection_mismatch" });
+      return { ...syntheticAllTime().stats, meta };
+    },
+    async top(kind, period, limit, { projection = null } = {}) {
+      calls.push(["top", `${kind}:${period}`, projection, false]);
+      return { ...syntheticAllTime().top(kind, period, limit), meta };
     },
   };
   const root = { innerHTML: "", addEventListener() {} };
@@ -235,6 +302,26 @@ test("the year list, the coverage and every year's deck come from one projection
   const deck = await h.view.deck(2024);
   assert.deepEqual(h.calls.at(-1), ["wrapped", 2024, P1, false]);
   assert.equal(deck.framing.title, "2024, played back");
+});
+
+test("the All years card opens one deck read from the same projection", async () => {
+  const h = harness();
+  await tick(); await tick();
+  assert.match(h.root.innerHTML, /data-year="all"[\s\S]*data-year="2026"/, "All years comes first");
+  const deck = await h.view.deck("all");
+  assert.equal(deck.year, "all");
+  const reads = h.calls.slice(2);
+  assert.ok(reads.length >= 4);
+  for (const [, , p] of reads) assert.deepEqual(p, P1, "every all-years read is bound to the index projection");
+  assert.ok(reads.some(([k, what]) => k === "top" && what === "artist:2024"), "each year's number one");
+});
+
+test("a vault with one year offers no All years card", async () => {
+  const h = harness({ companionOnly: true });
+  await tick(); await tick();
+  assert.deepEqual(h.view.state.years, [2026]);
+  assert.doesNotMatch(h.root.innerHTML, /data-year="all"/);
+  assert.match(h.root.innerHTML, /data-year="2026"/);
 });
 
 test("if the statistics change meanwhile, it re-reads everything from the new projection once", async () => {

@@ -18,7 +18,7 @@
 //     initials derived from the name). No image is ever requested from
 //     anyone else, and nothing depicts a real person.
 
-import { buildWrapped, yearChips, companionOnlyVault, stencil, fmt, localDate, SOURCE_NAME, BRAND } from "./wrapped-model.js";
+import { buildWrapped, buildAllTime, yearChips, companionOnlyVault, stencil, fmt, localDate, SOURCE_NAME, BRAND, TAGLINE } from "./wrapped-model.js";
 
 
 const ERROR_TEXT = {
@@ -68,7 +68,6 @@ export function stencilSVG(esc, name, { hero = false } = {}) {
     <g class="wr-st-dots">${st.dots.map((d) => `<circle cx="${d.x}" cy="${d.y}" r="${d.r}"/>`).join("")}</g>
     <mask id="${id}"><rect x="-10" y="-10" width="120" height="120" fill="#fff"/>${st.shapes.map((x) => `<rect x="${t(-x.s * 0.7)}" y="-1.2" width="${t(x.s * 1.4)}" height="2.4" fill="#000" transform="translate(${x.x} ${x.y}) rotate(${x.bridge})"/>`).join("")}</mask>
     <g class="wr-st-shapes" mask="url(#${id})">${st.shapes.map((x) => `<g transform="translate(${x.x} ${x.y}) rotate(${x.rot})">${shape(x)}</g>`).join("")}</g>
-    <g class="wr-st-drips">${st.drips.map((d) => `<path d="M${d.x} ${d.y}v${d.len}" stroke-width="${d.w}"/><circle cx="${d.x}" cy="${t(d.y + d.len)}" r="${t(d.w * 0.9)}"/>`).join("")}</g>
     <text class="wr-st-tag" x="${st.tag.x}" y="${st.tag.y}">${esc(st.initials)}</text>
   </svg>`;
 }
@@ -153,7 +152,7 @@ export function storyHTML(s, { esc, artworkFor = () => ({}), base = null }) {
       </div>`;
     case "discoveries": return `
       <div class="wr-center">
-        <p class="wr-sign" data-d="1">Wet paint</p>
+        <p class="wr-sign" data-d="1">Fresh ink</p>
         <p class="wr-mega" data-d="2"><span data-count="${s.count}">${esc(fmt(s.count))}</span></p>
         <h2 class="wr-title wr-italic wr-title-s" data-d="3">${esc(s.headline)}</h2>
         <p class="wr-line" data-d="4">${esc(s.line)}</p>
@@ -162,7 +161,7 @@ export function storyHTML(s, { esc, artworkFor = () => ({}), base = null }) {
       </div>`;
     case "first-year": return `
       <div class="wr-center">
-        <p class="wr-sign" data-d="1">First coat</p>
+        <p class="wr-sign" data-d="1">First print</p>
         <h2 class="wr-title wr-italic" data-d="2">${esc(s.headline)}</h2>
         <p class="wr-facts wr-facts-c" data-d="3"><span>${esc(fmt(s.artists))} artists</span><span>${esc(fmt(s.tracks))} songs</span></p>
         <p class="wr-line" data-d="4">${esc(s.line)}</p>
@@ -205,7 +204,7 @@ export function storyHTML(s, { esc, artworkFor = () => ({}), base = null }) {
     }
     case "top-artist": return `
       <div class="wr-hero-art" data-d="1">${art(s.artist.name, { size: "xl", hero: true })}
-        <p class="wr-plaque" aria-hidden="true"><span>Played here</span><b>${esc(fmt(s.artist.plays))}</b><span>times</span></p></div>
+        <p class="wr-plaque" aria-hidden="true"><span>Played</span><b>${esc(fmt(s.artist.plays))}</b><span>times</span></p></div>
       <div class="wr-bottom">
         <p class="wr-kicker" data-d="2">Number one</p>
         <h2 class="wr-name" data-d="3">${esc(s.artist.name)}</h2>
@@ -244,10 +243,10 @@ export function storyHTML(s, { esc, artworkFor = () => ({}), base = null }) {
       <div class="wr-method">
         <p class="wr-kicker" data-d="1">Liner notes · ${y}</p>
         <h2 class="wr-title wr-title-s wr-italic" data-d="2">${esc(s.headline)}</h2>
+        <p class="wr-stamp" aria-hidden="true">Nothing guessed</p>
         <div data-d="3">${monthRuler(esc, s.months)}</div>
         <ul class="wr-sources" data-d="4">${s.sources.map((x) => `<li><span>${esc(x.name)}</span><i></i><em>${esc(fmt(x.plays))}</em></li>`).join("")}</ul>
         <ol class="wr-lines">${s.lines.map((t, i) => `<li data-d="${Math.min(7, i + 5)}"><span>${String(i + 1).padStart(2, "0")}</span>${esc(t)}</li>`).join("")}</ol>
-        <p class="wr-stamp" aria-hidden="true">Nothing guessed</p>
         <div class="wr-outro-actions is-left">
           <button type="button" class="wr-btn is-quiet" data-wr="replay">Watch again</button>
           <button type="button" class="wr-btn is-quiet" data-wr="close">Close</button>
@@ -255,6 +254,87 @@ export function storyHTML(s, { esc, artworkFor = () => ({}), base = null }) {
         ${s.years.length > 1 ? `<div class="wr-yearrow"><span>Other years</span>${s.years.filter((v) => v !== s.year).map((v) => `<button type="button" class="wr-yearchip" data-wr="year" data-year="${v}">${v}</button>`).join("")}</div>` : ""}
       </div>`;
     }
+    case "all-intro": {
+      const max = Math.max(1, ...s.bars.map((b) => b.plays));
+      return `
+      <div class="wr-intro">
+        <p class="wr-kicker" data-d="1">${esc(s.framing.kicker)}</p>
+        <div class="wr-all-span" data-d="2" aria-hidden="true"><b>${esc(String(s.count))}</b><span>${s.count === 1 ? "year" : "years"}</span></div>
+        <h2 class="wr-title wr-italic" data-d="3">${esc(s.framing.title)}</h2>
+        <p class="wr-sub" data-d="4">${esc(s.framing.subtitle)}</p>
+        <div class="wr-yearbars" data-d="5" role="img" aria-label="${esc(s.bars.map((b) => `${b.year}: ${fmt(b.plays)} plays${b.partial ? ", partly on record" : ""}`).join("; "))}">${s.bars.map((b, i) =>
+          `<span class="${b.partial ? "is-partial" : ""}" style="--h:${Math.max(4, Math.round((b.plays / max) * 100))}%;--i:${i}"><i></i><b>${String(b.year).slice(2)}</b></span>`).join("")}</div>
+      </div>`;
+    }
+    case "all-count": return `
+      <div class="wr-center">
+        <p class="wr-kicker" data-d="1">The long count</p>
+        <p class="wr-mega wr-mega-fit" data-d="2"><span data-count="${s.plays}">${esc(fmt(s.plays))}</span></p>
+        <p class="wr-unit" data-d="3">plays on record</p>
+        <p class="wr-line" data-d="4">${esc(s.line)}</p>
+        ${s.hours != null ? `<p class="wr-facts wr-facts-c" data-d="5"><span>${esc(s.hoursLead)} ${esc(fmt(s.hours))} hours</span></p>` : ""}
+        ${note(s.note)}
+      </div>`;
+    case "all-skyline": {
+      const max = Math.max(1, ...s.bars.map((b) => b.plays));
+      return `
+      <p class="wr-kicker wr-head" data-d="1">Year by year</p>
+      <div class="wr-skyline" data-d="2" aria-hidden="true">${s.bars.map((b, i) =>
+        `<span class="${b.peak ? "is-peak" : ""}${b.partial ? " is-partial" : ""}" style="--h:${Math.max(3, Math.round((b.plays / max) * 100))}%;--i:${i}"><i></i><b>${b.year}</b></span>`).join("")}</div>
+      <div class="wr-bottom">
+        <h2 class="wr-title wr-italic" data-d="3">${esc(s.headline)}</h2>
+        <p class="wr-line" data-d="4">${esc(s.line)}</p>
+      </div>`;
+    }
+    case "all-ones": return `
+      <p class="wr-kicker wr-head" data-d="1">Number ones</p>
+      <ol class="wr-ones">${s.items.map((x, i) => `<li data-d="${Math.min(7, i + 2)}" class="${x.name === s.champ ? "is-champ" : ""}"><span>${x.year}</span><b>${esc(x.name)}</b></li>`).join("")}</ol>
+      <div class="wr-bottom">
+        <h2 class="wr-title wr-italic wr-title-s" data-d="6">${esc(s.headline)}</h2>
+        <p class="wr-line" data-d="7">${esc(s.line)}</p>
+      </div>`;
+    case "all-artists": case "all-tracks": case "all-albums": {
+      const [one, ...rest] = s.items;
+      const sub = (x) => (x.artist ? `<small>${esc(x.artist)}</small>` : "");
+      return `
+      <p class="wr-kicker wr-head" data-d="1">${esc(s.title)}</p>
+      ${s.line ? `<p class="wr-line wr-aside" data-d="1">${esc(s.line)}</p>` : ""}
+      <div class="wr-poster-one" data-d="2">${art(one.name, { artist: one.artist, album: s.id === "all-albums" ? one.name : null, size: "l", hero: true })}
+        <p><span class="wr-rank">01</span><b>${esc(one.name)}</b>${sub(one)}<em>${esc(fmt(one.plays))} plays</em></p></div>
+      <ol class="wr-poster-rest">${rest.map((x, i) => `<li data-d="${i + 3}"><span class="wr-rank">0${x.rank}</span><b>${esc(x.name)}</b>${sub(x)}<em>${esc(fmt(x.plays))}</em></li>`).join("")}</ol>`;
+    }
+    case "all-longest": return `
+      <div class="wr-hero-art is-small" data-d="1">${art(s.artist.name, { size: "l" })}</div>
+      <div class="wr-bottom">
+        <p class="wr-kicker" data-d="2">The long run</p>
+        <h2 class="wr-title wr-italic" data-d="3">${esc(s.headline)}</h2>
+        <p class="wr-name" data-d="4">${esc(s.artist.name)}</p>
+        <div class="wr-span" data-d="5" aria-hidden="true"><b>${s.from}</b><i></i><b>${s.to}</b></div>
+        <p class="wr-line" data-d="6">${esc(s.line)}</p>
+      </div>`;
+    case "all-outro": return `
+      <div class="wr-center">
+        <p class="wr-kicker" data-d="1">${esc(BRAND)}</p>
+        <h2 class="wr-title wr-title-xl wr-italic" data-d="2">${esc(s.headline)}</h2>
+        <p class="wr-line" data-d="3">${esc(s.line)}</p>
+        <div class="wr-outro-actions" data-d="4">
+          <button type="button" class="wr-btn" data-wr="notes">Liner notes</button>
+          <button type="button" class="wr-btn is-quiet" data-wr="replay">Watch again</button>
+        </div>
+      </div>`;
+    case "all-notes": return `
+      <div class="wr-method">
+        <p class="wr-kicker" data-d="1">Liner notes · all years</p>
+        <h2 class="wr-title wr-title-s wr-italic" data-d="2">${esc(s.headline)}</h2>
+        <p class="wr-stamp" aria-hidden="true">Nothing guessed</p>
+        <ul class="wr-sources" data-d="3">${s.sources.map((x) => `<li><span>${esc(x.name)}</span><i></i><em>${esc(x.from ? x.from.slice(0, 7) : "?")} → ${esc(x.to ? x.to.slice(0, 7) : "?")}</em></li>`).join("")}</ul>
+        <p class="wr-chips" data-d="4">${s.marks.map((m) => `<span class="${m.partial ? "is-partial" : ""}">${m.year}${m.inProgress ? " · so far" : m.partial ? " · partial" : ""}</span>`).join("")}</p>
+        <ol class="wr-lines">${s.lines.map((t, i) => `<li data-d="${Math.min(7, i + 5)}"><span>${String(i + 1).padStart(2, "0")}</span>${esc(t)}</li>`).join("")}</ol>
+        <div class="wr-outro-actions is-left">
+          <button type="button" class="wr-btn is-quiet" data-wr="replay">Watch again</button>
+          <button type="button" class="wr-btn is-quiet" data-wr="close">Close</button>
+        </div>
+      </div>`;
     default: return "";
   }
 }
@@ -264,7 +344,19 @@ const STORY_LABEL = {
   intro: "Introduction", time: "Listening time", plays: "Days with music", "top-artist": "Number one", "top-artists": "Your five",
   "top-tracks": "Songs you returned to", "top-albums": "Albums you stayed with", discoveries: "New on record", "first-year": "Where it begins",
   rhythm: "Your rhythm", moments: "The fullest month", method: "Liner notes", outro: "The end", repeat: "On repeat", constant: "The constant",
+  "all-intro": "All years", "all-count": "The long count", "all-skyline": "Year by year", "all-ones": "Number ones", "all-artists": "Artists of your record",
+  "all-tracks": "Songs of your record", "all-albums": "Albums of your record", "all-longest": "The long run", "all-outro": "The end", "all-notes": "Liner notes",
 };
+
+/** Each story is a print: on paper, on the first ink, on the second, or on black. */
+const PRINT = {
+  intro: "i1", rhythm: "paper", plays: "i2", time: "paper", discoveries: "i1", "first-year": "i1", "top-albums": "paper", "top-tracks": "i2",
+  repeat: "paper", "top-artists": "k", "top-artist": "i1", constant: "i2", moments: "paper", outro: "i1", method: "paper",
+  "all-intro": "k", "all-count": "i1", "all-skyline": "paper", "all-ones": "i2", "all-artists": "k", "all-tracks": "paper", "all-albums": "i1",
+  "all-longest": "i2", "all-outro": "k", "all-notes": "paper",
+};
+/** Two inks per year, like a two-colour poster run (6 sets; "all years" uses the first). */
+export const inkSet = (year) => (year === "all" ? 0 : ((Number(year) % 6) + 6) % 6);
 
 /** How long a story stays before moving on: enough to read it, never rushed. */
 export function storyDuration(words) {
@@ -306,14 +398,25 @@ export function mountWrapped(root, { esc, client, auth, artworkFor = () => ({}),
     return mine;
   }
 
-  /** The deck for a year, from the SAME projection as the index (re-reading everything once if it changed). */
+  /** Everything the "all years" deck needs, from the index's projection. */
+  async function allTimeInputs(projection) {
+    const opt = { projection };
+    const [stats, ta, tt, tal] = await Promise.all([
+      client.stats("year", opt), client.top("artist", "all", 5, opt), client.top("track", "all", 5, opt), client.top("album", "all", 5, opt)]);
+    const ones = {};
+    await Promise.all(state.years.map(async (y) => { ones[y] = (await client.top("artist", String(y), 1, opt))?.items?.[0] || null; }));
+    return { rows: stats?.rows || [], top: { artist: ta?.items || [], track: tt?.items || [], album: tal?.items || [] }, ones,
+      overlapMonths: Array.isArray(ta?.possible_double_count_months) ? ta.possible_double_count_months : [] };
+  }
+
+  /** The deck for a year (or "all"), from the SAME projection as the index (re-reading everything once if it changed). */
   async function deckFor(year) {
     const superseded = () => Object.assign(new Error("superseded"), { code: "superseded" });
     let mine = gen;
     for (let attempt = 0; attempt < 2; attempt++) {
       let res;
       try {
-        res = await client.wrapped(year, { projection: state.projection });
+        res = year === "all" ? await allTimeInputs(state.projection) : await client.wrapped(year, { projection: state.projection });
       } catch (e) {
         if (e?.code !== "projection_mismatch" || attempt > 0) throw e;
         // The statistics changed since the list was read: start again from the new projection.
@@ -324,6 +427,7 @@ export function mountWrapped(root, { esc, client, auth, artworkFor = () => ({}),
       }
       // A session change (or a newer index) while this was in flight: drop it.
       if (mine !== gen || state.phase !== "ready") throw superseded();
+      if (year === "all") return buildAllTime({ ...res, coverage: state.coverage, today: today() });
       return buildWrapped({ year, doc: res?.wrapped, coverage: state.coverage, years: state.years, today: today() });
     }
     return null;
@@ -344,8 +448,15 @@ export function mountWrapped(root, { esc, client, auth, artworkFor = () => ({}),
     } else {
       const t = today();
       const chips = yearChips(state.years, t);
-      body = `<div class="wr-entry-years">${chips.map((c, i) => `
-        <button type="button" class="wr-entry-year${i === 0 ? " is-latest" : ""}" data-wr="open" data-year="${c.year}" aria-label="${c.year}, ${c.inProgress ? "so far" : "in record"}">
+      // All years: only when there is more than one year to put together.
+      const all = chips.length > 1 ? `
+        <button type="button" class="wr-entry-year is-all wr-inks-0" data-wr="open" data-year="all" aria-label="All years, on record">
+          <span class="wr-entry-tag">All years</span>
+          <span class="wr-entry-num"><span>${chips.at(-1).year}</span><span>${chips[0].year}</span></span>
+          <span class="wr-entry-play" aria-hidden="true"></span>
+        </button>` : "";
+      body = `<div class="wr-entry-years">${all}${chips.map((c, i) => `
+        <button type="button" class="wr-entry-year wr-inks-${inkSet(c.year)}${i === 0 ? " is-latest" : ""}" data-wr="open" data-year="${c.year}" aria-label="${c.year}, ${c.inProgress ? "so far" : "in record"}">
           <span class="wr-entry-tag">${c.inProgress ? "So far" : "In record"}</span>
           <span class="wr-entry-num"><span>${String(c.year).slice(0, 2)}</span><span>${String(c.year).slice(2)}</span></span>
           <span class="wr-entry-play" aria-hidden="true"></span>
@@ -356,7 +467,7 @@ export function mountWrapped(root, { esc, client, auth, artworkFor = () => ({}),
       <div class="wr-entry">
         <p class="wr-entry-kicker">${BRAND}</p>
         <h2 class="wr-entry-title" id="wrapped-heading">Your years, <em>on record</em></h2>
-        <p class="wr-entry-tagline">Everything on record. Nothing guessed.</p>
+        <p class="wr-entry-tagline">${esc(TAGLINE)}</p>
         ${body}
       </div>`;
   }
@@ -370,7 +481,7 @@ export function mountWrapped(root, { esc, client, auth, artworkFor = () => ({}),
     try {
       const deck = await deckFor(year);
       if (player !== shell) return;
-      if (!deck?.available) { shell.fail("This year has no record yet."); return; }
+      if (!deck?.available) { shell.fail(year === "all" ? "Nothing is on record yet." : "This year has no record yet."); return; }
       shell.play(deck);
     } catch (e) {
       if (player === shell) shell.fail(errorText(e?.code));
@@ -380,7 +491,7 @@ export function mountWrapped(root, { esc, client, auth, artworkFor = () => ({}),
   root.addEventListener("click", (ev) => {
     const b = ev.target?.closest?.("[data-wr]");
     if (!b) return;
-    if (b.dataset.wr === "open") void open(Number(b.dataset.year), b);
+    if (b.dataset.wr === "open") void open(b.dataset.year === "all" ? "all" : Number(b.dataset.year), b);
     if (b.dataset.wr === "retry") void loadIndex({ fresh: true });
   });
 
@@ -410,10 +521,10 @@ export function mountWrapped(root, { esc, client, auth, artworkFor = () => ({}),
 function createPlayer({ esc, doc, win, year, artworkFor, base, onClose, onYear }) {
   const reduced = !!win?.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
   const node = doc.createElement("div");
-  node.className = "wr-player is-loading";
+  node.className = `wr-player is-loading wr-inks-${inkSet(year)}`;
   node.setAttribute("role", "dialog");
   node.setAttribute("aria-modal", "true");
-  node.setAttribute("aria-label", `The Year in Record, ${year}`);
+  node.setAttribute("aria-label", year === "all" ? "The Year in Record, all years" : `The Year in Record, ${year}`);
   node.tabIndex = -1;
   node.innerHTML = `
     <svg class="wr-defs" width="0" height="0" aria-hidden="true" focusable="false"><filter id="wr-spray" x="-5%" y="-5%" width="110%" height="110%">
@@ -422,7 +533,7 @@ function createPlayer({ esc, doc, win, year, artworkFor, base, onClose, onYear }
     <div class="wr-bg" aria-hidden="true"></div>
     <div class="wr-bars" aria-hidden="true"></div>
     <div class="wr-top">
-      <span class="wr-top-year">${esc(String(year))}</span>
+      <span class="wr-top-year">${year === "all" ? "All years" : esc(String(year))}</span>
       <span class="wr-top-label" aria-live="polite"></span>
       <button type="button" class="wr-icon" data-wr="pause" aria-label="Pause"><span class="wr-i-pause"></span></button>
       <button type="button" class="wr-icon" data-wr="close" aria-label="Close"><span class="wr-i-close"></span></button>
@@ -432,7 +543,7 @@ function createPlayer({ esc, doc, win, year, artworkFor, base, onClose, onYear }
     <button type="button" class="wr-tap wr-tap-next" data-wr="next" aria-label="Next story"></button>
     <p class="wr-paused" aria-hidden="true">Paused</p>
     <p class="wr-hint" aria-hidden="true"></p>
-    <p class="wr-mark" aria-hidden="true">${esc(BRAND)} · ${esc(String(year))}</p>`;
+    <p class="wr-mark" aria-hidden="true">${esc(BRAND)} · ${year === "all" ? "all years" : esc(String(year))}</p>`;
   doc.body.appendChild(node);
   doc.documentElement.classList.add("wr-open");
   node.focus({ preventScroll: true });
@@ -510,6 +621,7 @@ function createPlayer({ esc, doc, win, year, artworkFor, base, onClose, onYear }
     story.innerHTML = storyHTML(s, { esc, artworkFor, base });
     stage.appendChild(story);
     node.dataset.story = s.id;
+    node.dataset.print = PRINT[s.id] || "paper";
     node.classList.toggle("is-last", index >= lastAuto);
     label.textContent = `${String(index + 1).padStart(2, "0")} / ${String(n).padStart(2, "0")}`;
     duration = storyDuration((story.textContent || "").trim().split(/\s+/).length);
@@ -526,7 +638,7 @@ function createPlayer({ esc, doc, win, year, artworkFor, base, onClose, onYear }
     deck = d;
     node.classList.remove("is-loading");
     node.classList.add(`wr-mode-${d.framing.mode}`);
-    lastAuto = Math.max(0, d.stories.findIndex((x) => x.id === "outro"));
+    lastAuto = Math.max(0, d.stories.findIndex((x) => x.id === "outro" || x.id === "all-outro"));
     if (!lastAuto) lastAuto = d.stories.length - 1;
     bars.innerHTML = d.stories.map(() => "<span><i></i></span>").join("");
     stage.innerHTML = "";

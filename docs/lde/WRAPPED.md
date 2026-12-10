@@ -23,14 +23,21 @@ artist's work). The result:
   record. Nothing guessed." "On record" was already the honesty language;
   now it is the brand. The internal module names (`wrapped*.js`) are
   unchanged.
-- **One wall per year.** Soot, bone paint and one ember accent, used only on
-  the one thing each story is about. Static grain, no blur and no glow.
-  Serif italic is used for human sentences and mono for facts.
-- **Generated stencil portraits** instead of colour auras. Each portrait is a
-  halftone field, two or three cut shapes with stencil bridges, a tag of
-  initials and a few drips, all derived from the name (`stencil()` in the
-  model, SVG in the view). The portraits are deterministic, made of numbers,
-  never an image and never a real person. Only the number one drips in ember.
+- **A riso poster run per year** (second pass, after the owner found the
+  first "wall" look too close to the old one). Every year is printed in its
+  own pair of fluorescent inks plus black on off-white paper (`inkSet(year)`,
+  six sets; *All years* uses the first). Each story is printed on paper, on
+  one ink, or on black (`PRINT` in the view), so the deck changes colour as it
+  plays. The inks overprint (multiply), the halftone dot fields are CSS
+  gradients, and the big type is slightly misregistered against the second
+  ink. Headliners are heavy uppercase grotesque, sentences are serif italic,
+  facts are mono. Stories land with a short "poster slap" (scale and settle),
+  and reduced motion gets a plain swap. No blur and no glow.
+- **Generated riso portraits** instead of colour auras. Each portrait is a
+  halftone field in one ink, two or three cut shapes in the other with
+  stencil bridges, and a tag of initials, all derived from the name
+  (`stencil()` in the model, SVG in the view). The portraits are
+  deterministic, made of numbers, never an image and never a real person.
 - **The month ruler** is the signature mark. It shows solid for on record,
   hatched for a gap, outlined for not on record, and a hairline for still to
   come. It appears on the intro and in the liner notes. Coverage stays
@@ -50,16 +57,17 @@ artist's work). The result:
   loaded with the vault bridge. With the flag off (the default), none of its
   code is loaded.
 - Self's own statistics are unchanged.
-- The entry shows one small "wall" per year: the year in stencil type (the
-  latest in ember), *In record* or *So far*. Tapping one opens the player.
+- The entry shows *All years* first (only when there is more than one year),
+  then one small poster per year in that year's inks, tagged *In record* or
+  *So far*. Tapping one opens the player.
 
 ## 2. The player
 
 A full-screen dialog (`role="dialog"`, `aria-modal`). On a phone it covers
 the screen; on a larger screen it is a phone-shaped stage.
 
-- **Transitions.** Each story is a page turned (a `clip-path` wipe, 640 ms)
-  and its lines are cut in, staggered by 90 ms with no blur. Reduced motion
+- **Transitions.** Each story lands like a poster slapped on a wall (a short
+  scale-and-settle), and its lines are cut in, staggered, with no blur. Reduced motion
   gets a plain swap.
 - **Pace.** Each story's time follows how much it says: 5–12 s
   (`storyDuration`). Advance stops at *the end*, and the liner notes are read
@@ -84,18 +92,18 @@ Stories, in order (a story without data is left out, never shown empty):
 
 | Story | Content |
 |---|---|
-| Introduction | The year sprayed on the wall, the honest title (§3), the tagline for a complete year, the month ruler |
-| Your rhythm | A 24-hour dial with the peak hour in ember. "Most often, around 10 pm." / "Fridays most of all.", and an opening-hours plate |
+| Introduction | The year as a two-ink headliner, the honest title (§3), the tagline for a complete year, the month ruler |
+| Your rhythm | A 24-hour dial with the peak hour inked. "Most often, around 10 pm." / "Fridays most of all.", and an opening-hours plate |
 | Days with music | One tally mark per day with music, in fives. "Music on 351 days.", the share of the year (complete years only), plays and the longest run |
 | Listening time | Measured hours, "at least" when partly measured. Tape covers the unmeasured share. Only when measured (§3) |
-| New on record / Where it begins | A *Wet paint* sign, the count and five new names. In the first year on record: *First coat*, with no discoveries claimed |
-| Albums you stayed with | Five paste-ups with torn edges |
-| The songs you returned to | A setlist taped to the wall |
-| On repeat | The top-five song with the most plays per day it was played, as raw counts ("212 plays on 53 days"), with its name sprayed again and again |
+| New on record / Where it begins | A *Fresh ink* sign, the count and five new names. In the first year on record: *First print*, with no discoveries claimed |
+| Albums you stayed with | Five paste-ups, the first one large |
+| The songs you returned to | A taped setlist |
+| On repeat | The top-five song with the most plays per day it was played, as raw counts ("212 plays on 53 days"), with its name printed again and again, fading |
 | Your five | A countdown in credits, 5 → 2. The number one is veiled: *Next.* |
-| Number one | The stencil portrait with an ember drip, a *Played here … times* plaque, plays on how many of your days, and its share |
+| Number one | The riso portrait, a round *Played … times* sticker, plays on how many of your days, and its share |
 | The constant | Only when an artist of the five was present on more days than the number one: "Not the most played. The most present." |
-| Peak month | The twelve months on the wall, with the fullest circled in ember |
+| Peak month | The twelve months in outline, with the fullest filled and circled |
 | The end | "That was 2024." (or "2026 isn't over." / "A first chapter."), a roller over the year with a ghost of the number one, *Liner notes* and *Watch again* |
 | Liner notes | The month ruler, sources with leaders, numbered caveats, a *Nothing guessed* stamp, *Watch again*, *Close*, other years |
 
@@ -129,10 +137,44 @@ The framing is decided from the coverage report:
 - **The first year on record** gets *Where it begins* rather than a
   discoveries count, because everything in it would be "new".
 
+## 3b. All years
+
+A deck over the whole record, opened from the first card of the entry. It is
+offered only when the vault holds more than one year. It is built by
+`buildAllTime()` in the model from figures that are already exact, so nothing
+is estimated:
+
+- `client.stats("year")`: per-year plays, days with music, measured time and
+  sources. Totals are sums of these (a day belongs to one year, so days add
+  up).
+- `client.top(kind, "all", 5)` for artists, songs and albums of the whole
+  record, with first and last day.
+- `client.top("artist", year, 1)` for each year's number one.
+
+All of these reads use the same projection as the year list, with the same
+single retry on `projection_mismatch` as a year's deck.
+
+| Story | Content |
+|---|---|
+| Introduction | The number of years as a headliner, the span, and one bar per year (hatched when the year is only partly on record, a hairline for the year in progress) |
+| The long count | Plays on record, days with music, years. Hours only as "at least" when partly measured, with the measured share and the overlap months stated |
+| Year by year | Only with more than one year: a skyline of plays per year. "2024 was the fullest." |
+| Number ones | Only with more than one year: each year's number one. "Velvet Arcade topped 3 years." or "A different number one, every year." |
+| Artists, songs, albums of your record | The first as a poster with its portrait, the next four as a list with plays |
+| The long run | The top artist whose first and last play are furthest apart, only when that crosses years: "Still with you." from and to |
+| The end | "The record isn't finished." while the current year is on it, otherwise "That's the record, so far." |
+| Liner notes | Sources with their first and last month, each year marked *partial* or *so far*, numbered caveats |
+
+A Companion-only vault is never called the whole history here either: its
+title is "Everything your phone has heard", with "This is not your complete
+listening history."
+
 ## 4. Privacy and consistency
 
 - **Owner only.** Wrapped reads only through the reviewed owner client:
-  `client.wrapped(year)` and `client.coverage()`. The owner client is the only
+  `client.wrapped(year)` and `client.coverage()`, plus `client.stats()` and
+  `client.top()` for *All years* (both already in the owner client's
+  allowlist). The owner client is the only
   file that names `lde_wrapped`, and its allowlist gained exactly that read.
   `wrapped.js` and `wrapped-model.js` name no RPC and make no request.
 - **No persistent cache.** Responses live only in memory: the owner client's
@@ -149,7 +191,7 @@ The framing is decided from the coverage report:
   projections are never mixed.
 - **Privacy-preserving artwork.** Only raster images bundled with this site
   (`assets/`, same origin, no query) are used, shown in greyscale. Everything
-  else gets a generated stencil, derived from the name. Nothing is requested
+  else gets a generated riso portrait, derived from the name. Nothing is requested
   from a third party, not even the snapshot's CDN covers.
 - **Escaping.** Every name is escaped. Inline styles carry numbers only
   (tested).
@@ -164,7 +206,7 @@ The framing is decided from the coverage report:
 | `js/lde/owner-client.js` | `wrapped(year, { projection })`; `lde_wrapped` added to the read allowlist |
 | `js/listening-data/app-bridge.js` | `mountWrapped` |
 | `js/app.js` | `mountSelfWrapped`, under the hero, flag-gated |
-| `scripts/lde/fixtures/wrapped-synthetic.mjs` | Synthetic documents and coverage (invented names) |
+| `scripts/lde/fixtures/wrapped-synthetic.mjs` | Synthetic documents, coverage and all-years statistics (invented names) |
 | `scripts/lde-wrapped.test.mjs` | Model, rendering, artwork and projection/session tests |
 
 ## 6. Not done, or not claimed
@@ -179,6 +221,6 @@ The framing is decided from the coverage report:
   opt-in. Sources, coverage dates and timestamps are never included. It is
   **not built**.
 - The fonts are the site's existing ones, loaded from Google Fonts like the
-  rest of the site. Self-hosting them is a separate, site-wide decision.
+  rest of the site (Inter now also in weights 700–900 for the headliners). Self-hosting them is a separate, site-wide decision.
 - No server change: the document shape is LDE.5's. Its "busiest day" isn't
   shown.
