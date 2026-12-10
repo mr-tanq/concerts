@@ -131,10 +131,10 @@ test("the client sends only the owner's bearer token, never caches to storage, r
   assert.ok(server.requests.at(-1).init.headers.Authorization.startsWith("Bearer access-user-a-"));
 });
 
-test("a closed, read-only allowlist: no projection writes, Wrapped, affinity or history RPCs", async () => {
+test("a closed, read-only allowlist: no projection writes, Wrapped, affinity, import or delete RPCs", async () => {
   const { auth, client, server } = setup();
   await auth.verifyCode("owner@example.invalid", "123456");
-  assert.deepEqual([...READ_RPCS].sort(), ["lde_coverage_report", "lde_projection_status", "lde_stats", "lde_top", "lde_weekly_artist_series"]);
+  assert.deepEqual([...READ_RPCS].sort(), ["lde_coverage_report", "lde_listening_history", "lde_projection_status", "lde_stats", "lde_top", "lde_weekly_artist_series"]);
   const before = server.requests.length;
   for (const fn of ["lde_affinity_projection", "lde_wrapped", "lde_projection_start", "lde_projection_step", "lde_habits",
     "lde_export_page", "lde_delete_all", "lde_import_begin", "read_playback", "lde_device_upload"])

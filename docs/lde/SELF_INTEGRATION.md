@@ -527,10 +527,85 @@ section 10.
 Recent plays (`recentTracks`) remain a separate, smaller gap: an RPC for the
 latest N plays of the active build.
 
-## 12. Not done
+## 12. Listening history (LDE.6c)
 
-- LDE.6b adds a migration, a rollback and verification checks, all **not
-  applied** to production. No production change.
+Self ends with **Listening history**: every play in the vault, newest first,
+grouped by local day. It reads raw observations directly
+(`lde_listening_history`, migration `20261210090000`), so a play the
+Companion uploaded a moment ago appears on the next read: no rebuild, no
+projection, and the read never starts one (rebuilds stay manual; automatic
+rebuilds are a separate, later task).
+
+### 12.1 Raw versus canonical
+
+Every row is a **raw observation**. Separately, each row says what the
+**active build** made of it:
+
+| `canonical.state` | Shown as | Meaning |
+|---|---|---|
+| `pending` | *Not yet reconciled* (dashed rule) | Its batch is not in the active build (or there is none). Its status is q1 applied live, worded *Likely qualified* / *Likely short play*; not counted anywhere yet |
+| `listen` | *Canonical listen* (or *possible* / *confirmed duplicate*) | The build made it a listen; the build's qualification is shown |
+| `evidence` | *Supports another listen* | Corroborating evidence (from LDE.3c) |
+| `excluded` | *Excluded by you* (struck through) | An exclusion decision |
+| `not_counted` | *Reconciled · not counted* | Reconciled, but not a listen (podcast, video, unidentified) |
+
+Skipped and short plays are dimmed **and** labelled (*Skipped*, *Short
+play*), never distinguished by colour alone; qualified plays carry the one
+ember dot. Last.fm scrobbles say *Scrobbled (time not measured)*.
+
+### 12.2 Server
+
+`lde_listening_history(p_cursor, p_limit, p_from, p_to, p_sources, p_timezone)`:
+owner from the session only (`lde._owner()`, fail-closed), `SECURITY DEFINER`
+with a pinned `search_path`, `STABLE` (runs in a read-only transaction),
+executable by `authenticated` only. Keyset pagination on
+`(t_sort desc, id desc)` over `observations_owner_time`, cursor
+`<epoch µs>:<id>`; stable while new plays arrive (no gaps, no repeats).
+Every argument is bounded and refused when odd: limit 1–100, cursor shape,
+dates 2000–2100 with from ≤ to (local dates in the time zone), sources from
+the `source_kind` enum, time zone from `pg_timezone_names`. Only committed
+batches are history (a staging import is not). Day totals cover the **whole**
+local day for the chosen sources, not just the rows on the page. Meta: active
+build, `needs_rebuild`, plays not yet reconciled, latest Companion upload
+time, sources present. Never returned: provider URIs, countries, platforms,
+record keys, device ids.
+
+### 12.3 Client
+
+`js/listening-data/listening-history.js`, mounted by the app bridge, only
+with the LDE flag on. It reads through the reviewed owner client
+(`history()`, always fresh, **never cached**), keeps pages in its closure
+only, and drops them on sign-out or a change of owner (a late answer from the
+old session is discarded). Filters: source chips, a from/to date range.
+Refreshes when the tab becomes visible again. Times use the device's time
+zone (UTC if the server does not recognise it).
+
+**Artwork:** only image URLs the public snapshot already publishes, from
+app.js's `snapshotArtwork` (an album cover from the snapshot's top albums,
+else the artist photo the site already shows), `https` only, lazy,
+`referrerpolicy="no-referrer"`; otherwise a local monogram. No lookup is ever
+made with a track, artist or album from the vault. Residual exposure: when a
+snapshot image is shown, the image CDN sees an image request (no referrer)
+for a picture the public site already displays.
+
+### 12.4 Tests
+
+`scripts/lde/db/listening-history.test.mjs` (real PostgreSQL, synthetic):
+grants and fail-closed access, owner isolation, pagination at several page
+sizes and under concurrent inserts, validation, timezone day boundaries,
+whole-day totals, pending → canonical after a build, skipped/short, excluded,
+Companion uploads visible before any rebuild (and no build created by
+reading), staging batches hidden, read-only transaction, rollback to LDE.6b
+exactly. `scripts/lde-listening-history.test.mjs`: wording, grouping,
+pagination, filters, session isolation, escaping, artwork rules.
+`scripts/lde-privacy-guard.test.mjs`: the view makes no request of its own,
+stores nothing, is imported only by the bridge, and app.js's artwork comes
+only from the public snapshot.
+
+## 13. Not done
+
+- LDE.6c adds a migration, a rollback and a verification check, all **not
+  applied** to production. No production change. No automatic rebuild.
 - The flag stays `off` by default; concert features keep the snapshot.
 - No import, no synchronisation activation, no public snapshot removal.
 - No new key, credential, dependency or cost; no Paperworld change.

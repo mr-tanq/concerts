@@ -1,4 +1,4 @@
-// Production deployment rehearsal: LDE.1a -> LDE.1b -> LDE.4b -> LDE.5 -> LDE.6b on the recorded
+// Production deployment rehearsal: LDE.1a -> LDE.1b -> LDE.4b -> LDE.5 -> LDE.6b -> LDE.6c on the recorded
 // production baseline, configured like production (postgres's search_path),
 // exactly as the owner will run it (one file at a time, each one transaction),
 // with supabase/ops/lde-deploy-verify.sql after every step, the relay and
@@ -25,9 +25,11 @@ const M = {
   lde5: ["supabase/migrations/20261208120000_lde5_projections.sql",
     "supabase/migrations/20261208130000_lde5_coverage_report_plan.sql"],
   lde6b: ["supabase/migrations/20261209090000_lde6b_weekly_artist_series.sql"],
+  lde6c: ["supabase/migrations/20261210090000_lde6c_listening_history.sql"],
 };
 const STAGES = Object.keys(M);
 const ROLLBACK = {
+  lde6c: "supabase/ops/lde6c-rollback.sql",
   lde6b: "supabase/ops/lde6b-rollback.sql",
   lde5: "supabase/ops/lde5-rollback.sql",
   lde4b: "supabase/ops/lde4b-rollback.sql",
@@ -88,6 +90,7 @@ test("LDE production deployment rehearsal", { skip }, async (t) => {
   const sizes = { baseline: dbBytes(c, prod) };
   const relayAt = {};
   let lde5Dump = null;   // the schema as deployed at LDE.5, for the LDE.6b rollback comparison
+  let lde6bDump = null;  // ... at LDE.6b, for the LDE.6c rollback comparison
 
   for (const stage of STAGES) {
     await t.test(`deploy ${stage}: applies cleanly, verifies, relay unchanged`, () => {
@@ -95,6 +98,7 @@ test("LDE production deployment rehearsal", { skip }, async (t) => {
       assertAllOk(verify(c, prod), stage);
       sizes[stage] = dbBytes(c, prod);
       if (stage === "lde5") lde5Dump = schemaDump(c, prod);
+      if (stage === "lde6b") lde6bDump = schemaDump(c, prod);
       // The relay and ambient remote behave exactly as on the baseline, on a
       // fresh database at this stage (same seed, same calls).
       const name = `relay_${stage}`;
@@ -107,7 +111,7 @@ test("LDE production deployment rehearsal", { skip }, async (t) => {
   }
 
   await t.test("capacity: the empty vault adds well under 2 MB", () => {
-    const added = (sizes.lde6b - sizes.baseline) / 1048576;
+    const added = (sizes.lde6c - sizes.baseline) / 1048576;
     assert.ok(added < 2, `added ${added.toFixed(2)} MB`);
     const cap = c.sql(readFileSync(path.join(REPO_ROOT, "supabase/ops/capacity-check.sql"), "utf8"), { db: prod, json: true });
     assert.equal(cap.status, "ok");
@@ -159,6 +163,8 @@ test("LDE production deployment rehearsal", { skip }, async (t) => {
       // LDE.6b half-applied: new runs would not get a weekly partition.
       "lde6b_weekly_series": `create or replace function lde._proj_tables() returns text[]
         language sql immutable set search_path = pg_catalog, pg_temp as $$ select array['proj_day'] $$;`,
+      // LDE.6c half-applied: the RPC without its helper.
+      "lde6c_listening_history": "drop function lde._history_q1(lde.source_kind, integer, integer, smallint) cascade;",
     };
     for (const [check, sql] of Object.entries(broken)) {
       // Break, verify (in the same transaction, so the change is visible), roll back.
@@ -167,10 +173,13 @@ test("LDE production deployment rehearsal", { skip }, async (t) => {
       assert.ok(row && row.split("|")[1] === "f", `${check} must fail after: ${sql}`);
       assert.ok(out.startsWith("ALL|f|"), check);
     }
-    assertAllOk(verify(c, prod), "lde6b");
+    assertAllOk(verify(c, prod), "lde6c");
   });
 
-  await t.test("rollback chain: 6b -> 5 -> 4b -> 1b -> 1a returns exactly to the baseline schema", () => {
+  await t.test("rollback chain: 6c -> 6b -> 5 -> 4b -> 1b -> 1a returns exactly to the baseline schema", () => {
+    c.loadFile(ROLLBACK.lde6c, prod);
+    assertAllOk(verify(c, prod), "lde6b");
+    assert.equal(schemaDump(c, prod), lde6bDump, "LDE.6c rollback: schema identical to LDE.6b as deployed");
     c.loadFile(ROLLBACK.lde6b, prod);
     assertAllOk(verify(c, prod), "lde5");
     assert.equal(schemaDump(c, prod), lde5Dump, "LDE.6b rollback: schema identical to LDE.5 as deployed");
@@ -187,7 +196,7 @@ test("LDE production deployment rehearsal", { skip }, async (t) => {
 
   await t.test("re-deployment after a full rollback works", () => {
     for (const s of STAGES) for (const f of M[s]) c.loadFile(f, prod);
-    assertAllOk(verify(c, prod), "lde6b");
+    assertAllOk(verify(c, prod), "lde6c");
   });
 
   await t.test("re-running an applied migration is refused without damage", () => {
@@ -195,9 +204,10 @@ test("LDE production deployment rehearsal", { skip }, async (t) => {
     assert.ok(c.sqlError(readFileSync(path.join(REPO_ROOT, M.lde1b[0]), "utf8"), { db: prod }));
     assert.ok(c.sqlError(readFileSync(path.join(REPO_ROOT, M.lde5[0]), "utf8"), { db: prod }));
     assert.ok(c.sqlError(readFileSync(path.join(REPO_ROOT, M.lde6b[0]), "utf8"), { db: prod }));
-    assertAllOk(verify(c, prod), "lde6b");
+    assert.ok(c.sqlError(readFileSync(path.join(REPO_ROOT, M.lde6c[0]), "utf8"), { db: prod }));
+    assertAllOk(verify(c, prod), "lde6c");
     // The LDE.5 follow-up only replaces function bodies: running it again is harmless.
     c.loadFile(M.lde5[1], prod);
-    assertAllOk(verify(c, prod), "lde6b");
+    assertAllOk(verify(c, prod), "lde6c");
   });
 });

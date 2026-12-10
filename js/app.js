@@ -883,6 +883,42 @@ function renderSelfPanel() {
     selfPanel.appendChild(exploreRoot);
     renderIdentityExplore(exploreRoot, identityData);
   }
+
+  // The long view ends where it is most detailed: every play, newest first.
+  mountSelfHistory(selfPanel);
+}
+
+// LDE.6c: the owner's listening history, play by play, from the vault. Only
+// with the LDE flag on (the bridge is never loaded otherwise). The element
+// persists across Self re-renders so its pages and filters survive them.
+let selfHistoryRoot = null;
+function mountSelfHistory(selfPanel) {
+  if (ldeMode === "off") return;
+  if (!selfHistoryRoot) {
+    selfHistoryRoot = el(`<section id="self-history-root" class="history" aria-labelledby="history-heading"></section>`);
+    import("./listening-data/app-bridge.js")
+      .then(({ mountListeningHistory }) => mountListeningHistory(selfHistoryRoot, { el, esc, artworkFor: snapshotArtwork }))
+      .catch(() => { selfHistoryRoot.innerHTML = ""; });
+  }
+  selfPanel.appendChild(selfHistoryRoot);
+}
+
+// Artwork for a history row: ONLY image URLs the public snapshot already
+// publishes (an album cover from its top albums, else the artist photo the
+// site already shows). Never a lookup with anything from the vault.
+let snapshotAlbumArt = null;
+function snapshotArtwork({ artist, album }) {
+  if (!artist) return null;
+  if (!snapshotAlbumArt) {
+    snapshotAlbumArt = new Map();
+    for (const a of archiveViewData?.identityData?.topAlbums || []) {
+      if (a?.image && a.artist && a.name) snapshotAlbumArt.set(`${normalizeKey(a.artist)}\u0001${normalizeKey(a.name)}`, a.image);
+    }
+  }
+  const cover = album ? snapshotAlbumArt.get(`${normalizeKey(artist)}\u0001${normalizeKey(album)}`) : null;
+  if (cover) return cover;
+  const photo = artistImages.get(normalizeKey(artist));
+  return usableConcertImage(photo) ? photo : null;
 }
 
 function renderRealmPanel() {

@@ -3,7 +3,7 @@
 --
 -- One SELECT. Safe to run in the Supabase SQL editor (as postgres) before
 -- and after every deployment step. It detects which stage the database is
--- at (baseline, lde1a, lde1b, lde4b, lde5, lde6b) and checks every invariant that stage
+-- at (baseline, lde1a, lde1b, lde4b, lde5, lde6b, lde6c) and checks every invariant that stage
 -- must hold. Each row: check, ok, detail. The first row ("ALL") is true only
 -- if every other row is.
 --
@@ -21,6 +21,7 @@
 with
 stage as (
   select case
+    when to_regprocedure('public.lde_listening_history(text,integer,date,date,text[],text)') is not null then 'lde6c'
     when to_regclass('lde.proj_week') is not null then 'lde6b'
     when to_regclass('lde.proj_runs') is not null then 'lde5'
     when to_regclass('lde.ingest_devices') is not null then 'lde4b'
@@ -29,7 +30,7 @@ stage as (
     else 'baseline' end as s
 ),
 lvl as (
-  select s, case s when 'baseline' then 0 when 'lde1a' then 1 when 'lde1b' then 2 when 'lde4b' then 3 when 'lde5' then 4 else 5 end as n from stage
+  select s, case s when 'baseline' then 0 when 'lde1a' then 1 when 'lde1b' then 2 when 'lde4b' then 3 when 'lde5' then 4 when 'lde6b' then 5 else 6 end as n from stage
 ),
 relay_fp(fn, md5) as (values
   ('public.ack_ambient_control', 'b54e880ba5f3c698523d20913b87c234'),
@@ -112,8 +113,8 @@ checks(check_name, ok, detail) as (
 
   union all
   select 'public_functions_expected',
-    count(*) = 9 + case (select n from lvl) when 2 then 19 when 3 then 26 when 4 then 36 when 5 then 37 else 0 end
-      and count(*) filter (where proname like 'lde\_%') = case (select n from lvl) when 2 then 19 when 3 then 26 when 4 then 36 when 5 then 37 else 0 end,
+    count(*) = 9 + case (select n from lvl) when 2 then 19 when 3 then 26 when 4 then 36 when 5 then 37 when 6 then 38 else 0 end
+      and count(*) filter (where proname like 'lde\_%') = case (select n from lvl) when 2 then 19 when 3 then 26 when 4 then 36 when 5 then 37 when 6 then 38 else 0 end,
     count(*) || ' functions (' || count(*) filter (where proname like 'lde\_%') || ' lde_*)'
   from pub_fn
 
@@ -212,6 +213,18 @@ checks(check_name, ok, detail) as (
        and (to_regprocedure('public.lde_weekly_artist_series(integer,integer)') is not null) = ((select n from lvl) >= 5) end,
     case when (select n from lvl) < 4 then 'not deployed' when (select n from lvl) < 5 then 'not applied (LDE.5 only)'
       else 'weekly series: table, steps, p2 runs and read RPC present' end
+
+  union all
+  -- LDE.6c: the history RPC is read-only (STABLE), owner-only, and its q1
+  -- helper is internal; before LDE.6c, neither exists.
+  select 'lde6c_listening_history',
+    case when (select n from lvl) < 5 then true
+      else (to_regprocedure('public.lde_listening_history(text,integer,date,date,text[],text)') is not null) = ((select n from lvl) >= 6)
+       and (to_regprocedure('lde._history_q1(lde.source_kind,integer,integer,smallint)') is not null) = ((select n from lvl) >= 6)
+       and coalesce((select provolatile = 's' and prosrc like '%lde._owner()%'
+                     from pg_proc where oid = to_regprocedure('public.lde_listening_history(text,integer,date,date,text[],text)')), true) end,
+    case when (select n from lvl) < 5 then 'not deployed' when (select n from lvl) < 6 then 'not applied (LDE.6b only)'
+      else 'history RPC present, read-only, owner-only' end
 
   union all
   select 'lde5_projection_runs',

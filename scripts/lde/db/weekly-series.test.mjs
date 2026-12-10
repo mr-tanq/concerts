@@ -264,7 +264,8 @@ test("LDE.6b rollback returns to LDE.5 exactly; complete runs keep serving LDE.5
     const ref = c.createDb("ref5");
     c.bootstrap(ref, { upTo: "20261208130000_lde5_coverage_report_plan.sql" });
     const db = c.createDb("rb6b");
-    c.bootstrap(db);
+    // LDE.6b as deployed (LDE.6c, if present, is rolled back first in production).
+    c.bootstrap(db, { upTo: "20261209090000_lde6b_weekly_artist_series.sql" });
     const m6b = listMigrations().filter((m) => m.includes("_lde6b_"));
     assert.equal(m6b.length, 1);
     c.sql(`insert into auth.users(id) values (${lit(A)});`, { db });
