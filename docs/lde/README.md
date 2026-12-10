@@ -20,6 +20,7 @@ repository, its Pages site, or Actions logs.
 | [LISTENING_VAULT.md](LISTENING_VAULT.md) | LDE.1b schema, semantics, RPC API, verification, deployment |
 | [STORAGE_BENCHMARK.md](STORAGE_BENCHMARK.md) | Synthetic storage and timing measurements of the as-built vault |
 | [SPOTIFY_IMPORT.md](SPOTIFY_IMPORT.md) | LDE.2a: Spotify Extended Streaming History parser, import client and CLI |
+| [LASTFM_IMPORT.md](LASTFM_IMPORT.md) | LDE.3b: Last.fm historical import: streaming parser, semantics, duplicates policy, capacity estimate, local CLI, Termux dry run (no real import yet) |
 | [COMPANION_RECORDER.md](COMPANION_RECORDER.md) | LDE.4a: on-phone listening recorder, provider policy review, 7-day soak plan |
 | [HISTORY_SYNC.md](HISTORY_SYNC.md) | LDE.4b: Companion → Vault synchronisation (activation disabled), pairing, protocol, cloud policy review, activation checklist |
 | [HISTORY_SYNC_ACTIVATION.md](HISTORY_SYNC_ACTIVATION.md) | Single-owner activation of Companion history sync: gates G1–G7 and their evidence status, the `historySync` candidate APK, install safety, Settings controls, activation, verification and emergency pause (prepared, not activated) |
