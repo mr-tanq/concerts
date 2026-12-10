@@ -188,21 +188,37 @@ test("LDE.6c: listening history (synthetic histories)", { skip }, async (t) => {
     assert.notDeepEqual(utc.map((x) => x.id), tokyo.map((x) => x.id));
   });
 
-  await t.test("daily totals cover the whole local day, not just the rows on the page", () => {
+  let rawDayBefore = null;
+  await t.test("daily totals cover the whole local day, are labelled raw and provisional, and never turn unmeasured time into zero", () => {
     const p = hist(a, { limit: 3, from: "2024-03-02", to: "2024-03-02" });
     assert.equal(p.items.length, 3);
     assert.equal(p.days.length, 1);
     const d = p.days[0];
-    const o = c.sql(`select json_build_object('plays', count(*), 'ms', coalesce(sum(ms_played), 0),
+    const o = c.sql(`select json_build_object('plays', count(*), 'ms', sum(ms_played), 'measured', count(ms_played),
         'music', count(*) filter (where content = 'music'),
         'short', count(*) filter (where skipped is true or ms_played < 30000))
       from lde.observations where owner_id = ${lit(A)} and (t_sort at time zone 'UTC')::date = date '2024-03-02'`, { db, json: true });
     assert.equal(d.day, "2024-03-02");
-    assert.equal(d.plays, o.plays);
-    assert.equal(d.ms_played, o.ms);
+    assert.equal(d.basis, "raw_observations_provisional");
+    assert.equal(d.raw_plays, o.plays);
+    assert.equal(d.measured_ms, o.ms);
+    assert.equal(d.measured_plays, o.measured);
+    assert.equal(d.unmeasured_plays, o.plays - o.measured);
+    assert.ok(d.unmeasured_plays > 0, "this day mixes measured Spotify plays and unmeasured scrobbles");
     assert.equal(d.music, o.music);
-    assert.equal(d.skipped_or_short, o.short);
-    assert.equal(d.qualified + d.skipped_or_short <= d.plays, true);
+    assert.equal(d.provisional_skipped_or_short, o.short);
+    assert.equal(d.provisional_qualified + d.provisional_skipped_or_short + d.provisional_source_asserted + d.provisional_indeterminate, d.raw_plays);
+    // No reconciled-statistics vocabulary in a raw total.
+    for (const k of ["plays", "ms_played", "qualified", "skipped_or_short", "listens"]) assert.equal(k in d, false, k);
+    rawDayBefore = d;
+    // A day with only unmeasured plays: time unknown (null), never 0.
+    const lf = hist(a, { sources: ["lastfm_export"], from: "2024-03-02", to: "2024-03-02" }).days[0];
+    assert.ok(lf.raw_plays > 0);
+    assert.equal(lf.measured_ms, null);
+    assert.equal(lf.measured_plays, 0);
+    assert.equal(lf.unmeasured_plays, lf.raw_plays);
+    assert.equal(lf.provisional_source_asserted, lf.raw_plays);
+    assert.equal(lf.provisional_qualified, 0, "a scrobble is never counted as a measured qualified play");
     // Every day on a page has its total, newest first.
     const q = hist(a, { limit: 100 });
     assert.deepEqual(q.days.map((x) => x.day), [...new Set(q.items.map((x) => x.day))]);
@@ -215,6 +231,8 @@ test("LDE.6c: listening history (synthetic histories)", { skip }, async (t) => {
     assert.equal(before.meta.active_build, null);
     const built = a.rebuild();
     const after = hist(a, { limit: 100 });
+    // Day totals stay raw: a build does not turn them into reconciled statistics.
+    assert.deepEqual(hist(a, { limit: 3, from: "2024-03-02", to: "2024-03-02" }).days[0], rawDayBefore);
     assert.equal(after.meta.active_build.id, built.build_id);
     assert.equal(after.meta.unreconciled_plays, 0);
     assert.equal(after.meta.needs_rebuild, false);

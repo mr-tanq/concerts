@@ -33,6 +33,11 @@
 -- The provisional qualification never overrides the canonical one; the
 -- client shows both, labelled.
 --
+-- Daily totals are RAW observation counts with provisional qualifications
+-- (basis 'raw_observations_provisional'), not reconciled listening
+-- statistics: duplicates and cross-source copies are still in them.
+-- Unmeasured time is null and counted separately, never shown as zero.
+--
 -- Privacy: returns only the owner's own rows (lde._owner(), fail-closed);
 -- no provider URIs, countries or platforms; nothing is written. The client
 -- keeps the response in memory only.
@@ -183,15 +188,28 @@ begin
   end if;
 
   -- Daily totals for every local day on this page, over the WHOLE day (not
-  -- just the rows on the page), with the same source filter.
+  -- just the rows on the page), with the same source filter. These are RAW
+  -- OBSERVATION counts with PROVISIONAL (live q1) qualifications, never
+  -- reconciled listening statistics: 'basis' says so on every row. Time is
+  -- the sum of MEASURED play time only; when no play of the day has a
+  -- measured time it is null (unknown), never 0, and 'unmeasured_plays'
+  -- counts the plays without one (Last.fm scrobbles, for example).
   select coalesce(jsonb_agg(jsonb_build_object(
-           'day', t.local_day, 'plays', t.plays, 'ms_played', t.ms, 'qualified', t.qualified,
-           'skipped_or_short', t.short, 'music', t.music) order by t.local_day desc), '[]'::jsonb)
+           'day', t.local_day, 'basis', 'raw_observations_provisional',
+           'raw_plays', t.plays, 'music', t.music,
+           'measured_ms', t.ms, 'measured_plays', t.measured, 'unmeasured_plays', t.plays - t.measured,
+           'provisional_qualified', t.qualified, 'provisional_skipped_or_short', t.short,
+           'provisional_source_asserted', t.asserted, 'provisional_indeterminate', t.indeterminate) order by t.local_day desc), '[]'::jsonb)
     into v_days
   from (
-    select d.local_day, count(x.id) as plays, coalesce(sum(x.ms_played), 0) as ms,
-           count(*) filter (where lde._history_q1(x.source_kind, x.ms_played, st.duration_ms, x.reason_end) in ('qualified', 'source_asserted')) as qualified,
-           count(*) filter (where x.skipped is true or lde._history_q1(x.source_kind, x.ms_played, st.duration_ms, x.reason_end) = 'not_qualified') as short,
+    select d.local_day, count(x.id) as plays,
+           sum(x.ms_played) as ms,                                   -- null when nothing was measured
+           count(x.ms_played) as measured,
+           -- Four disjoint provisional groups (a skipped play is always in "skipped or short").
+           count(*) filter (where q.q = 'qualified' and x.skipped is not true) as qualified,
+           count(*) filter (where x.skipped is true or q.q = 'not_qualified') as short,
+           count(*) filter (where q.q = 'source_asserted' and x.skipped is not true) as asserted,
+           count(*) filter (where q.q = 'indeterminate' and x.skipped is not true) as indeterminate,
            count(*) filter (where x.content = 'music') as music
     from (select distinct u as local_day from unnest(v_page_days) u) d
     join lde.observations x on x.owner_id = o
@@ -200,6 +218,7 @@ begin
       and (v_sources is null or x.source_kind = any(v_sources))
     join lde.import_batches ib on ib.id = x.batch_id and ib.status = 'committed'
     join lde.source_tracks st on st.id = x.source_track_id
+    cross join lateral (select lde._history_q1(x.source_kind, x.ms_played, st.duration_ms, x.reason_end) as q) q
     group by d.local_day
   ) t;
 

@@ -564,8 +564,23 @@ executable by `authenticated` only. Keyset pagination on
 Every argument is bounded and refused when odd: limit 1–100, cursor shape,
 dates 2000–2100 with from ≤ to (local dates in the time zone), sources from
 the `source_kind` enum, time zone from `pg_timezone_names`. Only committed
-batches are history (a staging import is not). Day totals cover the **whole**
-local day for the chosen sources, not just the rows on the page. Meta: active
+batches are history (a staging import is not).
+
+**Day totals are raw, not statistics.** They cover the **whole** local day
+for the chosen sources (not just the rows on the page) and count **raw
+observations** with **provisional** (live q1) qualifications: every row says
+`basis: "raw_observations_provisional"`, and the keys say it too
+(`raw_plays`, `measured_ms`, `measured_plays`, `unmeasured_plays`,
+`provisional_qualified`, `provisional_skipped_or_short`,
+`provisional_source_asserted`, `provisional_indeterminate`; the four
+provisional groups are disjoint). Duplicates and a play seen by two sources
+are still in them, so they are never reconciled listening statistics, and a
+build does not change them. **Time is measured time only:** `measured_ms` is
+null when no play of the day has a measured time (it is unknown, never 0),
+and plays without a measurement are counted in `unmeasured_plays`. Self
+heads each total *Raw plays, provisional · not reconciled statistics* and
+writes e.g. *6 raw plays · 10 min measured (2 not measured) · 3 likely
+qualified · 1 skipped or short · 2 scrobbled*, or *time not measured*. Meta: active
 build, `needs_rebuild`, plays not yet reconciled, latest Companion upload
 time, sources present. Never returned: provider URIs, countries, platforms,
 record keys, device ids.
@@ -580,27 +595,34 @@ old session is discarded). Filters: source chips, a from/to date range.
 Refreshes when the tab becomes visible again. Times use the device's time
 zone (UTC if the server does not recognise it).
 
-**Artwork:** only image URLs the public snapshot already publishes, from
-app.js's `snapshotArtwork` (an album cover from the snapshot's top albums,
-else the artist photo the site already shows), `https` only, lazy,
-`referrerpolicy="no-referrer"`; otherwise a local monogram. No lookup is ever
-made with a track, artist or album from the vault. Residual exposure: when a
-snapshot image is shown, the image CDN sees an image request (no referrer)
-for a picture the public site already displays.
+**Artwork: hosted here, or a monogram. Never a third party.** Reading the
+private history makes **no third-party request**, not even for artwork the
+public snapshot already publishes: those album covers and artist photos live
+on external CDNs (Deezer, Last.fm), and loading them row by row would tell
+those CDNs what is in the history and when it is read. app.js's
+`localHistoryArtwork` suggests an artist image only when it is hosted on
+this site (same origin), and the view checks again (`isLocalImage`: same
+origin only; no `data:`, `blob:`, protocol-relative or other-origin URLs)
+before drawing an `<img>`; every other row shows a local monogram. Today
+almost no artist artwork is hosted on the site, so history rows show
+monograms; hosting more locally is a separate, public-data decision. No
+lookup is ever made with a track, artist or album from the vault.
 
 ### 12.4 Tests
 
 `scripts/lde/db/listening-history.test.mjs` (real PostgreSQL, synthetic):
 grants and fail-closed access, owner isolation, pagination at several page
 sizes and under concurrent inserts, validation, timezone day boundaries,
-whole-day totals, pending → canonical after a build, skipped/short, excluded,
+whole-day raw/provisional totals (unmeasured time null, never 0; unchanged
+by a build), pending → canonical after a build, skipped/short, excluded,
 Companion uploads visible before any rebuild (and no build created by
 reading), staging batches hidden, read-only transaction, rollback to LDE.6b
 exactly. `scripts/lde-listening-history.test.mjs`: wording, grouping,
-pagination, filters, session isolation, escaping, artwork rules.
-`scripts/lde-privacy-guard.test.mjs`: the view makes no request of its own,
-stores nothing, is imported only by the bridge, and app.js's artwork comes
-only from the public snapshot.
+pagination, filters, session isolation, escaping, raw/provisional day-total
+wording and *time not measured*, same-origin-only artwork (snapshot CDN URLs
+become monograms). `scripts/lde-privacy-guard.test.mjs`: the view makes no
+request of its own, stores nothing, is imported only by the bridge, names no
+third-party host, and app.js's history artwork is same-origin only.
 
 ## 13. Not done
 

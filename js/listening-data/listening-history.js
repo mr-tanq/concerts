@@ -14,10 +14,18 @@
 // Privacy: requests go through the reviewed owner client (owner session,
 // no-store, nothing cached for history); state lives in this closure only
 // and is dropped on sign-out or a change of owner. Nothing is written to
-// storage or logged. Artwork comes ONLY from the caller's artworkFor(),
-// which returns image URLs already published in the public snapshot, or
-// null (a local monogram is drawn instead): no lookup is ever made with a
-// track, artist or album from the vault.
+// storage or logged.
+//
+// Artwork never leaves the site: a row shows an image only when the
+// caller's artworkFor() returns one HOSTED ON THIS SITE (same origin as the
+// page); anything else, including image URLs the public snapshot already
+// publishes on third-party CDNs, is refused and a local monogram is drawn.
+// So reading the history never makes a third-party request, and no
+// track, artist or album from the vault is ever looked up anywhere.
+//
+// Day totals are RAW observations with PROVISIONAL qualifications, not
+// reconciled listening statistics, and are labelled so. Unmeasured time is
+// shown as "not measured", never as zero.
 
 const PAGE = 50;
 
@@ -54,9 +62,10 @@ export function clock(ms) {
   return h ? `${h}:${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}` : `${m}:${String(r).padStart(2, "0")}`;
 }
 
-/** "2 h 14 min" / "48 min" / "under a minute" for a day's total. */
+/** "2 h 14 min" / "48 min" / "under a minute" for measured time; null when nothing was measured. */
 export function spoken(ms) {
-  const min = Math.round((ms || 0) / 60000);
+  if (ms === null || ms === undefined || !Number.isFinite(ms)) return null;
+  const min = Math.round(ms / 60000);
   if (min < 1) return ms > 0 ? "under a minute" : "0 min";
   const h = Math.floor(min / 60), m = min % 60;
   return h ? `${h} h${m ? ` ${m} min` : ""}` : `${min} min`;
@@ -89,6 +98,38 @@ export function describe(item) {
   return { text, tone, canonical };
 }
 
+/**
+ * A day's total as words. Always says it is raw and provisional; measured
+ * time is only what was measured, and plays without a measurement are
+ * named, never folded into a zero.
+ */
+export function dayTotalText(t) {
+  if (!t) return "";
+  const n = (k) => (Number.isFinite(t[k]) ? t[k] : 0);
+  const raw = n("raw_plays");
+  const measured = spoken(t.measured_ms);
+  const unmeasured = n("unmeasured_plays");
+  const time = n("measured_plays") === 0 || measured === null
+    ? "time not measured"
+    : `${measured} measured${unmeasured ? ` (${unmeasured} not measured)` : ""}`;
+  const parts = [`${raw} raw play${raw === 1 ? "" : "s"}`, time,
+    `${n("provisional_qualified")} likely qualified`,
+    n("provisional_skipped_or_short") ? `${n("provisional_skipped_or_short")} skipped or short` : null,
+    n("provisional_source_asserted") ? `${n("provisional_source_asserted")} scrobbled` : null,
+    n("provisional_indeterminate") ? `${n("provisional_indeterminate")} undetermined` : null];
+  return parts.filter(Boolean).join(" · ");
+}
+
+/** True only for an image URL on this site's own origin (no third party ever). */
+export function isLocalImage(url, origin) {
+  if (typeof url !== "string" || !url || !origin || url.length > 2048) return false;
+  if (/^\s*(data|blob|javascript):/i.test(url) || url.startsWith("//")) return false;
+  try {
+    const u = new URL(url, `${origin}/`);
+    return u.origin === origin && (u.protocol === "https:" || u.protocol === "http:");
+  } catch { return false; }
+}
+
 /** Group items (already newest first) into local days, attaching the server's whole-day totals. */
 export function groupByDay(items, days) {
   const totals = new Map((days || []).map((d) => [d.day, d]));
@@ -118,9 +159,11 @@ export function dayTitle(day, tz, now = Date.now()) {
  * @param {HTMLElement} root
  * @param {{ el, esc, client: { history: Function }, auth: { isSignedIn: Function, onChange?: Function },
  *           artworkFor?: (q: { artist: string|null, album: string|null }) => string|null,
- *           timezone?: string, now?: () => number, doc?: Document }} deps
+ *           timezone?: string, now?: () => number, doc?: Document, origin?: string|null }} deps
+ *   artworkFor may suggest an image; only one hosted on `origin` is ever shown.
  */
-export function mountListeningHistory(root, { el, esc, client, auth, artworkFor = () => null, timezone = deviceTimeZone(), now = () => Date.now(), doc = globalThis.document }) {
+export function mountListeningHistory(root, { el, esc, client, auth, artworkFor = () => null, timezone = deviceTimeZone(), now = () => Date.now(),
+  doc = globalThis.document, origin = globalThis.location?.origin || null }) {
   let tz = timezone;
   let items = [];
   let days = [];
@@ -175,8 +218,8 @@ export function mountListeningHistory(root, { el, esc, client, auth, artworkFor 
     let url = null;
     try { url = artworkFor({ artist: it.artist ?? null, album: it.album ?? null }); } catch { url = null; }
     const letter = esc(((it.artist || it.track || "?").trim()[0] || "?").toUpperCase());
-    if (typeof url === "string" && /^https:\/\//.test(url)) {
-      return `<span class="history-art"><img src="${esc(url)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span class="history-mono" aria-hidden="true">${letter}</span></span>`;
+    if (isLocalImage(url, origin)) {
+      return `<span class="history-art"><img src="${esc(new URL(url, `${origin}/`).href)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span class="history-mono" aria-hidden="true">${letter}</span></span>`;
     }
     return `<span class="history-art"><span class="history-mono" aria-hidden="true">${letter}</span></span>`;
   }
@@ -239,12 +282,10 @@ export function mountListeningHistory(root, { el, esc, client, auth, artworkFor 
       ${header()}
       ${message ? `<p class="history-message" role="alert">${esc(message)}</p>` : ""}
       ${groups.map((g) => {
-        const t = g.total;
-        const sum = t ? [`${t.plays} play${t.plays === 1 ? "" : "s"}`, spoken(t.ms_played), `${t.qualified} qualified`,
-          t.skipped_or_short ? `${t.skipped_or_short} skipped or short` : null].filter(Boolean).join(" · ") : "";
+        const sum = dayTotalText(g.total);
         return `<section class="history-day" aria-label="${esc(g.day)}">
           <h3 class="history-day-title">${esc(dayTitle(g.day, tz, now()))}</h3>
-          ${sum ? `<p class="history-day-total">${esc(sum)}</p>` : ""}
+          ${sum ? `<p class="history-day-total"><span class="history-day-basis">Raw plays, provisional · not reconciled statistics</span><br>${esc(sum)}</p>` : ""}
           <ol class="history-list">${g.items.map(row).join("")}</ol>
         </section>`;
       }).join("")}
@@ -257,7 +298,8 @@ export function mountListeningHistory(root, { el, esc, client, auth, artworkFor 
         <p>Every row is a raw play exactly as a source recorded it. New uploads appear here at once.</p>
         <p><b>Not yet reconciled</b>: the vault has the play but has not rebuilt since. Its status is the qualification rule applied now ("likely"), and it is not counted in your statistics yet.</p>
         <p><b>Canonical listen</b>: the current build reconciled the play; its status is the build's. Qualified plays count; skipped and short plays are kept and shown, never counted.</p>
-        <p>Day totals cover the whole day for the chosen source. Times are in ${esc(tz)}.</p>
+        <p><b>Day totals</b> count raw plays for the whole day and the chosen source, with the qualification rule applied now. They are not your listening statistics: duplicates and the same play seen by two sources are still in them, and nothing here has been reconciled. Time is measured time only; plays without a measurement (scrobbles, for example) are listed as not measured, never counted as zero.</p>
+        <p>Artwork is shown only when this site hosts it; otherwise a letter stands in, so reading your history never contacts another service. Times are in ${esc(tz)}.</p>
       </details>
     </div>`));
     // A broken image leaves the monogram underneath.

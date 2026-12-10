@@ -272,9 +272,11 @@ test("the listening history view reads only through the owner client and makes n
   assert.doesNotMatch(t, /\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|\blde_[a-z_]+/, f);
   assert.doesNotMatch(t, /Storage|setItem|indexedDB|caches\./, f);
   assert.match(t, /client\.history\(/);
-  // Images: only what artworkFor returns, https only, no referrer.
-  assert.match(t, /\/\^https:\\\/\\\/\/\.test\(url\)/);
-  assert.match(t, /referrerpolicy="no-referrer"/);
+  // Images: only same-origin (hosted here); never a third party, not even a published snapshot CDN.
+  assert.match(t, /if \(isLocalImage\(url, origin\)\) \{/);
+  assert.match(t, /return u\.origin === origin && /);
+  assert.equal((t.match(/<img /g) || []).length, 1, "one image path, behind isLocalImage");
+  assert.doesNotMatch(t, /https:\/\/[a-z]/i, "no third-party host named in the view");
   // The bridge is the only importer, and the history method is never cached.
   const importers = walkFiles(path.join(ROOT, "js"), (n) => n.endsWith(".js"))
     .filter((p) => /from\s+["'][^"']*listening-history\.js["']|import\(\s*["'][^"']*listening-history\.js/.test(readFileSync(p, "utf8")))
@@ -282,11 +284,11 @@ test("the listening history view reads only through the owner client and makes n
   assert.deepEqual(importers, ["js/listening-data/app-bridge.js"]);
   assert.match(code("js/lde/owner-client.js"), /fn !== "lde_listening_history"/);
   assert.match(code("js/lde/owner-client.js"), /api\.call\("lde_listening_history", \{[^}]*\}, \{ fresh: true \}\)/);
-  // app.js: artwork comes from the public snapshot and the public artist images, nothing else.
+  // app.js: artwork for the history is same-origin only; the snapshot's CDN covers are never used.
   const app = readFileSync(path.join(ROOT, "js/app.js"), "utf8");
-  const fn = app.slice(app.indexOf("function snapshotArtwork("), app.indexOf("function renderRealmPanel("));
+  const fn = app.slice(app.indexOf("function localHistoryArtwork("), app.indexOf("function renderRealmPanel("));
   assert.ok(fn.length > 0);
-  assert.doesNotMatch(fn, /fetch\(|lookup|artwork-lookup|itunes|deezer\.com\/search|ws\.audioscrobbler/i);
-  assert.match(fn, /archiveViewData\?\.identityData\?\.topAlbums/);
-  assert.match(fn, /artistImages\.get\(normalizeKey\(artist\)\)/);
+  assert.doesNotMatch(fn, /fetch\(|lookup|artwork-lookup|itunes|deezer|audioscrobbler|topAlbums|identityData/i);
+  assert.match(fn, /new URL\(photo, location\.href\)\.origin === location\.origin \? photo : null/);
+  assert.match(app, /mountListeningHistory\(selfHistoryRoot, \{ el, esc, artworkFor: localHistoryArtwork \}\)/);
 });

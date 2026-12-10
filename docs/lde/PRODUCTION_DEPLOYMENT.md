@@ -398,7 +398,10 @@ for `lde_listening_history`, by design (it checks `auth.uid()` through
    by-design ingestion row while uploads are on).
 2. In the site with `#lde=shadow`, signed in to the vault: Self →
    *Listening history* shows the latest Companion plays as
-   *Not yet reconciled*, the *Last Companion sync* time, and day totals.
+   *Not yet reconciled*, the *Last Companion sync* time, and day totals
+   headed *Raw plays, provisional · not reconciled statistics*. The browser
+   network panel shows no request to any host but the site and Supabase
+   while the history is open (rows show monograms).
    The *Companion* filter shows as many plays as
    `lde-history-sync-status.sql` counts as accepted (counts only; compare
    numbers, never paste rows anywhere).

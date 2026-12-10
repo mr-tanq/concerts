@@ -897,28 +897,25 @@ function mountSelfHistory(selfPanel) {
   if (!selfHistoryRoot) {
     selfHistoryRoot = el(`<section id="self-history-root" class="history" aria-labelledby="history-heading"></section>`);
     import("./listening-data/app-bridge.js")
-      .then(({ mountListeningHistory }) => mountListeningHistory(selfHistoryRoot, { el, esc, artworkFor: snapshotArtwork }))
+      .then(({ mountListeningHistory }) => mountListeningHistory(selfHistoryRoot, { el, esc, artworkFor: localHistoryArtwork }))
       .catch(() => { selfHistoryRoot.innerHTML = ""; });
   }
   selfPanel.appendChild(selfHistoryRoot);
 }
 
-// Artwork for a history row: ONLY image URLs the public snapshot already
-// publishes (an album cover from its top albums, else the artist photo the
-// site already shows). Never a lookup with anything from the vault.
-let snapshotAlbumArt = null;
-function snapshotArtwork({ artist, album }) {
+// Artwork for a history row: ONLY images this site hosts itself (same
+// origin). The public snapshot's album covers and artist photos live on
+// third-party CDNs, so they are never used here: showing them would tell
+// those CDNs, play by play, what is in the private history. Anything not
+// hosted here becomes a monogram (listening-history.js enforces the same
+// rule again).
+function localHistoryArtwork({ artist }) {
   if (!artist) return null;
-  if (!snapshotAlbumArt) {
-    snapshotAlbumArt = new Map();
-    for (const a of archiveViewData?.identityData?.topAlbums || []) {
-      if (a?.image && a.artist && a.name) snapshotAlbumArt.set(`${normalizeKey(a.artist)}\u0001${normalizeKey(a.name)}`, a.image);
-    }
-  }
-  const cover = album ? snapshotAlbumArt.get(`${normalizeKey(artist)}\u0001${normalizeKey(album)}`) : null;
-  if (cover) return cover;
   const photo = artistImages.get(normalizeKey(artist));
-  return usableConcertImage(photo) ? photo : null;
+  if (typeof photo !== "string" || !photo) return null;
+  try {
+    return new URL(photo, location.href).origin === location.origin ? photo : null;
+  } catch { return null; }
 }
 
 function renderRealmPanel() {

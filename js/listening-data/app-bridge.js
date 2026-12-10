@@ -14,11 +14,11 @@ export { mountVaultSettings } from "./vault-settings.js";
 
 /**
  * Self's "Listening history" (LDE.6c), bound to the shared owner session and
- * the reviewed owner client. `artworkFor` must return only image URLs the
- * public snapshot already publishes (or null).
+ * the reviewed owner client. `artworkFor` may only suggest images hosted on
+ * this site; the view refuses any other origin and draws a monogram.
  */
 export function mountListeningHistory(root, { el, esc, artworkFor }) {
-  return mountHistoryView(root, { el, esc, artworkFor, client: ownerClient(), auth: ownerAuth() });
+  return mountHistoryView(root, { el, esc, artworkFor, client: ownerClient(), auth: ownerAuth(), origin: globalThis.location?.origin || null });
 }
 
 const MIN_REFRESH_MS = 5 * 60_000;

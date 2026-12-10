@@ -5,7 +5,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mountListeningHistory, describe, groupByDay, clock, spoken, dayTitle, SOURCE_LABEL } from "../js/listening-data/listening-history.js";
+import { mountListeningHistory, describe, groupByDay, clock, spoken, dayTitle, dayTotalText, isLocalImage, SOURCE_LABEL } from "../js/listening-data/listening-history.js";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -45,6 +45,10 @@ function fakeRoot() {
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
+const ORIGIN = "https://site.example.invalid";
+const raw = (day, o = {}) => ({ day, basis: "raw_observations_provisional", raw_plays: 9, music: 9, measured_ms: 1_200_000, measured_plays: 9,
+  unmeasured_plays: 0, provisional_qualified: 7, provisional_skipped_or_short: 2, provisional_source_asserted: 0, provisional_indeterminate: 0, ...o });
+
 function setup({ pages, signedIn = true, artworkFor } = {}) {
   const calls = [];
   const queue = [...(pages || [])];
@@ -59,7 +63,7 @@ function setup({ pages, signedIn = true, artworkFor } = {}) {
   const auth = fakeAuth(signedIn);
   const root = fakeRoot();
   const view = mountListeningHistory(root, { el: (html) => ({ html }), esc, client, auth, artworkFor, timezone: "Europe/Amsterdam",
-    now: () => Date.parse("2026-12-09T21:00:00Z"), doc: null });
+    now: () => Date.parse("2026-12-09T21:00:00Z"), doc: null, origin: ORIGIN });
   return { calls, auth, root, view, client, queue };
 }
 
@@ -68,6 +72,8 @@ test("clock, spoken and day titles", () => {
   assert.equal(clock(3_723_000), "1:02:03");
   assert.equal(clock(null), null);
   assert.equal(spoken(0), "0 min");
+  assert.equal(spoken(null), null, "unmeasured is unknown, not zero");
+  assert.equal(spoken(undefined), null);
   assert.equal(spoken(20_000), "under a minute");
   assert.equal(spoken(48 * 60_000), "48 min");
   assert.equal(spoken(134 * 60_000), "2 h 14 min");
@@ -107,15 +113,17 @@ test("grouping by local day keeps order and attaches whole-day totals", () => {
 test("first page: request shape, day totals, sync time, unreconciled count, load more", async () => {
   const meta = { sources: ["companion", "lastfm_export"], unreconciled_plays: 2, latest_sync_at: "2026-12-09T20:10:00Z" };
   const { calls, root } = setup({ pages: [
-    { items: [item(0), item(1)], days: [{ day: "2026-12-09", plays: 9, ms_played: 1_200_000, qualified: 7, skipped_or_short: 2 }], next_cursor: "1:2", meta },
-    { items: [item(2), item(3, { day: "2026-12-08" })], days: [{ day: "2026-12-08", plays: 1, ms_played: 190_000, qualified: 1, skipped_or_short: 0 }], next_cursor: null, meta },
+    { items: [item(0), item(1)], days: [raw("2026-12-09")], next_cursor: "1:2", meta },
+    { items: [item(2), item(3, { day: "2026-12-08" })], days: [raw("2026-12-08", { raw_plays: 1, music: 1, measured_ms: 190_000, measured_plays: 1, provisional_qualified: 1, provisional_skipped_or_short: 0 })], next_cursor: null, meta },
   ] });
   await settle();
   assert.deepEqual(calls[0], { cursor: null, limit: 50, from: null, to: null, sources: null, timezone: "Europe/Amsterdam" });
   assert.match(root.text, /Listening history/);
   assert.match(root.text, /Last Companion sync/);
   assert.match(root.text, /2 plays not yet reconciled/);
-  assert.match(root.text, /9 plays · 20 min · 7 qualified · 2 skipped or short/);
+  assert.match(root.text, /Raw plays, provisional · not reconciled statistics/);
+  assert.match(root.text, /9 raw plays · 20 min measured · 7 likely qualified · 2 skipped or short/);
+  assert.doesNotMatch(root.text, /\b\d+ qualified\b/, "never a bare (reconciled-sounding) qualified count");
   assert.match(root.text, /Likely qualified/);
   assert.match(root.text, /Companion · Spotify/);
   assert.match(root.text, /3:10 of 3:20/);
@@ -207,16 +215,59 @@ test("everything from the vault is escaped", async () => {
   assert.match(root.text, /A &amp; B/);
 });
 
-test("artwork: only https URLs from artworkFor, lazy, no referrer; otherwise a monogram", async () => {
+test("day totals: always raw and provisional; unmeasured time is never zero", () => {
+  assert.equal(dayTotalText(raw("d")), "9 raw plays · 20 min measured · 7 likely qualified · 2 skipped or short");
+  // Only scrobbles: nothing measured. Not "0 min".
+  const scrobbles = raw("d", { raw_plays: 4, measured_ms: null, measured_plays: 0, unmeasured_plays: 4,
+    provisional_qualified: 0, provisional_skipped_or_short: 0, provisional_source_asserted: 4 });
+  assert.equal(dayTotalText(scrobbles), "4 raw plays · time not measured · 0 likely qualified · 4 scrobbled");
+  assert.doesNotMatch(dayTotalText(scrobbles), /0 min|\b0:00\b/);
+  // A mix: measured time is labelled as such and the unmeasured plays are named.
+  const mixed = raw("d", { raw_plays: 6, measured_ms: 600_000, measured_plays: 4, unmeasured_plays: 2,
+    provisional_qualified: 3, provisional_skipped_or_short: 1, provisional_source_asserted: 2 });
+  assert.equal(dayTotalText(mixed), "6 raw plays · 10 min measured (2 not measured) · 3 likely qualified · 1 skipped or short · 2 scrobbled");
+  // Even a defensive 0 with nothing measured says "not measured".
+  assert.match(dayTotalText(raw("d", { measured_ms: 0, measured_plays: 0, unmeasured_plays: 9 })), /time not measured/);
+  assert.match(dayTotalText(raw("d", { provisional_indeterminate: 3 })), /3 undetermined/);
+});
+
+test("rendered day totals carry the raw/provisional label and 'time not measured'", async () => {
+  const scrobbles = raw("2026-12-09", { raw_plays: 2, measured_ms: null, measured_plays: 0, unmeasured_plays: 2,
+    provisional_qualified: 0, provisional_skipped_or_short: 0, provisional_source_asserted: 2 });
+  const it = (i) => item(i, { source: "lastfm_export", app: null, ms_played: null, duration_ms: null, provisional: "source_asserted" });
+  const { root } = setup({ pages: [{ items: [it(0), it(1)], days: [scrobbles], next_cursor: null, meta: {} }] });
+  await settle();
+  assert.match(root.text, /Raw plays, provisional · not reconciled statistics/);
+  assert.match(root.text, /2 raw plays · time not measured/);
+  assert.doesNotMatch(root.text, /0 min/);
+  assert.match(root.text, /not reconciled|not your listening statistics/);
+});
+
+test("artwork: only images hosted on this site; third-party URLs (snapshot CDNs included) become monograms", async () => {
   const asked = [];
-  const artworkFor = (q) => { asked.push(q); return q.artist === "Synthetic Artist 0" ? "https://img.example.invalid/a.jpg" : q.artist === "Synthetic Artist 1" ? "http://insecure.invalid/b.jpg" : null; };
-  const { root } = setup({ artworkFor, pages: [{ items: [item(0), item(1), item(2)], days: [], next_cursor: null, meta: {} }] });
+  const urls = {
+    "Synthetic Artist 0": "assets/artists/local.jpg",                                     // local, relative
+    "Synthetic Artist 1": "https://cdn-images.dzcdn.net/images/artist/x/1000x1000.jpg",   // a published snapshot CDN
+    "Synthetic Artist 2": "https://lastfm-img.freetls.fastly.net/i/u/300x300/y.jpg",
+  };
+  const artworkFor = (q) => { asked.push(q); return urls[q.artist] ?? null; };
+  const { root } = setup({ artworkFor, pages: [{ items: [item(0), item(1), item(2), item(3), item(4), item(5)], days: [], next_cursor: null, meta: {} }] });
   await settle();
   assert.deepEqual(asked[0], { artist: "Synthetic Artist 0", album: "Synthetic Album" });
-  assert.equal((root.text.match(/<img /g) || []).length, 1);
-  assert.match(root.text, /src="https:\/\/img\.example\.invalid\/a\.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"/);
-  assert.doesNotMatch(root.text, /insecure\.invalid/);
-  assert.equal((root.text.match(/history-mono/g) || []).length, 3);
+  const imgs = root.text.match(/<img [^>]*>/g) || [];
+  assert.ok(imgs.length >= 1);
+  for (const tag of imgs) assert.match(tag, /src="https:\/\/site\.example\.invalid\/assets\/artists\/local\.jpg"/);
+  assert.doesNotMatch(root.text, /dzcdn|fastly|lastfm-img|https:\/\/(?!site\.example\.invalid)/, "no third-party URL anywhere in the view");
+  assert.equal((root.text.match(/history-mono/g) || []).length, 6, "every row keeps a monogram");
+});
+
+test("isLocalImage: same origin only", () => {
+  for (const ok of ["assets/a.jpg", "/assets/a.jpg", "./a.png", "https://site.example.invalid/x.jpg"]) assert.equal(isLocalImage(ok, ORIGIN), true, ok);
+  for (const bad of ["https://cdn-images.dzcdn.net/a.jpg", "http://site.example.invalid/x.jpg", "//evil.invalid/a.jpg", "https://site.example.invalid.evil.invalid/a.jpg",
+    "data:image/png;base64,AA", "blob:https://site.example.invalid/1", "javascript:alert(1)", "", null, 42]) {
+    assert.equal(isLocalImage(bad, ORIGIN), false, String(bad));
+  }
+  assert.equal(isLocalImage("assets/a.jpg", null), false, "no known origin: nothing");
 });
 
 test("source labels cover every vault source", () => {
