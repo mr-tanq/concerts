@@ -162,7 +162,9 @@ test("the vault path persists no private response and logs nothing", () => {
   assert.match(auth, /local\?\.setItem\(REQUEST_KEY, JSON\.stringify\(\{ id, expiresAt \}\)\)/);
   // The landing page parks only { id, code, expiresAt } under one key, and writes nothing else.
   const cb = code("js/lde/auth-callback.js");
-  assert.deepEqual([...cb.matchAll(/\bwrite\(([^,]+), ([^,]+),/g)].map((m) => `${m[1]} ${m[2]}`), ["local HANDOFF_KEY"]);
+  assert.deepEqual([...cb.matchAll(/\bwrite\(([^,]+), ([^,]+),/g)].map((m) => `${m[1]} ${m[2]}`), ["local HANDOFF_KEY", "local RESULT_KEY"]);
+  // The outcome report carries no code or token: the id, a boolean and a fixed error code.
+  assert.match(cb, /write\(local, RESULT_KEY, \{ id, ok: ok === true, code: ok \? null : \(ERROR_RE\.test\(code \|\| ""\) \? code : "link_error"\), expiresAt: now\(\) \+ HANDOFF_TTL_MS \}\)/);
   assert.match(cb, /write\(local, HANDOFF_KEY, \{ id, code, expiresAt: now\(\) \+ HANDOFF_TTL_MS \}\)/);
   assert.match(auth, /writeStored\(\{ userId: session\.user\.id, refreshToken: session\.refresh_token \}\)/);
   // Every vault request bypasses the HTTP cache and sends no cookies.

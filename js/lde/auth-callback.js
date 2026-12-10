@@ -36,6 +36,12 @@ export const REQUEST_KEY = "lm_lde_owner_link_request";
 /** localStorage, briefly: { id, code, expiresAt } for the requesting tab. */
 export const HANDOFF_KEY = "lm_lde_owner_handoff";
 export const HANDOFF_TTL_MS = 5 * 60_000;
+/**
+ * localStorage, briefly: { id, ok, code, expiresAt }, written by the
+ * requesting tab after it tried the parked code, so the landing tab reports
+ * what actually happened (not merely that the code was picked up). No secret.
+ */
+export const RESULT_KEY = "lm_lde_owner_handoff_result";
 
 const QUERY_KEYS = [CALLBACK_PARAM, "code", "error", "error_code", "error_description"];
 const FRAGMENT_KEYS = [...QUERY_KEYS, "access_token", "refresh_token", "provider_token", "provider_refresh_token",
@@ -116,10 +122,42 @@ export function handoffWaiting(id, { local = safe("localStorage"), now = () => D
   return !!h && h.id === id;
 }
 
-/** Drop an expired parked code (called at start-up). */
+/** Drop an expired parked code and an expired result (called at start-up). */
 export function sweepHandoff({ local = safe("localStorage"), now = () => Date.now() } = {}) {
   const h = read(local, HANDOFF_KEY);
   if (h && !(h.expiresAt > now())) remove(local, HANDOFF_KEY);
+  const r = read(local, RESULT_KEY);
+  if (r && !(r.expiresAt > now())) remove(local, RESULT_KEY);
+}
+
+/** Drop a parked code for request `id` (sign-out: the request is abandoned). */
+export function dropHandoff(id, { local = safe("localStorage") } = {}) {
+  if (id && read(local, HANDOFF_KEY)?.id === id) remove(local, HANDOFF_KEY);
+}
+
+/** The requesting tab reports the outcome of a parked code (ok, or a fixed error code). */
+export function reportHandoffResult(id, ok, code = null, { local = safe("localStorage"), now = () => Date.now() } = {}) {
+  if (!ID_RE.test(id || "")) return;
+  write(local, RESULT_KEY, { id, ok: ok === true, code: ok ? null : (ERROR_RE.test(code || "") ? code : "link_error"), expiresAt: now() + HANDOFF_TTL_MS });
+}
+
+/**
+ * What the landing tab should say about request `id`:
+ *   "waiting"   the code is still parked;
+ *   "finishing" the requesting tab took it and has not reported yet;
+ *   "ok"        the requesting tab signed in;
+ *   "failed"    it tried and failed (`code` says why);
+ *   "expired"   nobody reported before `until`.
+ * The result record is removed once read as final.
+ */
+export function landingStatus(id, until, { local = safe("localStorage"), now = () => Date.now() } = {}) {
+  const r = read(local, RESULT_KEY);
+  if (r && r.id === id) {
+    remove(local, RESULT_KEY);
+    return r.ok === true ? { state: "ok" } : { state: "failed", code: ERROR_RE.test(r.code || "") ? r.code : "link_error" };
+  }
+  if (now() >= until) { if (read(local, HANDOFF_KEY)?.id === id) remove(local, HANDOFF_KEY); return { state: "expired" }; }
+  return { state: handoffWaiting(id, { local, now }) ? "waiting" : "finishing" };
 }
 
 /** The address the Magic Link returns to: this page, with the request id. */
@@ -142,6 +180,8 @@ export const CALLBACK_TEXT = {
   parked: "Sign-in link received. Go back to the Listening Mirror tab where you asked for it: it finishes signing in there. You can close this tab.",
   not_parked: "This browser blocks storage, so the link can't reach your other tab. Open the link in the browser and tab where you asked for it.",
   taken: "Signed in to the Listening Vault in your other tab. You can close this one.",
+  finishing: "Your other tab picked up the sign-in link and is finishing…",
+  failed: "Your other tab couldn't finish signing in. Request a new link in Settings → Listening Vault.",
   expired: "Your other tab didn't pick up the sign-in. Request a new link and open it in the same browser.",
 };
 

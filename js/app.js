@@ -43,7 +43,7 @@ import { initIdentity, renderHero, renderExplore as renderIdentityExplore, openA
 import { initRealm, renderRealm } from "./realm.js";
 import { computeListeningLife, selectEditorialMoments, renderListeningLife, renderEditorialMoments } from "./self-timeline.js?v=self-20261004-rotation";
 import { applyLdeModeFromHash } from "./listening-data/flags.js";
-import { captureVaultAuthCallback, handoffWaiting, sweepHandoff, CALLBACK_TEXT, HANDOFF_TTL_MS } from "./lde/auth-callback.js";
+import { captureVaultAuthCallback, landingStatus, sweepHandoff, CALLBACK_TEXT, HANDOFF_TTL_MS } from "./lde/auth-callback.js";
 
 // Listening Vault Magic Link landing: strip the one-time code (and any auth
 // parameter) from the address before anything else reads it, including the
@@ -3499,10 +3499,16 @@ async function handleVaultCallback() {
     // The link opened in a new tab: the tab that asked for it finishes the
     // sign-in. Say so, and tell the person when it has (or hasn't).
     showVaultNotice(CALLBACK_TEXT.parked, "busy", 0);
+    // "Signed in" only when that tab reports success, not when it merely
+    // picks the code up.
     const until = Date.now() + HANDOFF_TTL_MS;
     const check = () => {
-      if (handoffWaiting(cb.id)) return false;
-      showVaultNotice(Date.now() >= until ? CALLBACK_TEXT.expired : CALLBACK_TEXT.taken, Date.now() >= until ? "bad" : "done", 0);
+      const st = landingStatus(cb.id, until);
+      if (st.state === "waiting") return false;
+      if (st.state === "finishing") { showVaultNotice(CALLBACK_TEXT.finishing, "busy", 0); return false; }
+      if (st.state === "ok") showVaultNotice(CALLBACK_TEXT.taken, "done", 0);
+      else if (st.state === "failed") showVaultNotice(CALLBACK_TEXT[st.code] || CALLBACK_TEXT.failed, "bad", 0);
+      else showVaultNotice(CALLBACK_TEXT.expired, "bad", 0);
       return true;
     };
     const timer = setInterval(() => { if (check()) { clearInterval(timer); window.removeEventListener("storage", onStorage); } }, 1000);

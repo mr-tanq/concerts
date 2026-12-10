@@ -43,7 +43,7 @@
 // ships in relay-config.js (an address and a public key, not secrets).
 
 import { RELAY_URL, RELAY_ANON_KEY } from "../relay-config.js";
-import { PENDING_KEY, REQUEST_KEY, HANDOFF_KEY, callbackUrl, takeHandoff } from "./auth-callback.js";
+import { PENDING_KEY, REQUEST_KEY, HANDOFF_KEY, callbackUrl, takeHandoff, dropHandoff, reportHandoffResult } from "./auth-callback.js";
 
 export const OWNER_SESSION_KEY = "lm_lde_owner_session";
 const REFRESH_MARGIN_MS = 60_000;
@@ -203,11 +203,19 @@ export function createOwnerAuth({
      * opened in a new tab) and finish signing in. Reports to onLinkResult.
      */
     async pollHandoff() {
-      if (!readPending()) return false;
+      const pending = readPending();
+      if (!pending) return false;
       const code = takeHandoff({ session: storage, local, now });
       if (!code) return false;
-      try { await api.completeMagicLink(code); linkResult({ ok: true }); }
-      catch (err) { linkResult({ ok: false, code: err.code || "link_error" }); }
+      // The landing tab waits for this report: it says "signed in" only on success.
+      try {
+        await api.completeMagicLink(code);
+        reportHandoffResult(pending.id, true, null, { local, now });
+        linkResult({ ok: true });
+      } catch (err) {
+        reportHandoffResult(pending.id, false, err.code || "link_error", { local, now });
+        linkResult({ ok: false, code: err.code || "link_error" });
+      }
       return true;
     },
 
@@ -273,6 +281,11 @@ export function createOwnerAuth({
       access = null; refreshing = null;
       const had = !!readStored();
       clearStored();
+      // A sign-in link requested before signing out must not sign this tab
+      // in afterwards: forget the verifier, the request and any parked code.
+      const pending = readPending();
+      clearPending();
+      if (pending) dropHandoff(pending.id, { local });
       if (had || token) emit(null);
       if (token) { try { await authRequest("logout?scope=local", {}, token); } catch { /* already forgotten locally */ } }
     },
