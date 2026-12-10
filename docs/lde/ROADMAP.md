@@ -1,6 +1,6 @@
 # LDE roadmap
 
-Updated 9 December 2026. Gates are production checks the owner performs
+Updated 10 December 2026. Gates are production checks the owner performs
 before the next phase. "Prepared" means the change is in the repository and
 tested, but **not applied to production**. "Deployed" means it is applied to
 production.
@@ -19,13 +19,23 @@ timeline and Insights) is **deployed** as reported by the owner on
 9 December 2026 (stage `lde6b`, 25/25 checks true). The flag is off by default
 ([SELF_INTEGRATION.md](SELF_INTEGRATION.md)).
 
-**Next, before LDE.7 Wrapped: Companion history sync activation** for the
-single owner, prepared and **not activated**
-([HISTORY_SYNC_ACTIVATION.md](HISTORY_SYNC_ACTIVATION.md)). The published
-Companion still cannot activate; an activation candidate APK is built as a CI
-artifact only; the owner pairs, pauses and enables from Settings. Production
-ingestion stays off until gates G1 to G6 are met; G1 (real-device recorder
-and battery validation) has no recorded evidence yet.
+**Companion history sync: first verified production uploads (reported by
+the owner, 10 December 2026).** After Companion 1.7.1 (PR #103: the missing
+`ACCESS_NETWORK_STATE` permission made *Upload now* throw and left uploads
+unscheduled on Android; scheduling failures are now visible), production
+synchronisation works for the single owner. Independently verified by the
+owner in Supabase: **2 accepted plays, 2 successful uploads, 0 rejections,
+0 duplicates.** This is a first functional confirmation only. **Not yet
+validated:** battery behaviour (COMPANION_BATTERY.md R1–R7) and the 7-day
+soak (G7); no claim is made for either
+([HISTORY_SYNC_ACTIVATION.md](HISTORY_SYNC_ACTIVATION.md)).
+
+**Next: LDE.6c Listening History** in Self, prepared and **not applied**:
+a read-only, owner-only, paginated history straight from raw observations,
+so uploads show at once, each play labelled *Not yet reconciled* or
+*Canonical listen* ([SELF_INTEGRATION.md](SELF_INTEGRATION.md) §12,
+[PRODUCTION_DEPLOYMENT.md](PRODUCTION_DEPLOYMENT.md) §12). Automatic rebuilds
+are the separate task after it.
 
 | Phase | Scope | Status | Production gate |
 |---|---|---|---|
@@ -40,7 +50,9 @@ and battery validation) has no recorded evidence yet.
 | LDE.4b | Companion upload: `history_write` pairing, idempotent batch ingestion with per-item acks, offline outbox, JobScheduler (6 h, battery not low, backoff), consent and status, durable delete | **Server deployed** 8 Dec 2026; ingestion off for every owner, no device paired. **Activation prepared** 9 Dec 2026: `historySync` candidate build (CI artifact only), Settings pairing/devices/pause/enable, status and emergency-pause SQL; [HISTORY_SYNC.md](HISTORY_SYNC.md), [HISTORY_SYNC_ACTIVATION.md](HISTORY_SYNC_ACTIVATION.md) | Gates G1–G6 (HISTORY_SYNC_ACTIVATION.md §1): real-device validation (no evidence yet), fresh backup, verified deployment, provider confirmation, approval, safe install; then the 7-day soak (G7) |
 | **LDE.5** | Projections from the active build: daily, monthly, yearly and all-time statistics; artist, track and album rankings; measured listening time; habits; discovery; Wrapped mart; private concert affinity; coverage and provenance reporting. Local time zones, deterministic hashes, resumable bounded steps, per-run partitions. Tested on 305,600 synthetic observations; [PROJECTIONS.md](PROJECTIONS.md) | **Deployed** 8 Dec 2026 (both migrations; empty vault, no build) | Passed: fresh backup, 24/24 checks at stage `lde5`, Mirror and Ambient Remote manual test. Use: after the first real import (LDE.3a), totals reconcile with the source files, and per-artist and weekly parity with the public snapshot (LDE.6) |
 | **LDE.6** | Self and Insights integration (flagged, dual-run preparation): unified listening-data provider (snapshot and private vault), owner sign-in separate from Spotify and Companion credentials, adapters for the existing UI, local private parity report, quality notes (coverage, stale projections, unreconciled sources, missing duration, empty vault), snapshot fallback, in-memory per-owner cache cleared on sign-out; [SELF_INTEGRATION.md](SELF_INTEGRATION.md) | **Prepared** (no migration; flag `lm_flag_lde_self` off by default). Hero, rankings and artist sheets can read the vault; stories, timeline and Insights stay on the snapshot until LDE.6b is applied and projected. Hardened: session epochs, one projection per dataset, truncated indexes never read as zero. **No parity is claimed** | Enable `shadow` for the owner: Supabase email sign-in configured (signups off). Switch to `lde`: after LDE.3a/3b imports and LDE.3c reconciliation, the parity report shows matching totals, per-artist and yearly counts; public view per D1 |
-| **LDE.6b** | Weekly artist series for stories (editorial moments), the Listening Timeline and Insights: per-run compact weekly table chosen by benchmark (4.34 MB, 15.2 B/listen at 305,600 observations), projection `p2`, owner-only paged RPC `lde_weekly_artist_series` in Sunday 12:00 UTC weeks (the legacy snapshot's), capacity cap per page, all-or-nothing client read, uncovered weeks never zero, weekly per-artist parity with top-40 snapshot truncation; [SELF_INTEGRATION.md](SELF_INTEGRATION.md) §11 | **Prepared** (migration and rollback tested, **not applied**; flag off) | Owner approval, fresh backup, apply and verify at stage `lde6b` (PRODUCTION_DEPLOYMENT.md §10), then project again. Switching to `lde` still waits for LDE.3a/3b and LDE.3c |
+| **LDE.6b** | Weekly artist series for stories (editorial moments), the Listening Timeline and Insights: per-run compact weekly table chosen by benchmark (4.34 MB, 15.2 B/listen at 305,600 observations), projection `p2`, owner-only paged RPC `lde_weekly_artist_series` in Sunday 12:00 UTC weeks (the legacy snapshot's), capacity cap per page, all-or-nothing client read, uncovered weeks never zero, weekly per-artist parity with top-40 snapshot truncation; [SELF_INTEGRATION.md](SELF_INTEGRATION.md) §11 | **Deployed** (reported by the owner 9 Dec 2026, stage `lde6b`, 25/25 checks); flag off | Project again after the first build. Switching to `lde` still waits for LDE.3a/3b and LDE.3c |
+| **LDE.6c** | Listening History in Self: read-only owner RPC `lde_listening_history` over raw observations (keyset pages, local days with whole-day totals labelled raw and provisional (unmeasured time never zero), date and source filters, latest sync time), each play labelled raw/*not yet reconciled* or canonical with its qualification; skipped and short plays kept distinct; artwork only when hosted on the site, otherwise monograms (no third-party requests); memory-only client; [SELF_INTEGRATION.md](SELF_INTEGRATION.md) §12 | **Prepared** (migration, rollback, verification check, privacy and pagination tests; **not applied**) | Owner approval, fresh backup, apply and verify at stage `lde6c` (PRODUCTION_DEPLOYMENT.md §12) |
+| LDE.6d | Automatic rebuilds after uploads | Not started (next separate task) | — |
 | LDE.7 | Wrapped | Not started | Owner review |
 | LDE.8 | Multi-user decision gate | — | — |
 | LDE.P | Public snapshot privacy (P0 done; P1–P5 in PUBLIC_SNAPSHOT_PRIVACY.md) | P0 done | Per stage |
@@ -49,11 +61,15 @@ and battery validation) has no recorded evidence yet.
 
 - No production migration was applied beyond LDE.1a, LDE.1b, LDE.4b and
   LDE.5 (deployed by the owner on 8 December 2026) and LDE.6b (reported
-  deployed on 9 December 2026). LDE.6 has no migration.
+  deployed on 9 December 2026). LDE.6 has no migration; LDE.6c is prepared,
+  not applied.
 - No credential was created or changed.
-- No personal listening history was uploaded.
-- No historical import and no continuous capture were activated (the
-  Companion history activation is prepared, not performed).
+- No personal listening history was uploaded by this work; the owner's own
+  Companion uploads (from 10 December 2026) never pass through the
+  repository, CI or any log.
+- No historical import was activated. Companion history sync was activated
+  by the owner (first verified uploads 10 December 2026); battery and 7-day
+  soak validation have **not** passed yet.
 - No Paperworld configuration changed.
 - No paid dependency was added.
 - No Last.fm parser was written.

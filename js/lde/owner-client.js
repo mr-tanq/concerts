@@ -4,9 +4,10 @@
 //
 // Rules, all deliberate:
 //   * read-only, closed allowlist: projection status, statistics, rankings,
-//     the coverage report and the weekly artist series (LDE.6b). No
-//     projection start or step, no Wrapped, no affinity, no history, import,
-//     export or delete RPC;
+//     the coverage report, the weekly artist series (LDE.6b) and the
+//     owner's listening history (LDE.6c, read-only, never cached). No
+//     projection start or step, no Wrapped, no affinity, no import, export,
+//     decision or delete RPC;
 //   * owner session only: the bearer token comes from owner-auth.js. No
 //     request is sent without it, and no other credential is ever attached;
 //   * nothing is persisted: fetch with cache "no-store" and credentials
@@ -17,7 +18,7 @@
 //     its lde_ prefix, e.g. "projection_not_ready", or a transport code),
 //     never a response body;
 //   * other modules use the typed read methods (status, stats, top,
-//     coverage) and never name an RPC themselves;
+//     coverage, weeklySeries, history) and never name an RPC themselves;
 //   * session-bound: a response is used only if the owner session's epoch is
 //     unchanged since the request started. After a sign-out, a new sign-in
 //     (even by the same owner) or a rejected refresh it is discarded, never
@@ -30,7 +31,7 @@
 import { RELAY_URL, RELAY_ANON_KEY } from "../relay-config.js";
 import { ownerAuth } from "./owner-auth.js";
 
-export const READ_RPCS = Object.freeze(["lde_projection_status", "lde_stats", "lde_top", "lde_coverage_report", "lde_weekly_artist_series"]);
+export const READ_RPCS = Object.freeze(["lde_projection_status", "lde_stats", "lde_top", "lde_coverage_report", "lde_weekly_artist_series", "lde_listening_history"]);
 const ALLOWED = new Set(READ_RPCS);
 
 export class OwnerClientError extends Error {
@@ -97,7 +98,9 @@ export function createOwnerClient({
       if (!ownerId) { drop(); throw new OwnerClientError("signed_out"); }
       const epoch = epochOf();
       if (cacheEpoch !== epoch) { cache.clear(); cacheEpoch = epoch; cacheGen++; }
-      const cacheable = !fresh && fn !== "lde_projection_status"; // status is how a new projection is noticed: always fresh
+      // Status is how a new projection is noticed, and history must show a
+      // play the moment it is uploaded: both always fresh, never cached.
+      const cacheable = !fresh && fn !== "lde_projection_status" && fn !== "lde_listening_history";
       const key = `${fn}:${JSON.stringify(args)}`;
       const hit = cacheable && cache.get(key);
       if (hit && now() - hit.at < ttlMs) {
@@ -125,6 +128,16 @@ export function createOwnerClient({
     /** One page of the weekly artist series (artists by all-time rank from `cursor`; at most `limit`, server-bounded). */
     weeklySeries: (cursor, limit, { fresh = false, projection = null } = {}) =>
       api.call("lde_weekly_artist_series", { p_cursor: cursor, p_limit: limit }, { fresh, projection }),
+    /**
+     * One page of the owner's listening history (LDE.6c): raw observations,
+     * newest first, with what the active build made of each. Never cached:
+     * a play uploaded a moment ago appears on the next read.
+     * @param {{ cursor?: string|null, limit?: number, from?: string|null, to?: string|null,
+     *           sources?: string[]|null, timezone?: string }} [q]
+     */
+    history: ({ cursor = null, limit = 50, from = null, to = null, sources = null, timezone = "UTC" } = {}) =>
+      api.call("lde_listening_history", { p_cursor: cursor, p_limit: limit, p_from: from, p_to: to,
+        p_sources: sources && sources.length ? sources : null, p_timezone: timezone }, { fresh: true }),
     /** Drop every cached response (the projection changed, or the owner asked to refresh). */
     invalidate: drop,
     /** Number of cached responses (tests and diagnostics; never their content). */

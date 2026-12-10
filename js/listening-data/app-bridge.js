@@ -8,7 +8,18 @@ import { deviceAdmin } from "../lde/device-admin.js";
 import { createLdeProvider } from "./lde-provider.js";
 import { createListeningDataController } from "./index.js";
 
+import { mountListeningHistory as mountHistoryView } from "./listening-history.js";
+
 export { mountVaultSettings } from "./vault-settings.js";
+
+/**
+ * Self's "Listening history" (LDE.6c), bound to the shared owner session and
+ * the reviewed owner client. `artworkFor` may only suggest images hosted on
+ * this site; the view refuses any other origin and draws a monogram.
+ */
+export function mountListeningHistory(root, { el, esc, artworkFor }) {
+  return mountHistoryView(root, { el, esc, artworkFor, client: ownerClient(), auth: ownerAuth(), origin: globalThis.location?.origin || null });
+}
 
 const MIN_REFRESH_MS = 5 * 60_000;
 

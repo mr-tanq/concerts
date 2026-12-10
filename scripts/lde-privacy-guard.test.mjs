@@ -36,7 +36,7 @@ const ALLOWED = new Map([
 ]);
 
 // LDE.5 projection RPCs: private statistics, Wrapped and concert affinity.
-const PROJECTION_RPC = /\blde_(projection|stats|top|habits|discovery|coverage_report|wrapped|affinity|weekly)\w*/i;
+const PROJECTION_RPC = /\blde_(projection|stats|top|habits|discovery|coverage_report|wrapped|affinity|weekly|listening_history)\w*/i;
 
 const DYNAMIC_PARENT = /(artists|weeks|overall|counts|counts\.\*|byArtist|byWeek|byMonth|byYear)$/i;
 
@@ -107,7 +107,7 @@ test("workflows never touch LDE history or the private database credentials", ()
 // LDE.6: the one reviewed module that may read projections in the browser,
 // as the signed-in owner, read-only.
 const OWNER_CLIENT = "js/lde/owner-client.js";
-const OWNER_CLIENT_RPCS = ["lde_coverage_report", "lde_projection_status", "lde_stats", "lde_top", "lde_weekly_artist_series"];
+const OWNER_CLIENT_RPCS = ["lde_coverage_report", "lde_listening_history", "lde_projection_status", "lde_stats", "lde_top", "lde_weekly_artist_series"];
 
 test("public site code never calls an LDE projection RPC (statistics, Wrapped, affinity), except the reviewed owner client", () => {
   const files = [...walkFiles(path.join(ROOT, "js"), (n) => /\.(m?js|html)$/.test(n)),
@@ -123,7 +123,7 @@ test("public site code never calls an LDE projection RPC (statistics, Wrapped, a
   const client = readFileSync(path.join(ROOT, OWNER_CLIENT), "utf8").replace(/^\s*\/\/.*$/gm, "");
   assert.deepEqual([...new Set(client.match(/\blde_[a-z_]+/g))].sort(), OWNER_CLIENT_RPCS);
   // ... and the guard recognises them.
-  for (const rpc of ["lde_projection_start", "lde_stats", "lde_top", "lde_habits", "lde_discovery", "lde_coverage_report", "lde_wrapped", "lde_affinity_projection", "lde_weekly_artist_series"])
+  for (const rpc of ["lde_projection_start", "lde_stats", "lde_top", "lde_habits", "lde_discovery", "lde_coverage_report", "lde_wrapped", "lde_affinity_projection", "lde_weekly_artist_series", "lde_listening_history"])
     assert.match(`rpc("${rpc}")`, PROJECTION_RPC, rpc);
 });
 
@@ -261,4 +261,36 @@ test("the vault sign-in callback is stripped first, before the Spotify login han
   assert.match(cb, /history\?\.replaceState/);
   // Spotify's handler is unchanged: it still owns ?code= with state.
   assert.match(readFileSync(path.join(ROOT, "js/spotify-auth.js"), "utf8"), /url\.searchParams\.set\("state", "mirror"\);/);
+});
+
+// ---------------------------------------------------------------------
+// LDE.6c: Self's Listening history. Reads through the owner client only,
+// keeps nothing, and never sends a play from the vault to anyone else.
+// ---------------------------------------------------------------------
+test("the listening history view reads only through the owner client and makes no other request", () => {
+  const f = "js/listening-data/listening-history.js";
+  const t = code(f);
+  assert.doesNotMatch(t, /^\s*import\b/m, "no imports: the client and auth are injected by the bridge");
+  assert.doesNotMatch(t, /\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|\blde_[a-z_]+/, f);
+  assert.doesNotMatch(t, /Storage|setItem|indexedDB|caches\./, f);
+  assert.match(t, /client\.history\(/);
+  // Images: only same-origin (hosted here); never a third party, not even a published snapshot CDN.
+  assert.match(t, /if \(isLocalImage\(url, origin\)\) \{/);
+  assert.match(t, /return u\.origin === origin && /);
+  assert.equal((t.match(/<img /g) || []).length, 1, "one image path, behind isLocalImage");
+  assert.doesNotMatch(t, /https:\/\/[a-z]/i, "no third-party host named in the view");
+  // The bridge is the only importer, and the history method is never cached.
+  const importers = walkFiles(path.join(ROOT, "js"), (n) => n.endsWith(".js"))
+    .filter((p) => /from\s+["'][^"']*listening-history\.js["']|import\(\s*["'][^"']*listening-history\.js/.test(readFileSync(p, "utf8")))
+    .map((p) => path.relative(ROOT, p));
+  assert.deepEqual(importers, ["js/listening-data/app-bridge.js"]);
+  assert.match(code("js/lde/owner-client.js"), /fn !== "lde_listening_history"/);
+  assert.match(code("js/lde/owner-client.js"), /api\.call\("lde_listening_history", \{[^}]*\}, \{ fresh: true \}\)/);
+  // app.js: artwork for the history is same-origin only; the snapshot's CDN covers are never used.
+  const app = readFileSync(path.join(ROOT, "js/app.js"), "utf8");
+  const fn = app.slice(app.indexOf("function localHistoryArtwork("), app.indexOf("function renderRealmPanel("));
+  assert.ok(fn.length > 0);
+  assert.doesNotMatch(fn, /fetch\(|lookup|artwork-lookup|itunes|deezer|audioscrobbler|topAlbums|identityData/i);
+  assert.match(fn, /new URL\(photo, location\.href\)\.origin === location\.origin \? photo : null/);
+  assert.match(app, /mountListeningHistory\(selfHistoryRoot, \{ el, esc, artworkFor: localHistoryArtwork \}\)/);
 });

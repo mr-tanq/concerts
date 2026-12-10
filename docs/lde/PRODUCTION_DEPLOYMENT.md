@@ -369,3 +369,51 @@ check. After an emergency pause plus revoke-all, the check is true again
 Before activation day: take a fresh verified backup (section 2), re-run
 `lde-deploy-verify.sql` (ALL true at `lde6b`), and keep the status query's
 all-zero output as the baseline.
+
+## 12. LDE.6c listening history (prepared, NOT applied)
+
+One file, after LDE.6b, on the same terms: explicit owner approval, a fresh
+verified backup first (section 2), one transaction. It adds no table, no
+index and no row: one read-only (`STABLE`) owner-only RPC,
+`lde_listening_history`, and its internal helper `lde._history_q1` (the q1
+qualification rule as an expression). It starts, schedules and requires no
+rebuild.
+
+| # | Run | Expected `stage` | Then |
+|---|---|---|---|
+| 0 | `lde-deploy-verify.sql` | `lde6b`, ALL true (now 26 checks; `lde6c_listening_history` passes trivially before LDE.6c) | Stop if not |
+| 1 | `20261210090000_lde6c_listening_history.sql` | `lde6c`, ALL true (38 `lde_*` RPCs) | Relay live check (section 4); advisors |
+
+With Companion uploads on, `lde4b_ingestion_disabled` is false by design
+(section 11); every other check must be true, and
+`lde-history-sync-status.sql` stays the check for ingestion.
+
+Expected advisor change: `authenticated_security_definer_function_executable`
+for `lde_listening_history`, by design (it checks `auth.uid()` through
+`lde._owner()` and fails closed). Capacity: unchanged (functions only).
+
+**Post-deployment verification (owner, read-only):**
+
+1. `lde-deploy-verify.sql`: stage `lde6c`, ALL true (except the
+   by-design ingestion row while uploads are on).
+2. In the site with `#lde=shadow`, signed in to the vault: Self →
+   *Listening history* shows the latest Companion plays as
+   *Not yet reconciled*, the *Last Companion sync* time, and day totals
+   headed *Raw plays, provisional · not reconciled statistics*. The browser
+   network panel shows no request to any host but the site and Supabase
+   while the history is open (rows show monograms).
+   The *Companion* filter shows as many plays as
+   `lde-history-sync-status.sql` counts as accepted (counts only; compare
+   numbers, never paste rows anywhere).
+3. Signed out, or in a private window: the section asks to sign in and no
+   history request is made (browser network panel).
+4. Mirror and the Ambient Remote work as before (section 4).
+
+Rollback: `supabase/ops/lde6c-rollback.sql` (drops the RPC and the helper),
+then the verification shows stage `lde6b`, ALL true. Nothing stored is
+touched. The chain is now 6c → 6b → 5 → 4b → 1b → 1a, rehearsed in CI
+(`deploy-rehearsal.test.mjs`), with the schema after the 6c rollback
+identical to LDE.6b's (also in `listening-history.test.mjs`).
+
+History (optional):
+`insert into supabase_migrations.schema_migrations (version, name) values ('20261210090000', 'lde6c_listening_history') on conflict do nothing;`

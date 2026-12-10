@@ -55,3 +55,48 @@
 #self-explore-root, #self-rightnow-root { padding: 0 var(--gutter); }
 #self-explore-root .section-heading, #self-explore-root .identity-modes,
 #self-rightnow-root .section-heading, #self-rightnow-root .act-row { padding-left: 0; padding-right: 0; }
+
+/* LDE.6c Listening history: every play, newest first, grouped by local day.
+   No containers: hairlines and type only. Serif for what you heard, mono
+   for facts. Skipped and short plays are dimmed AND labelled (never colour
+   alone); a play the vault has not reconciled yet carries a dashed rule. */
+.history { padding-bottom: 28px; }
+.history-wrap { padding: 12px var(--gutter) 0; }
+.history-status { margin: 0 0 10px; color: var(--bone-dim); font: var(--fs-label)/1.6 var(--mono); }
+.history-filters { display: flex; flex-wrap: wrap; gap: 4px 20px; border-bottom: 1px solid var(--hair); }
+.history-range { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 10px 0 0; color: var(--bone-dim); font: var(--fs-label)/1.4 var(--mono); }
+.history-range label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+.history-range input[type="date"] { min-height: 36px; padding: 4px 0; border: 0; border-bottom: 1px solid var(--hair); border-radius: 0; background: transparent; color: var(--bone); font: var(--fs-meta)/1.2 var(--mono); color-scheme: dark; }
+.history-message, .history-empty { margin: 16px var(--gutter) 0; max-width: 52ch; color: var(--bone-dim); font: var(--fs-meta)/1.6 var(--sans); }
+.history-message { color: var(--bone); }
+.history-day { padding: 22px var(--gutter) 0; }
+.history-day-title { margin: 0; color: var(--bone); font: 400 var(--fs-heading)/1.15 var(--serif); }
+.history-day-total { margin: 6px 0 4px; color: var(--bone-dim); font: var(--fs-label)/1.6 var(--mono); font-variant-numeric: tabular-nums; }
+.history-list { list-style: none; margin: 0; padding: 0; }
+.history-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 12px 0; border-bottom: 1px solid var(--hair-soft); }
+.history-row.is-pending { border-bottom-style: dashed; border-bottom-color: var(--hair-strong); }
+.history-art { position: relative; width: 44px; height: 44px; border-radius: var(--r-sm); overflow: hidden; background: var(--surface); }
+.history-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
+.history-mono { display: grid; place-items: center; width: 100%; height: 100%; color: var(--bone-dim); font: var(--fs-lede)/1 var(--serif); }
+.history-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.history-track { color: var(--bone); font: var(--fs-lede)/1.2 var(--serif); overflow-wrap: anywhere; }
+.history-artist { color: var(--bone-soft); font: var(--fs-meta)/1.4 var(--sans); overflow-wrap: anywhere; }
+.history-album { color: var(--bone-dim); }
+.history-tags { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 4px; color: var(--bone-dim); font: var(--fs-label)/1.5 var(--mono); }
+.history-q { color: var(--bone); }
+.history-row.is-counted .history-q::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: var(--ember); vertical-align: 1px; }
+.history-canon { color: var(--bone-faint); }
+.history-row.is-pending .history-canon { color: var(--bone-dim); }
+.history-facts { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; color: var(--bone-dim); font: var(--fs-label)/1.5 var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.history-facts time { color: var(--bone); }
+.history-row.is-short .history-track, .history-row.is-short .history-artist, .history-row.is-short .history-art,
+.history-row.is-excluded .history-track, .history-row.is-excluded .history-artist, .history-row.is-excluded .history-art { opacity: .55; }
+.history-row.is-excluded .history-track { text-decoration: line-through; text-decoration-color: var(--bone-faint); }
+.history-more { display: flex; justify-content: center; padding: 14px var(--gutter) 0; }
+.history .life-method { margin: 20px var(--gutter) 0; }
+@media (max-width: 360px) {
+  .history-row { grid-template-columns: 36px minmax(0, 1fr); }
+  .history-art { width: 36px; height: 36px; }
+  .history-facts { grid-column: 2; flex-direction: row; gap: 10px; align-items: baseline; }
+}
+.history-day-basis { color: var(--bone-faint); letter-spacing: .04em; }

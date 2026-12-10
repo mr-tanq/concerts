@@ -883,6 +883,39 @@ function renderSelfPanel() {
     selfPanel.appendChild(exploreRoot);
     renderIdentityExplore(exploreRoot, identityData);
   }
+
+  // The long view ends where it is most detailed: every play, newest first.
+  mountSelfHistory(selfPanel);
+}
+
+// LDE.6c: the owner's listening history, play by play, from the vault. Only
+// with the LDE flag on (the bridge is never loaded otherwise). The element
+// persists across Self re-renders so its pages and filters survive them.
+let selfHistoryRoot = null;
+function mountSelfHistory(selfPanel) {
+  if (ldeMode === "off") return;
+  if (!selfHistoryRoot) {
+    selfHistoryRoot = el(`<section id="self-history-root" class="history" aria-labelledby="history-heading"></section>`);
+    import("./listening-data/app-bridge.js")
+      .then(({ mountListeningHistory }) => mountListeningHistory(selfHistoryRoot, { el, esc, artworkFor: localHistoryArtwork }))
+      .catch(() => { selfHistoryRoot.innerHTML = ""; });
+  }
+  selfPanel.appendChild(selfHistoryRoot);
+}
+
+// Artwork for a history row: ONLY images this site hosts itself (same
+// origin). The public snapshot's album covers and artist photos live on
+// third-party CDNs, so they are never used here: showing them would tell
+// those CDNs, play by play, what is in the private history. Anything not
+// hosted here becomes a monogram (listening-history.js enforces the same
+// rule again).
+function localHistoryArtwork({ artist }) {
+  if (!artist) return null;
+  const photo = artistImages.get(normalizeKey(artist));
+  if (typeof photo !== "string" || !photo) return null;
+  try {
+    return new URL(photo, location.href).origin === location.origin ? photo : null;
+  } catch { return null; }
 }
 
 function renderRealmPanel() {
