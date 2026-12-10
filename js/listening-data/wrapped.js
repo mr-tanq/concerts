@@ -14,24 +14,24 @@
 //     statistics change meanwhile, it starts again from the new projection
 //     instead of mixing two;
 //   * artwork: only raster images bundled with this site under assets/;
-//     everything else is a private, generated "aura" (colours and initials
-//     derived from the name). No image is ever requested from anyone else.
+//     everything else is a private, generated stencil (shapes, halftone and
+//     initials derived from the name). No image is ever requested from
+//     anyone else, and nothing depicts a real person.
 
-import { buildWrapped, yearChips, companionOnlyVault, aura, fmt, localDate, SOURCE_NAME } from "./wrapped-model.js";
+import { buildWrapped, yearChips, companionOnlyVault, stencil, fmt, localDate, SOURCE_NAME, BRAND } from "./wrapped-model.js";
 
-const STORY_MS = 7_000;
 
 const ERROR_TEXT = {
-  signed_out: "Sign in to your vault in Settings to see your Wrapped.",
-  projection_not_ready: "Your Wrapped appears once your statistics have been computed for the first time.",
-  no_active_build: "Your Wrapped appears once your statistics have been computed for the first time.",
+  signed_out: "Sign in to your vault in Settings to see your Year in Record.",
+  projection_not_ready: "Your Year in Record appears once your statistics have been computed for the first time.",
+  no_active_build: "Your Year in Record appears once your statistics have been computed for the first time.",
   superseded: "Your session changed. Try again.",
   unauthorized: "Your session expired. Sign in again in Settings.",
   not_owner: "This account is not the vault owner.",
   network: "No connection. Try again when you're online.",
   timeout: "No answer in time. Try again.",
 };
-const errorText = (code) => ERROR_TEXT[code] || "Your Wrapped couldn't be opened. Try again.";
+const errorText = (code) => ERROR_TEXT[code] || "Your Year in Record couldn't be opened. Try again.";
 
 /** Only raster images bundled with this installation under assets/. */
 export function isBundledImage(url, base) {
@@ -46,170 +46,230 @@ export function isBundledImage(url, base) {
   } catch { return false; }
 }
 
-/** Artwork for a name: a bundled image, or the generated aura. Always safe HTML. */
-export function artHTML(esc, { name, url, base, size = "m" }) {
-  const a = aura(name);
-  const style = `--h:${a.hue};--h2:${a.hue2};--a:${a.angle}deg`;
+let stencilSeq = 0;
+
+/** The stencil portrait of a name as inline SVG (numbers only; the text is escaped). */
+export function stencilSVG(esc, name, { hero = false } = {}) {
+  const st = stencil(name);
+  const id = `wr-cut-${++stencilSeq}`;
+  const shape = (x) => {
+    const s = x.s, k = s / 2;
+    switch (x.kind) {
+      case "circle": return `<circle r="${k}"/>`;
+      case "ring": return `<path fill-rule="evenodd" d="M${-k} 0a${k} ${k} 0 1 0 ${s} 0a${k} ${k} 0 1 0 ${-s} 0ZM${-k * 0.55} 0a${k * 0.55} ${k * 0.55} 0 1 0 ${s * 0.55} 0a${k * 0.55} ${k * 0.55} 0 1 0 ${-s * 0.55} 0Z"/>`;
+      case "triangle": return `<path d="M0 ${-k}L${k} ${k * 0.8}H${-k}Z"/>`;
+      case "bar": return `<rect x="${-k}" y="${-s * 0.16}" width="${s}" height="${s * 0.32}"/>`;
+      case "chevron": return `<path d="M${-k} ${-k * 0.3}L0 ${k * 0.5}L${k} ${-k * 0.3}V${k * 0.15}L0 ${k * 0.95}L${-k} ${k * 0.15}Z"/>`;
+      default: return `<path d="M${-k} 0a${k} ${k} 0 0 1 ${s} 0Z"/>`;
+    }
+  };
+  const t = (n) => Math.round(n * 10) / 10;
+  return `<svg class="wr-stencil${hero ? " is-hero" : ""}" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+    <g class="wr-st-dots">${st.dots.map((d) => `<circle cx="${d.x}" cy="${d.y}" r="${d.r}"/>`).join("")}</g>
+    <mask id="${id}"><rect x="-10" y="-10" width="120" height="120" fill="#fff"/>${st.shapes.map((x) => `<rect x="${t(-x.s * 0.7)}" y="-1.2" width="${t(x.s * 1.4)}" height="2.4" fill="#000" transform="translate(${x.x} ${x.y}) rotate(${x.bridge})"/>`).join("")}</mask>
+    <g class="wr-st-shapes" mask="url(#${id})">${st.shapes.map((x) => `<g transform="translate(${x.x} ${x.y}) rotate(${x.rot})">${shape(x)}</g>`).join("")}</g>
+    <g class="wr-st-drips">${st.drips.map((d) => `<path d="M${d.x} ${d.y}v${d.len}" stroke-width="${d.w}"/><circle cx="${d.x}" cy="${t(d.y + d.len)}" r="${t(d.w * 0.9)}"/>`).join("")}</g>
+    <text class="wr-st-tag" x="${st.tag.x}" y="${st.tag.y}">${esc(st.initials)}</text>
+  </svg>`;
+}
+
+/** Artwork for a name: a bundled image, or the generated stencil. Always safe HTML. */
+export function artHTML(esc, { name, url, base, size = "m", hero = false }) {
   if (isBundledImage(url, base)) {
-    return `<span class="wr-art wr-art-${size}" style="${style}"><img src="${esc(new URL(url, base).href)}" alt="" loading="lazy" decoding="async"></span>`;
+    return `<span class="wr-art wr-art-${size}"><img src="${esc(new URL(url, base).href)}" alt="" loading="lazy" decoding="async"></span>`;
   }
-  return `<span class="wr-art wr-art-${size} is-aura" style="${style}" aria-hidden="true"><span class="wr-initials">${esc(a.initials)}</span></span>`;
+  return `<span class="wr-art wr-art-${size} is-stencil" aria-hidden="true">${stencilSVG(esc, name, { hero })}</span>`;
 }
 
 const MONTH_LETTERS = "JFMAMJJASOND";
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const MONTH_ABBR = MONTH_NAMES.map((m) => m.slice(0, 3));
 
-function monthStrip(esc, months, { labels = false } = {}) {
+/** The month ruler: the signature mark. Solid = on record, hatched = a gap, dotted = not on record, faint = still to come. */
+function monthRuler(esc, months, { labels = true } = {}) {
   const title = { recorded: "on record", gap: "no plays on record", none: "not on record", future: "still to come" };
-  return `<div class="wr-months${labels ? " has-labels" : ""}" role="img" aria-label="${esc(
-    months.map((m, i) => `${["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][i]}: ${title[m]}`).join(", "))}">${
-    months.map((m, i) => `<span class="wr-month is-${m}" style="--i:${i}">${labels ? `<b>${MONTH_LETTERS[i]}</b>` : ""}</span>`).join("")}</div>`;
+  return `<div class="wr-ruler" role="img" aria-label="${esc(months.map((m, i) => `${MONTH_NAMES[i]}: ${title[m]}`).join(", "))}">${
+    months.map((m, i) => `<span class="wr-tick is-${m}" style="--i:${i}"><i></i>${labels ? `<b>${MONTH_LETTERS[i]}</b>` : ""}</span>`).join("")}</div>`;
+}
+
+/** One mark per day with music, in groups of five (the fifth crosses the four). */
+function tally(days) {
+  const n = Math.max(0, Math.min(366, Math.floor(days)));
+  const groups = [];
+  for (let g = 0; g * 5 < n; g++) {
+    const k = Math.min(5, n - g * 5);
+    groups.push(`<span class="wr-tally-g${k === 5 ? " is-closed" : ""}" style="--i:${g}">${"<i></i>".repeat(Math.min(4, k))}</span>`);
+  }
+  return `<div class="wr-tally" aria-hidden="true">${groups.join("")}</div>`;
 }
 
 /** The markup of one story. Pure (tested); every text goes through `esc`. */
 export function storyHTML(s, { esc, artworkFor = () => ({}), base = null }) {
-  const art = (name, { artist = null, album = null, size } = {}) => {
+  const art = (name, { artist = null, album = null, size, hero = false } = {}) => {
     const urls = (() => { try { return artworkFor({ artist: artist || name, album }) || {}; } catch { return {}; } })();
-    return artHTML(esc, { name, url: album ? urls.album : urls.artist, base, size });
+    return artHTML(esc, { name, url: album ? urls.album : urls.artist, base, size, hero });
   };
-  const note = (t) => (t ? `<p class="wr-note" data-d="6">${esc(t)}</p>` : "");
+  const note = (t, d = 6) => (t ? `<p class="wr-note" data-d="${d}">${esc(t)}</p>` : "");
+  const y = esc(String(s.year));
   switch (s.id) {
     case "intro": return `
-      <div class="wr-orbits" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="wr-intro">
         <p class="wr-kicker" data-d="1">${esc(s.framing.kicker)}</p>
-        <div class="wr-giant-year" data-d="2" aria-hidden="true"><span>${esc(String(s.year).slice(0, 2))}</span><span>${esc(String(s.year).slice(2))}</span></div>
-        <h2 class="wr-title" data-d="3">${esc(s.framing.title)}</h2>
+        <div class="wr-wall-year" data-d="2" aria-hidden="true"><span>${esc(String(s.year).slice(0, 2))}</span><span>${esc(String(s.year).slice(2))}</span></div>
+        <h2 class="wr-title wr-italic" data-d="3">${esc(s.framing.title)}</h2>
         ${s.framing.subtitle ? `<p class="wr-sub" data-d="4">${esc(s.framing.subtitle)}</p>` : ""}
-        <div data-d="5">${monthStrip(esc, s.months)}</div>
+        <div data-d="5">${monthRuler(esc, s.months)}</div>
+      </div>`;
+    case "rhythm": {
+      const ticks = Array.from({ length: 24 }, (_, h) => `<i class="${h === s.hour ? "is-peak" : h % 6 === 0 ? "is-quarter" : ""}" style="--h:${h}"></i>`).join("");
+      return `
+      <div class="wr-center">
+        <p class="wr-kicker" data-d="1">Your rhythm</p>
+        ${s.hour != null ? `<div class="wr-dial" data-d="2" style="--h:${s.hour}" aria-hidden="true">${ticks}
+          <b class="wr-dial-n" style="--q:0">00</b><b class="wr-dial-n" style="--q:1">06</b><b class="wr-dial-n" style="--q:2">12</b><b class="wr-dial-n" style="--q:3">18</b>
+          <span class="wr-hand"></span></div>` : ""}
+        <h2 class="wr-title wr-italic" data-d="3">${esc(s.headline)}</h2>
+        ${s.line ? `<p class="wr-line" data-d="4">${esc(s.line)}</p>` : ""}
+        ${s.plate.length ? `<p class="wr-plate" data-d="5"><span>Open</span>${s.plate.map((t) => `<span>${esc(t)}</span>`).join("")}</p>` : ""}
+      </div>`;
+    }
+    case "plays": return `
+      <div class="wr-top-field" data-d="1">${tally(s.activeDays)}</div>
+      <div class="wr-bottom">
+        <p class="wr-kicker" data-d="2">Days with music${esc(s.scope)}</p>
+        <h2 class="wr-title wr-italic" data-d="3">${esc(s.headline)}</h2>
+        ${s.daysOf ? `<div class="wr-ratio" data-d="4" style="--p:${Math.round((s.activeDays / s.daysOf) * 1000) / 10}%"><span></span><b>${esc(fmt(s.activeDays))} of ${esc(fmt(s.daysOf))} days</b></div>` : ""}
+        <p class="wr-facts" data-d="5">${s.facts.map((f) => `<span>${esc(f)}</span>`).join("")}</p>
+        ${note(s.note)}
       </div>`;
     case "time": return `
-      <div class="wr-glow" aria-hidden="true"></div>
       <div class="wr-center">
         <p class="wr-lead" data-d="1">${esc(s.lead)}</p>
         <p class="wr-mega" data-d="2"><span data-count="${Number(s.value) || 0}">${esc(fmt(s.value))}</span></p>
         <p class="wr-unit" data-d="3">${esc(s.unit)}</p>
         <p class="wr-line" data-d="4">${esc(s.line)}</p>
+        ${s.measuredShare < 1 ? `<div class="wr-tape" data-d="5" style="--p:${Math.round(s.measuredShare * 1000) / 10}%" aria-hidden="true"><span></span><em>no duration on record</em></div>` : ""}
         ${note(s.note)}
       </div>`;
-    case "plays": return `
-      <div class="wr-wave" aria-hidden="true">${Array.from({ length: 28 }, (_, i) => `<i style="--i:${i};--s:${(0.25 + ((i * 7) % 10) * 0.075).toFixed(3)}"></i>`).join("")}</div>
-      <div class="wr-bottom">
-        <p class="wr-kicker" data-d="1">Plays${esc(s.scope)}</p>
-        <p class="wr-mega wr-mega-tight" data-d="2"><span data-count="${s.plays}">${esc(fmt(s.plays))}</span></p>
-        <div class="wr-facts" data-d="3">
-          <p><b>${esc(fmt(s.activeDays))}</b><span>days with music</span></p>
-          <p><b>${esc(fmt(s.streak))}</b><span>days in a row, at most</span></p>
-        </div>
-        ${note(s.note)}
-      </div>`;
-    case "top-artist": return `
-      <div class="wr-hero-art" data-d="1">${art(s.artist.name, { size: "xl" })}</div>
-      <div class="wr-bottom">
-        <p class="wr-kicker" data-d="2">Your number one</p>
-        <h2 class="wr-name" data-d="3">${esc(s.artist.name)}</h2>
+    case "discoveries": return `
+      <div class="wr-center">
+        <p class="wr-sign" data-d="1">Wet paint</p>
+        <p class="wr-mega" data-d="2"><span data-count="${s.count}">${esc(fmt(s.count))}</span></p>
+        <h2 class="wr-title wr-italic wr-title-s" data-d="3">${esc(s.headline)}</h2>
         <p class="wr-line" data-d="4">${esc(s.line)}</p>
-        ${s.share ? `<div class="wr-share" data-d="5" style="--p:${Math.min(100, s.share)}%"><span></span><b>${esc(String(s.share))}% of ${s.scope === "this year" ? "all your plays this year" : "your plays on record"}</b></div>` : ""}
+        ${s.items.length ? `<ul class="wr-fresh">${s.items.map((x, i) => `<li data-d="${Math.min(7, i + 5)}">${art(x.name, { size: "xs" })}<span>${esc(x.name)}</span></li>`).join("")}</ul>` : ""}
+        ${note(s.note, 7)}
       </div>`;
-    case "top-artists": return `
-      <p class="wr-kicker wr-head" data-d="1">${esc(s.title)}</p>
-      <ol class="wr-podium">${s.items.map((x, i) => `
-        <li data-d="${i + 2}" style="--r:${i}">
-          <span class="wr-rank">${x.rank}</span>${art(x.name, { size: "s" })}
-          <span class="wr-who"><b>${esc(x.name)}</b><small>${esc(fmt(x.plays))} plays</small></span>
-        </li>`).join("")}</ol>`;
-    case "top-tracks": {
-      const max = Math.max(1, ...s.items.map((x) => x.plays));
-      return `
-      <p class="wr-kicker wr-head" data-d="1">${esc(s.title)}</p>
-      <div class="wr-disc" aria-hidden="true" data-d="1"><i></i></div>
-      <ol class="wr-tracks">${s.items.map((x, i) => `
-        <li data-d="${i + 2}">
-          <span class="wr-rank">${x.rank}</span>
-          <span class="wr-who"><b>${esc(x.name)}</b><small>${esc(x.artist || "")}</small></span>
-          <span class="wr-bar" style="--w:${Math.round((x.plays / max) * 100)}%"><i></i><em>${esc(fmt(x.plays))}</em></span>
-        </li>`).join("")}</ol>`;
-    }
+    case "first-year": return `
+      <div class="wr-center">
+        <p class="wr-sign" data-d="1">First coat</p>
+        <h2 class="wr-title wr-italic" data-d="2">${esc(s.headline)}</h2>
+        <p class="wr-facts wr-facts-c" data-d="3"><span>${esc(fmt(s.artists))} artists</span><span>${esc(fmt(s.tracks))} songs</span></p>
+        <p class="wr-line" data-d="4">${esc(s.line)}</p>
+      </div>`;
     case "top-albums": {
       const [first, ...rest] = s.items;
       return `
       <p class="wr-kicker wr-head" data-d="1">${esc(s.title)}</p>
-      <div class="wr-mosaic">
-        <figure class="wr-cover-main" data-d="2">${art(first.name, { artist: first.artist, album: first.name, size: "cover" })}
-          <figcaption><span class="wr-rank">1</span><b>${esc(first.name)}</b><small>${esc(first.artist || "")} · ${esc(fmt(first.plays))} plays</small></figcaption></figure>
-        ${rest.map((x, i) => `<figure data-d="${i + 3}">${art(x.name, { artist: x.artist, album: x.name, size: "tile" })}
-          <figcaption><span class="wr-rank">${x.rank}</span><b>${esc(x.name)}</b><small>${esc(x.artist || "")}</small></figcaption></figure>`).join("")}
+      <div class="wr-pasteups">
+        <figure class="wr-paste is-main is-torn-${first.rank % 4}" data-d="2">${art(first.name, { artist: first.artist, album: first.name, size: "cover" })}
+          <figcaption><span class="wr-rank">01</span><b>${esc(first.name)}</b><small>${esc(first.artist || "")} · ${esc(fmt(first.plays))} plays</small></figcaption></figure>
+        ${rest.map((x, i) => `<figure class="wr-paste is-torn-${(x.rank + i) % 4}" data-d="${i + 3}">${art(x.name, { artist: x.artist, album: x.name, size: "tile" })}
+          <figcaption><span class="wr-rank">0${x.rank}</span><b>${esc(x.name)}</b><small>${esc(x.artist || "")}</small></figcaption></figure>`).join("")}
       </div>`;
     }
-    case "discoveries": return `
-      <div class="wr-stars" aria-hidden="true">${Array.from({ length: 36 }, (_, i) => `<i style="--i:${i};--x:${(i * 37) % 100}%;--y:${(i * 53) % 92}%"></i>`).join("")}</div>
-      <div class="wr-center">
-        <p class="wr-kicker" data-d="1">New on record</p>
-        <p class="wr-mega" data-d="2"><span data-count="${s.count}">${esc(fmt(s.count))}</span></p>
-        <p class="wr-line" data-d="3">artists you played for the first time${s.tracks ? `, and ${esc(fmt(s.tracks))} new songs` : ""}.</p>
-        ${s.items.length ? `<ul class="wr-constellation">${s.items.map((x, i) => `<li data-d="${i + 4}">${art(x.name, { size: "xs" })}<span>${esc(x.name)}</span></li>`).join("")}</ul>` : ""}
-        ${note(s.note)}
+    case "top-tracks": return `
+      <p class="wr-kicker wr-head" data-d="1">${esc(s.title)}</p>
+      <div class="wr-setlist" data-d="2">
+        <p class="wr-setlist-head"><span>Setlist</span><span>${y}</span></p>
+        <ol>${s.items.map((x, i) => `
+          <li data-d="${i + 3}"><span class="wr-rank">${x.rank}</span><span class="wr-who"><b>${esc(x.name)}</b><small>${esc(x.artist || "")}</small></span><em>${esc(fmt(x.plays))}</em></li>`).join("")}</ol>
       </div>`;
-    case "first-year": return `
-      <div class="wr-orbits is-slow" aria-hidden="true"><i></i><i></i><i></i></div>
-      <div class="wr-center">
-        <p class="wr-kicker" data-d="1">Where it begins</p>
-        <h2 class="wr-title" data-d="2">${esc(fmt(s.artists))} artists. ${esc(fmt(s.tracks))} songs.</h2>
-        <p class="wr-line" data-d="3">${esc(s.line)}</p>
-      </div>`;
-    case "rhythm": {
-      const ticks = Array.from({ length: 24 }, (_, h) => `<i class="${h === s.hour ? "is-peak" : ""}" style="--h:${h}"></i>`).join("");
-      return `
-      <div class="wr-center">
-        <p class="wr-kicker" data-d="1">Your rhythm</p>
-        ${s.hour != null ? `<div class="wr-dial" data-d="2" style="--h:${s.hour}" aria-hidden="true">${ticks}<span class="wr-hand"></span></div>
-        <p class="wr-line" data-d="3">Music found you most around <b>${esc(s.hourLabel)}</b>.</p>` : ""}
-        ${s.weekday ? `<div class="wr-week" data-d="4" aria-hidden="true">${["M", "T", "W", "T", "F", "S", "S"].map((d, i) =>
-          `<span class="${["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][i] === s.weekday ? "is-peak" : ""}">${d}</span>`).join("")}</div>
-        <p class="wr-line" data-d="5"><b>${esc(s.weekday)}s</b> were your loudest days.</p>` : ""}
-      </div>`;
-    }
-    case "moments": return `
-      <div class="wr-month-giant" data-d="1" aria-hidden="true">${esc(s.monthShort)}</div>
+    case "repeat": return `
+      <div class="wr-echo" aria-hidden="true">${Array.from({ length: 6 }, (_, i) => `<span style="--i:${i}">${esc(s.track.name)}</span>`).join("")}</div>
       <div class="wr-bottom">
-        <p class="wr-kicker" data-d="2">${s.monthOnly ? "Your month on record" : "Your biggest month"}</p>
-        <h2 class="wr-title" data-d="3">${esc(s.month)}</h2>
-        <p class="wr-line" data-d="4">${esc(fmt(s.monthPlays))} plays${s.monthOnly ? "" : ", more than any other month"}.</p>
-        ${s.streak > 1 ? `<div class="wr-chain" data-d="5" aria-hidden="true">${Array.from({ length: Math.min(s.streak, 31) }, (_, i) => `<i style="--i:${i}"></i>`).join("")}</div>
-        <p class="wr-line" data-d="6">Your longest run: <b>${esc(fmt(s.streak))} days</b> in a row with music.</p>` : ""}
+        <p class="wr-kicker" data-d="1">On repeat</p>
+        <h2 class="wr-title wr-italic wr-title-s" data-d="2">${esc(s.headline)}</h2>
+        <p class="wr-name" data-d="3">${esc(s.track.name)}</p>
+        <p class="wr-facts" data-d="4"><span>${esc(s.track.artist || "")}</span><span>${esc(s.line)}</span></p>
+      </div>`;
+    case "top-artists": {
+      const rest = s.items.slice(1).reverse();
+      return `
+      <p class="wr-kicker wr-head" data-d="1">${esc(s.title)}</p>
+      <p class="wr-line wr-aside" data-d="1">${esc(s.line)}</p>
+      <ol class="wr-credits">${rest.map((x, i) => `
+        <li data-d="${i + 2}"><span class="wr-rank">0${x.rank}</span>${art(x.name, { size: "s" })}<span class="wr-who"><b>${esc(x.name)}</b></span><em>${esc(fmt(x.plays))}</em></li>`).join("")}
+        <li class="is-next" data-d="${rest.length + 2}"><span class="wr-rank">01</span><span class="wr-art wr-art-s is-veiled" aria-hidden="true"></span><span class="wr-who"><b>Next.</b></span><em></em></li>
+      </ol>`;
+    }
+    case "top-artist": return `
+      <div class="wr-hero-art" data-d="1">${art(s.artist.name, { size: "xl", hero: true })}
+        <p class="wr-plaque" aria-hidden="true"><span>Played here</span><b>${esc(fmt(s.artist.plays))}</b><span>times</span></p></div>
+      <div class="wr-bottom">
+        <p class="wr-kicker" data-d="2">Number one</p>
+        <h2 class="wr-name" data-d="3">${esc(s.artist.name)}</h2>
+        <p class="wr-line" data-d="4">${esc(s.line)}</p>
+        ${s.share ? `<div class="wr-ratio is-spray" data-d="5" style="--p:${Math.min(100, s.share)}%"><span></span><b>${esc(String(s.share))}% of ${s.scope === "this year" ? "all your plays this year" : "your plays on record"}</b></div>` : ""}
+      </div>`;
+    case "constant": return `
+      <div class="wr-hero-art is-small" data-d="1">${art(s.artist.name, { size: "l" })}</div>
+      <div class="wr-bottom">
+        <p class="wr-kicker" data-d="2">The constant</p>
+        <h2 class="wr-title wr-italic wr-title-s" data-d="3">${esc(s.headline)}</h2>
+        <p class="wr-name" data-d="4">${esc(s.artist.name)}</p>
+        <div class="wr-ratio" data-d="5" style="--p:${Math.round((s.artist.activeDays / Math.max(1, s.activeDays)) * 1000) / 10}%"><span></span><b>${esc(s.line)}</b></div>
+      </div>`;
+    case "moments": return `
+      <ol class="wr-calendar" data-d="1" aria-hidden="true">${s.months.map((m, i) => `<li class="is-${m}${i === s.monthIndex ? " is-top" : ""}" style="--i:${i}">${MONTH_ABBR[i]}</li>`).join("")}</ol>
+      <div class="wr-bottom">
+        <p class="wr-kicker" data-d="2">${s.monthOnly ? "Your month on record" : "Peak month"}</p>
+        <h2 class="wr-title wr-italic" data-d="3">${esc(s.headline)}</h2>
+        <p class="wr-line" data-d="4">${esc(s.line)}</p>
+      </div>`;
+    case "outro": return `
+      ${s.ghost ? `<div class="wr-ghost" aria-hidden="true">${esc(s.ghost)}</div>` : ""}
+      <div class="wr-roller" aria-hidden="true"></div>
+      <div class="wr-center">
+        <p class="wr-kicker" data-d="1">${esc(s.framing.mode === "full" ? BRAND : s.framing.kicker)}</p>
+        <h2 class="wr-title wr-title-xl wr-italic" data-d="2">${esc(s.headline)}</h2>
+        <p class="wr-line" data-d="3">${esc(s.line)}</p>
+        <div class="wr-outro-actions" data-d="4">
+          <button type="button" class="wr-btn" data-wr="notes">Liner notes</button>
+          <button type="button" class="wr-btn is-quiet" data-wr="replay">Watch again</button>
+        </div>
       </div>`;
     case "method": {
-      const total = Math.max(1, s.sources.reduce((n, x) => n + x.plays, 0));
       return `
       <div class="wr-method">
-        <p class="wr-kicker" data-d="1">How this Wrapped was made</p>
-        <div data-d="2">${monthStrip(esc, s.months, { labels: true })}</div>
-        <ul class="wr-sources" data-d="3">${s.sources.map((x) => `
-          <li><span>${esc(x.name)}</span><span class="wr-bar" style="--w:${Math.max(2, Math.round((x.plays / total) * 100))}%"><i></i></span><em>${esc(fmt(x.plays))}</em></li>`).join("")}</ul>
-        <ul class="wr-lines">${s.lines.map((t, i) => `<li data-d="${i + 4}">${esc(t)}</li>`).join("")}</ul>
-      </div>`;
-    }
-    case "outro": return `
-      <div class="wr-orbits" aria-hidden="true"><i></i><i></i><i></i></div>
-      <div class="wr-center">
-        <p class="wr-kicker" data-d="1">${esc(s.framing.mode === "full" ? "Listening Mirror Wrapped" : s.framing.kicker)}</p>
-        <h2 class="wr-title wr-title-xl" data-d="2">That was ${esc(String(s.year))}${s.framing.mode === "in_progress" || s.framing.mode === "companion" ? ", so far" : ""}.</h2>
-        <div class="wr-outro-actions" data-d="3">
-          <button type="button" class="wr-btn" data-wr="replay">Watch again</button>
+        <p class="wr-kicker" data-d="1">Liner notes · ${y}</p>
+        <h2 class="wr-title wr-title-s wr-italic" data-d="2">${esc(s.headline)}</h2>
+        <div data-d="3">${monthRuler(esc, s.months)}</div>
+        <ul class="wr-sources" data-d="4">${s.sources.map((x) => `<li><span>${esc(x.name)}</span><i></i><em>${esc(fmt(x.plays))}</em></li>`).join("")}</ul>
+        <ol class="wr-lines">${s.lines.map((t, i) => `<li data-d="${Math.min(7, i + 5)}"><span>${String(i + 1).padStart(2, "0")}</span>${esc(t)}</li>`).join("")}</ol>
+        <p class="wr-stamp" aria-hidden="true">Nothing guessed</p>
+        <div class="wr-outro-actions is-left">
+          <button type="button" class="wr-btn is-quiet" data-wr="replay">Watch again</button>
           <button type="button" class="wr-btn is-quiet" data-wr="close">Close</button>
         </div>
-        ${s.years.length > 1 ? `<p class="wr-kicker wr-other" data-d="4">Another year</p>
-        <div class="wr-yearrow" data-d="5">${s.years.filter((y) => y !== s.year).map((y) => `<button type="button" class="wr-yearchip" data-wr="year" data-year="${y}">${y}</button>`).join("")}</div>` : ""}
+        ${s.years.length > 1 ? `<div class="wr-yearrow"><span>Other years</span>${s.years.filter((v) => v !== s.year).map((v) => `<button type="button" class="wr-yearchip" data-wr="year" data-year="${v}">${v}</button>`).join("")}</div>` : ""}
       </div>`;
+    }
     default: return "";
   }
 }
 
-/** Plain-language label of a story, for screen readers and the progress bar. */
+/** Plain-language label of a story, for screen readers and the folio. */
 const STORY_LABEL = {
-  intro: "Introduction", time: "Listening time", plays: "Plays", "top-artist": "Your number one", "top-artists": "Top artists",
-  "top-tracks": "Top songs", "top-albums": "Top albums", discoveries: "Discoveries", "first-year": "Where it begins",
-  rhythm: "Your rhythm", moments: "Your biggest month", method: "How this was made", outro: "The end",
+  intro: "Introduction", time: "Listening time", plays: "Days with music", "top-artist": "Number one", "top-artists": "Your five",
+  "top-tracks": "Songs you returned to", "top-albums": "Albums you stayed with", discoveries: "New on record", "first-year": "Where it begins",
+  rhythm: "Your rhythm", moments: "The fullest month", method: "Liner notes", outro: "The end", repeat: "On repeat", constant: "The constant",
 };
+
+/** How long a story stays before moving on: enough to read it, never rushed. */
+export function storyDuration(words) {
+  return Math.max(5_000, Math.min(12_000, 3_500 + 220 * (Number(words) || 0)));
+}
 
 /**
  * Mount Wrapped into Self.
@@ -280,21 +340,23 @@ export function mountWrapped(root, { esc, client, auth, artworkFor = () => ({}),
       body = `<p class="wr-entry-msg">${esc(errorText(state.error))}</p>
         ${["projection_not_ready", "no_active_build", "signed_out", "not_owner"].includes(state.error) ? "" : `<button type="button" class="wr-btn is-quiet" data-wr="retry">Try again</button>`}`;
     } else if (!state.years.length) {
-      body = `<p class="wr-entry-msg">No year has counted plays yet. Your Wrapped appears with your first statistics.</p>`;
+      body = `<p class="wr-entry-msg">No year has counted plays yet. Your Year in Record appears with your first statistics.</p>`;
     } else {
       const t = today();
       const chips = yearChips(state.years, t);
       body = `<div class="wr-entry-years">${chips.map((c, i) => `
-        <button type="button" class="wr-entry-year${i === 0 ? " is-latest" : ""}" data-wr="open" data-year="${c.year}" style="${(() => { const a = aura(`year ${c.year}`); return `--h:${a.hue};--h2:${a.hue2};--a:${a.angle}deg`; })()}">
-          <span class="wr-entry-num">${c.year}</span>
-          <span class="wr-entry-tag">${c.inProgress ? "So far" : "Wrapped"}</span>
+        <button type="button" class="wr-entry-year${i === 0 ? " is-latest" : ""}" data-wr="open" data-year="${c.year}" aria-label="${c.year}, ${c.inProgress ? "so far" : "in record"}">
+          <span class="wr-entry-tag">${c.inProgress ? "So far" : "In record"}</span>
+          <span class="wr-entry-num"><span>${String(c.year).slice(0, 2)}</span><span>${String(c.year).slice(2)}</span></span>
+          <span class="wr-entry-play" aria-hidden="true"></span>
         </button>`).join("")}</div>
         ${companionOnlyVault(state.coverage) ? `<p class="wr-entry-note">Recorded by Companion on your phone, so far. Your earlier listening isn't in the vault yet, so this isn't your complete history.</p>` : ""}`;
     }
     root.innerHTML = `
       <div class="wr-entry">
-        <p class="wr-entry-kicker">Wrapped</p>
-        <h2 class="wr-entry-title" id="wrapped-heading">Your years in music</h2>
+        <p class="wr-entry-kicker">${BRAND}</p>
+        <h2 class="wr-entry-title" id="wrapped-heading">Your years, <em>on record</em></h2>
+        <p class="wr-entry-tagline">Everything on record. Nothing guessed.</p>
         ${body}
       </div>`;
   }
@@ -308,7 +370,7 @@ export function mountWrapped(root, { esc, client, auth, artworkFor = () => ({}),
     try {
       const deck = await deckFor(year);
       if (player !== shell) return;
-      if (!deck?.available) { shell.fail("This year has no Wrapped yet."); return; }
+      if (!deck?.available) { shell.fail("This year has no record yet."); return; }
       shell.play(deck);
     } catch (e) {
       if (player === shell) shell.fail(errorText(e?.code));
@@ -351,30 +413,38 @@ function createPlayer({ esc, doc, win, year, artworkFor, base, onClose, onYear }
   node.className = "wr-player is-loading";
   node.setAttribute("role", "dialog");
   node.setAttribute("aria-modal", "true");
-  node.setAttribute("aria-label", `Wrapped ${year}`);
+  node.setAttribute("aria-label", `The Year in Record, ${year}`);
   node.tabIndex = -1;
   node.innerHTML = `
+    <svg class="wr-defs" width="0" height="0" aria-hidden="true" focusable="false"><filter id="wr-spray" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="1" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
     <div class="wr-bg" aria-hidden="true"></div>
     <div class="wr-bars" aria-hidden="true"></div>
     <div class="wr-top">
       <span class="wr-top-year">${esc(String(year))}</span>
       <span class="wr-top-label" aria-live="polite"></span>
       <button type="button" class="wr-icon" data-wr="pause" aria-label="Pause"><span class="wr-i-pause"></span></button>
-      <button type="button" class="wr-icon" data-wr="close" aria-label="Close Wrapped"><span class="wr-i-close"></span></button>
+      <button type="button" class="wr-icon" data-wr="close" aria-label="Close"><span class="wr-i-close"></span></button>
     </div>
     <div class="wr-stage"><div class="wr-loader" aria-label="Loading"><i></i><i></i><i></i></div></div>
     <button type="button" class="wr-tap wr-tap-prev" data-wr="prev" aria-label="Previous story"></button>
-    <button type="button" class="wr-tap wr-tap-next" data-wr="next" aria-label="Next story"></button>`;
+    <button type="button" class="wr-tap wr-tap-next" data-wr="next" aria-label="Next story"></button>
+    <p class="wr-paused" aria-hidden="true">Paused</p>
+    <p class="wr-hint" aria-hidden="true"></p>
+    <p class="wr-mark" aria-hidden="true">${esc(BRAND)} · ${esc(String(year))}</p>`;
   doc.body.appendChild(node);
   doc.documentElement.classList.add("wr-open");
   node.focus({ preventScroll: true });
 
   let deck = null, index = 0, paused = false, held = false, closed = false;
-  let timer = null, startedAt = 0, remaining = STORY_MS, raf = 0;
+  let timer = null, startedAt = 0, remaining = 0, raf = 0, duration = 0, lastAuto = 0;
   const bars = node.querySelector(".wr-bars");
   const stage = node.querySelector(".wr-stage");
   const label = node.querySelector(".wr-top-label");
   const pauseBtn = node.querySelector('[data-wr="pause"]');
+  const hint = node.querySelector(".wr-hint");
+  let hintTimer = null;
 
   // "Back" closes the player (the entry carries no data).
   let pushed = false;
@@ -384,7 +454,8 @@ function createPlayer({ esc, doc, win, year, artworkFor, base, onClose, onYear }
 
   function schedule() {
     clearTimeout(timer);
-    if (reduced || paused || held || !deck || index >= deck.stories.length - 1) return;
+    // It stops at the end; the liner notes after it are read at one's own pace.
+    if (reduced || paused || held || !deck || index >= lastAuto) return;
     startedAt = Date.now();
     timer = setTimeout(() => go(index + 1), remaining);
   }
@@ -401,6 +472,7 @@ function createPlayer({ esc, doc, win, year, artworkFor, base, onClose, onYear }
     if (h) remaining = Math.max(0, remaining - (Date.now() - startedAt));
     held = h;
     node.classList.toggle("is-paused", paused || held);
+    node.classList.toggle("is-held", held);   // a clean frame: the chrome steps back while held
     schedule();
   }
 
@@ -426,7 +498,6 @@ function createPlayer({ esc, doc, win, year, artworkFor, base, onClose, onYear }
     index = next;
     const s = deck.stories[index];
     [...bars.children].forEach((b, k) => { b.className = k < index ? "is-done" : k === index ? "is-now" : ""; });
-    bars.style.setProperty("--dur", `${STORY_MS}ms`);
     // Restart the current bar's fill.
     const now = bars.children[index];
     if (now) { now.className = ""; void now.offsetWidth; now.className = "is-now"; }
@@ -439,11 +510,14 @@ function createPlayer({ esc, doc, win, year, artworkFor, base, onClose, onYear }
     story.innerHTML = storyHTML(s, { esc, artworkFor, base });
     stage.appendChild(story);
     node.dataset.story = s.id;
-    label.textContent = `${STORY_LABEL[s.id] || ""} · ${index + 1} of ${n}`;
+    node.classList.toggle("is-last", index >= lastAuto);
+    label.textContent = `${String(index + 1).padStart(2, "0")} / ${String(n).padStart(2, "0")}`;
+    duration = storyDuration((story.textContent || "").trim().split(/\s+/).length);
+    bars.style.setProperty("--dur", `${duration}ms`);
     void story.offsetWidth;
     story.classList.add("is-in");
     countUp(story);
-    remaining = STORY_MS;
+    remaining = duration;
     schedule();
   }
 
@@ -452,18 +526,21 @@ function createPlayer({ esc, doc, win, year, artworkFor, base, onClose, onYear }
     deck = d;
     node.classList.remove("is-loading");
     node.classList.add(`wr-mode-${d.framing.mode}`);
-    const a = aura(`year ${d.year}`);
-    node.style.setProperty("--h", a.hue);
-    node.style.setProperty("--h2", a.hue2);
+    lastAuto = Math.max(0, d.stories.findIndex((x) => x.id === "outro"));
+    if (!lastAuto) lastAuto = d.stories.length - 1;
     bars.innerHTML = d.stories.map(() => "<span><i></i></span>").join("");
     stage.innerHTML = "";
     go(0);
+    // A first hint, kept in memory only: how to move. Reduced motion never advances, so it stays.
+    hint.textContent = reduced ? "Tap the right side to continue" : "Tap for next · hold to pause";
+    node.classList.add("has-hint");
+    if (!reduced) hintTimer = setTimeout(() => node.classList.remove("has-hint"), 3_200);
   }
 
   function fail(text) {
     if (closed) return;
     node.classList.remove("is-loading");
-    stage.innerHTML = `<article class="wr-story wr-s-error is-in"><div class="wr-center"><p class="wr-kicker">Wrapped ${esc(String(year))}</p>
+    stage.innerHTML = `<article class="wr-story wr-s-error is-in"><div class="wr-center"><p class="wr-kicker">${esc(BRAND)} · ${esc(String(year))}</p>
       <h2 class="wr-title">${esc(text)}</h2><div class="wr-outro-actions"><button type="button" class="wr-btn is-quiet" data-wr="close">Close</button></div></div></article>`;
   }
 
@@ -471,6 +548,7 @@ function createPlayer({ esc, doc, win, year, artworkFor, base, onClose, onYear }
     if (closed) return;
     closed = true;
     clearTimeout(timer);
+    clearTimeout(hintTimer);
     cancelAnimationFrame(raf);
     win?.removeEventListener?.("popstate", onPop);
     doc.removeEventListener("keydown", onKey, true);
@@ -490,9 +568,10 @@ function createPlayer({ esc, doc, win, year, artworkFor, base, onClose, onYear }
     const act = b.dataset.wr;
     if (act === "close") close();
     else if (act === "pause") setPaused(!paused);
-    else if (act === "next") { if (deck && index >= deck.stories.length - 1) return; go(index + 1); }
+    else if (act === "next") { if (deck && index >= deck.stories.length - 1) return; node.classList.remove("has-hint"); go(index + 1); }
     else if (act === "prev") go(index - 1);
     else if (act === "replay") go(0);
+    else if (act === "notes") go(index + 1);
     else if (act === "year") { const y = Number(b.dataset.year); close({ restore: false }); onYear?.(y); }
   });
   function onKey(ev) {
@@ -500,7 +579,9 @@ function createPlayer({ esc, doc, win, year, artworkFor, base, onClose, onYear }
     if (ev.key === "Escape") { ev.preventDefault(); close(); }
     else if (ev.key === "ArrowRight") { ev.preventDefault(); go(index + 1); }
     else if (ev.key === "ArrowLeft") { ev.preventDefault(); go(index - 1); }
-    else if (ev.key === " " && ev.target === node) { ev.preventDefault(); setPaused(!paused); }
+    else if (ev.key === "Home") { ev.preventDefault(); go(0); }
+    else if (ev.key === "End") { ev.preventDefault(); go(lastAuto); }
+    else if (ev.key === " " && !ev.target?.closest?.("button")) { ev.preventDefault(); setPaused(!paused); }
     else if (ev.key === "Tab") {
       // Keep focus inside the dialog.
       const f = [...node.querySelectorAll("button")].filter((b) => b.offsetParent !== null);
@@ -518,6 +599,7 @@ function createPlayer({ esc, doc, win, year, artworkFor, base, onClose, onYear }
   let down = null, holdTimer = null, suppressClick = false;
   node.addEventListener("pointerdown", (ev) => {
     if (ev.target?.closest?.(".wr-top, .wr-btn, .wr-yearchip")) return;
+    node.classList.remove("has-hint");
     down = { x: ev.clientX, y: ev.clientY, t: Date.now() };
     holdTimer = setTimeout(() => hold(true), 220);
   });

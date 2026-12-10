@@ -4,8 +4,8 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildWrapped, yearCoverage, companionOnlyVault, listeningTime, yearChips, aura, TOP_N } from "../js/listening-data/wrapped-model.js";
-import { storyHTML, isBundledImage, artHTML, mountWrapped } from "../js/listening-data/wrapped.js";
+import { buildWrapped, yearCoverage, companionOnlyVault, listeningTime, yearChips, aura, stencil, TOP_N } from "../js/listening-data/wrapped-model.js";
+import { storyHTML, isBundledImage, artHTML, mountWrapped, stencilSVG, storyDuration } from "../js/listening-data/wrapped.js";
 import { doc2023, doc2024, doc2025, doc2026, coverageMixed, coverageCompanionOnly, syntheticVault } from "./lde/fixtures/wrapped-synthetic.mjs";
 
 const TODAY = "2026-12-10";
@@ -21,8 +21,10 @@ test("a complete year: the full framing, top fives only, overlap and partial dur
   const w = build(2024, doc2024());
   assert.equal(w.available, true);
   assert.equal(w.framing.mode, "full");
-  assert.equal(w.framing.title, "Your 2024 in music");
-  assert.deepEqual(ids(w), ["intro", "time", "plays", "top-artist", "top-artists", "top-tracks", "top-albums", "discoveries", "rhythm", "moments", "method", "outro"]);
+  assert.equal(w.framing.title, "2024, played back");
+  assert.equal(w.framing.kicker, "The Year in Record");
+  // The arc: something recognisable, presence before volume, the records, a countdown to the peak, a calm end, notes last.
+  assert.deepEqual(ids(w), ["intro", "rhythm", "plays", "time", "discoveries", "top-albums", "top-tracks", "repeat", "top-artists", "top-artist", "moments", "outro", "method"]);
   for (const id of ["top-artists", "top-tracks", "top-albums"]) assert.equal(story(w, id).items.length, TOP_N, id);
   assert.ok(doc2024().top_artists.length > TOP_N, "the document has more; only five are shown");
   // Duration measured for part of the plays: a lower bound, never a total.
@@ -34,6 +36,57 @@ test("a complete year: the full framing, top fives only, overlap and partial dur
   assert.match(story(w, "plays").note, /aren't reconciled yet/);
   assert.ok(story(w, "method").lines.some((l) => /may be counted twice/.test(l)));
   assert.match(story(w, "discoveries").note, /New on record/);
+  assert.equal(story(w, "plays").daysOf, 366, "a share of the year only for a complete year");
+  assert.equal(story(w, "outro").headline, "That was 2024.");
+});
+
+test("copy describes what happened: no volume claims, no labels, no shame", () => {
+  for (const [y, d] of [[2023, doc2023()], [2024, doc2024()], [2025, doc2025()], [2026, doc2026()]]) {
+    const t = allText(build(y, d));
+    assert.doesNotMatch(t, /loudest|night owl|only \d|just \d|a good start|Wrapped/i, String(y));
+  }
+  const r = story(build(2024, doc2024()), "rhythm");
+  assert.equal(r.headline, "Most often, around 10 pm.");
+  assert.equal(r.line, "Fridays most of all.");
+});
+
+test("the countdown keeps the number one for its own story; the constant appears only when it differs", () => {
+  const w = build(2024, doc2024());
+  const five = story(w, "top-artists");
+  const html = storyHTML(five, { esc, base: BASE });
+  assert.doesNotMatch(html, new RegExp(five.items[0].name), "number one is not revealed in the countdown");
+  assert.match(html, />Next\.</);
+  for (const x of five.items.slice(1)) assert.match(html, new RegExp(x.name.replace(/[.*+?^${}()|[\]\\&]/g, (c) => (c === "&" ? "&amp;" : `\\${c}`))));
+  assert.ok(!ids(w).includes("constant"), "the number one is also the most present");
+  assert.match(story(w, "top-artist").line, /on 303 of your 351 days with music/);
+  const doc = doc2024();
+  doc.top_artists[2].active_days = 330;
+  const w2 = build(2024, doc);
+  const c = story(w2, "constant");
+  assert.equal(c.artist.name, doc.top_artists[2].name);
+  assert.equal(c.line, "On 330 of your 351 days with music.");
+  assert.ok(ids(w2).indexOf("constant") === ids(w2).indexOf("top-artist") + 1, "loyalty right after the peak");
+});
+
+test("the repeat shows raw counts; endings stay honest for every framing", () => {
+  const w = build(2024, doc2024());
+  assert.match(story(w, "repeat").line, /^[\d,]+ plays on [\d,]+ days?\.$/);
+  assert.equal(story(build(2025, doc2025()), "outro").line, "The months that aren't on record stay unknown, not silent.");
+  const now = story(build(2026, doc2026(), coverageCompanionOnly()), "outro");
+  assert.equal(now.headline, "A first chapter.");
+  assert.match(now.line, /since 3 December/);
+  assert.equal(story(w, "method").id, ids(w).at(-1), "the liner notes come last");
+});
+
+test("the stencil portrait is deterministic, made of numbers, and never an image", () => {
+  assert.deepEqual(stencil("Velvet Arcade"), stencil("Velvet Arcade"));
+  assert.notDeepEqual(stencil("Velvet Arcade"), stencil("Nadia Sol"));
+  const svg = stencilSVG(esc, '<b onclick="x">Ev&il</b>', { hero: true });
+  assert.doesNotMatch(svg, /<b |onclick=|<img|https?:/);
+  assert.match(svg, /<text class="wr-st-tag"[^>]*>BB<\/text>/, "initials from the name, escaped");
+  for (const m of svg.matchAll(/ (?:d|x|y|cx|cy|r|width|height|transform|stroke-width)="([^"]*)"/g)) assert.match(m[1], /^[-\d. a-zA-Z()]*$/);
+  assert.equal(storyDuration(0), 5000);
+  assert.equal(storyDuration(1000), 12000);
 });
 
 test("a year with a gap in coverage is framed as recorded, not as the whole year", () => {
@@ -181,7 +234,7 @@ test("the year list, the coverage and every year's deck come from one projection
   assert.match(h.root.innerHTML, /data-year="2026"[\s\S]*So far/);
   const deck = await h.view.deck(2024);
   assert.deepEqual(h.calls.at(-1), ["wrapped", 2024, P1, false]);
-  assert.equal(deck.framing.title, "Your 2024 in music");
+  assert.equal(deck.framing.title, "2024, played back");
 });
 
 test("if the statistics change meanwhile, it re-reads everything from the new projection once", async () => {
