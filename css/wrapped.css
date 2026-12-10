@@ -440,6 +440,81 @@ html.wr-open, html.wr-open body { overflow: hidden; overscroll-behavior: none; }
 .wr-story.is-in .wr-span i { animation: wr-grow 1.3s var(--cut) .7s both; transform-origin: left; }
 
 /* ---- reduced motion: every print is there, nothing moves ----------------------------------------- */
+/* ---- Encore: the concert archive ----------------------------------------- */
+/* Tour dates, like the back of a gig poster. */
+.wr-tour { margin: 3vh 0 14px; }
+.wr-tour-head { margin: 0 0 14px; font: 900 clamp(46px, 14vw, 76px)/.86 var(--sans); letter-spacing: -0.06em; text-transform: uppercase;
+  text-shadow: .04em .03em 0 var(--a); text-wrap: balance; }
+.wr-tour ol { list-style: none; margin: 0; padding: 0; border-top: 3px solid var(--fg); }
+.wr-tour li { display: grid; grid-template-columns: 7.2em 1fr; grid-template-rows: auto auto; column-gap: 10px; padding: 7px 0;
+  border-bottom: 1px dashed color-mix(in srgb, var(--fg) 55%, transparent); }
+.wr-tour time { grid-row: span 2; font: 800 11px/1.5 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--a); }
+.wr-tour b { font: 900 17px/1.05 var(--sans); letter-spacing: -0.03em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wr-tour small { font: 600 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; opacity: .7; }
+.wr-tour-more { margin: 8px 0 0; font: 700 var(--fs-label) var(--mono); letter-spacing: .14em; text-transform: uppercase; }
+.wr-facts-row { flex-direction: row; flex-wrap: wrap; gap: 6px 16px; }
+
+/* Ticket stubs: seen live, next to plays. */
+.wr-stubs { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }
+.wr-stubs li { position: relative; display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; column-gap: 14px; padding: 10px 14px 10px 16px;
+  background: var(--fg); color: var(--bg);
+  -webkit-mask: radial-gradient(circle 7px at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 7px at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat;
+          mask: radial-gradient(circle 7px at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 7px at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat; }
+.wr-stubs li:nth-child(odd) { transform: rotate(-.8deg); }
+.wr-stubs li:nth-child(even) { transform: rotate(.6deg); }
+.wr-stubs b { font: 900 18px/1.05 var(--sans); letter-spacing: -0.03em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wr-stubs b { grid-column: 1; grid-row: 1; }
+.wr-stubs small { grid-column: 1; grid-row: 2; font: 600 10px var(--mono); letter-spacing: .12em; text-transform: uppercase; opacity: .75; }
+.wr-stubs em { grid-column: 2; grid-row: 1 / span 2; align-self: center; padding-left: 14px; border-left: 2px dashed color-mix(in srgb, var(--bg) 60%, transparent);
+  font: normal 900 22px/1 var(--sans); letter-spacing: -0.04em; text-align: right; }
+.wr-stubs em span { display: block; font: 600 9px var(--mono); letter-spacing: .14em; text-transform: uppercase; opacity: .7; }
+.wr-stubs li.is-unseen { background: transparent; color: var(--fg); box-shadow: inset 0 0 0 2px var(--fg); }
+.wr-stubs li.is-unseen em { border-left-color: color-mix(in srgb, var(--fg) 50%, transparent); }
+.wr-stubs:has(li:nth-child(6)) { gap: 5px; }
+.wr-stubs:has(li:nth-child(6)) li { padding-block: 6px; }
+.wr-stubs:has(li:nth-child(6)) b { font-size: 15px; }
+.wr-stubs:has(li:nth-child(6)) em { font-size: 17px; }
+
+/* After the show: the month before and after, on either side of the night. */
+.wr-effect { display: grid; grid-template-columns: 1fr 44px 1fr; align-items: end; gap: 10px; height: 40vh; margin: 4vh 0 18px; }
+.wr-effect-bar { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; text-align: center; }
+.wr-effect-bar i { display: block; height: var(--h); min-height: 3px; background: var(--fg);
+  background-image: radial-gradient(circle, var(--a) 34%, transparent 36%); background-size: 9px 9px; mix-blend-mode: var(--blend); }
+.wr-effect-bar.is-after i { background-color: var(--a); background-image: none; box-shadow: 6px -6px 0 var(--fg); }
+.wr-effect-bar em { margin-bottom: 6px; font: normal 900 clamp(30px, 9vw, 44px)/1 var(--sans); letter-spacing: -0.05em; }
+.wr-effect-bar span { margin-top: 8px; font: 700 var(--fs-label) var(--mono); letter-spacing: .14em; text-transform: uppercase; }
+.wr-effect-show { align-self: stretch; position: relative; }
+.wr-effect-show::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 22px; border-left: 3px dotted var(--fg); }
+.wr-effect-show span { position: absolute; left: 50%; top: 30%; transform: translateX(-50%) rotate(-90deg); padding: 3px 8px; background: var(--fg); color: var(--bg);
+  font: 800 10px var(--mono); letter-spacing: .2em; text-transform: uppercase; white-space: nowrap; }
+
+/* Passport stamps: where the artists on stage come from. */
+.wr-stamps { list-style: none; margin: 20px 0 16px; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 10px; }
+.wr-stamps li { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px 8px; border: 3px solid var(--fg); border-radius: 50% / 38%;
+  text-align: center; mix-blend-mode: var(--blend); }
+.wr-stamps li:nth-child(3n+1) { transform: rotate(-6deg); }
+.wr-stamps li:nth-child(3n+2) { transform: rotate(3deg); background: var(--a); }
+.wr-stamps li:nth-child(3n) { transform: rotate(-2deg); border-radius: 6px; border-style: double; border-width: 5px; }
+.wr-stamps b { font: 900 34px/.9 var(--sans); letter-spacing: -0.04em; }
+.wr-stamps span { font: 700 9px/1.2 var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+.wr-stamps em { font: normal 800 12px var(--mono); }
+
+/* The first ticket, and the archive's records. */
+.wr-ticket { position: relative; display: flex; flex-direction: column; gap: 3px; margin: 22px 0 18px; padding: 16px 18px 14px; background: var(--paper); color: var(--k);
+  transform: rotate(-2deg); box-shadow: 7px 7px 0 var(--k);
+  -webkit-mask: radial-gradient(circle 9px at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat;
+          mask: radial-gradient(circle 9px at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat; }
+.wr-ticket-admit { align-self: flex-start; margin-bottom: 6px; padding: 2px 6px; background: var(--k); color: var(--paper); font: 800 10px var(--mono); letter-spacing: .18em; text-transform: uppercase; }
+.wr-ticket b { font: 900 28px/.95 var(--sans); letter-spacing: -0.04em; text-transform: uppercase; }
+.wr-ticket small { font: 600 12px var(--mono); letter-spacing: .06em; }
+.wr-ticket time { font: italic 400 20px var(--serif); }
+.wr-rows { margin: 0 0 14px; }
+.wr-rows div { display: grid; grid-template-columns: 7.6em 1fr; gap: 10px; align-items: baseline; padding: 8px 0; border-bottom: 2px solid var(--fg); }
+.wr-rows dt { font: 700 var(--fs-label) var(--mono); letter-spacing: .14em; text-transform: uppercase; }
+.wr-rows dd { margin: 0; display: flex; justify-content: space-between; gap: 10px; }
+.wr-rows b { font: 900 18px/1.05 var(--sans); letter-spacing: -0.03em; text-transform: uppercase; }
+.wr-rows em { font: normal 700 11px var(--mono); white-space: nowrap; }
+
 @media (prefers-reduced-motion: reduce) {
   .wr-player, .wr-player.is-closing, .wr-story, .wr-story [data-d], .wr-story.is-in [data-d], .wr-story.is-in .wr-mega,
   .wr-story.is-in .wr-wall-year span:last-child, .wr-story.is-in .wr-tick i, .wr-story.is-in .wr-ratio span::after, .wr-story.is-in .wr-hand,

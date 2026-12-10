@@ -4,9 +4,9 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildWrapped, buildAllTime, yearCoverage, companionOnlyVault, listeningTime, yearChips, aura, stencil, TOP_N } from "../js/listening-data/wrapped-model.js";
+import { buildWrapped, buildAllTime, buildLive, buildLiveAll, liveMonths, liveKey, nightsOut, withEncore, yearCoverage, companionOnlyVault, listeningTime, yearChips, aura, stencil, TOP_N } from "../js/listening-data/wrapped-model.js";
 import { storyHTML, isBundledImage, artHTML, mountWrapped, stencilSVG, storyDuration, inkSet } from "../js/listening-data/wrapped.js";
-import { doc2023, doc2024, doc2025, doc2026, coverageMixed, coverageCompanionOnly, syntheticVault, syntheticAllTime } from "./lde/fixtures/wrapped-synthetic.mjs";
+import { doc2023, doc2024, doc2025, doc2026, coverageMixed, coverageCompanionOnly, syntheticVault, syntheticAllTime, syntheticConcerts } from "./lde/fixtures/wrapped-synthetic.mjs";
 
 const TODAY = "2026-12-10";
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -244,13 +244,80 @@ test("all-years stories render escaped, with numeric-only inline styles", () => 
 });
 
 // ---------------------------------------------------------------------
+// Encore: the concert archive next to the record.
+// ---------------------------------------------------------------------
+function live2024({ recordedAll = true, concerts = syntheticConcerts().concerts } = {}) {
+  const a = syntheticAllTime();
+  const v = syntheticVault();
+  const toMap = (items) => new Map(items.map((x) => [liveKey(x.name), { name: x.name, plays: x.plays }]));
+  const months = liveMonths(concerts, 2024, TODAY);
+  const monthPlays = Object.fromEntries(months.map((m) => [m, new Map([...toMap(a.top("artist", m, 500).items)].map(([k, x]) => [k, x.plays]))]));
+  const recorded = recordedAll ? (ym) => yearCoverage(Number(ym.slice(0, 4)), v.coverage, TODAY).months[Number(ym.slice(5, 7)) - 1] === "recorded" : () => false;
+  return buildLive({ year: 2024, concerts, origins: syntheticConcerts().origins, played: toMap(a.top("artist", "2024", 500).items), monthPlays, recorded, overlap: [], today: TODAY });
+}
+
+test("encore: nights out from the archive, seen live next to plays, the month after a show, origins", () => {
+  const st = live2024();
+  assert.deepEqual(st.map((s) => s.id), ["live", "live-heard", "live-effect", "live-origins"]);
+  const [nights, heard, effect, origins] = st;
+  assert.equal(nights.headline, "6 nights out.");
+  assert.deepEqual(nights.facts, ["9 artists on stage", "1 festival", "4 cities in 3 countries"], "NL and Netherlands are one country");
+  assert.equal(nights.dates.find((d) => d.festival).name, "Summer Static", "a festival goes by its name");
+  assert.equal(heard.items[0].name, "Velvet Arcade");
+  assert.equal(heard.items[0].seen, "14 March");
+  assert.equal(effect.name, "Velvet Arcade");
+  assert.deepEqual([effect.before, effect.after], [{ label: "February", plays: 41 }, { label: "April", plays: 163 }]);
+  assert.equal(origins.headline, "Artists from 6 countries.");
+  assert.match(origins.note, /^2 artists have no known origin/, "unknown origins are counted as unknown");
+});
+
+test("encore: no comparison without both months on record; future shows are not nights out; seenArtists is honoured", () => {
+  assert.ok(!live2024({ recordedAll: false }).some((s) => s.id === "live-effect"));
+  const concerts = [...syntheticConcerts().concerts, { date: "2024-12-30", artist: "Future Act", lineup: ["Future Act"], venue: "X", city: "Y", country: "NL" }];
+  const n = nightsOut(concerts, "2024-12-29").filter((x) => x.date.startsWith("2024"));
+  assert.equal(n.length, 6, "a show after today is a plan, not a night out");
+  const curated = syntheticConcerts().concerts.map((c) => (c.date === "2024-06-21" ? { ...c, seenArtists: ["Sable Coast"] } : c));
+  assert.equal(live2024({ concerts: curated })[0].facts[0], "7 artists on stage", "only who was actually watched");
+  assert.deepEqual(buildLive({ year: 2022, concerts: syntheticConcerts().concerts, today: TODAY }), [], "no shows, no encore");
+});
+
+test("encore over all years: first night, most seen, top ten live, and it sits before the ending", () => {
+  const { concerts, origins } = syntheticConcerts();
+  const st = buildLiveAll({ concerts, origins, top: syntheticAllTime().top("artist", "all", 500).items, today: TODAY });
+  assert.deepEqual(st.map((s) => s.id), ["all-live", "all-live-heard", "all-origins"]);
+  assert.equal(st[0].headline, "13 nights out since 2009.");
+  assert.equal(st[0].first.name, "Brass Lighthouse");
+  assert.deepEqual(st[0].rows.map((r) => r.label), ["Seen most", "Your room", "Busiest year"]);
+  assert.equal(st[1].headline, "You've seen 9 of your top 10 live.");
+  assert.equal(st[1].items.find((x) => x.name === "Juno Reyes").seen, 0);
+  const deck = withEncore(allTime(), st);
+  assert.deepEqual(deck.stories.slice(-5).map((s) => s.id), ["all-live", "all-live-heard", "all-origins", "all-outro", "all-notes"]);
+  assert.match(deck.stories.at(-1).lines.at(-1), /concert archive.*matched to your record by name only/, "the liner notes say where it comes from");
+  assert.doesNotMatch(JSON.stringify(st), /loudest|superfan|biggest fan|only \d/i);
+});
+
+test("encore stories render escaped, with numeric-only inline styles", () => {
+  const evil = '<img src=x onerror="alert(1)">';
+  const concerts = syntheticConcerts().concerts.map((c) => ({ ...c, venue: evil, venueFamily: evil, city: evil, lineup: c.lineup.map((n) => (n === "Velvet Arcade" ? "Velvet Arcade" : n)) }));
+  concerts.push({ date: "2024-03-20", artist: evil, lineup: [evil], venue: evil, city: evil, country: evil });
+  const st = [...live2024({ concerts }), ...buildLiveAll({ concerts, origins: { [liveKey(evil)]: { country: "GB", countryName: evil } }, top: [{ name: evil, plays: 9 }], today: TODAY })];
+  assert.ok(st.length >= 6);
+  for (const s of st) {
+    const html = storyHTML(s, { esc, base: BASE });
+    assert.ok(html.length > 50, s.id);
+    assert.doesNotMatch(html, /<img src=x|onerror="/, s.id);
+    for (const m of html.matchAll(/style="([^"]*)"/g)) assert.match(m[1], /^[-\w:;.%() ]*$/, `${s.id}: ${m[1]}`);
+  }
+});
+
+// ---------------------------------------------------------------------
 // mountWrapped: projection binding and session isolation (fake client).
 // ---------------------------------------------------------------------
 const P1 = { build_id: 41, projection_run_id: 77, projection_hash: "a".repeat(64) };
 const P2 = { build_id: 42, projection_run_id: 78, projection_hash: "b".repeat(64) };
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
-function harness({ signedIn = true, companionOnly = false } = {}) {
+function harness({ signedIn = true, companionOnly = false, live = null } = {}) {
   const vault = syntheticVault({ companionOnly });
   let meta = { ...vault.meta, ...P1 };
   const calls = [];
@@ -281,7 +348,7 @@ function harness({ signedIn = true, companionOnly = false } = {}) {
     },
   };
   const root = { innerHTML: "", addEventListener() {} };
-  const view = mountWrapped(root, { esc, client, auth, base: BASE, now: () => Date.parse(`${TODAY}T12:00:00Z`), doc: null, win: null });
+  const view = mountWrapped(root, { esc, client, auth, live: () => live, base: BASE, now: () => Date.parse(`${TODAY}T12:00:00Z`), doc: null, win: null });
   return {
     view, root, calls, auth,
     setProjection(p) { meta = { ...meta, ...p }; },
@@ -314,6 +381,24 @@ test("the All years card opens one deck read from the same projection", async ()
   assert.ok(reads.length >= 4);
   for (const [, , p] of reads) assert.deepEqual(p, P1, "every all-years read is bound to the index projection");
   assert.ok(reads.some(([k, what]) => k === "top" && what === "artist:2024"), "each year's number one");
+});
+
+test("the encore reads plays from the same projection, and nothing extra without an archive", async () => {
+  const h = harness({ live: syntheticConcerts() });
+  await tick(); await tick();
+  const deck = await h.view.deck(2024);
+  assert.deepEqual(deck.stories.slice(-6).map((s) => s.id), ["live", "live-heard", "live-effect", "live-origins", "outro", "method"]);
+  const reads = h.calls.slice(2);
+  assert.ok(reads.some(([k, what]) => k === "top" && what === "artist:2024"));
+  assert.ok(reads.some(([k, what]) => k === "top" && what === "artist:2024-04"), "the month after the March show");
+  for (const [, , p] of reads) assert.deepEqual(p, P1);
+  const all = await h.view.deck("all");
+  assert.ok(all.stories.some((s) => s.id === "all-live"));
+  const plain = harness();
+  await tick(); await tick();
+  const d = await plain.view.deck(2024);
+  assert.ok(!d.stories.some((s) => s.id.startsWith("live")));
+  assert.deepEqual(plain.calls.slice(2).map(([k]) => k), ["wrapped"], "no concert archive: no extra reads");
 });
 
 test("a vault with one year offers no All years card", async () => {

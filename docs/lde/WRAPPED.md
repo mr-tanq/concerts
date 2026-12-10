@@ -169,12 +169,51 @@ A Companion-only vault is never called the whole history here either: its
 title is "Everything your phone has heard", with "This is not your complete
 listening history."
 
+## 3c. Encore: the concert archive next to the record
+
+The Listening Mirror already keeps the owner's concert diary (`data/archive.json`)
+and where artists come from (`data/artist-origins.json`). The Year in Record now
+puts them next to the listening record, as an *Encore* right before the ending:
+
+| Story | Content |
+|---|---|
+| Nights out | Tour dates on the back of a gig poster: every show of the year (up to eight, then "+ N more"), with artists on stage, festivals, cities and countries |
+| Seen live, played back | Ticket stubs: artists you saw that year and how many times you played them that year |
+| After the show | The biggest rise in plays from the calendar month before a show to the month after, as exact counts ("41 plays the month before, 163 the month after") |
+| On stage, by country | Passport stamps: the countries of the artists you saw, with unknown origins counted as unknown |
+| All years: nights out | Nights out since the first show, the first ticket, seen most, your room (the venue), the busiest year |
+| All years: your record, live | Your top ten artists of all time, and how many times you've seen each live |
+| All years: on stage, by country | As above, over the whole archive |
+
+Rules (tested):
+
+- Only shows on or before today count. A planned show is not a night out.
+- Who was seen follows the archive: the curated `seenArtists` when set,
+  otherwise everyone on the bill (the archive's own rule, `archive-stats.js`).
+- Artists match the listening record by name only (lowercase, no accents,
+  single spaces: the archive's `artistKey`). Nothing is guessed.
+- *After the show* is shown only when both months are on record in the vault,
+  and only for a rise to at least 5 plays. Overlap months are flagged.
+- An artist without a known origin is not placed in any country, and the
+  count of unknown origins is stated.
+- A story without data is left out. A year with no shows has no encore.
+- The liner notes say where it comes from.
+
+Data: the view gets the archive and origins from the app (`live` option of
+`mountWrapped`, filled by `wrappedLiveData()` in `app.js`: the same public
+data the app already shows; no new request). Plays come from the owner client,
+bound to the deck's projection: `client.top("artist", year, 500)` and
+`client.top("artist", "YYYY-MM", 500)` for the months around each show
+(500 is the server's bound; above it the notes say so). Without an archive no
+extra read is made.
+
 ## 4. Privacy and consistency
 
 - **Owner only.** Wrapped reads only through the reviewed owner client:
   `client.wrapped(year)` and `client.coverage()`, plus `client.stats()` and
-  `client.top()` for *All years* (both already in the owner client's
-  allowlist). The owner client is the only
+  `client.top()` for *All years* and the encore (both already in the owner
+  client's allowlist). The concert archive and artist origins are the site's
+  own public data, handed in by the app; the view requests nothing itself. The owner client is the only
   file that names `lde_wrapped`, and its allowlist gained exactly that read.
   `wrapped.js` and `wrapped-model.js` name no RPC and make no request.
 - **No persistent cache.** Responses live only in memory: the owner client's

@@ -536,3 +536,218 @@ export function buildAllTime({ rows = [], top: tops = {}, ones = {}, coverage, t
   });
   return { year: "all", available: true, framing, stories };
 }
+
+// ---------------------------------------------------------------------
+// Encore: the concert archive next to the listening record.
+//
+// Inputs are the owner's own concert diary (the site's archive) and the
+// artist origins lookup, both passed in by the view. Rules:
+//   * only concerts on or before `today` count ("nights out", not plans);
+//   * who was seen follows the archive: the curated `seenArtists` when set,
+//     otherwise everyone on the bill (the archive's own rule);
+//   * an artist matches the listening record by name only (lowercase, no
+//     accents, single spaces: the archive's artistKey), never guessed;
+//   * "after the show" compares exact plays in the calendar month before and
+//     after the concert month, only when both months are on record;
+//   * an artist without a known origin is counted as unknown, never placed.
+// ---------------------------------------------------------------------
+
+/** The archive's artist key: the same rule as js/archive-stats.js artistKey(). */
+export function liveKey(name) {
+  return String(name || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
+}
+
+function seenOf(c) {
+  if (Array.isArray(c.seenArtists)) return c.seenArtists;
+  if (Array.isArray(c.lineup) && c.lineup.length) return c.lineup;
+  return [c.artist, ...(c.supportingArtists || [])].filter(Boolean);
+}
+
+let REGION = null;
+function countryName(v) {
+  const s = String(v || "").trim();
+  if (!/^[A-Za-z]{2}$/.test(s)) return s || null;
+  try { REGION ||= new Intl.DisplayNames(["en"], { type: "region" }); return REGION.of(s.toUpperCase()) || s.toUpperCase(); } catch { return s.toUpperCase(); }
+}
+
+const ymShift = (ym, d) => { const n = Number(ym.slice(0, 4)) * 12 + Number(ym.slice(5, 7)) - 1 + d; return `${Math.floor(n / 12)}-${String((n % 12) + 1).padStart(2, "0")}`; };
+
+/** Past concerts, normalised: date, headline name, venue, city, country, festival, seen artists (deduplicated by key). */
+export function nightsOut(concerts, today) {
+  const out = [];
+  for (const c of Array.isArray(concerts) ? concerts : []) {
+    if (!c || !/^\d{4}-\d{2}-\d{2}$/.test(c.date || "") || c.date > today) continue;
+    const seen = new Map();
+    for (const n of seenOf(c)) { const k = liveKey(n); if (k && !seen.has(k)) seen.set(k, String(n).trim().replace(/\s+/g, " ")); }
+    out.push({
+      date: c.date, festival: !!c.isFestival,
+      name: String((c.isFestival && c.festivalName) || c.artist || [...seen.values()][0] || "").trim(),
+      venue: String(c.venueFamily || c.venue || "").trim(), city: String(c.city || "").trim(),
+      country: countryName(c.country), seen,
+    });
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
+}
+
+/** The months before and after each concert in `year`: the exact months whose plays "after the show" needs. */
+export function liveMonths(concerts, year, today) {
+  const ms = new Set();
+  for (const n of nightsOut(concerts, today)) {
+    if (n.date.slice(0, 4) !== String(year)) continue;
+    const ym = n.date.slice(0, 7);
+    ms.add(ymShift(ym, -1)); ms.add(ymShift(ym, 1));
+  }
+  return [...ms].filter((m) => m <= today.slice(0, 7)).sort();
+}
+
+function originStory(id, year, nights, origins) {
+  const artists = new Map();
+  for (const n of nights) for (const [k, name] of n.seen) if (!artists.has(k)) artists.set(k, name);
+  const by = new Map();
+  let unknown = 0;
+  for (const k of artists.keys()) {
+    const o = origins?.[k];
+    const name = o?.countryName || (o?.country ? countryName(o.country) : null);
+    if (!name) { unknown++; continue; }
+    const e = by.get(name) || { name, code: /^[A-Z]{2}$/.test(o?.country || "") ? o.country : "", count: 0 };
+    e.count++; by.set(name, e);
+  }
+  if (by.size < 2) return null;
+  const items = [...by.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  return {
+    id, year, title: "On stage, by country",
+    headline: `Artists from ${by.size} countries.`,
+    line: `Where the ${fmt(artists.size - unknown)} artists you saw with a known origin come from.`,
+    items: items.slice(0, 6), more: Math.max(0, items.length - 6),
+    note: unknown ? `${fmt(unknown)} ${unknown === 1 ? "artist has" : "artists have"} no known origin and ${unknown === 1 ? "isn't" : "aren't"} counted.` : null,
+  };
+}
+
+/**
+ * Encore stories for one year.
+ *   played       Map liveKey -> { name, plays } for the year (client.top("artist", year, 500))
+ *   playedFull   false when that list hit its limit (an unmatched artist may still have plays)
+ *   monthPlays   { "YYYY-MM": Map liveKey -> plays } for liveMonths()
+ *   recorded     (ym) => boolean: the month is on record in the vault
+ *   overlap      months where more than one source counted plays
+ */
+export function buildLive({ year, concerts, origins = {}, played = new Map(), playedFull = true, monthPlays = {}, recorded = () => false, overlap = [], today }) {
+  const nights = nightsOut(concerts, today).filter((n) => n.date.slice(0, 4) === String(year));
+  if (!nights.length) return [];
+  const stories = [];
+  const artists = new Set(), cities = new Set(), countries = new Set();
+  for (const n of nights) { for (const k of n.seen.keys()) artists.add(k); if (n.city) cities.add(n.city); if (n.country) countries.add(n.country); }
+  const festivals = nights.filter((n) => n.festival).length;
+  stories.push({
+    id: "live", year, kicker: "Encore",
+    headline: `${fmt(nights.length)} ${nights.length === 1 ? "night" : "nights"} out.`,
+    line: "From your concert archive.",
+    dates: nights.slice(0, 8).map((n) => ({ date: n.date, day: dayLabel(n.date), name: n.name, city: n.city, festival: n.festival })),
+    more: Math.max(0, nights.length - 8),
+    facts: [
+      `${fmt(artists.size)} ${artists.size === 1 ? "artist" : "artists"} on stage`,
+      festivals ? `${fmt(festivals)} ${festivals === 1 ? "festival" : "festivals"}` : null,
+      `${fmt(cities.size)} ${cities.size === 1 ? "city" : "cities"}${countries.size > 1 ? ` in ${fmt(countries.size)} countries` : ""}`,
+    ].filter(Boolean),
+  });
+
+  // Seen live, played back.
+  const firstSeen = new Map();
+  for (const n of nights) for (const k of n.seen.keys()) if (!firstSeen.has(k)) firstSeen.set(k, n.date);
+  const both = [...firstSeen.keys()].filter((k) => (played.get(k)?.plays || 0) > 0)
+    .map((k) => ({ name: played.get(k).name, plays: played.get(k).plays, seen: dayLabel(firstSeen.get(k)) }))
+    .sort((a, b) => b.plays - a.plays || a.name.localeCompare(b.name));
+  if (both.length) {
+    stories.push({
+      id: "live-heard", year, title: "Seen live, played back",
+      headline: both.length === 1 ? `You saw ${both[0].name} live, and played them ${fmt(both[0].plays)} times.`
+        : `${fmt(both.length)} of the artists you saw are on your record this year.`,
+      items: both.slice(0, 5),
+      note: playedFull ? null : "Matched against your 500 most played artists this year.",
+    });
+  }
+
+  // After the show: the biggest exact rise from the month before to the month after.
+  let best = null;
+  for (const n of nights) {
+    const ym = n.date.slice(0, 7), before = ymShift(ym, -1), after = ymShift(ym, 1);
+    if (!recorded(before) || !recorded(after) || !monthPlays[before] || !monthPlays[after]) continue;
+    for (const [k, name] of n.seen) {
+      const b = monthPlays[before].get(k) || 0, a = monthPlays[after].get(k) || 0;
+      if (a < 5 || a <= b) continue;
+      if (!best || a - b > best.after - best.before) best = { name: played.get(k)?.name || name, venue: n.venue, day: dayLabel(n.date), before: b, after: a, beforeMonth: MONTHS[monthIndex(before)], afterMonth: MONTHS[monthIndex(after)], months: [before, after] };
+    }
+  }
+  if (best) {
+    stories.push({
+      id: "live-effect", year, title: "After the show",
+      headline: "After the show.",
+      name: best.name,
+      line: `${best.name}${best.venue ? ` at ${best.venue}` : ""}, ${best.day}.`,
+      before: { label: best.beforeMonth, plays: best.before }, after: { label: best.afterMonth, plays: best.after },
+      note: best.months.some((m) => overlap.includes(m)) ? "In one of these months more than one source recorded plays; a play there may be counted twice." : null,
+    });
+  }
+
+  const o = originStory("live-origins", year, nights, origins);
+  if (o) stories.push(o);
+  return stories;
+}
+
+/**
+ * Encore stories for all years: every night out in the archive, next to the
+ * all-time record (`top`: client.top("artist", "all", 500) items).
+ */
+export function buildLiveAll({ concerts, origins = {}, top = [], today }) {
+  const nights = nightsOut(concerts, today);
+  if (!nights.length) return [];
+  const stories = [];
+  const count = new Map(), venues = new Map(), years = new Map(), cities = new Set(), countries = new Set();
+  for (const n of nights) {
+    for (const [k, name] of n.seen) { const e = count.get(k) || { name, n: 0 }; e.n++; count.set(k, e); }
+    if (n.venue) { const v = venues.get(n.venue) || { name: n.venue, n: 0 }; v.n++; venues.set(n.venue, v); }
+    const y = n.date.slice(0, 4); years.set(y, (years.get(y) || 0) + 1);
+    if (n.city) cities.add(n.city); if (n.country) countries.add(n.country);
+  }
+  const first = nights[0];
+  const most = [...count.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name))[0];
+  const venue = [...venues.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name))[0];
+  const busiest = [...years.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
+  stories.push({
+    id: "all-live", year: "all", kicker: "Encore",
+    headline: `${fmt(nights.length)} ${nights.length === 1 ? "night" : "nights"} out since ${first.date.slice(0, 4)}.`,
+    first: { name: first.name, venue: first.venue, city: first.city, day: `${dayLabel(first.date)} ${first.date.slice(0, 4)}` },
+    rows: [
+      most && most.n > 1 ? { label: "Seen most", value: most.name, n: `${most.n} times` } : null,
+      venue && venue.n > 1 ? { label: "Your room", value: venue.name, n: `${venue.n} nights` } : null,
+      busiest && years.size > 1 ? { label: "Busiest year", value: busiest[0], n: `${busiest[1]} nights` } : null,
+    ].filter(Boolean),
+    facts: [`${fmt(count.size)} artists on stage`, `${fmt(cities.size)} ${cities.size === 1 ? "city" : "cities"} in ${fmt(countries.size)} ${countries.size === 1 ? "country" : "countries"}`],
+  });
+
+  const ten = top.slice(0, 10).filter((x) => x?.name);
+  if (ten.length) {
+    const items = ten.map((x) => ({ name: x.name, plays: x.plays, seen: count.get(liveKey(x.name))?.n || 0 }));
+    const k = items.filter((x) => x.seen).length;
+    if (k) {
+      stories.push({
+        id: "all-live-heard", year: "all", title: "Your record, live",
+        headline: k === items.length ? `You've seen all of your top ${items.length} live.` : `You've seen ${k} of your top ${items.length} live.`,
+        items,
+      });
+    }
+  }
+  const o = originStory("all-origins", "all", nights, origins);
+  if (o) stories.push(o);
+  return stories;
+}
+
+/** Put encore stories in a deck, right before its ending. */
+export function withEncore(deck, live) {
+  if (!deck?.available || !live?.length) return deck;
+  const at = deck.stories.findIndex((s) => s.id === "outro" || s.id === "all-outro");
+  const note = "Nights out come from your concert archive (shows up to today). Artists are matched to your record by name only.";
+  const stories = deck.stories.map((s) => ((s.id === "method" || s.id === "all-notes") && Array.isArray(s.lines) ? { ...s, lines: [...s.lines, note] } : s));
+  stories.splice(at < 0 ? stories.length : at, 0, ...live);
+  return { ...deck, stories };
+}

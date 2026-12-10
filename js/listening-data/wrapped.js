@@ -18,7 +18,7 @@
 //     initials derived from the name). No image is ever requested from
 //     anyone else, and nothing depicts a real person.
 
-import { buildWrapped, buildAllTime, yearChips, companionOnlyVault, stencil, fmt, localDate, SOURCE_NAME, BRAND, TAGLINE } from "./wrapped-model.js";
+import { buildWrapped, buildAllTime, buildLive, buildLiveAll, liveMonths, liveKey, withEncore, yearCoverage, yearChips, companionOnlyVault, stencil, fmt, localDate, SOURCE_NAME, BRAND, TAGLINE } from "./wrapped-model.js";
 
 
 const ERROR_TEXT = {
@@ -335,6 +335,53 @@ export function storyHTML(s, { esc, artworkFor = () => ({}), base = null }) {
           <button type="button" class="wr-btn is-quiet" data-wr="close">Close</button>
         </div>
       </div>`;
+    case "live": return `
+      <p class="wr-kicker wr-head" data-d="1">${esc(s.kicker)} · ${y}</p>
+      <div class="wr-tour" data-d="2">
+        <h2 class="wr-tour-head">${esc(s.headline)}</h2>
+        <ol>${s.dates.map((d, i) => `
+          <li data-d="${Math.min(7, i + 3)}"><time datetime="${esc(d.date)}">${esc(d.day)}</time><b>${esc(d.name)}</b><small>${esc(d.city)}${d.festival ? " · festival" : ""}</small></li>`).join("")}</ol>
+        ${s.more ? `<p class="wr-tour-more">+ ${esc(fmt(s.more))} more ${s.more === 1 ? "night" : "nights"}</p>` : ""}
+      </div>
+      <p class="wr-facts wr-facts-row" data-d="7">${s.facts.map((f) => `<span>${esc(f)}</span>`).join("")}</p>
+      <p class="wr-note" data-d="7">${esc(s.line)}</p>`;
+    case "live-heard": case "all-live-heard": return `
+      <p class="wr-kicker wr-head" data-d="1">${esc(s.title)}</p>
+      <h2 class="wr-title wr-title-s wr-italic" data-d="2">${esc(s.headline)}</h2>
+      <ol class="wr-stubs">${s.items.map((x, i) => `
+        <li data-d="${Math.min(7, i + 3)}" class="${s.id === "all-live-heard" && !x.seen ? "is-unseen" : ""}"><b>${esc(x.name)}</b>
+          <small>${s.id === "live-heard" ? `Seen ${esc(x.seen)}` : x.seen ? `Seen live ${x.seen === 1 ? "once" : `${esc(fmt(x.seen))} times`}` : "Not yet live"}</small>
+          <em>${esc(fmt(x.plays))}<span>plays</span></em></li>`).join("")}</ol>
+      ${s.note ? `<p class="wr-note" data-d="7">${esc(s.note)}</p>` : ""}`;
+    case "live-effect": {
+      const top = Math.max(1, s.before.plays, s.after.plays);
+      const bar = (b, cls) => `<div class="wr-effect-bar ${cls}"><em>${esc(fmt(b.plays))}</em><i style="--h:${Math.max(2, Math.round((b.plays / top) * 100))}%"></i><span>${esc(b.label)}</span></div>`;
+      return `
+      <p class="wr-kicker wr-head" data-d="1">${esc(s.title)}</p>
+      <div class="wr-effect" data-d="2" role="img" aria-label="${esc(`${s.name}: ${fmt(s.before.plays)} plays in ${s.before.label}, ${fmt(s.after.plays)} in ${s.after.label}`)}">
+        ${bar(s.before, "is-before")}<div class="wr-effect-show" aria-hidden="true"><span>Show</span></div>${bar(s.after, "is-after")}
+      </div>
+      <div class="wr-bottom">
+        <h2 class="wr-title wr-italic" data-d="3">${esc(s.headline)}</h2>
+        <p class="wr-name" data-d="4">${esc(s.name)}</p>
+        <p class="wr-line" data-d="5">${esc(s.line)} ${esc(fmt(s.before.plays))} ${s.before.plays === 1 ? "play" : "plays"} the month before, ${esc(fmt(s.after.plays))} the month after.</p>
+        ${s.note ? `<p class="wr-note" data-d="6">${esc(s.note)}</p>` : ""}
+      </div>`;
+    }
+    case "live-origins": case "all-origins": return `
+      <p class="wr-kicker wr-head" data-d="1">${esc(s.title)}</p>
+      <h2 class="wr-title wr-italic" data-d="2">${esc(s.headline)}</h2>
+      <ul class="wr-stamps">${s.items.map((x, i) => `
+        <li data-d="${Math.min(7, i + 3)}"><b>${esc(x.code || x.name.slice(0, 2).toUpperCase())}</b><span>${esc(x.name)}</span><em>${esc(fmt(x.count))}</em></li>`).join("")}</ul>
+      <p class="wr-line" data-d="7">${esc(s.line)}${s.more ? ` And ${esc(fmt(s.more))} more ${s.more === 1 ? "country" : "countries"}.` : ""}</p>
+      ${s.note ? `<p class="wr-note" data-d="7">${esc(s.note)}</p>` : ""}`;
+    case "all-live": return `
+      <p class="wr-kicker wr-head" data-d="1">${esc(s.kicker)} · all years</p>
+      <h2 class="wr-title wr-italic" data-d="2">${esc(s.headline)}</h2>
+      <div class="wr-ticket" data-d="3"><span class="wr-ticket-admit">Admit one · the first</span>
+        <b>${esc(s.first.name)}</b><small>${esc([s.first.venue, s.first.city].filter(Boolean).join(", "))}</small><time>${esc(s.first.day)}</time></div>
+      <dl class="wr-rows">${s.rows.map((r, i) => `<div data-d="${i + 4}"><dt>${esc(r.label)}</dt><dd><b>${esc(r.value)}</b><em>${esc(r.n)}</em></dd></div>`).join("")}</dl>
+      <p class="wr-facts wr-facts-row" data-d="7">${s.facts.map((f) => `<span>${esc(f)}</span>`).join("")}</p>`;
     default: return "";
   }
 }
@@ -346,6 +393,8 @@ const STORY_LABEL = {
   rhythm: "Your rhythm", moments: "The fullest month", method: "Liner notes", outro: "The end", repeat: "On repeat", constant: "The constant",
   "all-intro": "All years", "all-count": "The long count", "all-skyline": "Year by year", "all-ones": "Number ones", "all-artists": "Artists of your record",
   "all-tracks": "Songs of your record", "all-albums": "Albums of your record", "all-longest": "The long run", "all-outro": "The end", "all-notes": "Liner notes",
+  live: "Nights out", "live-heard": "Seen live, played back", "live-effect": "After the show", "live-origins": "On stage, by country",
+  "all-live": "Nights out", "all-live-heard": "Your record, live", "all-origins": "On stage, by country",
 };
 
 /** Each story is a print: on paper, on the first ink, on the second, or on black. */
@@ -354,9 +403,14 @@ const PRINT = {
   repeat: "paper", "top-artists": "k", "top-artist": "i1", constant: "i2", moments: "paper", outro: "i1", method: "paper",
   "all-intro": "k", "all-count": "i1", "all-skyline": "paper", "all-ones": "i2", "all-artists": "k", "all-tracks": "paper", "all-albums": "i1",
   "all-longest": "i2", "all-outro": "k", "all-notes": "paper",
+  live: "k", "live-heard": "paper", "live-effect": "i2", "live-origins": "paper",
+  "all-live": "i2", "all-live-heard": "paper", "all-origins": "i1",
 };
 /** Two inks per year, like a two-colour poster run (6 sets; "all years" uses the first). */
 export const inkSet = (year) => (year === "all" ? 0 : ((Number(year) % 6) + 6) % 6);
+
+/** How many artists a period's list may hold when matching the concert archive (the server's own bound). */
+const LIVE_LIMIT = 500;
 
 /** How long a story stays before moving on: enough to read it, never rushed. */
 export function storyDuration(words) {
@@ -369,7 +423,7 @@ export function storyDuration(words) {
  * @param {{ el: Function, esc: Function, client: { wrapped: Function, coverage: Function }, auth: { isSignedIn(): boolean, onChange(fn): () => void },
  *           artworkFor?: Function, now?: () => number, doc?: Document, base?: string, win?: Window }} deps
  */
-export function mountWrapped(root, { esc, client, auth, artworkFor = () => ({}), now = () => Date.now(),
+export function mountWrapped(root, { esc, client, auth, artworkFor = () => ({}), live = () => null, now = () => Date.now(),
   doc = globalThis.document, base = doc?.baseURI, win = globalThis.window }) {
   let state = { phase: "idle", years: [], coverage: null, projection: null, timezone: "UTC", error: null };
   let gen = 0;
@@ -398,11 +452,45 @@ export function mountWrapped(root, { esc, client, auth, artworkFor = () => ({}),
     return mine;
   }
 
+  /** The owner's concert archive and artist origins, as the app holds them (public site data; read here, never sent). */
+  const concertsHeld = () => { const l = live(); return Array.isArray(l?.concerts) && l.concerts.length ? l : null; };
+
+  /**
+   * Encore: the concert archive next to the record. Reads only exact plays
+   * (the year's top artists, and the months around each concert) from the
+   * same projection. A projection change propagates (the deck re-reads);
+   * any other failure leaves the deck without an encore.
+   */
+  async function encoreInputs(year, projection, res) {
+    const l = concertsHeld();
+    if (!l) return [];
+    const t = today();
+    const origins = l.origins && typeof l.origins === "object" ? l.origins : {};
+    try {
+      if (year === "all") return buildLiveAll({ concerts: l.concerts, origins, top: res.top?.artist || [], today: t });
+      const opt = { projection };
+      const months = liveMonths(l.concerts, year, t);
+      if (!months.length && !l.concerts.some((c) => String(c?.date || "").startsWith(`${year}-`))) return [];
+      const [yr, ...per] = await Promise.all([client.top("artist", String(year), LIVE_LIMIT, opt),
+        ...months.map((m) => client.top("artist", m, LIVE_LIMIT, opt))]);
+      const toMap = (items) => new Map((items || []).map((x) => [liveKey(x.name), { name: x.name, plays: Number(x.plays) || 0 }]));
+      const played = toMap(yr?.items);
+      const monthPlays = {};
+      months.forEach((m, i) => { monthPlays[m] = new Map([...toMap(per[i]?.items)].map(([k, v]) => [k, v.plays])); });
+      const recorded = (ym) => yearCoverage(Number(ym.slice(0, 4)), state.coverage, t).months[Number(ym.slice(5, 7)) - 1] === "recorded";
+      const overlap = [...new Set([yr, ...per].flatMap((r) => (Array.isArray(r?.possible_double_count_months) ? r.possible_double_count_months : [])))];
+      return buildLive({ year, concerts: l.concerts, origins, played, playedFull: (yr?.items || []).length < LIVE_LIMIT, monthPlays, recorded, overlap, today: t });
+    } catch (e) {
+      if (e?.code === "projection_mismatch") throw e;
+      return [];
+    }
+  }
+
   /** Everything the "all years" deck needs, from the index's projection. */
   async function allTimeInputs(projection) {
     const opt = { projection };
     const [stats, ta, tt, tal] = await Promise.all([
-      client.stats("year", opt), client.top("artist", "all", 5, opt), client.top("track", "all", 5, opt), client.top("album", "all", 5, opt)]);
+      client.stats("year", opt), client.top("artist", "all", concertsHeld() ? LIVE_LIMIT : 5, opt), client.top("track", "all", 5, opt), client.top("album", "all", 5, opt)]);
     const ones = {};
     await Promise.all(state.years.map(async (y) => { ones[y] = (await client.top("artist", String(y), 1, opt))?.items?.[0] || null; }));
     return { rows: stats?.rows || [], top: { artist: ta?.items || [], track: tt?.items || [], album: tal?.items || [] }, ones,
@@ -417,6 +505,7 @@ export function mountWrapped(root, { esc, client, auth, artworkFor = () => ({}),
       let res;
       try {
         res = year === "all" ? await allTimeInputs(state.projection) : await client.wrapped(year, { projection: state.projection });
+        res = { ...res, encore: await encoreInputs(year, state.projection, res) };
       } catch (e) {
         if (e?.code !== "projection_mismatch" || attempt > 0) throw e;
         // The statistics changed since the list was read: start again from the new projection.
@@ -427,8 +516,8 @@ export function mountWrapped(root, { esc, client, auth, artworkFor = () => ({}),
       }
       // A session change (or a newer index) while this was in flight: drop it.
       if (mine !== gen || state.phase !== "ready") throw superseded();
-      if (year === "all") return buildAllTime({ ...res, coverage: state.coverage, today: today() });
-      return buildWrapped({ year, doc: res?.wrapped, coverage: state.coverage, years: state.years, today: today() });
+      if (year === "all") return withEncore(buildAllTime({ ...res, coverage: state.coverage, today: today() }), res.encore);
+      return withEncore(buildWrapped({ year, doc: res?.wrapped, coverage: state.coverage, years: state.years, today: today() }), res.encore);
     }
     return null;
   }

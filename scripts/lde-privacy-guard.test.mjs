@@ -369,5 +369,9 @@ test("Wrapped reads only through the owner client, stores nothing and shows no t
   const app = readFileSync(path.join(ROOT, "js/app.js"), "utf8");
   const fn = app.slice(app.indexOf("function mountSelfWrapped("), app.indexOf("function localHistoryArtwork("));
   assert.match(fn, /if \(ldeMode === "off"\) return;/);
-  assert.match(fn, /mountWrapped\(selfWrappedRoot, \{ el, esc, artworkFor: localHistoryArtwork \}\)/);
+  assert.match(fn, /mountWrapped\(selfWrappedRoot, \{ el, esc, artworkFor: localHistoryArtwork, live: wrappedLiveData \}\)/);
+  // The encore gets the concert archive and artist origins the app already shows (public site data), nothing else.
+  const liveFn = app.slice(app.indexOf("function wrappedLiveData("), app.indexOf("async function loadHistoryArtwork("));
+  assert.match(liveFn, /return \{ concerts: archiveConcerts, origins: archiveViewData\?\.originsData\?\.artists \|\| \{\} \};/);
+  assert.doesNotMatch(liveFn, /fetch|listening|ldeClient|localStorage/);
 });
