@@ -1,11 +1,8 @@
-// LDE.6c Self "Listening history": formatting, the raw/canonical wording,
-// day grouping with whole-day totals, pagination, filters, session
-// isolation, escaping and artwork rules. Synthetic data only; a minimal
-// fake root stands in for the DOM.
+// Synthetic tests for the Recently Played view and its privacy boundaries.
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mountListeningHistory, describe, groupByDay, clock, spoken, dayTitle, dayTotalText, isLocalImage, SOURCE_LABEL } from "../js/listening-data/listening-history.js";
+import { mountListeningHistory, groupByDay, dayTitle, isLocalImage, SOURCE_LABEL } from "../js/listening-data/listening-history.js";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -38,7 +35,15 @@ function fakeRoot() {
     contains: () => true,
     querySelectorAll: () => [],
     click(dataset) { handlers.click({ target: { closest: () => ({ dataset }) } }); },
-    change(range, value) { handlers.change({ target: { dataset: { range }, value } }); },
+    apply({ source = "", from = "", to = "" }) {
+      let error;
+      handlers.submit({ preventDefault() {}, target: { matches: () => true, elements: {
+        source: { value: source }, from: { value: from },
+        to: { value: to, setCustomValidity(value) { error = value; }, reportValidity() {} },
+      } } });
+      return error;
+    },
+    imageError(image) { handlers.error({ target: image }); },
     get text() { return this.innerHTML || this.html; },
   };
 }
@@ -46,8 +51,7 @@ function fakeRoot() {
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
 const ORIGIN = "https://site.example.invalid";
-const raw = (day, o = {}) => ({ day, basis: "raw_observations_provisional", raw_plays: 9, music: 9, measured_ms: 1_200_000, measured_plays: 9,
-  unmeasured_plays: 0, provisional_qualified: 7, provisional_skipped_or_short: 2, provisional_source_asserted: 0, provisional_indeterminate: 0, ...o });
+const BASE = `${ORIGIN}/concerts/`;
 
 function setup({ pages, signedIn = true, artworkFor } = {}) {
   const calls = [];
@@ -63,106 +67,74 @@ function setup({ pages, signedIn = true, artworkFor } = {}) {
   const auth = fakeAuth(signedIn);
   const root = fakeRoot();
   const view = mountListeningHistory(root, { el: (html) => ({ html }), esc, client, auth, artworkFor, timezone: "Europe/Amsterdam",
-    now: () => Date.parse("2026-12-09T21:00:00Z"), doc: null, origin: ORIGIN });
+    now: () => Date.parse("2026-12-09T21:00:00Z"), doc: null, base: BASE });
   return { calls, auth, root, view, client, queue };
 }
 
-test("clock, spoken and day titles", () => {
-  assert.equal(clock(190_000), "3:10");
-  assert.equal(clock(3_723_000), "1:02:03");
-  assert.equal(clock(null), null);
-  assert.equal(spoken(0), "0 min");
-  assert.equal(spoken(null), null, "unmeasured is unknown, not zero");
-  assert.equal(spoken(undefined), null);
-  assert.equal(spoken(20_000), "under a minute");
-  assert.equal(spoken(48 * 60_000), "48 min");
-  assert.equal(spoken(134 * 60_000), "2 h 14 min");
-  const now = Date.parse("2026-12-09T23:30:00Z"); // already 10 December in Amsterdam
+test("day labels follow the local calendar across midnight and daylight saving", () => {
+  const now = Date.parse("2026-12-09T23:30:00Z");
   assert.equal(dayTitle("2026-12-10", "Europe/Amsterdam", now), "Today");
   assert.equal(dayTitle("2026-12-09", "Europe/Amsterdam", now), "Yesterday");
   assert.match(dayTitle("2026-12-01", "Europe/Amsterdam", now), /2026/);
+  assert.equal(dayTitle("2026-03-29", "Europe/Amsterdam", Date.parse("2026-03-29T22:30:00Z")), "Yesterday");
 });
 
-test("raw versus canonical: pending plays say 'likely', canonical listens use the build's word", () => {
-  assert.deepEqual(describe(item(0)), { text: "Likely qualified", tone: "counted", canonical: "Not yet reconciled" });
-  assert.deepEqual(describe(item(0, { provisional: "not_qualified" })), { text: "Likely short play", tone: "short", canonical: "Not yet reconciled" });
-  assert.deepEqual(describe(item(0, { canonical: { state: "listen", qualification: "qualified", flags: 0 } })),
-    { text: "Qualified", tone: "counted", canonical: "Canonical listen" });
-  // The build's qualification wins over the live rule.
-  assert.equal(describe(item(0, { provisional: "qualified", canonical: { state: "listen", qualification: "not_qualified", flags: 0 } })).text, "Short play");
-  assert.equal(describe(item(0, { canonical: { state: "listen", qualification: "qualified", flags: 1 } })).canonical, "Canonical · possible duplicate");
-  assert.equal(describe(item(0, { canonical: { state: "listen", qualification: "qualified", flags: 3 } })).canonical, "Canonical · confirmed duplicate");
-  assert.equal(describe(item(0, { canonical: { state: "excluded" } })).text, "Excluded by you");
-  assert.equal(describe(item(0, { content: "podcast", canonical: { state: "not_counted" } })).canonical, "Reconciled · podcast, not counted");
+test("grouping keeps play order and joins adjacent pages on the same day", () => {
+  const items = [item(0), item(1), item(2, { day: "2026-12-08" })];
+  assert.deepEqual(groupByDay(items).map((group) => [group.day, group.items.map((it) => it.id)]), [
+    ["2026-12-09", [1000, 999]], ["2026-12-08", [998]],
+  ]);
 });
 
-test("skipped plays stay distinguishable from qualified plays", () => {
-  assert.equal(describe(item(0, { skipped: true, provisional: "not_qualified" })).text, "Skipped");
-  assert.equal(describe(item(0, { skipped: true, provisional: "not_qualified" })).tone, "short");
-  assert.equal(describe(item(0, { skipped: true, provisional: "qualified" })).text, "Likely qualified · skipped late");
-  assert.equal(describe(item(0, { source: "lastfm_export", ms_played: null, provisional: "source_asserted" })).tone, "asserted");
-  assert.equal(describe(item(0, { provisional: "indeterminate" })).text, "Undetermined length");
-});
-
-test("grouping by local day keeps order and attaches whole-day totals", () => {
-  const items = [item(0, { day: "2026-12-09" }), item(1, { day: "2026-12-09" }), item(2, { day: "2026-12-08" })];
-  const g = groupByDay(items, [{ day: "2026-12-09", plays: 14 }, { day: "2026-12-08", plays: 3 }]);
-  assert.deepEqual(g.map((x) => [x.day, x.items.length, x.total.plays]), [["2026-12-09", 2, 14], ["2026-12-08", 1, 3]]);
-});
-
-test("first page: request shape, day totals, sync time, unreconciled count, load more", async () => {
-  const meta = { sources: ["companion", "lastfm_export"], unreconciled_plays: 2, latest_sync_at: "2026-12-09T20:10:00Z" };
+test("compact default shows recent tracks, then full history paginates without duplicating the preview", async () => {
   const { calls, root } = setup({ pages: [
-    { items: [item(0), item(1)], days: [raw("2026-12-09")], next_cursor: "1:2", meta },
-    { items: [item(2), item(3, { day: "2026-12-08" })], days: [raw("2026-12-08", { raw_plays: 1, music: 1, measured_ms: 190_000, measured_plays: 1, provisional_qualified: 1, provisional_skipped_or_short: 0 })], next_cursor: null, meta },
+    { items: [item(0), item(1, { day: "2026-12-08", skipped: true, canonical: { state: "excluded" } })], next_cursor: "recent" },
+    { items: [item(0), item(1), item(2)], next_cursor: "full" },
+    { items: [item(3)], next_cursor: null },
+    { items: [item(0)] },
   ] });
   await settle();
-  assert.deepEqual(calls[0], { cursor: null, limit: 50, from: null, to: null, sources: null, timezone: "Europe/Amsterdam" });
+  assert.deepEqual(calls[0], { cursor: null, limit: 8, from: null, to: null, sources: null, timezone: "Europe/Amsterdam" });
+  assert.match(root.text, /Recently played/);
+  assert.match(root.text, /Today/);
+  assert.match(root.text, /Yesterday/);
+  assert.match(root.text, /Synthetic Artist 1/);
+  assert.match(root.text, /<time class="history-time"/);
+  assert.match(root.text, /View full history/);
+  assert.doesNotMatch(root.text, /<input|<select|canonical|provisional|qualified|skipped|reconcil|excluded|Synthetic Album/i);
+  root.click({ act: "full" });
+  await settle();
+  assert.equal(calls[1].limit, 50);
+  assert.equal(calls[1].cursor, null);
   assert.match(root.text, /Listening history/);
-  assert.match(root.text, /Last Companion sync/);
-  assert.match(root.text, /2 plays not yet reconciled/);
-  assert.match(root.text, /Raw plays, provisional · not reconciled statistics/);
-  assert.match(root.text, /9 raw plays · 20 min measured · 7 likely qualified · 2 skipped or short/);
-  assert.doesNotMatch(root.text, /\b\d+ qualified\b/, "never a bare (reconciled-sounding) qualified count");
-  assert.match(root.text, /Likely qualified/);
-  assert.match(root.text, /Companion · Spotify/);
-  assert.match(root.text, /3:10 of 3:20/);
-  assert.match(root.text, /data-act="more"/);
-  assert.match(root.text, /data-source="lastfm_export"/);
+  assert.match(root.text, /<details class="history-filters">/);
+  assert.doesNotMatch(root.text, /<details[^>]* open/);
   root.click({ act: "more" });
   await settle();
-  assert.equal(calls[1].cursor, "1:2");
+  assert.equal(calls[2].cursor, "full");
   assert.match(root.text, /Synthetic Track 3/);
-  assert.match(root.text, /Synthetic Track 0/, "earlier rows are kept");
-  assert.match(root.text, /The beginning of your history/);
+  assert.equal((root.text.match(/Synthetic Track 0/g) || []).length, 1);
   assert.doesNotMatch(root.text, /data-act="more"/);
+  root.click({ act: "recent" });
+  await settle();
+  assert.equal(calls[3].limit, 8);
+  assert.doesNotMatch(root.text, /Synthetic Track 3|<details/);
 });
 
-test("filters: a source chip and a date range restart from the newest play", async () => {
-  const { calls, root } = setup();
+test("filters apply only in the full view and clear together", async () => {
+  const { calls, root } = setup({ pages: [{ items: [item(0)] }] });
   await settle();
-  root.click({ source: "companion" });
+  root.click({ act: "full" });
   await settle();
-  assert.deepEqual(calls.at(-1).sources, ["companion"]);
-  assert.equal(calls.at(-1).cursor, null);
-  root.change("from", "2026-12-01");
+  root.apply({ source: "companion", from: "2026-12-01", to: "2026-12-05" });
   await settle();
-  root.change("to", "2026-12-05");
-  await settle();
-  assert.deepEqual([calls.at(-1).from, calls.at(-1).to], ["2026-12-01", "2026-12-05"]);
-  // An inverted range is refused locally, without a request.
-  const n = calls.length;
-  root.change("from", "2026-12-09");
-  await settle();
-  assert.equal(calls.length, n);
-  assert.match(root.text, /start date on or before the end date/);
-  root.click({ source: "" });
-  await settle();
-  assert.equal(calls.at(-1).sources, null);
+  assert.deepEqual(calls[2], { cursor: null, limit: 50, from: "2026-12-01", to: "2026-12-05", sources: ["companion"], timezone: "Europe/Amsterdam" });
+  assert.match(root.text, /No plays match these filters/);
+  assert.match(root.apply({ from: "2026-12-09", to: "2026-12-05" }), /start date on or before the end date/);
+  assert.equal(calls.length, 3);
   root.click({ act: "clear" });
   await settle();
-  assert.deepEqual([calls.at(-1).from, calls.at(-1).to], [null, null]);
-  assert.match(root.text, /No plays in the vault yet|No plays match/);
+  assert.deepEqual([calls[3].from, calls[3].to, calls[3].sources], [null, null, null]);
 });
 
 test("session isolation: sign-out clears every row; a late answer from the old session is dropped", async () => {
@@ -212,62 +184,44 @@ test("everything from the vault is escaped", async () => {
   await settle();
   assert.doesNotMatch(root.text, /<img src=x|<script>/);
   assert.match(root.text, /&lt;img src=x onerror=alert\(1\)&gt;/);
-  assert.match(root.text, /A &amp; B/);
+  assert.match(root.text, /&quot;&gt;&lt;script&gt;x&lt;\/script&gt;/);
+  assert.doesNotMatch(root.text, /A &amp; B/);
 });
 
-test("day totals: always raw and provisional; unmeasured time is never zero", () => {
-  assert.equal(dayTotalText(raw("d")), "9 raw plays · 20 min measured · 7 likely qualified · 2 skipped or short");
-  // Only scrobbles: nothing measured. Not "0 min".
-  const scrobbles = raw("d", { raw_plays: 4, measured_ms: null, measured_plays: 0, unmeasured_plays: 4,
-    provisional_qualified: 0, provisional_skipped_or_short: 0, provisional_source_asserted: 4 });
-  assert.equal(dayTotalText(scrobbles), "4 raw plays · time not measured · 0 likely qualified · 4 scrobbled");
-  assert.doesNotMatch(dayTotalText(scrobbles), /0 min|\b0:00\b/);
-  // A mix: measured time is labelled as such and the unmeasured plays are named.
-  const mixed = raw("d", { raw_plays: 6, measured_ms: 600_000, measured_plays: 4, unmeasured_plays: 2,
-    provisional_qualified: 3, provisional_skipped_or_short: 1, provisional_source_asserted: 2 });
-  assert.equal(dayTotalText(mixed), "6 raw plays · 10 min measured (2 not measured) · 3 likely qualified · 1 skipped or short · 2 scrobbled");
-  // Even a defensive 0 with nothing measured says "not measured".
-  assert.match(dayTotalText(raw("d", { measured_ms: 0, measured_plays: 0, unmeasured_plays: 9 })), /time not measured/);
-  assert.match(dayTotalText(raw("d", { provisional_indeterminate: 3 })), /3 undetermined/);
-});
-
-test("rendered day totals carry the raw/provisional label and 'time not measured'", async () => {
-  const scrobbles = raw("2026-12-09", { raw_plays: 2, measured_ms: null, measured_plays: 0, unmeasured_plays: 2,
-    provisional_qualified: 0, provisional_skipped_or_short: 0, provisional_source_asserted: 2 });
-  const it = (i) => item(i, { source: "lastfm_export", app: null, ms_played: null, duration_ms: null, provisional: "source_asserted" });
-  const { root } = setup({ pages: [{ items: [it(0), it(1)], days: [scrobbles], next_cursor: null, meta: {} }] });
-  await settle();
-  assert.match(root.text, /Raw plays, provisional · not reconciled statistics/);
-  assert.match(root.text, /2 raw plays · time not measured/);
-  assert.doesNotMatch(root.text, /0 min/);
-  assert.match(root.text, /not reconciled|not your listening statistics/);
-});
-
-test("artwork: only images hosted on this site; third-party URLs (snapshot CDNs included) become monograms", async () => {
+test("artwork prefers a bundled cover, uses a bundled artist fallback and rejects CDN images", async () => {
   const asked = [];
-  const urls = {
-    "Synthetic Artist 0": "assets/artists/local.jpg",                                     // local, relative
-    "Synthetic Artist 1": "https://cdn-images.dzcdn.net/images/artist/x/1000x1000.jpg",   // a published snapshot CDN
-    "Synthetic Artist 2": "https://lastfm-img.freetls.fastly.net/i/u/300x300/y.jpg",
-  };
-  const artworkFor = (q) => { asked.push(q); return urls[q.artist] ?? null; };
-  const { root } = setup({ artworkFor, pages: [{ items: [item(0), item(1), item(2), item(3), item(4), item(5)], days: [], next_cursor: null, meta: {} }] });
+  const covers = [
+    { album: "assets/albums/local.jpg", artist: "assets/artists/local.jpg" },
+    { album: "https://cdn-images.dzcdn.net/a.jpg", artist: "assets/artists/local.jpg" },
+    { album: "https://lastfm-img.freetls.fastly.net/a.jpg", artist: "https://cdn.example.invalid/artist.jpg" },
+  ];
+  const artworkFor = (query) => { asked.push(query); return covers[asked.length - 1]; };
+  const { root } = setup({ artworkFor, pages: [{ items: [item(0), item(1), item(2)] }] });
   await settle();
   assert.deepEqual(asked[0], { artist: "Synthetic Artist 0", album: "Synthetic Album" });
   const imgs = root.text.match(/<img [^>]*>/g) || [];
-  assert.ok(imgs.length >= 1);
-  for (const tag of imgs) assert.match(tag, /src="https:\/\/site\.example\.invalid\/assets\/artists\/local\.jpg"/);
-  assert.doesNotMatch(root.text, /dzcdn|fastly|lastfm-img|https:\/\/(?!site\.example\.invalid)/, "no third-party URL anywhere in the view");
-  assert.equal((root.text.match(/history-mono/g) || []).length, 6, "every row keeps a monogram");
+  assert.equal(imgs.length, 2);
+  assert.match(imgs[0], /src="https:\/\/site\.example\.invalid\/concerts\/assets\/albums\/local\.jpg"/);
+  assert.match(imgs[0], /data-fallback="[^"]+\/assets\/artists\/local\.jpg"/);
+  assert.match(imgs[1], /src="[^"]+\/assets\/artists\/local\.jpg"/);
+  assert.doesNotMatch(root.text, /dzcdn|fastly|cdn\.example/);
+  assert.equal((root.text.match(/history-mono/g) || []).length, 3);
+  let removed = false;
+  const image = { matches: () => true, dataset: { fallback: `${BASE}assets/artists/local.jpg` }, remove() { removed = true; } };
+  root.imageError(image);
+  assert.equal(image.src, `${BASE}assets/artists/local.jpg`);
+  root.imageError(image);
+  assert.equal(removed, true, "monogram remains when both images fail");
 });
 
-test("isLocalImage: same origin only", () => {
-  for (const ok of ["assets/a.jpg", "/assets/a.jpg", "./a.png", "https://site.example.invalid/x.jpg"]) assert.equal(isLocalImage(ok, ORIGIN), true, ok);
-  for (const bad of ["https://cdn-images.dzcdn.net/a.jpg", "http://site.example.invalid/x.jpg", "//evil.invalid/a.jpg", "https://site.example.invalid.evil.invalid/a.jpg",
-    "data:image/png;base64,AA", "blob:https://site.example.invalid/1", "javascript:alert(1)", "", null, 42]) {
-    assert.equal(isLocalImage(bad, ORIGIN), false, String(bad));
+test("only bundled same-origin raster asset paths are accepted", () => {
+  for (const ok of ["assets/a.jpg", "./assets/artist/a.webp", "/concerts/assets/a.png", `${BASE}assets/a.avif`]) assert.equal(isLocalImage(ok, BASE), true, ok);
+  for (const bad of ["https://cdn-images.dzcdn.net/a.jpg", "http://site.example.invalid/concerts/assets/a.jpg", "//site.example.invalid/concerts/assets/a.jpg",
+    "data:image/png;base64,AA", "blob:https://site.example.invalid/1", "javascript:alert(1)", "", null, 42,
+    "/assets/a.jpg", "assets/../redirect.jpg", "assets/%2e%2e/a.jpg", "assets/a.jpg?private=1", "assets/a.svg", "assets/a.jpg#private"]) {
+    assert.equal(isLocalImage(bad, BASE), false, String(bad));
   }
-  assert.equal(isLocalImage("assets/a.jpg", null), false, "no known origin: nothing");
+  assert.equal(isLocalImage("assets/a.jpg", null), false);
 });
 
 test("source labels cover every vault source", () => {

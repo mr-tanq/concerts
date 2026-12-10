@@ -18,7 +18,7 @@ export { mountVaultSettings } from "./vault-settings.js";
  * this site; the view refuses any other origin and draws a monogram.
  */
 export function mountListeningHistory(root, { el, esc, artworkFor }) {
-  return mountHistoryView(root, { el, esc, artworkFor, client: ownerClient(), auth: ownerAuth(), origin: globalThis.location?.origin || null });
+  return mountHistoryView(root, { el, esc, artworkFor, client: ownerClient(), auth: ownerAuth(), base: root.ownerDocument?.baseURI });
 }
 
 const MIN_REFRESH_MS = 5 * 60_000;
