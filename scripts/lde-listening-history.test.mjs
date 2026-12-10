@@ -2,7 +2,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mountListeningHistory, groupByDay, dayTitle, isLocalImage, SOURCE_LABEL } from "../js/listening-data/listening-history.js";
+import { mountListeningHistory, groupByDay, dayTitle, isLocalImage, isMusicListen, SOURCE_LABEL } from "../js/listening-data/listening-history.js";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -88,9 +88,9 @@ test("grouping keeps play order and joins adjacent pages on the same day", () =>
 
 test("compact default shows recent tracks, then full history paginates without duplicating the preview", async () => {
   const { calls, root } = setup({ pages: [
-    { items: [item(0), item(1, { day: "2026-12-08", skipped: true, canonical: { state: "excluded" } })], next_cursor: "recent" },
-    { items: [item(0), item(1), item(2)], next_cursor: "full" },
-    { items: [item(3)], next_cursor: null },
+    { items: [item(0), item(1, { day: "2026-12-08" })], next_cursor: null },
+    { items: Array.from({ length: 50 }, (_, i) => item(i)), next_cursor: "full" },
+    { items: [item(50)], next_cursor: null },
     { items: [item(0)] },
   ] });
   await settle();
@@ -112,7 +112,7 @@ test("compact default shows recent tracks, then full history paginates without d
   root.click({ act: "more" });
   await settle();
   assert.equal(calls[2].cursor, "full");
-  assert.match(root.text, /Synthetic Track 3/);
+  assert.match(root.text, /Synthetic Track 50/);
   assert.equal((root.text.match(/Synthetic Track 0/g) || []).length, 1);
   assert.doesNotMatch(root.text, /data-act="more"/);
   root.click({ act: "recent" });
@@ -226,4 +226,59 @@ test("only bundled same-origin raster asset paths are accepted", () => {
 
 test("source labels cover every vault source", () => {
   assert.deepEqual(Object.keys(SOURCE_LABEL).sort(), ["companion", "lastfm_export", "manual", "spotify_extended"]);
+});
+
+test("music history uses canonical qualification and only counted pending music", () => {
+  for (const q of ["qualified", "source_asserted"]) {
+    assert.equal(isMusicListen(item(0, { canonical: { state: "listen", qualification: q } })), true);
+    assert.equal(isMusicListen(item(0, { provisional: q })), true);
+  }
+  for (const over of [
+    { content: "video" }, { content: "unknown" }, { skipped: true },
+    { provisional: "not_qualified" }, { provisional: "indeterminate" },
+    { canonical: { state: "listen", qualification: "not_qualified" } },
+    { canonical: { state: "evidence" } }, { canonical: { state: "excluded" } },
+    { canonical: { state: "not_counted" } }, { canonical: null },
+  ]) assert.equal(isMusicListen(item(0, over)), false);
+});
+
+test("hidden raw pages are scanned and real repeat plays stay separate", async () => {
+  const hidden = Array.from({ length: 8 }, (_, i) => item(i, {
+    content: i % 2 ? "video" : "music",
+    canonical: { state: "listen", qualification: "not_qualified" },
+    track: "Hidden Fragment",
+  }));
+  const repeat = [item(8, { track: "Repeated Song" }), item(9, { track: "Repeated Song" })];
+  const { calls, root, view } = setup({ pages: [
+    { items: hidden, next_cursor: "hidden" },
+    { items: repeat, next_cursor: null },
+  ] });
+  await settle();
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].cursor, "hidden");
+  assert.equal(view.loaded, 2);
+  assert.doesNotMatch(root.text, /Hidden Fragment/);
+  assert.equal((root.text.match(/Repeated Song/g) || []).length, 2);
+});
+
+test("refill only requests remaining visible slots and preserves next cursor", async () => {
+  const hidden = item(0, { content: "video" });
+  const { calls, view } = setup({ pages: [
+    { items: [hidden, ...Array.from({ length: 7 }, (_, i) => item(i + 1))], next_cursor: "a" },
+    { items: [item(8)], next_cursor: "b" },
+  ] });
+  await settle();
+  assert.equal(calls[1].limit, 1);
+  assert.equal(view.loaded, 8);
+});
+
+test("scan is bounded even when all observations are hidden", async () => {
+  const { calls, root, view } = setup({ pages: Array.from({length: 13}, (_, n) => ({
+    items: Array.from({length: 8}, (_, i) => item(n * 8 + i, { content: "video" })),
+    next_cursor: String(n + 1),
+  })) });
+  await settle();
+  assert.equal(calls.length, 12);
+  assert.equal(view.loaded, 0);
+  assert.match(root.text, /View full history/);
 });
