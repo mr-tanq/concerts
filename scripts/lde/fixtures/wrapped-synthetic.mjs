@@ -141,9 +141,64 @@ export function syntheticAllTime({ companionOnly = false } = {}) {
     stats: { grain: "year", periods: rows.length, rows, meta: META },
     top: (kind, period, limit) => ({
       kind, period, entities: 999,
-      items: (period === "all" ? top[kind] : (docs[period]?.[`top_${kind}s`] || [])).slice(0, limit),
+      items: (period === "all" ? top[kind] : /^\d{4}-\d{2}$/.test(period) ? monthTop(docs, kind, period)
+        : [...(docs[period]?.[`top_${kind}s`] || []), ...(kind === "artist" ? extraArtists(docs[period]) : [])]).slice(0, limit),
       possible_double_count_months: period === "all" && !companionOnly ? ["2024-04", "2024-05", "2024-06"] : [],
       meta: META,
     }),
   };
+}
+
+// Artists beyond the year's top five (the vault's longer list): invented names, small counts.
+function extraArtists(doc) {
+  if (!doc) return [];
+  return ["Kite Theory", "Lumen Drive", "Sable Coast", "Hollow Pines", "Juno Reyes", "Brass Lighthouse"]
+    .map((name, i) => item(6 + i, name, Math.max(3, Math.round(doc.plays / (80 + i * 35)))));
+}
+
+// A month's artists: a deterministic slice of the year, with Velvet Arcade
+// rising in the month after its March 2024 show (for "after the show").
+function monthTop(docs, kind, ym) {
+  const doc = docs[ym.slice(0, 4)];
+  if (!doc || kind !== "artist") return [];
+  const m = Number(ym.slice(5, 7));
+  return [...doc.top_artists, ...extraArtists(doc)].map((x, i) => {
+    let plays = Math.max(0, Math.round(x.plays / 12 * (0.7 + ((m * 7 + i * 3) % 6) / 10)));
+    if (x.name === "Velvet Arcade" && ym === "2024-02") plays = 41;
+    if (x.name === "Velvet Arcade" && ym === "2024-04") plays = 163;
+    return { ...x, plays };
+  }).filter((x) => x.plays > 0).sort((a, b) => b.plays - a.plays).map((x, i) => ({ ...x, rank: i + 1 }));
+}
+
+/**
+ * A SYNTHETIC concert archive (the site's data/archive.json shape) and artist
+ * origins: invented artists, venues and cities, so no real diary is shown.
+ */
+export function syntheticConcerts() {
+  const c = (date, artist, venue, city, country, extra = {}) => ({ id: `syn-${date}-${artist}`, artist, supportingArtists: [], lineup: [artist],
+    date, venue, venueFamily: venue, city, country, isFestival: false, festivalName: null, ...extra });
+  const concerts = [
+    c("2009-06-12", "Brass Lighthouse", "The Foundry", "Harbourtown", "Netherlands"),
+    c("2014-10-03", "Nadia Sol", "Club Meridian", "Eastvale", "GR"),
+    c("2019-07-20", "Summer Static", "Dune Park", "Saltmere", "NL", { isFestival: true, festivalName: "Summer Static", lineup: ["The Paper Lanterns", "Kite Theory", "Hollow Pines", "Marrow Bloom"] }),
+    c("2023-05-18", "Orrin Vale", "The Foundry", "Harbourtown", "Netherlands"),
+    c("2023-11-02", "Velvet Arcade", "Club Meridian", "Eastvale", "Greece"),
+    c("2024-01-26", "Lumen Drive", "The Foundry", "Harbourtown", "Netherlands", { lineup: ["Lumen Drive", "Glass Wolves"] }),
+    c("2024-03-14", "Velvet Arcade", "The Foundry", "Harbourtown", "Netherlands"),
+    c("2024-05-09", "Nadia Sol", "Hall Seven", "Northbridge", "Denmark"),
+    c("2024-06-21", "Summer Static", "Dune Park", "Saltmere", "NL", { isFestival: true, festivalName: "Summer Static", lineup: ["Moth & Meridian", "Sable Coast", "Marrow Bloom", "Glass Wolves"] }),
+    c("2024-09-27", "Orrin Vale", "Club Meridian", "Eastvale", "Greece"),
+    c("2024-11-15", "The Paper Lanterns", "The Foundry", "Harbourtown", "Netherlands"),
+    c("2025-04-04", "Kite Theory", "Hall Seven", "Northbridge", "Denmark"),
+    c("2025-10-10", "Velvet Arcade", "The Foundry", "Harbourtown", "Netherlands"),
+    c("2026-12-20", "Hollow Pines", "The Foundry", "Harbourtown", "Netherlands"),
+  ];
+  const o = (name, country, countryName) => [name.toLowerCase(), { name, country, countryName }];
+  const origins = Object.fromEntries([
+    o("Velvet Arcade", "GB", "United Kingdom"), o("Nadia Sol", "GR", "Greece"), o("The Paper Lanterns", "US", "United States"),
+    o("Orrin Vale", "IE", "Ireland"), o("Moth & Meridian", "GB", "United Kingdom"), o("Kite Theory", "NL", "Netherlands"),
+    o("Lumen Drive", "SE", "Sweden"), o("Sable Coast", "AU", "Australia"), o("Juno Reyes", "US", "United States"),
+    o("Hollow Pines", "CA", "Canada"), o("Brass Lighthouse", "NL", "Netherlands"),
+  ]);
+  return { concerts, origins };
 }

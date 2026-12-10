@@ -921,11 +921,17 @@ function mountSelfWrapped(selfPanel) {
     Promise.all([import("./listening-data/app-bridge.js"), historyArtwork ? null : loadHistoryArtwork()])
       .then(([{ mountWrapped }, artwork]) => {
         if (!historyArtwork && artwork) historyArtwork = artwork;
-        mountWrapped(selfWrappedRoot, { el, esc, artworkFor: localHistoryArtwork });
+        mountWrapped(selfWrappedRoot, { el, esc, artworkFor: localHistoryArtwork, live: wrappedLiveData });
       })
       .catch(() => { selfWrappedRoot.innerHTML = ""; });
   }
   selfPanel.appendChild(selfWrappedRoot);
+}
+
+// The Year in Record's encore: the concert archive and artist origins this
+// app already shows (public site data), read when a deck opens.
+function wrappedLiveData() {
+  return { concerts: archiveConcerts, origins: archiveViewData?.originsData?.artists || {} };
 }
 
 async function loadHistoryArtwork() {
