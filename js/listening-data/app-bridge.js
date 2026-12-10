@@ -9,6 +9,7 @@ import { createLdeProvider } from "./lde-provider.js";
 import { createListeningDataController } from "./index.js";
 
 import { mountListeningHistory as mountHistoryView } from "./listening-history.js";
+import { mountWrapped as mountWrappedView } from "./wrapped.js";
 
 export { mountVaultSettings } from "./vault-settings.js";
 
@@ -19,6 +20,15 @@ export { mountVaultSettings } from "./vault-settings.js";
  */
 export function mountListeningHistory(root, { el, esc, artworkFor }) {
   return mountHistoryView(root, { el, esc, artworkFor, client: ownerClient(), auth: ownerAuth(), base: root.ownerDocument?.baseURI });
+}
+
+/**
+ * Self's Wrapped (LDE.7): a year selector and a full-screen story player over
+ * the owner's yearly documents. Same session and client as the history; only
+ * images hosted on this site, otherwise a generated aura.
+ */
+export function mountWrapped(root, { el, esc, artworkFor }) {
+  return mountWrappedView(root, { el, esc, artworkFor, client: ownerClient(), auth: ownerAuth(), base: root.ownerDocument?.baseURI });
 }
 
 const MIN_REFRESH_MS = 5 * 60_000;

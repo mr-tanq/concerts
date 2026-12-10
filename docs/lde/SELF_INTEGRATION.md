@@ -189,9 +189,11 @@ the Spotify handler; storage keys and their contents).
 ## 4. The reviewed client
 
 `js/lde/owner-client.js` is the only file allowed to name projection RPCs. Its
-allowlist is exactly `lde_projection_status`, `lde_stats`, `lde_top` and
-`lde_coverage_report`; any other name (affinity, Wrapped, projection steps,
-imports, device RPCs) is refused before a request is made.
+allowlist is exactly `lde_projection_status`, `lde_stats`, `lde_top`,
+`lde_coverage_report`, `lde_weekly_artist_series` (LDE.6b),
+`lde_listening_history` (LDE.6c) and `lde_wrapped` (LDE.7); any other name
+(affinity, projection steps, imports, device RPCs) is refused before a
+request is made.
 
 Cache: an in-memory map bound to the session epoch, 5 minutes, never
 persisted. `lde_projection_status` is never cached; the all-time statistics
@@ -671,7 +673,16 @@ styles). What a client can rely on:
   `lde_auto_configure` (turning processing on or off, with a confirmation
   phrase) is an owner/admin action and should stay out of Self.
 
-## 14. Not done
+## 14. Wrapped (LDE.7)
+
+Self shows **Wrapped** under the hero when the flag is `shadow` or `lde`
+([WRAPPED.md](WRAPPED.md)). It is a separate experience; Self's statistics
+and the *Compare only* behaviour are unchanged. It reads `lde_wrapped` and
+the coverage report through the owner client, bound to one projection, and
+keeps them in memory only. It never presents Companion-only data as the
+owner's complete history.
+
+## 15. Not done
 
 - LDE.6c adds a migration, a rollback and a verification check. LDE.6d
   adds a migration, a rollback, ops scripts and a verification check, all

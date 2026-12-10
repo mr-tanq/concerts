@@ -107,7 +107,7 @@ test("workflows never touch LDE history or the private database credentials", ()
 // LDE.6: the one reviewed module that may read projections in the browser,
 // as the signed-in owner, read-only.
 const OWNER_CLIENT = "js/lde/owner-client.js";
-const OWNER_CLIENT_RPCS = ["lde_coverage_report", "lde_listening_history", "lde_projection_status", "lde_stats", "lde_top", "lde_weekly_artist_series"];
+const OWNER_CLIENT_RPCS = ["lde_coverage_report", "lde_listening_history", "lde_projection_status", "lde_stats", "lde_top", "lde_weekly_artist_series", "lde_wrapped"];
 
 test("public site code never calls an LDE projection RPC (statistics, Wrapped, affinity), except the reviewed owner client", () => {
   const files = [...walkFiles(path.join(ROOT, "js"), (n) => /\.(m?js|html)$/.test(n)),
@@ -119,7 +119,7 @@ test("public site code never calls an LDE projection RPC (statistics, Wrapped, a
     assert.doesNotMatch(readFileSync(f, "utf8"), PROJECTION_RPC, path.relative(ROOT, f));
   }
   // The owner client names exactly its read-only allowlist: no projection
-  // start/step, no Wrapped, no affinity, no habits or discovery.
+  // start/step, no affinity, no habits or discovery (Wrapped since LDE.7).
   const client = readFileSync(path.join(ROOT, OWNER_CLIENT), "utf8").replace(/^\s*\/\/.*$/gm, "");
   assert.deepEqual([...new Set(client.match(/\blde_[a-z_]+/g))].sort(), OWNER_CLIENT_RPCS);
   // ... and the guard recognises them.
@@ -328,4 +328,42 @@ test("automatic processing is database-only: no workflow, public file or browser
   const mig = readFileSync(path.join(ROOT, "supabase/migrations/20261211090000_lde6d_auto_processing.sql"), "utf8").replace(/^\s*--.*$/gm, "");
   assert.doesNotMatch(mig, /cron\.|create extension/i);
   assert.match(mig, /create procedure lde\.auto_tick\(p_budget_ms integer default 20000\)\s+language plpgsql as/);
+});
+
+// ---------------------------------------------------------------------
+// LDE.7: Wrapped. Reads only through the injected owner client, keeps
+// nothing, and draws only bundled images or generated auras.
+// ---------------------------------------------------------------------
+test("Wrapped reads only through the owner client, stores nothing and shows no third-party image", () => {
+  const view = "js/listening-data/wrapped.js";
+  const model = "js/listening-data/wrapped-model.js";
+  for (const f of [view, model]) {
+    const t = readFileSync(path.join(ROOT, f), "utf8");
+    assert.doesNotMatch(t, /\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|\blde_[a-z_]+/, f);
+    assert.doesNotMatch(t, /Storage|setItem|indexedDB|caches\.|document\.cookie|console\./, f);
+    assert.doesNotMatch(t, /https?:\/\/[a-z]/i, `${f} names no host`);
+  }
+  assert.doesNotMatch(readFileSync(path.join(ROOT, model), "utf8"), /^\s*import\b/m, "the model is pure");
+  const t = code(view);
+  assert.deepEqual([...t.matchAll(/^import .* from "([^"]+)";$/gm)].map((m) => m[1]), ["./wrapped-model.js"], "the client and auth are injected");
+  assert.match(t, /client\.wrapped\(null, \{ fresh \}\)/);
+  assert.match(t, /client\.coverage\(\{ fresh, projection \}\)/);
+  assert.match(t, /client\.wrapped\(year, \{ projection: state\.projection \}\)/);
+  // The history entry that lets "back" close the player carries no data and no URL.
+  assert.match(t, /pushState\?\.\(\{ wrapped: true \}, ""\)/);
+  assert.doesNotMatch(t, /location\.|replaceState|pushState\?\.\([^)]*,[^)]*,/);
+  // One image path, behind isBundledImage (this site's assets/ only).
+  assert.equal((t.match(/<img /g) || []).length, 1);
+  assert.match(t, /if \(isBundledImage\(url, base\)\) \{/);
+  // The bridge is the only importer of the view; the view is the only importer of the model.
+  const importers = (name) => walkFiles(path.join(ROOT, "js"), (n) => n.endsWith(".js"))
+    .filter((p) => new RegExp(`from\\s+["'][^"']*${name}["']|import\\(\\s*["'][^"']*${name}`).test(readFileSync(p, "utf8")))
+    .map((p) => path.relative(ROOT, p));
+  assert.deepEqual(importers("/wrapped\\.js"), ["js/listening-data/app-bridge.js"]);
+  assert.deepEqual(importers("/wrapped-model\\.js"), ["js/listening-data/wrapped.js"]);
+  // app.js mounts it only with the flag on, with the same same-origin artwork as the history.
+  const app = readFileSync(path.join(ROOT, "js/app.js"), "utf8");
+  const fn = app.slice(app.indexOf("function mountSelfWrapped("), app.indexOf("function localHistoryArtwork("));
+  assert.match(fn, /if \(ldeMode === "off"\) return;/);
+  assert.match(fn, /mountWrapped\(selfWrappedRoot, \{ el, esc, artworkFor: localHistoryArtwork \}\)/);
 });

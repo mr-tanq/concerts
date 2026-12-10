@@ -1,0 +1,110 @@
+// SYNTHETIC Wrapped documents and coverage reports, in the exact shape of
+// lde_wrapped and lde_coverage_report (LDE.5), for tests and the visual
+// review screenshots of LDE.7. Every name is invented; nothing here comes
+// from a real listening history.
+
+const META = { build_id: 41, projection_run_id: 77, projection_hash: "a".repeat(64), timezone: "Europe/Amsterdam",
+  cross_source_reconciled: false, needs_rebuild: false };
+
+const item = (rank, name, plays, extra = {}) => ({
+  rank, key: name.toLowerCase(), name, plays, qualified: plays, source_asserted: 0, indeterminate: 0, not_qualified: 0,
+  listening_ms_measured: plays * 201_000, listens_measured: plays, active_days: Math.max(1, Math.round(plays / 4)),
+  first_day: "2024-01-03", last_day: "2024-12-28", sources: ["spotify_extended"], ...extra,
+});
+
+const ARTISTS = ["Velvet Arcade", "Nadia Sol", "The Paper Lanterns", "Orrin Vale", "Moth & Meridian", "Kite Theory", "Lumen Drive", "Sable Coast", "Hollow Pines", "Juno Reyes"];
+const TRACKS = [["Glass Harbour", "Velvet Arcade"], ["Slow Satellites", "Nadia Sol"], ["Paper Moon Motel", "The Paper Lanterns"], ["Northbound, Again", "Orrin Vale"],
+  ["Small Hours", "Velvet Arcade"], ["Copper Light", "Kite Theory"], ["Tidewater", "Sable Coast"], ["Afterglow Avenue", "Lumen Drive"], ["Ferns", "Hollow Pines"], ["Saltwater Choir", "Juno Reyes"]];
+const ALBUMS = [["Neon Tides", "Velvet Arcade"], ["Quiet Orbit", "Nadia Sol"], ["Lantern Season", "The Paper Lanterns"], ["Vale", "Orrin Vale"],
+  ["Meridian Lines", "Moth & Meridian"], ["Theory of Kites", "Kite Theory"], ["Drive", "Lumen Drive"], ["Coastal", "Sable Coast"], ["Pines", "Hollow Pines"], ["Reyes", "Juno Reyes"]];
+
+/** A full calendar year from Spotify history, with Last.fm overlapping in three months. */
+export function doc2024() {
+  return {
+    year: 2024, plays: 14_832,
+    qualification: { qualified: 11_210, source_asserted: 3_622, indeterminate: 214, not_qualified: 1_904 },
+    excluded: { private_session: 0, duplicate_confirmed: 0 }, duplicate_suspects_counted: 12,
+    listening_ms_measured: 11_210 * 203_000,
+    duration_coverage: { listens_measured: 11_210, listens_unmeasured: 3_622, share_measured: 0.7558 },
+    active_days: 351, longest_streak_days: 96,
+    top_artists: ARTISTS.map((n, i) => item(i + 1, n, Math.round(1210 / (1 + i * 0.42)))),
+    top_tracks: TRACKS.map(([n, a], i) => item(i + 1, n, Math.round(212 / (1 + i * 0.31)), { artist: a })),
+    top_albums: ALBUMS.map(([n, a], i) => item(i + 1, n, Math.round(640 / (1 + i * 0.37)), { artist: a, key: String(9000 + i) })),
+    top_month: { month: "2024-10", plays: 1_688 },
+    new_artists: 312, new_tracks: 2_140, new_albums: 488,
+    top_new_artists: [item(1, "Kite Theory", 402), item(2, "Lumen Drive", 288), item(3, "Juno Reyes", 151), item(4, "Ada Marlowe", 97), item(5, "Fen & Fable", 64)],
+    first_year_of_data: false, peak_hour: 22, peak_weekday: 5,
+    sources: { spotify_extended: 11_210, lastfm_export: 3_622 },
+    months_with_multiple_sources: ["2024-04", "2024-05", "2024-06"],
+  };
+}
+
+/** A Spotify-only year with one month missing from the export (February). */
+export function doc2025() {
+  return {
+    ...doc2024(), year: 2025, plays: 12_404,
+    qualification: { qualified: 12_404, source_asserted: 0, indeterminate: 180, not_qualified: 1_502 },
+    listening_ms_measured: 12_404 * 198_000, duration_coverage: { listens_measured: 12_404, listens_unmeasured: 0, share_measured: 1 },
+    active_days: 322, longest_streak_days: 58, top_month: { month: "2025-08", plays: 1_402 },
+    top_artists: [...ARTISTS.slice(1), ARTISTS[0]].map((n, i) => item(i + 1, n, Math.round(990 / (1 + i * 0.4)))),
+    new_artists: 205, new_tracks: 1_720, peak_hour: 17, peak_weekday: 7,
+    sources: { spotify_extended: 12_404 }, months_with_multiple_sources: [],
+  };
+}
+
+/** The first year on record, from March, with no measured duration (Last.fm only). */
+export function doc2023() {
+  return {
+    ...doc2024(), year: 2023, plays: 6_120,
+    qualification: { qualified: 0, source_asserted: 6_120, indeterminate: 0, not_qualified: 0 },
+    listening_ms_measured: 0, duration_coverage: { listens_measured: 0, listens_unmeasured: 6_120, share_measured: 0 },
+    active_days: 240, longest_streak_days: 31, top_month: { month: "2023-07", plays: 802 },
+    new_artists: 640, new_tracks: 3_010, first_year_of_data: true, peak_hour: 8, peak_weekday: 1,
+    sources: { lastfm_export: 6_120 }, months_with_multiple_sources: [],
+  };
+}
+
+/** The year in progress, recorded only by the Companion since 3 December. */
+export function doc2026() {
+  return {
+    ...doc2024(), year: 2026, plays: 186,
+    qualification: { qualified: 171, source_asserted: 15, indeterminate: 9, not_qualified: 40 },
+    listening_ms_measured: 186 * 194_000, duration_coverage: { listens_measured: 186, listens_unmeasured: 0, share_measured: 1 },
+    active_days: 8, longest_streak_days: 8, top_month: { month: "2026-12", plays: 186 },
+    top_artists: ARTISTS.slice(0, 7).map((n, i) => item(i + 1, n, Math.round(31 / (1 + i * 0.5)))),
+    top_tracks: TRACKS.slice(0, 6).map(([n, a], i) => item(i + 1, n, Math.round(9 / (1 + i * 0.3)), { artist: a })),
+    top_albums: ALBUMS.slice(0, 5).map(([n, a], i) => item(i + 1, n, Math.round(20 / (1 + i * 0.4)), { artist: a })),
+    new_artists: 7, first_year_of_data: false, peak_hour: 19, peak_weekday: 6,
+    sources: { companion: 186 }, months_with_multiple_sources: [],
+  };
+}
+
+const src = (first, last, extra = {}) => ({ first_day: first, last_day: last, gap_months: [], months_with_listens: 0, plays: 0, ...extra });
+
+/** A vault with Last.fm from March 2023, Spotify history 2024–2025 and the Companion since December 2026. */
+export function coverageMixed() {
+  return {
+    sources: {
+      lastfm_export: src("2023-03-04", "2024-06-29"),
+      spotify_extended: src("2024-01-01", "2025-12-31", { gap_months: ["2025-02"] }),
+      companion: src("2026-12-03", "2026-12-10"),
+    },
+    months_with_multiple_sources: ["2024-04", "2024-05", "2024-06"],
+    meta: META,
+  };
+}
+
+/** A vault holding nothing but the Companion's recent recording. */
+export function coverageCompanionOnly() {
+  return { sources: { companion: src("2026-12-03", "2026-12-10") }, months_with_multiple_sources: [], meta: META };
+}
+
+export function syntheticVault({ companionOnly = false } = {}) {
+  const docs = companionOnly ? { 2026: doc2026() } : { 2023: doc2023(), 2024: doc2024(), 2025: doc2025(), 2026: doc2026() };
+  return {
+    meta: META,
+    years: Object.keys(docs).map(Number),
+    docs,
+    coverage: companionOnly ? coverageCompanionOnly() : coverageMixed(),
+  };
+}

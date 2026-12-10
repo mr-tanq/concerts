@@ -19,6 +19,7 @@ import { normalizeArtistKey } from "../../../js/listening-data/provider.js";
 import { legacyWeekOf } from "../../../js/listening-data/lde-adapters.js";
 import { computeListeningLife, selectEditorialMoments } from "../../../js/self-timeline.js";
 import { computeInsights } from "../../../js/insights.js";
+import { mountWrapped } from "../../../js/listening-data/wrapped.js";
 
 const skip = skipUnlessPostgres();
 const A = "00000000-0000-4000-8000-0000000006a1";
@@ -230,6 +231,30 @@ test("LDE.6: Self through the vault provider on a real database (synthetic histo
     const r = compareListening(snapshot, ds);
     assert.equal(r.overall, "not_established");
     for (const id of ["total_plays", "artist_counts", "yearly_totals", "weekly_artist_counts"]) assert.equal(r.checks.find((x) => x.id === id).verdict, "not_comparable", id);
+  });
+
+  await t.test("LDE.7: Wrapped from the real lde_wrapped documents, bound to one projection, honest about overlap and time", async () => {
+    const esc = (x) => String(x ?? "").replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
+    const root = { innerHTML: "", addEventListener() {} };
+    const view = mountWrapped(root, { esc, client: A_.client, auth: A_.auth, now: () => now.getTime(), doc: null, win: null, base: "https://owner.example.invalid/" });
+    for (let i = 0; i < 50 && view.state.phase !== "ready"; i++) await new Promise((r) => setTimeout(r, 20));
+    assert.equal(view.state.phase, "ready");
+    assert.deepEqual(view.state.years, [2021, 2022, 2023, 2024]);
+    const overlapYear = Number(a.call("lde_coverage_report").months_with_multiple_sources[0].slice(0, 4));
+    const deck = await view.deck(overlapYear);
+    assert.equal(deck.available, true);
+    const doc = a.call("lde_wrapped", overlapYear).wrapped;
+    const plays = deck.stories.find((x) => x.id === "plays");
+    assert.equal(plays.plays, doc.plays, "the document's plays, unchanged");
+    assert.match(plays.note, /aren't reconciled yet/);
+    for (const id of ["top-artists", "top-tracks", "top-albums"]) assert.ok(deck.stories.find((x) => x.id === id).items.length <= 5, id);
+    const time = deck.stories.find((x) => x.id === "time");
+    if (time) assert.equal(time.lead, "You spent at least", "Last.fm plays have no duration: a lower bound");
+    assert.notEqual(deck.framing.mode, "companion");
+    const first = await view.deck(2021);
+    assert.ok(first.stories.some((x) => x.id === "first-year"), "the first year on record has no discoveries count");
+    assert.ok(A_.calls.includes("lde_wrapped"));
+    view.dispose();
   });
 
   await t.test("a newer projection run replaces cached reads: never a mix of runs (real meta)", async () => {

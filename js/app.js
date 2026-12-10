@@ -860,6 +860,8 @@ function renderSelfPanel() {
   const heroRoot = el(`<div id="self-hero-root"></div>`);
   selfPanel.appendChild(heroRoot);
   const hasIdentity = renderHero(heroRoot, identityData);
+  // LDE.7: the owner's years in music, right under the hero.
+  mountSelfWrapped(selfPanel);
 
   // Stories first (what this week says about you), then the long view, then
   // the plain rankings. "Recent listening" is left to Mirror, which shows
@@ -905,6 +907,25 @@ function mountSelfHistory(selfPanel) {
       .catch(() => { selfHistoryRoot.innerHTML = ""; });
   }
   selfPanel.appendChild(selfHistoryRoot);
+}
+
+// LDE.7: Wrapped, one story deck per year, from the vault. Only with the LDE
+// flag on (Compare only or Vault); Self's own statistics are untouched. The
+// element persists across Self re-renders, like the history.
+let selfWrappedRoot = null;
+function mountSelfWrapped(selfPanel) {
+  if (ldeMode === "off") return;
+  if (!selfWrappedRoot) {
+    selfWrappedRoot = el(`<section id="self-wrapped-root" class="wrapped" aria-labelledby="wrapped-heading"></section>`);
+    // The same local thumbnails as the history (public catalog, this site only).
+    Promise.all([import("./listening-data/app-bridge.js"), historyArtwork ? null : loadHistoryArtwork()])
+      .then(([{ mountWrapped }, artwork]) => {
+        if (!historyArtwork && artwork) historyArtwork = artwork;
+        mountWrapped(selfWrappedRoot, { el, esc, artworkFor: localHistoryArtwork });
+      })
+      .catch(() => { selfWrappedRoot.innerHTML = ""; });
+  }
+  selfPanel.appendChild(selfWrappedRoot);
 }
 
 async function loadHistoryArtwork() {
