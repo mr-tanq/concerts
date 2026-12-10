@@ -1,4 +1,4 @@
-# LDE.7 — Listening Mirror Wrapped
+# LDE.7: The Year in Record (Listening Mirror's Wrapped)
 
 An annual listening story for the owner, made from the private vault. It is
 built for a phone first and shown full screen, one story at a time. It reads
@@ -9,47 +9,95 @@ new RPC and no production change.
 Screenshots (synthetic data, Pixel 7 viewport):
 [wrapped-review/](wrapped-review/README.md).
 
+## 0. The idea (December 2026 redesign)
+
+The first version had the shape of every other year-in-review: blurred
+gradients, glowing orbs, a scoreboard order and the method story at the end.
+The owner asked for something of our own: premium, minimal, artistic, easy to
+use, and not a copy of Spotify. A small team reviewed it: a UI and motion
+developer, a psychologist, a brand strategist, a social media strategist and a
+street artist (working "in the spirit of" stencil art, without copying any
+artist's work). The result:
+
+- **Name and line.** *The Year in Record*, with the line "Everything on
+  record. Nothing guessed." "On record" was already the honesty language;
+  now it is the brand. The internal module names (`wrapped*.js`) are
+  unchanged.
+- **One wall per year.** Soot, bone paint and one ember accent, used only on
+  the one thing each story is about. Static grain, no blur and no glow.
+  Serif italic is used for human sentences and mono for facts.
+- **Generated stencil portraits** instead of colour auras. Each portrait is a
+  halftone field, two or three cut shapes with stencil bridges, a tag of
+  initials and a few drips, all derived from the name (`stencil()` in the
+  model, SVG in the view). The portraits are deterministic, made of numbers,
+  never an image and never a real person. Only the number one drips in ember.
+- **The month ruler** is the signature mark. It shows solid for on record,
+  hatched for a gap, outlined for not on record, and a hairline for still to
+  come. It appears on the intro and in the liner notes. Coverage stays
+  visible instead of sitting in a footnote.
+- **An emotional arc, not a scoreboard** (peak–end rule). The order is:
+  threshold, something recognisable, presence before volume, what was new,
+  the records you stayed with, a countdown to the number one (the peak),
+  loyalty after it, the fullest month, a calm ending, and then the liner
+  notes as a coda.
+- **Copy describes, never diagnoses.** It avoids "loudest", "night owl",
+  "only", "a good start" and false precision. The copy is tested.
+
 ## 1. Where it lives
 
-- **Self → Wrapped**, directly under the hero. It appears only when the
-  Listening Vault flag is on (*Compare only* or *Vault*) and is
-  loaded with the vault bridge. With the flag off (the default), no Wrapped
-  code is loaded at all.
-- Self's own statistics are unchanged. In *Compare only* they still come
-  from the snapshot shown on screen; Wrapped is a separate experience.
-- The entry shows one card per year with a Wrapped, newest first. The
-  current year is tagged *So far*. Tapping a card opens the player.
+- **Self → The Year in Record**, directly under the hero. It appears only
+  when the Listening Vault flag is on (*Compare only* or *Vault*) and is
+  loaded with the vault bridge. With the flag off (the default), none of its
+  code is loaded.
+- Self's own statistics are unchanged.
+- The entry shows one small "wall" per year: the year in stencil type (the
+  latest in ember), *In record* or *So far*. Tapping one opens the player.
 
 ## 2. The player
 
 A full-screen dialog (`role="dialog"`, `aria-modal`). On a phone it covers
 the screen; on a larger screen it is a phone-shaped stage.
 
-- Progress bars, with automatic advance every 7 s. Advance pauses while a
-  finger is held down, with the pause button, and when the tab is hidden.
-  It never advances on its own with *reduce motion* on.
-- Tap the right side for next and the left side for previous. Swipe sideways
-  to move, swipe down to close. Arrow keys, Space and Esc work, and focus
-  stays inside the dialog.
+- **Transitions.** Each story is a page turned (a `clip-path` wipe, 640 ms)
+  and its lines are cut in, staggered by 90 ms with no blur. Reduced motion
+  gets a plain swap.
+- **Pace.** Each story's time follows how much it says: 5–12 s
+  (`storyDuration`). Advance stops at *the end*, and the liner notes are read
+  at one's own pace. Advance pauses when a finger is held down (which also
+  hides the chrome: a clean frame for a screenshot), with the pause button
+  (a *Paused* label shows), and when the tab is hidden. With *reduce motion*
+  on, it never advances on its own and says "Tap the right side to continue".
+- **Moving.** Tap the right two thirds for next and the left third for
+  previous. Swipe sideways to move, swipe down to close. Use the arrow keys,
+  Home/End, Space (pause, anywhere but on a button) and Esc. Focus stays
+  inside the dialog. A first hint ("Tap for next · hold to pause") is shown
+  for 3 s and kept in memory only.
+- **The folio** shows `04 / 13`. Story names are given to screen readers in
+  each story's label, so the heading isn't repeated on screen.
+- **A small mark** (*The Year in Record · 2024*) sits at the bottom of every
+  story inside the screenshot-safe area. The key content sits between about
+  13% and 82% of the height.
 - *Back* closes it. One history entry is pushed (`{ wrapped: true }`, same
   URL), and it carries no data.
-- The last story offers *Watch again*, *Close* and the other years.
 
 Stories, in order (a story without data is left out, never shown empty):
 
 | Story | Content |
 |---|---|
-| Introduction | The year, set large, with a month strip of what the vault holds and the honest framing (§3) |
-| Listening time | Measured hours or minutes. Shown only when measured (§3) |
-| Plays | Plays, days with music, longest run |
-| Your number one | Top artist, plays, days, share of plays |
-| Top artists / songs / albums | **Top 5** each, never a long ranking |
-| Discoveries | Artists and songs new *on record* that year, with five of them |
-| Where it begins | Instead of discoveries, in the first year on record |
-| Your rhythm | Peak hour on a 24-hour dial, peak weekday |
-| Your biggest month | Top month and its plays, longest streak |
-| How this was made | Month coverage, plays per source, and every caveat that applies |
-| The end | Replay, close, other years |
+| Introduction | The year sprayed on the wall, the honest title (§3), the tagline for a complete year, the month ruler |
+| Your rhythm | A 24-hour dial with the peak hour in ember. "Most often, around 10 pm." / "Fridays most of all.", and an opening-hours plate |
+| Days with music | One tally mark per day with music, in fives. "Music on 351 days.", the share of the year (complete years only), plays and the longest run |
+| Listening time | Measured hours, "at least" when partly measured. Tape covers the unmeasured share. Only when measured (§3) |
+| New on record / Where it begins | A *Wet paint* sign, the count and five new names. In the first year on record: *First coat*, with no discoveries claimed |
+| Albums you stayed with | Five paste-ups with torn edges |
+| The songs you returned to | A setlist taped to the wall |
+| On repeat | The top-five song with the most plays per day it was played, as raw counts ("212 plays on 53 days"), with its name sprayed again and again |
+| Your five | A countdown in credits, 5 → 2. The number one is veiled: *Next.* |
+| Number one | The stencil portrait with an ember drip, a *Played here … times* plaque, plays on how many of your days, and its share |
+| The constant | Only when an artist of the five was present on more days than the number one: "Not the most played. The most present." |
+| Peak month | The twelve months on the wall, with the fullest circled in ember |
+| The end | "That was 2024." (or "2026 isn't over." / "A first chapter."), a roller over the year with a ghost of the number one, *Liner notes* and *Watch again* |
+| Liner notes | The month ruler, sources with leaders, numbered caveats, a *Nothing guessed* stamp, *Watch again*, *Close*, other years |
 
 ## 3. Honesty rules (tested in `scripts/lde-wrapped.test.mjs`)
 
@@ -57,7 +105,7 @@ The framing is decided from the coverage report:
 
 | Situation | Title | Said beside it |
 |---|---|---|
-| Every elapsed month recorded | *Your 2024 in music* | — |
+| Every elapsed month recorded | *2024, played back* | "Everything on record. Nothing guessed." |
 | Some months missing | *2025, as recorded* | "Your vault holds January–December, except February. Missing months are unknown, not silent." |
 | Current year | *2026 so far* | "Through 10 December." |
 | Only the Companion recorded the year (or the whole vault) | *2026, as your phone heard it* | "Companion has recorded your plays since 3 December. This is not your complete listening history." |
@@ -100,9 +148,9 @@ The framing is decided from the coverage report:
   list and the coverage once and retries from the new projection, so two
   projections are never mixed.
 - **Privacy-preserving artwork.** Only raster images bundled with this site
-  (`assets/`, same origin, no query) are used. Everything else gets a
-  generated aura: two hues and the initials, derived from the name. Nothing is
-  requested from a third party, not even the snapshot's CDN covers.
+  (`assets/`, same origin, no query) are used, shown in greyscale. Everything
+  else gets a generated stencil, derived from the name. Nothing is requested
+  from a third party, not even the snapshot's CDN covers.
 - **Escaping.** Every name is escaped. Inline styles carry numbers only
   (tested).
 
@@ -123,7 +171,14 @@ The framing is decided from the coverage report:
 
 - Not validated on a real device or with real data. The screenshots are
   from a headless browser with synthetic data.
-- No share or export image (that would mean producing a file from private
-  data; it needs a separate decision).
+- No share or export image. That would mean producing a file from private
+  data, so it needs the owner's decision. The social media review proposed a
+  design for it: owner-initiated only, made on the device with canvas, shared
+  with the Web Share API or downloaded, never uploaded, 1080×1920. Only names
+  are on by default. Play counts, hours, share, peak hour and weekday are
+  opt-in. Sources, coverage dates and timestamps are never included. It is
+  **not built**.
+- The fonts are the site's existing ones, loaded from Google Fonts like the
+  rest of the site. Self-hosting them is a separate, site-wide decision.
 - No server change: the document shape is LDE.5's. Its "busiest day" isn't
   shown.
