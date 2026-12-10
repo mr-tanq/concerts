@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Recommendations Schema v2",
   "meta": {
-    "lastUpdated": "2026-12-10T00:22:03.491Z",
+    "lastUpdated": "2026-12-10T00:22:15.873Z",
     "discoveryFetchedAt": "2026-12-09T22:09:31.996Z",
     "listening": {
       "source": "snapshot",
@@ -46,46 +46,5 @@
       }
     }
   },
-  "concerts": [
-    {
-      "id": "rec-podiuminfo-506675",
-      "source": "podiuminfo",
-      "sourceId": "506675",
-      "artist": "Septicflesh",
-      "lineup": [
-        "Septicflesh",
-        "Old Man's Child"
-      ],
-      "supportingArtists": [
-        "Old Man's Child"
-      ],
-      "matchedArtists": [
-        "Septicflesh"
-      ],
-      "date": "2027-10-22",
-      "time": null,
-      "venue": "Doornroosje",
-      "city": "Nijmegen",
-      "country": "NL",
-      "isFestival": false,
-      "image": "https://www.festivalinfo.nl/img/artist/57045/100_Septicflesh_2.jpg",
-      "ticketUrl": null,
-      "sourceApis": [
-        "podiuminfo"
-      ],
-      "sourceUrl": "https://www.podiuminfo.nl/concert/506675/Septicflesh-Old-Mans-Child/Doornroosje/",
-      "match": {
-        "score": 45,
-        "label": "Strong match",
-        "matchedBy": "direct",
-        "reason": "Known artist: Septicflesh",
-        "matchedArtists": [
-          "Septicflesh"
-        ],
-        "similarVia": null
-      },
-      "discoveredAt": "2026-12-09T22:09:31.996Z",
-      "lastSeenAt": "2026-12-09T22:09:31.996Z"
-    }
-  ]
+  "concerts": []
 }
