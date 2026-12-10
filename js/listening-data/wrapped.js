@@ -473,7 +473,15 @@ export function mountWrapped(root, { esc, client, auth, artworkFor = () => ({}),
       if (!months.length && !l.concerts.some((c) => String(c?.date || "").startsWith(`${year}-`))) return [];
       const [yr, ...per] = await Promise.all([client.top("artist", String(year), LIVE_LIMIT, opt),
         ...months.map((m) => client.top("artist", m, LIVE_LIMIT, opt))]);
-      const toMap = (items) => new Map((items || []).map((x) => [liveKey(x.name), { name: x.name, plays: Number(x.plays) || 0 }]));
+      // Two names of one artist (an explicit alias) add up.
+      const toMap = (items) => {
+        const m = new Map();
+        for (const x of items || []) {
+          const k = liveKey(x.name), e = m.get(k);
+          m.set(k, { name: e?.name || x.name, plays: (e?.plays || 0) + (Number(x.plays) || 0) });
+        }
+        return m;
+      };
       const played = toMap(yr?.items);
       const monthPlays = {};
       months.forEach((m, i) => { monthPlays[m] = new Map([...toMap(per[i]?.items)].map(([k, v]) => [k, v.plays])); });

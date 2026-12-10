@@ -546,15 +546,24 @@ export function buildAllTime({ rows = [], top: tops = {}, ones = {}, coverage, t
 //   * who was seen follows the archive: the curated `seenArtists` when set,
 //     otherwise everyone on the bill (the archive's own rule);
 //   * an artist matches the listening record by name only (lowercase, no
-//     accents, single spaces: the archive's artistKey), never guessed;
+//     accents, single spaces: the archive's artistKey) or an explicit
+//     alias (ARTIST_ALIASES), never guessed;
 //   * "after the show" compares exact plays in the calendar month before and
 //     after the concert month, only when both months are on record;
 //   * an artist without a known origin is counted as unknown, never placed.
 // ---------------------------------------------------------------------
 
-/** The archive's artist key: the same rule as js/archive-stats.js artistKey(). */
+/**
+ * Explicit aliases: one artist under two names in different sources, the
+ * same list as js/identity.js artistKeys() (Last.fm knows Chilly Gonzales
+ * as "Gonzales"). Explicit only: a loose match would join different bands.
+ */
+export const ARTIST_ALIASES = Object.freeze({ gonzales: "chilly gonzales" });
+
+/** The archive's artist key (js/archive-stats.js artistKey()), with explicit aliases resolved. */
 export function liveKey(name) {
-  return String(name || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
+  const k = String(name || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
+  return ARTIST_ALIASES[k] || k;
 }
 
 function seenOf(c) {

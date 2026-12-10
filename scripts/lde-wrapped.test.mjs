@@ -4,7 +4,8 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildWrapped, buildAllTime, buildLive, buildLiveAll, liveMonths, liveKey, nightsOut, withEncore, yearCoverage, companionOnlyVault, listeningTime, yearChips, aura, stencil, TOP_N } from "../js/listening-data/wrapped-model.js";
+import { readFileSync } from "node:fs";
+import { buildWrapped, buildAllTime, buildLive, buildLiveAll, liveMonths, liveKey, nightsOut, withEncore, ARTIST_ALIASES, yearCoverage, companionOnlyVault, listeningTime, yearChips, aura, stencil, TOP_N } from "../js/listening-data/wrapped-model.js";
 import { storyHTML, isBundledImage, artHTML, mountWrapped, stencilSVG, storyDuration, inkSet } from "../js/listening-data/wrapped.js";
 import { doc2023, doc2024, doc2025, doc2026, coverageMixed, coverageCompanionOnly, syntheticVault, syntheticAllTime, syntheticConcerts } from "./lde/fixtures/wrapped-synthetic.mjs";
 
@@ -296,6 +297,29 @@ test("encore over all years: first night, most seen, top ten live, and it sits b
   assert.doesNotMatch(JSON.stringify(st), /loudest|superfan|biggest fan|only \d/i);
 });
 
+test("encore: an explicit alias joins one artist's two names, and nothing looser does", async () => {
+  // Last.fm knows Chilly Gonzales as "Gonzales"; the archive uses the full stage name.
+  assert.equal(liveKey("Gonzales"), liveKey("Chilly Gonzales"));
+  assert.notEqual(liveKey("Muse"), liveKey("Museum"));
+  assert.notEqual(liveKey("Mono"), liveKey("Monolord"));
+  const concerts = [{ date: "2024-10-12", artist: "Chilly Gonzales", lineup: ["Chilly Gonzales"], venue: "Hall Seven", city: "Northbridge", country: "NL" }];
+  const all = buildLiveAll({ concerts, top: [{ name: "Gonzales", plays: 1318 }, { name: "Muse", plays: 900 }], today: TODAY });
+  const heard = all.find((s) => s.id === "all-live-heard");
+  assert.equal(heard.items.find((x) => x.name === "Gonzales").seen, 1, "seen live, not 'not yet live'");
+  assert.equal(heard.items.find((x) => x.name === "Muse").seen, 0);
+  // The same list as the rest of the app (js/identity.js artistKeys()).
+  const identity = readFileSync(new URL("../js/identity.js", import.meta.url), "utf8");
+  for (const [a, b] of Object.entries(ARTIST_ALIASES))
+    assert.match(identity, new RegExp(`key === "${a}" \\|\\| key === "${b}"|key === "${b}" \\|\\| key === "${a}"`), `${a} = ${b} in identity.js`);
+  // In a year's deck the two names' plays add up.
+  const h = harness({ live: { concerts, origins: {} } });
+  await tick(); await tick();
+  h.extraTop = [{ name: "Gonzales", plays: 40 }, { name: "Chilly Gonzales", plays: 2 }];
+  const deck = await h.view.deck(2024);
+  const st = deck.stories.find((s) => s.id === "live-heard");
+  assert.equal(st.items.find((x) => /gonzales/i.test(x.name)).plays, 42);
+});
+
 test("encore stories render escaped, with numeric-only inline styles", () => {
   const evil = '<img src=x onerror="alert(1)">';
   const concerts = syntheticConcerts().concerts.map((c) => ({ ...c, venue: evil, venueFamily: evil, city: evil, lineup: c.lineup.map((n) => (n === "Velvet Arcade" ? "Velvet Arcade" : n)) }));
@@ -344,18 +368,22 @@ function harness({ signedIn = true, companionOnly = false, live = null } = {}) {
     },
     async top(kind, period, limit, { projection = null } = {}) {
       calls.push(["top", `${kind}:${period}`, projection, false]);
-      return { ...syntheticAllTime().top(kind, period, limit), meta };
+      const r = syntheticAllTime().top(kind, period, limit);
+      if (h.extraTop && kind === "artist" && /^\d{4}$/.test(period)) r.items = [...r.items, ...h.extraTop];
+      return { ...r, meta };
     },
   };
   const root = { innerHTML: "", addEventListener() {} };
   const view = mountWrapped(root, { esc, client, auth, live: () => live, base: BASE, now: () => Date.parse(`${TODAY}T12:00:00Z`), doc: null, win: null });
-  return {
+  const h = {
     view, root, calls, auth,
     setProjection(p) { meta = { ...meta, ...p }; },
     failNext(code) { failNext = code; },
     hold() { let release; gate = new Promise((r) => { release = r; }); return () => { gate = null; release(); }; },
     changeSession(signedIn) { auth.signedIn = signedIn; for (const fn of listeners) fn(); },
+    extraTop: null,
   };
+  return h;
 }
 
 test("the year list, the coverage and every year's deck come from one projection", async () => {
