@@ -88,7 +88,7 @@ test("grouping keeps play order and joins adjacent pages on the same day", () =>
 
 test("compact default shows recent tracks, then full history paginates without duplicating the preview", async () => {
   const { calls, root } = setup({ pages: [
-    { items: [item(0), item(1, { day: "2026-12-08", skipped: true, canonical: { state: "excluded" } })], next_cursor: "recent" },
+    { items: [item(0), item(1, { day: "2026-12-08" })], next_cursor: "recent" },
     { items: [item(0), item(1), item(2)], next_cursor: "full" },
     { items: [item(3)], next_cursor: null },
     { items: [item(0)] },
@@ -226,4 +226,40 @@ test("only bundled same-origin raster asset paths are accepted", () => {
 
 test("source labels cover every vault source", () => {
   assert.deepEqual(Object.keys(SOURCE_LABEL).sort(), ["companion", "lastfm_export", "manual", "spotify_extended"]);
+});
+
+test("music history hides nonmusic, short, excluded, corroborating and skipped observations, then fills from the next page", async () => {
+  const { calls, root, view } = setup({ pages: [
+    { items: [
+      item(0, { track: "Visible Play", canonical: { state: "listen", qualification: "qualified" } }),
+      item(1, { track: "Hidden Video", content: "video" }),
+      item(2, { track: "Hidden Short", canonical: { state: "listen", qualification: "not_qualified" } }),
+      item(3, { track: "Hidden Evidence", canonical: { state: "evidence" } }),
+      item(4, { track: "Hidden Excluded", canonical: { state: "excluded" } }),
+      item(5, { track: "Hidden Skip", skipped: true }),
+      item(6, { track: "Hidden Pending Short", provisional: "not_qualified" }),
+      item(7, { track: "Visible Scrobble", source: "lastfm_export", canonical: { state: "listen", qualification: "source_asserted" } }),
+    ], next_cursor: "raw-next" },
+    { items: [item(8, { track: "Visible Play" }), item(9, { track: "Pending Scrobble", source: "lastfm_export", provisional: "source_asserted" })], next_cursor: null },
+  ] });
+  await settle();
+  assert.equal(view.loaded, 4);
+  assert.equal(calls[1].cursor, "raw-next");
+  assert.equal(calls[1].limit, 6);
+  assert.doesNotMatch(root.text, /Hidden /);
+  assert.equal((root.text.match(/Visible Play/g) || []).length, 2, "distinct real repeats remain");
+  assert.match(root.text, /Visible Scrobble/);
+  assert.match(root.text, /Pending Scrobble/);
+});
+
+test("bounded scanning retains access to older history after pages of hidden observations", async () => {
+  const pages = Array.from({ length: 5 }, (_, i) => ({
+    items: [item(i, { content: "video" })], next_cursor: "page-" + i,
+  }));
+  const { calls, root, view } = setup({ pages });
+  await settle();
+  assert.equal(calls.length, 5);
+  assert.equal(view.loaded, 0);
+  assert.match(root.text, /View full history/);
+  assert.doesNotMatch(root.text, /No plays yet/);
 });
