@@ -16,8 +16,8 @@
 //     (a crafted link could put any text there): only known error codes;
 //   * routes the code to the tab that asked for the link. A link opened from
 //     an email app lands in a NEW tab (on Android usually a Chrome tab or a
-//     Custom Tab), but the PKCE verifier lives only in the requesting tab's
-//     sessionStorage. So, unless this tab is the requester, the code is
+//     Custom Tab), while the PKCE verifier stays with the requesting tab or
+//     installed PWA. Unless this tab is the requester, the code is
 //     parked in localStorage for at most HANDOFF_TTL_MS under one key, bound
 //     to the request id; the requesting tab takes it (storage event, or when
 //     it comes back to the foreground), deletes it and exchanges it. The code
@@ -105,12 +105,11 @@ export function captureVaultAuthCallback({
 }
 
 /** The parked code for this tab's pending request, removed as it is taken (single use). */
-export function takeHandoff({ session = safe("sessionStorage"), local = safe("localStorage"), now = () => Date.now() } = {}) {
+export function takeHandoff({ session = safe("sessionStorage"), pendingId = read(session, PENDING_KEY)?.id, local = safe("localStorage"), now = () => Date.now() } = {}) {
   const h = read(local, HANDOFF_KEY);
   if (!h) return null;
   if (!(h.expiresAt > now()) || !ID_RE.test(h.id || "") || !CODE_RE.test(h.code || "")) { remove(local, HANDOFF_KEY); return null; }
-  const pending = read(session, PENDING_KEY);
-  if (pending?.id !== h.id) return null;            // another tab's request: leave it
+  if (pendingId !== h.id) return null;            // another tab's request: leave it
   remove(local, HANDOFF_KEY);
   return h.code;
 }
@@ -177,10 +176,10 @@ export const CALLBACK_TEXT = {
   superseded: "A newer sign-in replaced this one.",
   link_error: "Signing in didn't work. Request a new link in Settings → Listening Vault.",
   unsupported_flow: "That sign-in link used an unsupported flow and was ignored.",
-  parked: "Sign-in link received. Go back to the Listening Mirror tab where you asked for it: it finishes signing in there. You can close this tab.",
+  parked: "Link received. Return to Listening Mirror to finish signing in.",
   not_parked: "This browser blocks storage, so the link can't reach your other tab. Open the link in the browser and tab where you asked for it.",
-  taken: "Signed in to the Listening Vault in your other tab. You can close this one.",
-  finishing: "Your other tab picked up the sign-in link and is finishing…",
+  taken: "Signed in. You can close this tab.",
+  finishing: "Finishing sign-in…",
   failed: "Your other tab couldn't finish signing in. Request a new link in Settings → Listening Vault.",
   expired: "Your other tab didn't pick up the sign-in. Request a new link and open it in the same browser.",
 };

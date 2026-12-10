@@ -138,35 +138,46 @@ test(".gitignore keeps backups and raw exports out of the repository", () => {
 // client, listening-data layer) is isolated, persists no response and logs
 // nothing.
 // ---------------------------------------------------------------------
-const VAULT_FILES = ["js/lde/owner-auth.js", "js/lde/owner-client.js", "js/lde/device-admin.js", "js/lde/auth-callback.js",
+const VAULT_FILES = ["js/lde/owner-auth.js", "js/lde/owner-client.js", "js/lde/device-admin.js", "js/lde/auth-callback.js", "js/lde/owner-browser-state.js",
   ...readdirSync(path.join(ROOT, "js/listening-data")).filter((n) => n.endsWith(".js")).map((n) => `js/listening-data/${n}`)];
 const code = (f) => readFileSync(path.join(ROOT, f), "utf8").replace(/^\s*\/\/.*$/gm, "");
 
 test("the vault path persists no private response and logs nothing", () => {
   for (const f of VAULT_FILES) {
     const t = code(f);
-    assert.doesNotMatch(t, /\bindexedDB\b|\bcaches\.|\bdocument\.cookie\b|console\.(log|info|debug|table|dir)\b/, f);
+    assert.doesNotMatch(t, /\bcaches\.|\bdocument\.cookie\b|console\.(log|info|debug|table|dir)\b/, f);
+    if (f !== "js/lde/owner-browser-state.js") assert.doesNotMatch(t, /\bindexedDB\b/, f);
     // localStorage: the flag (a preference), and for the Magic Link the request
     // id (no secret) and the briefly parked one-time code (auth-callback.js).
     if (!["js/listening-data/flags.js", "js/lde/owner-auth.js", "js/lde/auth-callback.js"].includes(f))
       assert.doesNotMatch(t, /\blocalStorage\b/, `${f} must not use localStorage`);
     if (!["js/lde/owner-auth.js", "js/lde/auth-callback.js"].includes(f)) assert.doesNotMatch(t, /\bsessionStorage\b/, `${f} must not use sessionStorage`);
   }
-  // The flag is the only thing kept in localStorage: a preference, not data.
+  // The mode flag contains only a preference.
   assert.deepEqual([...code("js/listening-data/flags.js").matchAll(/setItem\(([^,]+),/g)].map((m) => m[1].trim()), ["LDE_FLAG_KEY"]);
-  // The session keeps one key, and never an access token.
+  // Tab storage holds only the refresh credential and pending PKCE verifier.
   const auth = code("js/lde/owner-auth.js");
   assert.deepEqual([...auth.matchAll(/setItem\(([^,]+),/g)].map((m) => m[1].trim()), ["OWNER_SESSION_KEY", "PENDING_KEY", "REQUEST_KEY"]);
-  // The verifier stays in this tab's sessionStorage; the shared localStorage gets the request id only.
-  assert.match(auth, /storage\?\.setItem\(PENDING_KEY, JSON\.stringify\(\{ id, verifier, expiresAt \}\)\)/);
+  assert.match(auth, /storage\.setItem\(PENDING_KEY, JSON\.stringify\(pending\)\)/);
   assert.match(auth, /local\?\.setItem\(REQUEST_KEY, JSON\.stringify\(\{ id, expiresAt \}\)\)/);
+  // Shared browser storage holds only the opt-in refresh credential, expiring
+  // standalone PKCE verifier and a sign-out revision. No access token or response.
+  const browser = code("js/lde/owner-browser-state.js");
+  assert.deepEqual([...browser.matchAll(/credentials\.write\(([A-Z_]+),/g)].map((m) => m[1]), ["REMEMBERED_KEY", "STANDALONE_PENDING_KEY"]);
+  assert.deepEqual([...browser.matchAll(/writeHint\(([A-Z_]+),/g)].map((m) => m[1]), ["REMEMBERED_KEY", "STANDALONE_PENDING_KEY", "SIGNOUT_KEY"]);
+  assert.match(browser, /writeHint\(REMEMBERED_KEY, \{ id, userId, revision \}\)/);
+  assert.match(browser, /writeHint\(STANDALONE_PENDING_KEY, \{ id, expiresAt, revision \}\)/);
+  assert.match(auth, /const record = \{ userId: session\.user\.id, refreshToken: session\.refresh_token \}/);
+  assert.match(auth, /browser\.remember\(\{ \.\.\.record, id, revision \}\)/);
+  assert.match(auth, /const pending = \{ id, verifier, expiresAt \}/);
+  assert.match(auth, /browser\.savePending\(\{ \.\.\.pending, revision \}\)/);
+  assert.doesNotMatch(browser, /access_token|\bfetch\(|\bresponse\b/);
   // The landing page parks only { id, code, expiresAt } under one key, and writes nothing else.
   const cb = code("js/lde/auth-callback.js");
   assert.deepEqual([...cb.matchAll(/\bwrite\(([^,]+), ([^,]+),/g)].map((m) => `${m[1]} ${m[2]}`), ["local HANDOFF_KEY", "local RESULT_KEY"]);
   // The outcome report carries no code or token: the id, a boolean and a fixed error code.
   assert.match(cb, /write\(local, RESULT_KEY, \{ id, ok: ok === true, code: ok \? null : \(ERROR_RE\.test\(code \|\| ""\) \? code : "link_error"\), expiresAt: now\(\) \+ HANDOFF_TTL_MS \}\)/);
   assert.match(cb, /write\(local, HANDOFF_KEY, \{ id, code, expiresAt: now\(\) \+ HANDOFF_TTL_MS \}\)/);
-  assert.match(auth, /writeStored\(\{ userId: session\.user\.id, refreshToken: session\.refresh_token \}\)/);
   // Every vault request bypasses the HTTP cache and sends no cookies.
   for (const f of ["js/lde/owner-auth.js", "js/lde/owner-client.js", "js/lde/device-admin.js"]) {
     const t = code(f);
