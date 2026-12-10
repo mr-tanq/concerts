@@ -12,8 +12,8 @@ the LDE.3a gate in ROADMAP.md, done by the owner on their own device.
 | Test transport (isolated PostgreSQL) | `scripts/lde/import/psql-transport.mjs` |
 | Tests | `scripts/lde/import/spotify-parser.test.mjs`, `scripts/lde/import/spotify-import-db.test.mjs` |
 
-**The Last.fm parser is deliberately not written.** It waits for the real
-export, so that its format is not guessed (LDE.2b).
+The Last.fm parser was written once the real export had been inspected:
+see [LASTFM_IMPORT.md](LASTFM_IMPORT.md) (LDE.3b).
 
 ## Input
 
