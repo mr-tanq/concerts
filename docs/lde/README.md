@@ -12,8 +12,9 @@ repository, its Pages site, or Actions logs.
 | [SCHEMA_BASELINE_AND_DRIFT.md](SCHEMA_BASELINE_AND_DRIFT.md) | Live-schema baseline, drift findings, the LDE.1a migrations |
 | [BACKUP_RESTORE.md](BACKUP_RESTORE.md) | Encrypted backup, verify, tested restore, prerequisites |
 | [CAPACITY.md](CAPACITY.md) | Free-plan limits, thresholds, the capacity check |
-| [PRODUCTION_DEPLOYMENT.md](PRODUCTION_DEPLOYMENT.md) | Production deployment of LDE.1a, LDE.1b, LDE.4b and LDE.5 (deployed 8 December 2026) and LDE.6b (reported deployed 9 December 2026, stage `lde6b`): checks, backup, apply and verify order, rollback, rehearsal; LDE.6 prerequisites; Companion history activation (section 11); LDE.6c listening history, prepared (section 12) |
+| [PRODUCTION_DEPLOYMENT.md](PRODUCTION_DEPLOYMENT.md) | Production deployment of LDE.1a, LDE.1b, LDE.4b and LDE.5 (deployed 8 December 2026) and LDE.6b (reported deployed 9 December 2026, stage `lde6b`): checks, backup, apply and verify order, rollback, rehearsal; LDE.6 prerequisites; Companion history activation (section 11); LDE.6c listening history (section 12); LDE.6d automatic processing, prepared, two-key activation (section 13) |
 | [SELF_INTEGRATION.md](SELF_INTEGRATION.md) | LDE.6 and LDE.6b: Self on the vault behind a flag; provider interface, owner sign-in, states and quality notes, dual-run parity report, privacy rules; the weekly artist series (benchmark, week basis, completeness, weekly parity); LDE.6c listening history in Self (raw versus canonical, §12) |
+| [AUTO_PROCESSING.md](AUTO_PROCESSING.md) | LDE.6d: automatic server-side rebuild and projection after uploads (pg_cron, staged blue/green with an atomic swap, batching, backoff, two-key activation, status, rollback, benchmark of full versus incremental) |
 | [PROJECTIONS.md](PROJECTIONS.md) | LDE.5 projections: statistics, rankings, habits, discovery, Wrapped mart, private concert affinity; rules, RPC API, storage, measurements |
 | [LISTENING_VAULT.md](LISTENING_VAULT.md) | LDE.1b schema, semantics, RPC API, verification, deployment |
 | [STORAGE_BENCHMARK.md](STORAGE_BENCHMARK.md) | Synthetic storage and timing measurements of the as-built vault |
@@ -65,6 +66,12 @@ is set, as it is in CI by `.github/workflows/lde-tests.yml`.
 | `supabase/ops/lde6b-rollback.sql` | Removes LDE.6b, back to the LDE.5 state (tested) |
 | `supabase/migrations/20261210090000_lde6c_listening_history.sql` | LDE.6c listening history: read-only owner RPC `lde_listening_history` over raw observations (prepared, not applied) |
 | `supabase/ops/lde6c-rollback.sql` | Removes LDE.6c, back to the LDE.6b state (tested) |
+| `supabase/migrations/20261211090000_lde6d_auto_processing.sql` | LDE.6d automatic processing: staged rebuild and projection by `lde.auto_tick` (pg_cron), owner switch and status RPCs; schedules and enables nothing (prepared, not applied) |
+| `supabase/ops/lde6d-rollback.sql` | Removes LDE.6d (unschedules its jobs), back to the LDE.6c state; the served dataset is untouched (tested) |
+| `supabase/ops/lde-auto-schedule.sql` | Activation key 1: the pg_cron jobs `lde-auto-process` (every 5 min) and `lde-auto-trim` (owner approval) |
+| `supabase/ops/lde-auto-owner.sql` | Activation key 2: turns processing on or off for one owner from the SQL editor (owner approval) |
+| `supabase/ops/lde-auto-unschedule.sql` | Emergency stop: removes the jobs; nothing is lost |
+| `supabase/ops/lde-auto-status.sql` | Read-only status: schedule, recent runs, per-owner phase, failures and codes, capacity |
 | `scripts/lde/bench/weekly-series-benchmark.mjs` | LDE.6b storage-versus-live benchmark at 305,600 synthetic observations |
 | `supabase/ops/lde1a-rollback.sql` | Undoes LDE.1a, back to the recorded baseline (tested) |
 | `supabase/ops/lde-deploy-verify.sql` | Read-only, stage-aware deployment verification (run before and after every step) |

@@ -30,12 +30,18 @@ validated:** battery behaviour (COMPANION_BATTERY.md R1–R7) and the 7-day
 soak (G7); no claim is made for either
 ([HISTORY_SYNC_ACTIVATION.md](HISTORY_SYNC_ACTIVATION.md)).
 
-**Next: LDE.6c Listening History** in Self, prepared and **not applied**:
+**LDE.6c Listening History** in Self (reported working on the owner's phone
+on 10 December 2026):
 a read-only, owner-only, paginated history straight from raw observations,
 so uploads show at once, each play labelled *Not yet reconciled* or
 *Canonical listen* ([SELF_INTEGRATION.md](SELF_INTEGRATION.md) §12,
-[PRODUCTION_DEPLOYMENT.md](PRODUCTION_DEPLOYMENT.md) §12). Automatic rebuilds
-are the separate task after it.
+[PRODUCTION_DEPLOYMENT.md](PRODUCTION_DEPLOYMENT.md) §12).
+
+**Next: LDE.6d automatic processing**, prepared and **not applied, not
+activated**: new uploads become canonical statistics on the server, with no
+browser or phone involved and the previous dataset served until the new one
+is complete ([AUTO_PROCESSING.md](AUTO_PROCESSING.md),
+[PRODUCTION_DEPLOYMENT.md](PRODUCTION_DEPLOYMENT.md) §13).
 
 | Phase | Scope | Status | Production gate |
 |---|---|---|---|
@@ -51,8 +57,8 @@ are the separate task after it.
 | **LDE.5** | Projections from the active build: daily, monthly, yearly and all-time statistics; artist, track and album rankings; measured listening time; habits; discovery; Wrapped mart; private concert affinity; coverage and provenance reporting. Local time zones, deterministic hashes, resumable bounded steps, per-run partitions. Tested on 305,600 synthetic observations; [PROJECTIONS.md](PROJECTIONS.md) | **Deployed** 8 Dec 2026 (both migrations; empty vault, no build) | Passed: fresh backup, 24/24 checks at stage `lde5`, Mirror and Ambient Remote manual test. Use: after the first real import (LDE.3a), totals reconcile with the source files, and per-artist and weekly parity with the public snapshot (LDE.6) |
 | **LDE.6** | Self and Insights integration (flagged, dual-run preparation): unified listening-data provider (snapshot and private vault), owner sign-in separate from Spotify and Companion credentials, adapters for the existing UI, local private parity report, quality notes (coverage, stale projections, unreconciled sources, missing duration, empty vault), snapshot fallback, in-memory per-owner cache cleared on sign-out; [SELF_INTEGRATION.md](SELF_INTEGRATION.md) | **Prepared** (no migration; flag `lm_flag_lde_self` off by default). Hero, rankings and artist sheets can read the vault; stories, timeline and Insights stay on the snapshot until LDE.6b is applied and projected. Hardened: session epochs, one projection per dataset, truncated indexes never read as zero. **No parity is claimed** | Enable `shadow` for the owner: Supabase email sign-in configured (signups off). Switch to `lde`: after LDE.3a/3b imports and LDE.3c reconciliation, the parity report shows matching totals, per-artist and yearly counts; public view per D1 |
 | **LDE.6b** | Weekly artist series for stories (editorial moments), the Listening Timeline and Insights: per-run compact weekly table chosen by benchmark (4.34 MB, 15.2 B/listen at 305,600 observations), projection `p2`, owner-only paged RPC `lde_weekly_artist_series` in Sunday 12:00 UTC weeks (the legacy snapshot's), capacity cap per page, all-or-nothing client read, uncovered weeks never zero, weekly per-artist parity with top-40 snapshot truncation; [SELF_INTEGRATION.md](SELF_INTEGRATION.md) §11 | **Deployed** (reported by the owner 9 Dec 2026, stage `lde6b`, 25/25 checks); flag off | Project again after the first build. Switching to `lde` still waits for LDE.3a/3b and LDE.3c |
-| **LDE.6c** | Listening History in Self: read-only owner RPC `lde_listening_history` over raw observations (keyset pages, local days with whole-day totals labelled raw and provisional (unmeasured time never zero), date and source filters, latest sync time), each play labelled raw/*not yet reconciled* or canonical with its qualification; skipped and short plays kept distinct; artwork only when hosted on the site, otherwise monograms (no third-party requests); memory-only client; [SELF_INTEGRATION.md](SELF_INTEGRATION.md) §12 | **Prepared** (migration, rollback, verification check, privacy and pagination tests; **not applied**) | Owner approval, fresh backup, apply and verify at stage `lde6c` (PRODUCTION_DEPLOYMENT.md §12) |
-| LDE.6d | Automatic rebuilds after uploads | Not started (next separate task) | — |
+| **LDE.6c** | Listening History in Self: read-only owner RPC `lde_listening_history` over raw observations (keyset pages, local days with whole-day totals labelled raw and provisional (unmeasured time never zero), date and source filters, latest sync time), each play labelled raw/*not yet reconciled* or canonical with its qualification; skipped and short plays kept distinct; artwork only when hosted on the site, otherwise monograms (no third-party requests); memory-only client; [SELF_INTEGRATION.md](SELF_INTEGRATION.md) §12 | **Prepared** (migration, rollback, verification check, privacy and pagination tests; **not applied**) | Owner approval, fresh backup, apply and verify at stage `lde6c` (PRODUCTION_DEPLOYMENT.md §12). Reported by the owner on 10 Dec 2026: Companion synchronisation, Listening History and installed-PWA sign-in work on the owner's phone |
+| **LDE.6d** | Automatic server-side processing after uploads: `lde.auto_tick` (pg_cron, every 5 min) runs the existing build and projection engines in bounded units with a commit per unit; staged blue/green build and staged projection, then ONE swap transaction, so the last consistent dataset is served until its replacement is complete; batching (quiet 15 min, at most hourly, max wait 4 h), resumable, one tick at a time, backoff and halt, capacity guard; owner status RPC; ops schedule/stop/status scripts; full-versus-incremental benchmark at 305,600 observations; [AUTO_PROCESSING.md](AUTO_PROCESSING.md) | **Prepared** (migration, rollback, verification check, ops scripts, DB tests; **not applied, not scheduled, not enabled**) | Owner approval, fresh backup, apply and verify at stage `lde6d` (PRODUCTION_DEPLOYMENT.md §13); then, separately approved, key 1 (schedule) and key 2 (owner switch) |
 | LDE.7 | Wrapped | Not started | Owner review |
 | LDE.8 | Multi-user decision gate | — | — |
 | LDE.P | Public snapshot privacy (P0 done; P1–P5 in PUBLIC_SNAPSHOT_PRIVACY.md) | P0 done | Per stage |
@@ -61,8 +67,9 @@ are the separate task after it.
 
 - No production migration was applied beyond LDE.1a, LDE.1b, LDE.4b and
   LDE.5 (deployed by the owner on 8 December 2026) and LDE.6b (reported
-  deployed on 9 December 2026). LDE.6 has no migration; LDE.6c is prepared,
-  not applied.
+  deployed on 9 December 2026). LDE.6 has no migration; LDE.6c was prepared
+  here (its production state is as reported by the owner); LDE.6d is
+  prepared, not applied, not scheduled and not enabled.
 - No credential was created or changed.
 - No personal listening history was uploaded by this work; the owner's own
   Companion uploads (from 10 December 2026) never pass through the

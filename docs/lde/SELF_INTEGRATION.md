@@ -639,10 +639,47 @@ become monograms). `scripts/lde-privacy-guard.test.mjs`: the view makes no
 request of its own, stores nothing, is imported only by the bridge, names no
 third-party host, and app.js's history artwork is same-origin only.
 
-## 13. Not done
+## 13. Automatic processing (LDE.6d): what Self sees
 
-- LDE.6c adds a migration, a rollback and a verification check, all **not
-  applied** to production. No production change. No automatic rebuild.
+LDE.6d ([AUTO_PROCESSING.md](AUTO_PROCESSING.md)) rebuilds and re-projects
+on the server after uploads. **No client change is required and none is
+made by LDE.6d** (the Listening History UI is being simplified separately;
+this work does not touch `js/listening-data/listening-history.js` or its
+styles). What a client can rely on:
+
+- Statistics never disappear during processing: every projection read keeps
+  serving the previous build and its projection until one transaction swaps
+  in the new pair. `lde_projection_not_ready` therefore only appears before
+  the very first projection, as before.
+- After a swap, `build_id`, `projection_run_id` and `projection_hash` in
+  `meta` change. The owner client already refuses to serve a cached
+  response from another projection (it compares all three) and its
+  `lde_projection_status` read is never cached, so the existing refresh
+  path picks the new dataset up; no polling is added.
+- Listening history plays move from *Not yet reconciled* to *Canonical
+  listen* at the swap, as after a manual build.
+- Optional, read-only status for a later UI (owner-only RPC, authenticated):
+  `lde_auto_status()` → `{ enabled, timezone, quiet_minutes,
+  min_interval_minutes, max_wait_minutes, phase
+  (idle|building|projecting|swapping|cleanup), halted, due
+  (null|rebuild|project), inputs_changed, unreconciled_plays, progress
+  (null or { started_at, units, build_windows_done/total,
+  projection_steps_done/total }), serving { build_id, build_completed_at,
+  projection_run_id, projection_completed_at, projection_timezone },
+  last_success_at, last_duration_ms, consecutive_failures, last_error (a
+  code such as lde_capacity_projected_stop), next_attempt_at, last_tick_at,
+  recent [{ at, action, ms, code }] }`. It holds ids, phases, counts and
+  codes only. It is deliberately **not** in the owner client's allowlist
+  yet; adding it (and any wording such as *Updating statistics…*) is a UI
+  decision for whoever owns that screen, reviewed against the privacy guard.
+  `lde_auto_configure` (turning processing on or off, with a confirmation
+  phrase) is an owner/admin action and should stay out of Self.
+
+## 14. Not done
+
+- LDE.6c adds a migration, a rollback and a verification check. LDE.6d
+  adds a migration, a rollback, ops scripts and a verification check, all
+  **not applied** and **not activated** in production.
 - The flag stays `off` by default; concert features keep the snapshot.
 - No import, no synchronisation activation, no public snapshot removal.
 - No new key, credential, dependency or cost; no Paperworld change.

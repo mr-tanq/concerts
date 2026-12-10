@@ -1,4 +1,4 @@
-// Production deployment rehearsal: LDE.1a -> LDE.1b -> LDE.4b -> LDE.5 -> LDE.6b -> LDE.6c on the recorded
+// Production deployment rehearsal: LDE.1a -> LDE.1b -> LDE.4b -> LDE.5 -> LDE.6b -> LDE.6c -> LDE.6d on the recorded
 // production baseline, configured like production (postgres's search_path),
 // exactly as the owner will run it (one file at a time, each one transaction),
 // with supabase/ops/lde-deploy-verify.sql after every step, the relay and
@@ -26,9 +26,11 @@ const M = {
     "supabase/migrations/20261208130000_lde5_coverage_report_plan.sql"],
   lde6b: ["supabase/migrations/20261209090000_lde6b_weekly_artist_series.sql"],
   lde6c: ["supabase/migrations/20261210090000_lde6c_listening_history.sql"],
+  lde6d: ["supabase/migrations/20261211090000_lde6d_auto_processing.sql"],
 };
 const STAGES = Object.keys(M);
 const ROLLBACK = {
+  lde6d: "supabase/ops/lde6d-rollback.sql",
   lde6c: "supabase/ops/lde6c-rollback.sql",
   lde6b: "supabase/ops/lde6b-rollback.sql",
   lde5: "supabase/ops/lde5-rollback.sql",
@@ -91,6 +93,7 @@ test("LDE production deployment rehearsal", { skip }, async (t) => {
   const relayAt = {};
   let lde5Dump = null;   // the schema as deployed at LDE.5, for the LDE.6b rollback comparison
   let lde6bDump = null;  // ... at LDE.6b, for the LDE.6c rollback comparison
+  let lde6cDump = null;  // ... at LDE.6c, for the LDE.6d rollback comparison
 
   for (const stage of STAGES) {
     await t.test(`deploy ${stage}: applies cleanly, verifies, relay unchanged`, () => {
@@ -99,6 +102,7 @@ test("LDE production deployment rehearsal", { skip }, async (t) => {
       sizes[stage] = dbBytes(c, prod);
       if (stage === "lde5") lde5Dump = schemaDump(c, prod);
       if (stage === "lde6b") lde6bDump = schemaDump(c, prod);
+      if (stage === "lde6c") lde6cDump = schemaDump(c, prod);
       // The relay and ambient remote behave exactly as on the baseline, on a
       // fresh database at this stage (same seed, same calls).
       const name = `relay_${stage}`;
@@ -111,7 +115,7 @@ test("LDE production deployment rehearsal", { skip }, async (t) => {
   }
 
   await t.test("capacity: the empty vault adds well under 2 MB", () => {
-    const added = (sizes.lde6c - sizes.baseline) / 1048576;
+    const added = (sizes.lde6d - sizes.baseline) / 1048576;
     assert.ok(added < 2, `added ${added.toFixed(2)} MB`);
     const cap = c.sql(readFileSync(path.join(REPO_ROOT, "supabase/ops/capacity-check.sql"), "utf8"), { db: prod, json: true });
     assert.equal(cap.status, "ok");
@@ -125,6 +129,15 @@ test("LDE production deployment rehearsal", { skip }, async (t) => {
     const err = c.asError("anon", `select public.lde_device_upload('00000000-0000-4000-8000-000000000001', ${lit("ab".repeat(32))}, '[]'::jsonb);`, { db: prod }) || "";
     assert.match(err, /lde_device_unauthorized/);
     assert.equal(verify(c, prod).lde4b_ingestion_disabled.ok, true);
+  });
+
+  await t.test("automatic processing stays off after deployment: no job, no owner enabled, a tick does nothing", () => {
+    const rows = verify(c, prod);
+    assert.match(rows.lde6d_auto_schedule.detail, /cron job: (pg_cron not installed|none);/);
+    assert.match(rows.lde6d_auto_schedule.detail, /owners enabled: 0; halted: 0/);
+    c.sql(`call lde.auto_tick(0);`, { db: prod });
+    assert.equal(Number(c.sql(`select count(*) from lde.auto_state`, { db: prod })), 0);
+    assert.equal(Number(c.sql(`select count(*) from lde.builds`, { db: prod })), 0);
   });
 
   await t.test("a migration that fails part-way leaves nothing behind (one transaction)", () => {
@@ -165,6 +178,8 @@ test("LDE production deployment rehearsal", { skip }, async (t) => {
         language sql immutable set search_path = pg_catalog, pg_temp as $$ select array['proj_day'] $$;`,
       // LDE.6c half-applied: the RPC without its helper.
       "lde6c_listening_history": "drop function lde._history_q1(lde.source_kind, integer, integer, smallint) cascade;",
+      // LDE.6d: the tick must run as its caller (the job owner), never as definer.
+      "lde6d_auto_processing": "alter procedure lde.auto_tick(integer) security definer;",
     };
     for (const [check, sql] of Object.entries(broken)) {
       // Break, verify (in the same transaction, so the change is visible), roll back.
@@ -173,10 +188,13 @@ test("LDE production deployment rehearsal", { skip }, async (t) => {
       assert.ok(row && row.split("|")[1] === "f", `${check} must fail after: ${sql}`);
       assert.ok(out.startsWith("ALL|f|"), check);
     }
-    assertAllOk(verify(c, prod), "lde6c");
+    assertAllOk(verify(c, prod), "lde6d");
   });
 
-  await t.test("rollback chain: 6c -> 6b -> 5 -> 4b -> 1b -> 1a returns exactly to the baseline schema", () => {
+  await t.test("rollback chain: 6d -> 6c -> 6b -> 5 -> 4b -> 1b -> 1a returns exactly to the baseline schema", () => {
+    c.loadFile(ROLLBACK.lde6d, prod);
+    assertAllOk(verify(c, prod), "lde6c");
+    assert.equal(schemaDump(c, prod), lde6cDump, "LDE.6d rollback: schema identical to LDE.6c as deployed");
     c.loadFile(ROLLBACK.lde6c, prod);
     assertAllOk(verify(c, prod), "lde6b");
     assert.equal(schemaDump(c, prod), lde6bDump, "LDE.6c rollback: schema identical to LDE.6b as deployed");
@@ -196,7 +214,7 @@ test("LDE production deployment rehearsal", { skip }, async (t) => {
 
   await t.test("re-deployment after a full rollback works", () => {
     for (const s of STAGES) for (const f of M[s]) c.loadFile(f, prod);
-    assertAllOk(verify(c, prod), "lde6c");
+    assertAllOk(verify(c, prod), "lde6d");
   });
 
   await t.test("re-running an applied migration is refused without damage", () => {
@@ -205,9 +223,10 @@ test("LDE production deployment rehearsal", { skip }, async (t) => {
     assert.ok(c.sqlError(readFileSync(path.join(REPO_ROOT, M.lde5[0]), "utf8"), { db: prod }));
     assert.ok(c.sqlError(readFileSync(path.join(REPO_ROOT, M.lde6b[0]), "utf8"), { db: prod }));
     assert.ok(c.sqlError(readFileSync(path.join(REPO_ROOT, M.lde6c[0]), "utf8"), { db: prod }));
-    assertAllOk(verify(c, prod), "lde6c");
+    assert.ok(c.sqlError(readFileSync(path.join(REPO_ROOT, M.lde6d[0]), "utf8"), { db: prod }));
+    assertAllOk(verify(c, prod), "lde6d");
     // The LDE.5 follow-up only replaces function bodies: running it again is harmless.
     c.loadFile(M.lde5[1], prod);
-    assertAllOk(verify(c, prod), "lde6c");
+    assertAllOk(verify(c, prod), "lde6d");
   });
 });

@@ -264,12 +264,25 @@ test("LDE.1b hardening", { skip }, async (t) => {
   });
 
   await t.test("temp objects: no lde function uses temporary objects; all pin search_path with pg_temp LAST", () => {
-    const fns = c.sql(`select json_agg(json_build_object('f', n.nspname || '.' || p.proname, 'cfg', p.proconfig,
+    const fns = c.sql(`select json_agg(json_build_object('f', n.nspname || '.' || p.proname, 'cfg', p.proconfig, 'kind', p.prokind,
+          'definer', p.prosecdef, 'src', case when p.prokind = 'p' then p.prosrc end,
           'temp', p.prosrc ~* '(pg_temp\\.|temporary|create\\s+temp\\s)'))
         from pg_proc p join pg_namespace n on n.oid = p.pronamespace
         where n.nspname = 'lde' or (n.nspname = 'public' and p.proname like 'lde\\_%')`, { db, json: true });
     assert.ok(fns.length >= 30, `found ${fns.length}`);
     for (const f of fns) {
+      if (f.f === "lde.auto_tick") {
+        // LDE.6d: a procedure that COMMITs cannot carry a SET clause (nor be
+        // SECURITY DEFINER). It runs as its caller (the pg_cron job owner,
+        // never an API role) and pins the same search_path, pg_temp last,
+        // at the start of the call and of every transaction.
+        assert.equal(f.kind, "p");
+        assert.equal(f.definer, false);
+        assert.equal(f.cfg, null);
+        assert.equal((f.src.match(/set_config\('search_path', 'pg_catalog, pg_temp', true\)/g) || []).length, 2, f.f);
+        assert.equal(f.temp, false, `${f.f} references a temporary object`);
+        continue;
+      }
       assert.deepEqual(f.cfg, ["search_path=pg_catalog, pg_temp"], f.f);
       assert.equal(f.temp, false, `${f.f} references a temporary object`);
     }

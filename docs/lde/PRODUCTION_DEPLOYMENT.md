@@ -417,3 +417,73 @@ identical to LDE.6b's (also in `listening-history.test.mjs`).
 
 History (optional):
 `insert into supabase_migrations.schema_migrations (version, name) values ('20261210090000', 'lde6c_listening_history') on conflict do nothing;`
+
+## 13. LDE.6d automatic processing (prepared, NOT applied, NOT activated)
+
+Design, behaviour, benchmark and failure handling:
+[AUTO_PROCESSING.md](AUTO_PROCESSING.md). It adds three small tables
+(settings, status and a code-only log of at most 200 rows per owner), one
+procedure `lde.auto_tick` and two owner RPCs (`lde_auto_configure`,
+`lde_auto_status`). **The migration schedules nothing and enables nothing.**
+Activation needs two separate, explicit owner steps (the two keys), each
+reversible on its own.
+
+**Deployment** (after LDE.6c, on the same terms: explicit owner approval, a
+fresh verified backup first (section 2), one transaction):
+
+| # | Run | Expected `stage` | Then |
+|---|---|---|---|
+| 0 | `lde-deploy-verify.sql` | `lde6c`, ALL true (`lde6d_auto_processing` passes trivially before LDE.6d) | Stop if not |
+| 1 | `20261211090000_lde6d_auto_processing.sql` | `lde6d`, ALL true (40 `lde_*` RPCs); `lde6d_auto_schedule` reads *pg_cron not installed* (or *none*), *owners enabled: 0* | Relay live check (section 4); advisors |
+
+Expected advisor change: `authenticated_security_definer_function_executable`
+for the two RPCs, by design (owner-only through `lde._owner()`, fail
+closed). The procedure is not executable by any API role. Capacity:
+unchanged (empty tables).
+
+**Activation** (only after a separate approval; either key alone does
+nothing):
+
+1. *Key 1, the schedule.* Enable the `pg_cron` extension (Dashboard →
+   Database → Extensions; free on every plan), then run
+   `supabase/ops/lde-auto-schedule.sql`: a job `lde-auto-process` every
+   5 minutes (`call lde.auto_tick(20000)`) and a daily `lde-auto-trim` of
+   its own run history. With no owner enabled, a run reads two small
+   tables and ends.
+2. *Key 2, the owner.* `supabase/ops/lde-auto-owner.sql` (owner id and,
+   if Self has never been projected, the time zone filled in), or the
+   signed-in owner calls `lde_auto_configure(true, '<time zone>', p_confirm
+   => 'ENABLE AUTOMATIC PROCESSING')`.
+
+**Post-activation verification (owner, read-only):**
+
+1. `supabase/ops/lde-auto-status.sql`: the schedule; the last runs all
+   `succeeded`, each a few hundred milliseconds when nothing is due; the
+   owner's row `enabled=true`, `halted=false`, `failures=0`.
+2. After the next Companion upload: within quiet + one tick (default about
+   20 minutes; at most `max_wait` 4 hours while uploads keep arriving),
+   the status row shows `last_success` and `phase=idle`; Self statistics
+   include the new plays; Listening history shows them as canonical.
+   Statistics never disappear while it runs (the previous dataset is served
+   until the swap).
+3. `lde-deploy-verify.sql`: stage `lde6d`, ALL true; `lde6d_auto_schedule`
+   shows the schedule and *owners enabled: 1; halted: 0*.
+4. Mirror, the Ambient Remote and Companion uploads work as before.
+
+**Emergency stop:** `supabase/ops/lde-auto-unschedule.sql` (removes both
+jobs; a running tick finishes its current unit and the next never starts;
+nothing is lost and the served dataset stays). Per owner: enabled = false
+(`lde-auto-owner.sql` with `v_enable := false`, or `lde_auto_configure(false)`).
+
+**Rollback:** `supabase/ops/lde6d-rollback.sql` unschedules the jobs (if
+pg_cron is installed; the extension itself stays), drops staged projection
+runs that never became active, then the procedure, functions, RPCs and the
+three tables. The served build and projection and everything imported,
+uploaded or decided are untouched. The verification then shows stage
+`lde6c`, ALL true. The chain is now 6d → 6c → 6b → 5 → 4b → 1b → 1a,
+rehearsed in CI (`deploy-rehearsal.test.mjs`), with the schema after the 6d
+rollback identical to LDE.6c's (also in `auto-processing.test.mjs`, which
+rolls back mid-projection).
+
+History (optional):
+`insert into supabase_migrations.schema_migrations (version, name) values ('20261211090000', 'lde6d_auto_processing') on conflict do nothing;`

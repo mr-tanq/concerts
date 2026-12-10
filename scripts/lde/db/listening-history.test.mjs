@@ -348,7 +348,7 @@ test("LDE.6c rollback returns to LDE.6b exactly; re-applying works", { skip }, a
     const ref = c.createDb("ref6b");
     c.bootstrap(ref, { upTo: "20261209090000_lde6b_weekly_artist_series.sql" });
     const db = c.createDb("rb6c");
-    c.bootstrap(db);
+    c.bootstrap(db, { upTo: "20261210090000_lde6c_listening_history.sql" });
     const m6c = listMigrations().filter((m) => m.includes("_lde6c_"));
     assert.equal(m6c.length, 1);
     c.sql(`insert into auth.users(id) values (${lit(A)});`, { db });

@@ -154,7 +154,7 @@ test("PostgreSQL 18 client -> 17 server: encrypted backup and restore", { skip }
     assert.equal(restored.active_build.metrics.listens_hash, build.metrics.listens_hash);
     const rows = verifyRows(c, dst);
     assert.deepEqual(Object.entries(rows).filter(([, x]) => !x.ok).map(([k, x]) => `${k}: ${x.detail}`), []);
-    assert.equal(rows.stage.detail, "lde6c", "every prepared migration is bootstrapped, LDE.6c included");
+    assert.equal(rows.stage.detail, "lde6d", "every prepared migration is bootstrapped, LDE.6d included");
     assert.match(rows.lde4b_ingestion_disabled.detail, /ingestion on: 0, active devices: 0, pairing codes: 0/);
   });
 });
