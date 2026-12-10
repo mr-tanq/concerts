@@ -9,14 +9,14 @@
 // Cross-origin calls (GitHub API, Supabase relay, Spotify, Last.fm, fonts)
 // are never touched: they pass straight through to the browser.
 
-const CACHE = "lm-shell-v2";
+const CACHE = "lm-shell-v3";
 
 self.addEventListener("install", () => self.skipWaiting());
 
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     for (const key of await caches.keys()) {
-      if (key !== CACHE) await caches.delete(key);
+      if (key.startsWith("lm-shell-") && key !== CACHE) await caches.delete(key);
     }
     await self.clients.claim();
   })());
@@ -34,8 +34,10 @@ self.addEventListener("fetch", (event) => {
   }
 
   const isPage = req.mode === "navigate";
-  // One offline copy of the page, keyed without its query string (the
-  // Spotify login lands here with ?code=… and that must not be stored).
+  const isVaultCallback = isPage && (url.searchParams.has("lm_vault_auth")
+    || (!url.searchParams.has("state") && (url.searchParams.has("code") || url.searchParams.has("error_code"))));
+  // Keep the offline shell under a query-free key. Vault callbacks can use
+  // that shell offline, but their credential-bearing responses never enter it.
   const pageKey = new URL("./", self.location).href;
 
   event.respondWith((async () => {
@@ -44,9 +46,9 @@ self.addEventListener("fetch", (event) => {
       // unchanged), never the browser's heuristic HTTP cache. A navigation
       // request can't be re-issued with options, so it's rebuilt from its URL.
       const fresh = isPage
-        ? await fetch(new Request(req.url, { cache: "no-cache", credentials: "same-origin" }))
+        ? await fetch(new Request(req.url, { cache: isVaultCallback ? "no-store" : "no-cache", credentials: "same-origin" }))
         : await fetch(req, { cache: req.cache === "no-store" ? "no-store" : "no-cache" });
-      if (fresh.ok && fresh.type === "basic") {
+      if (!isVaultCallback && fresh.ok && fresh.type === "basic") {
         const copy = fresh.clone();
         event.waitUntil(caches.open(CACHE).then((c) => c.put(isPage ? pageKey : req, copy)).catch(() => {}));
       }

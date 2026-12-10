@@ -24,15 +24,13 @@ const ERROR_TEXT = {
   rate_limited: "Too many attempts. Try again in a few minutes.",
   rejected: "That code was not accepted.",
   network: "No connection.",
-  storage: "This browser blocks storage for this site, so a sign-in link can't be completed here.",
+  storage: "Sign-in storage is unavailable. Try again with Remember me off.",
   unsupported: "This browser can't create a secure sign-in link.",
   link_invalid: "That sign-in link was not accepted. Request a new one.",
   link_expired: "That sign-in request is more than an hour old. Request a new one.",
   no_request: "Request a sign-in link first.",
 };
-const LINK_SENT = "If that is the owner's address, a sign-in link is on its way. Open it on this device, in this browser " +
-  "(on Android: in Chrome, or whichever browser this page is open in). This tab finishes signing in when you come back to it. " +
-  "The link works once, for an hour; asking again replaces it.";
+const LINK_SENT = "If this is the owner email, a link is on its way. Open it in Chrome on this device, then return to Listening Mirror.";
 
 /**
  * @param {HTMLElement} box
@@ -41,6 +39,7 @@ const LINK_SENT = "If that is the owner's address, a sign-in link is on its way.
 export function mountVaultSettings(box, { el, esc, data, reload = () => location.reload() }) {
   const { auth } = data;
   let email = "";
+  let remember = false;
   // Companion history (pairing, devices, pause): mounted once, kept across redraws.
   const historyBox = el(`<div data-history></div>`);
   if (data.devices) mountHistorySettings(historyBox, { el, esc, admin: data.devices, auth });
@@ -59,7 +58,7 @@ export function mountVaultSettings(box, { el, esc, data, reload = () => location
     box.innerHTML = "";
     box.appendChild(el(`
       <div>
-        <p class="footnote">Preview. Self can read your private Listening Vault instead of the public snapshot. Sign-in is separate from Spotify and the Android companion, lasts for this tab only, and nothing read from the vault is stored on this device.</p>
+        <p class="footnote">Preview. Sign in to read your private Listening Vault in Self.</p>
         <div class="explore-modes" role="radiogroup" aria-label="Listening Vault preview">
           ${[["off", "Off"], ["shadow", "Compare only"], ["lde", "Use the vault"]].map(([m, label]) =>
             `<button type="button" class="explore-mode ${data.mode === m ? "on" : ""}" role="radio" aria-checked="${data.mode === m}" data-mode="${m}">${label}</button>`).join("")}
@@ -76,10 +75,11 @@ export function mountVaultSettings(box, { el, esc, data, reload = () => location
           <div data-report></div>
           <div data-history-slot></div>` : `
           <div class="field"><label for="vault-email">Owner email</label><input id="vault-email" type="email" autocomplete="email" value="${esc(email)}" /></div>
+          ${auth.canRemember?.() ? `<p class="footnote"><label><input id="vault-remember" type="checkbox" ${remember ? "checked" : ""} /> Remember me on this device</label><br />Use only on a trusted personal device.</p>` : ""}
           <div class="act-row" style="padding-left:0;padding-right:0;gap:28px">
             <button type="button" class="plain-act is-primary" data-act="link">Email me a sign-in link</button>
           </div>
-          ${auth.hasPendingLink?.() ? `<p class="footnote">Waiting for the sign-in link. Open it in this browser; this tab finishes signing in when you come back to it.</p>` : ""}
+          ${auth.hasPendingLink?.() ? `<p class="footnote">Waiting for the email link. Open it, then return here.</p>` : ""}
           <details>
             <summary class="footnote">The email shows a 6-digit code instead?</summary>
             <div class="field"><label for="vault-code">Code</label><input id="vault-code" type="text" inputmode="numeric" autocomplete="one-time-code" /></div>
@@ -91,27 +91,28 @@ export function mountVaultSettings(box, { el, esc, data, reload = () => location
     const status = box.querySelector("[data-status]");
     const fail = (e) => { status.textContent = ERROR_TEXT[e?.code] || "That didn't work."; status.className = "status bad"; };
     if (note) { status.textContent = note.text; status.className = note.bad ? "status bad" : "status"; note = null; }
-    box.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => {
+    box.querySelector("#vault-remember")?.addEventListener("change", (ev) => { remember = ev.target.checked; });
+    box.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", async () => {
       if (b.dataset.mode === data.mode) return;
       writeLdeMode(b.dataset.mode);
-      if (b.dataset.mode === "off") void auth.signOut();
+      if (b.dataset.mode === "off") await auth.signOut();
       reload();
     }));
     box.querySelector('[data-act="link"]')?.addEventListener("click", async (ev) => {
       const button = ev.currentTarget;
       email = box.querySelector("#vault-email").value.trim();
       button.disabled = true;
-      try { await auth.requestLink(email); status.textContent = LINK_SENT; status.className = "status"; }
+      try { await auth.requestLink(email, { remember }); status.textContent = LINK_SENT; status.className = "status"; }
       catch (e) { fail(e); }
       finally { button.disabled = false; }
     });
     box.querySelector('[data-act="verify"]')?.addEventListener("click", async () => {
       email = box.querySelector("#vault-email").value.trim();
-      try { await auth.verifyCode(email, box.querySelector("#vault-code").value); await data.refreshNow(); draw(); }
+      try { await auth.verifyCode(email, box.querySelector("#vault-code").value, { remember }); await data.refreshNow(); draw(); }
       catch (e) { fail(e); }
     });
     box.querySelector('[data-act="refresh"]')?.addEventListener("click", async () => { await data.refreshNow(); draw(); });
-    box.querySelector('[data-act="signout"]')?.addEventListener("click", async () => { await auth.signOut(); draw(); });
+    box.querySelector('[data-act="signout"]')?.addEventListener("click", async () => { remember = false; await auth.signOut(); draw(); });
     box.querySelector('[data-act="report"]')?.addEventListener("click", () => renderReport(box.querySelector("[data-report]"), data.report, { el, esc }));
   };
   draw();

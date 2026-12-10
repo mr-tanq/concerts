@@ -12,11 +12,13 @@ test("the service worker stays alive until an offline page is cached", async () 
   const write = new Promise((resolve) => { finishWrite = resolve; });
   const response = { ok: true, type: "basic", clone: () => ({ body: "offline shell" }) };
   let online = true;
+  let networkRequest;
 
   runInNewContext(readFileSync(new URL("../sw.js", import.meta.url), "utf8"), {
     URL, Request,
     self: { location, addEventListener: (type, handler) => handlers.set(type, handler) },
-    fetch: async () => {
+    fetch: async (request) => {
+      networkRequest = request;
       if (!online) throw new Error("offline");
       return response;
     },
@@ -29,7 +31,7 @@ test("the service worker stays alive until an offline page is cached", async () 
   let result;
   const lifetime = [];
   const event = {
-    request: { url: `${page}?code=synthetic`, method: "GET", mode: "navigate" },
+    request: { url: `${page}?view=archive`, method: "GET", mode: "navigate" },
     respondWith: (promise) => { result = promise; },
     waitUntil: (promise) => lifetime.push(promise),
   };
@@ -40,6 +42,12 @@ test("the service worker stays alive until an offline page is cached", async () 
   finishWrite();
   await lifetime[0];
   assert.deepEqual([...entries.keys()], [page]);
+
+  event.request.url = `${page}?lm_vault_auth=synthetic&code=synthetic`;
+  handlers.get("fetch")(event);
+  assert.equal(await result, response);
+  assert.equal(networkRequest.cache, "no-store");
+  assert.equal(lifetime.length, 1, "the auth response is never written to Cache Storage");
 
   online = false;
   handlers.get("fetch")(event);

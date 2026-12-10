@@ -5,7 +5,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
-import { createOwnerAuth, OWNER_SESSION_KEY } from "../js/lde/owner-auth.js";
+import { createOwnerAuth, OWNER_SESSION_KEY, LINK_TTL_MS } from "../js/lde/owner-auth.js";
+import { REMEMBERED_KEY, STANDALONE_PENDING_KEY, SIGNOUT_KEY } from "../js/lde/owner-browser-state.js";
 import {
   captureVaultAuthCallback, takeHandoff, handoffWaiting, sweepHandoff, callbackUrl, landingStatus, reportHandoffResult,
   CALLBACK_PARAM, PENDING_KEY, REQUEST_KEY, HANDOFF_KEY, RESULT_KEY, HANDOFF_TTL_MS, CALLBACK_TEXT,
@@ -35,8 +36,13 @@ function fakeAuthServer({ users = { "owner@example.invalid": "user-a", "other@ex
   const requests = [];
   const flows = new Map(); // auth code -> { uid, challenge, used }
   const links = [];        // what the email would contain: { email, redirectTo, challenge }
+  const refreshTokens = new Map();
   let n = 0;
-  const session = (uid) => ({ access_token: `access-${uid}-${++n}`, refresh_token: `refresh-${uid}-${n}`, expires_in: 3600, user: { id: uid } });
+  const session = (uid) => {
+    const value = { access_token: `access-${uid}-${++n}`, refresh_token: `refresh-${uid}-${n}`, expires_in: 3600, user: { id: uid } };
+    refreshTokens.set(value.refresh_token, uid);
+    return value;
+  };
   const fetch = async (url, init) => {
     const body = init.body ? JSON.parse(init.body) : null;
     requests.push({ url, init, body });
@@ -52,6 +58,16 @@ function fakeAuthServer({ users = { "owner@example.invalid": "user-a", "other@ex
       f.used = true;   // single use, whatever the verifier
       if (b64url(createHash("sha256").update(body.code_verifier).digest()) !== f.challenge) return json(400, { msg: "code challenge does not match" });
       return json(200, session(f.uid));
+    }
+    if (u.searchParams.get("grant_type") === "refresh_token") {
+      const uid = refreshTokens.get(body.refresh_token);
+      if (!uid) return json(400, { error_code: "refresh_token_already_used" });
+      refreshTokens.delete(body.refresh_token);
+      return json(200, session(uid));
+    }
+    if (u.pathname.endsWith("/auth/v1/verify")) {
+      const uid = users[body.email];
+      return uid && body.token === "123456" ? json(200, session(uid)) : json(403, {});
     }
     if (u.pathname.endsWith("/auth/v1/logout")) return { ok: true, status: 204, json: async () => null };
     return json(404, {});
@@ -421,4 +437,211 @@ test("a Magic Link is not sent when the requesting tab cannot store its verifier
   await assert.rejects(auth.requestLink("owner@example.invalid"), { code: "storage" });
   assert.equal(local.getItem(REQUEST_KEY), null);
   assert.equal(server.requests.length, 0);
+});
+
+function pwaSetup() {
+  const server = fakeAuthServer();
+  const local = memoryStorage();
+  let time = 1_000_000;
+  const now = () => time;
+  let queue = Promise.resolve();
+  const locks = {
+    request(_name, run) {
+      const result = queue.then(run);
+      queue = result.catch(() => {});
+      return result;
+    },
+  };
+  const context = (opts = {}) => createOwnerAuth({
+    fetch: server.fetch, storage: memoryStorage(), local, locks, standalone: true,
+    url: URL_, anonKey: KEY, now, redirectUrl: (id) => callbackUrl(id, new URL(SITE)), ...opts,
+  });
+  const click = (href = server.click()) => capture(tab(href), local, now);
+  return { server, local, locks, context, click, now, advance: (ms) => { time += ms; } };
+}
+
+const owner = "owner@example.invalid";
+const tokenRequests = (server, grant) => server.requests.filter((r) => r.url.includes(`grant_type=${grant}`));
+
+function gate() {
+  let open;
+  const waiting = new Promise((resolve) => { open = resolve; });
+  return { waiting, open };
+}
+
+test("an email landing tab hands off to a restarted PWA; an unchecked Remember me keeps the session tab-scoped", async () => {
+  const { server, context, click, local } = pwaSetup();
+  const requestingStorage = memoryStorage();
+  await context({ storage: requestingStorage }).requestLink(owner);
+  assert.equal(requestingStorage.getItem(PENDING_KEY), null);
+  assert.ok(local.getItem(STANDALONE_PENDING_KEY));
+  const landing = click();
+  assert.equal(landing.parked, true);
+  assert.equal(await context({ standalone: false }).pollHandoff(), false);
+  const restartedPwa = context();
+  assert.equal(await restartedPwa.pollHandoff(), true);
+  assert.equal(restartedPwa.ownerId(), "user-a");
+  assert.equal(context().ownerId(), null, "a second cold start has no persistent session without consent");
+  assert.equal(local.getItem(REMEMBERED_KEY), null);
+  assert.equal(local.getItem(STANDALONE_PENDING_KEY), null);
+  assert.equal(local.getItem(HANDOFF_KEY), null);
+  assert.equal(tokenRequests(server, "pkce").length, 1);
+});
+
+test("two reopened PWAs claim one handoff, and Remember me restores with refresh-only storage", async () => {
+  const { server, context, click, local } = pwaSetup();
+  await context().requestLink(owner, { remember: true });
+  const href = server.click();
+  const landing = click(href);
+  const restarted = context();
+  assert.deepEqual(await Promise.all([restarted.pollHandoff(), context().pollHandoff()]), [true, false]);
+  assert.equal(landing.id, JSON.parse(local.getItem(RESULT_KEY)).id);
+  assert.equal(JSON.parse(local.getItem(RESULT_KEY)).ok, true);
+  const remembered = JSON.parse(local.getItem(REMEMBERED_KEY));
+  assert.deepEqual(Object.keys(remembered).sort(), ["id", "refreshToken", "revision", "userId"]);
+  assert.doesNotMatch(local.getItem(REMEMBERED_KEY), /access-|pkce-|owner@example/);
+  const coldStart = context();
+  assert.equal(coldStart.ownerId(), "user-a");
+  assert.match(await coldStart.getAccessToken(), /^access-user-a-/);
+  assert.notEqual(JSON.parse(local.getItem(REMEMBERED_KEY)).refreshToken, remembered.refreshToken);
+  click(href);
+  assert.equal(await coldStart.pollHandoff(), false, "a replay cannot re-exchange the code");
+  assert.equal(tokenRequests(server, "pkce").length, 1);
+});
+
+test("foreground return consumes the email handoff after missing the storage event", async () => {
+  const { context, click } = pwaSetup();
+  const auth = context();
+  const handlers = {};
+  const window = {
+    document: { visibilityState: "hidden", addEventListener: (key, fn) => { handlers[key] = fn; } },
+    addEventListener: (key, fn) => { handlers[key] = fn; },
+  };
+  const initialPoll = auth.pollHandoff();
+  auth.watchHandoff(window);
+  await initialPoll;
+  await auth.requestLink(owner);
+  click();
+  assert.equal(auth.isSignedIn(), false);
+  const result = new Promise((resolve) => auth.onLinkResult(resolve));
+  window.document.visibilityState = "visible";
+  handlers.visibilitychange();
+  assert.deepEqual(await result, { ok: true });
+  assert.equal(auth.ownerId(), "user-a");
+});
+
+test("remembered refreshes serialize and each context uses the latest rotated credential", async () => {
+  const { server, context, local, advance } = pwaSetup();
+  const first = context();
+  await first.verifyCode(owner, "123456", { remember: true });
+  const original = JSON.parse(local.getItem(REMEMBERED_KEY));
+  const second = context({ standalone: false });
+  const entered = gate(), release = gate();
+  const stalled = context({ fetch: async (url, init) => {
+    if (url.includes("grant_type=refresh_token")) { entered.open(); await release.waiting; }
+    return server.fetch(url, init);
+  } });
+  const refreshPwa = stalled.getAccessToken();
+  await entered.waiting;
+  const refreshChrome = second.getAccessToken();
+  release.open();
+  const values = await Promise.all([refreshPwa, refreshChrome]);
+  assert.equal(values.every((value) => value.startsWith("access-user-a-")), true);
+  const rotations = tokenRequests(server, "refresh_token");
+  assert.equal(rotations.length, 2);
+  assert.equal(rotations[0].body.refresh_token, original.refreshToken);
+  assert.notEqual(rotations[1].body.refresh_token, original.refreshToken);
+  assert.equal(JSON.parse(local.getItem(REMEMBERED_KEY)).id, original.id);
+  advance(3600_000);
+  assert.notEqual(await second.getAccessToken(), values[1], "an expired in-memory token is renewed");
+});
+
+test("offline refresh retains consent; a refused rotated credential clears it across contexts", async () => {
+  const { server, context, local } = pwaSetup();
+  const first = context();
+  await first.verifyCode(owner, "123456", { remember: true });
+  const firstEpoch = first.epoch();
+  const offline = context({ fetch: async () => { throw new Error("offline"); } });
+  await assert.rejects(offline.getAccessToken(), { code: "network" });
+  assert.ok(local.getItem(REMEMBERED_KEY));
+  const saved = JSON.parse(local.getItem(REMEMBERED_KEY));
+  // The issuer no longer knows the stored token after revocation or expiry.
+  local.setItem(REMEMBERED_KEY, JSON.stringify({ ...saved, refreshToken: "expired" }));
+  await assert.rejects(context({ fetch: server.fetch }).getAccessToken(), { code: "rejected" });
+  assert.equal(local.getItem(REMEMBERED_KEY), null);
+  assert.equal(first.ownerId(), null);
+  assert.notEqual(first.epoch(), firstEpoch);
+});
+
+test("sign-out invalidates a refresh already rotating in another context before the lock is released", async () => {
+  const { server, context, local } = pwaSetup();
+  const first = context();
+  await first.verifyCode(owner, "123456", { remember: true });
+  const rotated = gate(), release = gate();
+  const chrome = context({ standalone: false, fetch: async (url, init) => {
+    if (!url.includes("grant_type=refresh_token")) return server.fetch(url, init);
+    const reply = await server.fetch(url, init);
+    rotated.open();
+    await release.waiting;
+    return reply;
+  } });
+  const refresh = chrome.getAccessToken();
+  const rejected = assert.rejects(refresh, { code: "superseded" });
+  await rotated.waiting;
+  const logout = first.signOut();
+  assert.ok(local.getItem(SIGNOUT_KEY));
+  assert.equal(context().ownerId(), null);
+  release.open();
+  await Promise.all([rejected, logout]);
+  assert.equal(local.getItem(REMEMBERED_KEY), null);
+  assert.equal(chrome.ownerId(), null);
+  assert.ok(server.requests.some((r) => r.url.endsWith("logout?scope=local")));
+});
+
+test("signing out after a cold start clears the remembered record and attempts revocation", async () => {
+  const { server, context, local } = pwaSetup();
+  await context().verifyCode(owner, "123456", { remember: true });
+  await context().signOut();
+  assert.equal(context().ownerId(), null);
+  assert.equal(local.getItem(REMEMBERED_KEY), null);
+  assert.equal(tokenRequests(server, "refresh_token").length, 1);
+  assert.ok(server.requests.some((r) => r.url.endsWith("logout?scope=local")));
+});
+
+test("sign-out in Chrome invalidates a pending PWA link, even when the app is restarted", async () => {
+  const { server, context, click, local } = pwaSetup();
+  await context().requestLink(owner, { remember: true });
+  const href = server.click();
+  click(href);
+  await context({ standalone: false }).signOut();
+  assert.equal(local.getItem(STANDALONE_PENDING_KEY), null);
+  assert.equal(local.getItem(HANDOFF_KEY), null);
+  click(href);
+  assert.equal(await context().pollHandoff(), false);
+  assert.equal(tokenRequests(server, "pkce").length, 0);
+});
+
+test("expired standalone recovery state is dropped, and replacement requests remain bound to their own verifier", async () => {
+  const { server, context, click, local, advance } = pwaSetup();
+  await context().requestLink(owner, { remember: true });
+  const old = server.click();
+  await context().requestLink(owner);
+  click(old);
+  assert.equal(await context().pollHandoff(), false);
+  advance(LINK_TTL_MS + 1);
+  click();
+  assert.equal(await context().pollHandoff(), false);
+  assert.equal(local.getItem(STANDALONE_PENDING_KEY), null);
+  assert.equal(local.getItem(REMEMBERED_KEY), null);
+  assert.equal(tokenRequests(server, "pkce").length, 0);
+});
+
+test("Remember me requires shared storage and Web Locks, while tab-scoped authentication still works", async () => {
+  const { server, context } = pwaSetup();
+  const auth = context({ locks: null });
+  assert.equal(auth.canRemember(), false);
+  await assert.rejects(auth.requestLink(owner, { remember: true }), { code: "storage" });
+  assert.equal(server.requests.length, 0);
+  await auth.verifyCode(owner, "123456");
+  assert.equal(auth.ownerId(), "user-a");
 });
