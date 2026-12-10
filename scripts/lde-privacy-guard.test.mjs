@@ -286,8 +286,10 @@ test("the listening history view reads only through the owner client and makes n
   assert.doesNotMatch(t, /Storage|setItem|indexedDB|caches\./, f);
   assert.match(t, /client\.history\(/);
   // Images: only same-origin (hosted here); never a third party, not even a published snapshot CDN.
-  assert.match(t, /if \(isLocalImage\(url, origin\)\) \{/);
-  assert.match(t, /return u\.origin === origin && /);
+  assert.match(t, /isLocalImage\(url, base\) \? new URL\(url, base\)\.href : null/);
+  assert.match(t, /return u\.origin === assets\.origin &&/);
+  assert.match(t, /u\.pathname\.startsWith\(assets\.pathname\)/);
+  assert.match(t, /if \(isLocalImage\(fallback, base\)\) img\.src = new URL\(fallback, base\)\.href/);
   assert.equal((t.match(/<img /g) || []).length, 1, "one image path, behind isLocalImage");
   assert.doesNotMatch(t, /https:\/\/[a-z]/i, "no third-party host named in the view");
   // The bridge is the only importer, and the history method is never cached.
@@ -301,7 +303,8 @@ test("the listening history view reads only through the owner client and makes n
   const app = readFileSync(path.join(ROOT, "js/app.js"), "utf8");
   const fn = app.slice(app.indexOf("function localHistoryArtwork("), app.indexOf("function renderRealmPanel("));
   assert.ok(fn.length > 0);
-  assert.doesNotMatch(fn, /fetch\(|lookup|artwork-lookup|itunes|deezer|audioscrobbler|topAlbums|identityData/i);
-  assert.match(fn, /new URL\(photo, location\.href\)\.origin === location\.origin \? photo : null/);
+  assert.doesNotMatch(fn, /fetch\(|lookup|artwork-lookup|itunes|deezer|audioscrobbler|selfData\(/i);
+  assert.match(fn, /archiveViewData\?\.identityData\?\.topAlbums/);
+  assert.match(fn, /bundledArtistPhoto\(key\) \|\| artistImages\.get\(key\)/);
   assert.match(app, /mountListeningHistory\(selfHistoryRoot, \{ el, esc, artworkFor: localHistoryArtwork \}\)/);
 });

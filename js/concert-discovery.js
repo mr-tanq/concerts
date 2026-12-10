@@ -106,6 +106,10 @@ function whenLabel(date, today) {
   return `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} · ${rel}`;
 }
 
+export function bundledArtistPhoto(artistKey) {
+  return artistKey === "barrens" ? new URL("../assets/artists/barrens.jpg", import.meta.url).href : null;
+}
+
 export function mountSupportDiscovery(host, {
   concerts, today, counts, imageFor, openConcert
 }) {
@@ -116,11 +120,8 @@ export function mountSupportDiscovery(host, {
     if (textValue != null) n.textContent = textValue;
     return n;
   };
-  const verifiedPhotos = {
-    barrens: new URL("../assets/artists/barrens.jpg", import.meta.url).href
-  };
   const photoFor = name => {
-    const url = verifiedPhotos[key(name)] || safeURL(imageFor({artist:name}));
+    const url = bundledArtistPhoto(key(name)) || safeURL(imageFor({artist:name}));
     return url && !/e23066163f21176a822b54001ee648a2|placeholder|default[-_]artist|no[-_]image/i.test(url) ? url : null;
   };
 

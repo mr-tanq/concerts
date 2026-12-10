@@ -7,7 +7,7 @@ import {usableConcertImage} from "./concert-image-quality.js?v=source-logo-20261
 import { mountWarmupSetlist } from "./warmup-setlists.js?v=setlist-guide-20261111";
 import { removeArchiveRecord, mountArchiveRemoval } from "./archive-remove.js?v=archive-remove-20261025";
 import { mutateJSONFiles } from "./github-transaction.js?v=atomic-concerts-20261016";
-import { mountSupportDiscovery } from "./concert-discovery.js?v=image-share-20261015";
+import { bundledArtistPhoto, mountSupportDiscovery } from "./concert-discovery.js?v=image-share-20261015";
 import { shareConcertImage } from "./concert-share.js?v=share-photos-20261028";
 import { mountTicketSwap } from "./concert-ticketswap.js?v=premium-ticket-intelligence";
 import { seasonSummary, listeningWindow } from "./going-season.js?v=season-20261021";
@@ -903,19 +903,14 @@ function mountSelfHistory(selfPanel) {
   selfPanel.appendChild(selfHistoryRoot);
 }
 
-// Artwork for a history row: ONLY images this site hosts itself (same
-// origin). The public snapshot's album covers and artist photos live on
-// third-party CDNs, so they are never used here: showing them would tell
-// those CDNs, play by play, what is in the private history. Anything not
-// hosted here becomes a monogram (listening-history.js enforces the same
-// rule again).
-function localHistoryArtwork({ artist }) {
-  if (!artist) return null;
-  const photo = artistImages.get(normalizeKey(artist));
-  if (typeof photo !== "string" || !photo) return null;
-  try {
-    return new URL(photo, location.href).origin === location.origin ? photo : null;
-  } catch { return null; }
+// Use only existing public metadata. The view accepts bundled raster assets
+// from this installation and never requests artwork from a third party.
+function localHistoryArtwork({ artist, album }) {
+  if (!artist) return {};
+  const key = normalizeKey(artist);
+  const cover = album && archiveViewData?.identityData?.topAlbums?.find((entry) =>
+    normalizeKey(entry.artist || "") === key && normalizeKey(entry.name || "") === normalizeKey(album));
+  return { album: cover?.image, artist: bundledArtistPhoto(key) || artistImages.get(key) };
 }
 
 function renderRealmPanel() {
