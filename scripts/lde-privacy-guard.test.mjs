@@ -304,7 +304,8 @@ test("the listening history view reads only through the owner client and makes n
   const fn = app.slice(app.indexOf("function localHistoryArtwork("), app.indexOf("function renderRealmPanel("));
   assert.ok(fn.length > 0);
   assert.doesNotMatch(fn, /fetch\(|lookup|artwork-lookup|itunes|deezer|audioscrobbler|selfData\(/i);
-  assert.match(fn, /archiveViewData\?\.identityData\?\.topAlbums/);
-  assert.match(fn, /bundledArtistPhoto\(key\) \|\| artistImages\.get\(key\)/);
+  assert.match(fn, /thumbnail\(historyArtwork\?\.albums\?\.\[key\]\?\.\[release\]\)/);
+  assert.match(fn, /thumbnail\(historyArtwork\?\.artists\?\.\[key\]\) \|\| bundledArtistPhoto\(key\) \|\| artistImages\.get\(key\)/);
+  assert.match(app, /fetch\("data\/history-artwork\.json", \{/);
   assert.match(app, /mountListeningHistory\(selfHistoryRoot, \{ el, esc, artworkFor: localHistoryArtwork \}\)/);
 });

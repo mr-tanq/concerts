@@ -1,6 +1,6 @@
 // sw.js — Listening Mirror service worker.
 //
-// Network-first for everything this site serves. While online, every request
+// Network-first for the shell. While online, each shell request
 // goes to the network and revalidates against the server (so a deploy shows
 // up on the next load — no more stale js/identity.js after an update, whatever
 // its ?v= string). The last good copy is kept only as an offline fallback, so
@@ -30,6 +30,15 @@ self.addEventListener("fetch", (event) => {
   // Never serve the former public Watch documents from older offline caches.
   if (/\/data\/ticket-(?:watches|watch-state)\.json$/.test(url.pathname)) {
     event.respondWith(new Response(null, { status: 404 }));
+    return;
+  }
+
+  // These public thumbnails are immutable by URL. Use the browser HTTP
+  // cache and its eviction policy, without copying them into the shell cache.
+  const artworkDir = new URL("./assets/history-artwork/", self.location).pathname;
+  if (req.destination === "image" && !url.search && url.pathname.startsWith(artworkDir)
+      && /^[a-f0-9]{32}\.webp$/.test(url.pathname.slice(artworkDir.length))) {
+    event.respondWith(fetch(req, { cache: "force-cache", redirect: "error" }));
     return;
   }
 

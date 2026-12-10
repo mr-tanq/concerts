@@ -596,13 +596,30 @@ old session is discarded). The recent view refreshes when the tab becomes
 visible. Full history preserves the current page and filters. Times use the
 device time zone (UTC if the server does not recognise it).
 
-Artwork uses existing public metadata and static raster images under this
-installation's same-origin `assets/` directory. A bundled album cover takes
-precedence over a bundled artist photo. If both are missing or fail to load,
-the view shows a monogram. Third-party URLs in the public snapshot are not
-requested. The public snapshot currently supplies no bundled album covers,
-so artist images or monograms will appear until local covers are available.
-No external lookup uses a track, artist or album from the vault.
+Artwork is matched in memory using a first-party thumbnail pack. The pack
+comes from the already-public `data/identity.json` album catalog and
+`data/artist-images.json`, prioritizing publicly listed recent, monthly and
+all-time artists. The generator never reads private history. The browser
+loads one fixed same-origin manifest, then lazily loads bundled thumbnails as
+needed. An exact artist and album match takes priority over an artist photo;
+missing artwork falls back to the existing monogram.
+
+Spotify's live provider exposes CDN URLs. Companion can expose artwork URLs
+and video thumbnails for live state, while Android's local media bitmaps
+never cross that transport. The history API contains no reusable image bytes.
+Using those live sources for history would require new capture and transport,
+or remote requests tied to private plays. The pack uses the public catalogs
+and leaves these live paths independent.
+
+To refresh the pack after public metadata changes, run
+`node scripts/cache-history-artwork.mjs` with curl and ImageMagick 7. The
+command reuses downloaded thumbnails when their public source is unchanged.
+It limits artist photos to 256, encodes images as stripped WebP at up to
+128 pixels, deduplicates by content and caps each thumbnail at 12 KiB.
+Content-based filenames let the browser reuse the bytes with its HTTP cache
+without duplicating images in the service worker's offline shell cache.
+Check the manifest and assets into review together. Coverage depends on the
+public catalogs and does not include covers or photos unique to the vault.
 
 ### 12.4 Tests
 
