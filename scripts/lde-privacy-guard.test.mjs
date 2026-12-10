@@ -308,3 +308,23 @@ test("the listening history view reads only through the owner client and makes n
   assert.match(fn, /bundledArtistPhoto\(key\) \|\| artistImages\.get\(key\)/);
   assert.match(app, /mountListeningHistory\(selfHistoryRoot, \{ el, esc, artworkFor: localHistoryArtwork \}\)/);
 });
+
+// ---------------------------------------------------------------------
+// LDE.6d: automatic processing runs inside the database (pg_cron). No
+// workflow, no published file and no browser code can start, configure or
+// observe it; nothing about it is exported anywhere.
+// ---------------------------------------------------------------------
+test("automatic processing is database-only: no workflow, public file or browser code references it", () => {
+  const AUTO = /\blde_auto_\w+|\bauto_tick\b|lde-auto-(process|trim)|lde\.auto_(config|state|log)\b/;
+  for (const w of readdirSync(path.join(ROOT, ".github/workflows")))
+    assert.doesNotMatch(readFileSync(path.join(ROOT, ".github/workflows", w), "utf8"), AUTO, w);
+  const published = [...walkFiles(path.join(ROOT, "js"), (n) => /\.(m?js|html|css)$/.test(n)),
+    ...["index.html", "sw.js", "mirror-android-debug.html"].map((f) => path.join(ROOT, f)),
+    ...walkFiles(path.join(ROOT, "data"), (n) => /\.(json|js)$/.test(n))];
+  for (const f of published) assert.doesNotMatch(readFileSync(f, "utf8"), AUTO, path.relative(ROOT, f));
+  // The migration schedules nothing: the job is the owner's separate,
+  // explicit step (supabase/ops/lde-auto-schedule.sql).
+  const mig = readFileSync(path.join(ROOT, "supabase/migrations/20261211090000_lde6d_auto_processing.sql"), "utf8").replace(/^\s*--.*$/gm, "");
+  assert.doesNotMatch(mig, /cron\.|create extension/i);
+  assert.match(mig, /create procedure lde\.auto_tick\(p_budget_ms integer default 20000\)\s+language plpgsql as/);
+});

@@ -3,7 +3,7 @@
 --
 -- One SELECT. Safe to run in the Supabase SQL editor (as postgres) before
 -- and after every deployment step. It detects which stage the database is
--- at (baseline, lde1a, lde1b, lde4b, lde5, lde6b, lde6c) and checks every invariant that stage
+-- at (baseline, lde1a, lde1b, lde4b, lde5, lde6b, lde6c, lde6d) and checks every invariant that stage
 -- must hold. Each row: check, ok, detail. The first row ("ALL") is true only
 -- if every other row is.
 --
@@ -21,6 +21,7 @@
 with
 stage as (
   select case
+    when to_regclass('lde.auto_state') is not null then 'lde6d'
     when to_regprocedure('public.lde_listening_history(text,integer,date,date,text[],text)') is not null then 'lde6c'
     when to_regclass('lde.proj_week') is not null then 'lde6b'
     when to_regclass('lde.proj_runs') is not null then 'lde5'
@@ -30,7 +31,7 @@ stage as (
     else 'baseline' end as s
 ),
 lvl as (
-  select s, case s when 'baseline' then 0 when 'lde1a' then 1 when 'lde1b' then 2 when 'lde4b' then 3 when 'lde5' then 4 when 'lde6b' then 5 else 6 end as n from stage
+  select s, case s when 'baseline' then 0 when 'lde1a' then 1 when 'lde1b' then 2 when 'lde4b' then 3 when 'lde5' then 4 when 'lde6b' then 5 when 'lde6c' then 6 else 7 end as n from stage
 ),
 relay_fp(fn, md5) as (values
   ('public.ack_ambient_control', 'b54e880ba5f3c698523d20913b87c234'),
@@ -113,8 +114,8 @@ checks(check_name, ok, detail) as (
 
   union all
   select 'public_functions_expected',
-    count(*) = 9 + case (select n from lvl) when 2 then 19 when 3 then 26 when 4 then 36 when 5 then 37 when 6 then 38 else 0 end
-      and count(*) filter (where proname like 'lde\_%') = case (select n from lvl) when 2 then 19 when 3 then 26 when 4 then 36 when 5 then 37 when 6 then 38 else 0 end,
+    count(*) = 9 + case (select n from lvl) when 2 then 19 when 3 then 26 when 4 then 36 when 5 then 37 when 6 then 38 when 7 then 40 else 0 end
+      and count(*) filter (where proname like 'lde\_%') = case (select n from lvl) when 2 then 19 when 3 then 26 when 4 then 36 when 5 then 37 when 6 then 38 when 7 then 40 else 0 end,
     count(*) || ' functions (' || count(*) filter (where proname like 'lde\_%') || ' lde_*)'
   from pub_fn
 
@@ -225,6 +226,30 @@ checks(check_name, ok, detail) as (
                      from pg_proc where oid = to_regprocedure('public.lde_listening_history(text,integer,date,date,text[],text)')), true) end,
     case when (select n from lvl) < 5 then 'not deployed' when (select n from lvl) < 6 then 'not applied (LDE.6b only)'
       else 'history RPC present, read-only, owner-only' end
+
+  union all
+  -- LDE.6d: the automatic processing objects exist (and the tick is a
+  -- procedure no API role can run); before LDE.6d, none of them.
+  select 'lde6d_auto_processing',
+    case when (select n from lvl) < 6 then true
+      else (to_regclass('lde.auto_config') is not null and to_regclass('lde.auto_log') is not null) = ((select n from lvl) >= 7)
+       and (to_regprocedure('lde.auto_tick(integer)') is not null) = ((select n from lvl) >= 7)
+       and (to_regprocedure('public.lde_auto_status()') is not null) = ((select n from lvl) >= 7)
+       and coalesce((select prokind = 'p' and not prosecdef and proconfig is null from pg_proc where oid = to_regprocedure('lde.auto_tick(integer)')), true) end,
+    case when (select n from lvl) < 6 then 'not deployed' when (select n from lvl) < 7 then 'not applied (LDE.6c only)'
+      else 'tick procedure, controls and status present' end
+
+  union all
+  -- Informational: is automatic processing scheduled, and for how many
+  -- owners is it on? Off (no job, 0 owners) until the owner activates it
+  -- (docs/lde/AUTO_PROCESSING.md); on by design afterwards.
+  select 'lde6d_auto_schedule',
+    true,
+    case when to_regclass('lde.auto_config') is null then 'not deployed'
+      else 'cron job: ' || case when to_regclass('cron.job') is null then 'pg_cron not installed'
+        else coalesce((xpath('/row/s/text()', query_to_xml('select string_agg(schedule || case when active then '''' else '' (inactive)'' end, '', '') as s from cron.job where jobname = ''lde-auto-process''', false, true, '')))[1]::text, 'none') end
+        || '; owners enabled: ' || (xpath('/row/c/text()', query_to_xml('select count(*) as c from lde.auto_config where enabled', false, true, '')))[1]::text
+        || '; halted: ' || (xpath('/row/c/text()', query_to_xml('select count(*) as c from lde.auto_state where halted', false, true, '')))[1]::text end
 
   union all
   select 'lde5_projection_runs',
