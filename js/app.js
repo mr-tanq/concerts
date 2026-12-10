@@ -894,12 +894,16 @@ function renderSelfPanel() {
 // with the LDE flag on (the bridge is never loaded otherwise). The element
 // persists across Self re-renders so its pages and filters survive them.
 let selfHistoryRoot = null;
+let historyArtwork = null;
 function mountSelfHistory(selfPanel) {
   if (ldeMode === "off") return;
   if (!selfHistoryRoot) {
     selfHistoryRoot = el(`<section id="self-history-root" class="history" aria-labelledby="history-heading"></section>`);
-    import("./listening-data/app-bridge.js")
-      .then(({ mountListeningHistory }) => mountListeningHistory(selfHistoryRoot, { el, esc, artworkFor: localHistoryArtwork }))
+    Promise.all([import("./listening-data/app-bridge.js"), loadHistoryArtwork()])
+      .then(([{ mountListeningHistory }, artwork]) => {
+        historyArtwork = artwork;
+        mountListeningHistory(selfHistoryRoot, { el, esc, artworkFor: localHistoryArtwork });
+      })
       .catch(() => { selfHistoryRoot.innerHTML = ""; });
   }
   selfPanel.appendChild(selfHistoryRoot);
@@ -913,21 +917,37 @@ function mountSelfWrapped(selfPanel) {
   if (ldeMode === "off") return;
   if (!selfWrappedRoot) {
     selfWrappedRoot = el(`<section id="self-wrapped-root" class="wrapped" aria-labelledby="wrapped-heading"></section>`);
-    import("./listening-data/app-bridge.js")
-      .then(({ mountWrapped }) => mountWrapped(selfWrappedRoot, { el, esc, artworkFor: localHistoryArtwork }))
+    // The same local thumbnails as the history (public catalog, this site only).
+    Promise.all([import("./listening-data/app-bridge.js"), historyArtwork ? null : loadHistoryArtwork()])
+      .then(([{ mountWrapped }, artwork]) => {
+        if (!historyArtwork && artwork) historyArtwork = artwork;
+        mountWrapped(selfWrappedRoot, { el, esc, artworkFor: localHistoryArtwork });
+      })
       .catch(() => { selfWrappedRoot.innerHTML = ""; });
   }
   selfPanel.appendChild(selfWrappedRoot);
 }
 
-// Use only existing public metadata. The view accepts bundled raster assets
-// from this installation and never requests artwork from a third party.
+async function loadHistoryArtwork() {
+  try {
+    const response = await fetch("data/history-artwork.json", {
+      cache: "no-cache", redirect: "error", signal: AbortSignal.timeout(3000),
+    });
+    return response.ok ? await response.json() : null;
+  } catch { return null; }
+}
+
+// Translate a public catalog match into a local static thumbnail path.
 function localHistoryArtwork({ artist, album }) {
   if (!artist) return {};
   const key = normalizeKey(artist);
-  const cover = album && archiveViewData?.identityData?.topAlbums?.find((entry) =>
-    normalizeKey(entry.artist || "") === key && normalizeKey(entry.name || "") === normalizeKey(album));
-  return { album: cover?.image, artist: bundledArtistPhoto(key) || artistImages.get(key) };
+  const release = normalizeKey(album);
+  const thumbnail = (file) => typeof file === "string" && /^[a-f0-9]{32}\.webp$/.test(file)
+    ? `assets/history-artwork/${file}` : null;
+  return {
+    album: thumbnail(historyArtwork?.albums?.[key]?.[release]),
+    artist: thumbnail(historyArtwork?.artists?.[key]) || bundledArtistPhoto(key) || artistImages.get(key),
+  };
 }
 
 function renderRealmPanel() {

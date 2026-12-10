@@ -13,12 +13,14 @@ test("the service worker stays alive until an offline page is cached", async () 
   const response = { ok: true, type: "basic", clone: () => ({ body: "offline shell" }) };
   let online = true;
   let networkRequest;
+  let networkOptions;
 
   runInNewContext(readFileSync(new URL("../sw.js", import.meta.url), "utf8"), {
     URL, Request,
     self: { location, addEventListener: (type, handler) => handlers.set(type, handler) },
-    fetch: async (request) => {
+    fetch: async (request, options) => {
       networkRequest = request;
+      networkOptions = options;
       if (!online) throw new Error("offline");
       return response;
     },
@@ -48,6 +50,15 @@ test("the service worker stays alive until an offline page is cached", async () 
   assert.equal(await result, response);
   assert.equal(networkRequest.cache, "no-store");
   assert.equal(lifetime.length, 1, "the auth response is never written to Cache Storage");
+
+  const pageRequest = event.request;
+  event.request = { url: `${page}assets/history-artwork/${"a".repeat(32)}.webp`, method: "GET", destination: "image" };
+  handlers.get("fetch")(event);
+  assert.equal(await result, response);
+  assert.equal(networkOptions.cache, "force-cache");
+  assert.equal(networkOptions.redirect, "error");
+  assert.equal(lifetime.length, 1, "immutable thumbnails do not duplicate bytes in the shell cache");
+  event.request = pageRequest;
 
   online = false;
   handlers.get("fetch")(event);
