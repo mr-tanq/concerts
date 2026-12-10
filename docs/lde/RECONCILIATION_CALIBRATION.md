@@ -75,3 +75,35 @@ checks; build and project in staging before atomically switching active
 data. Require a fresh verified backup and owner approval before any
 production migration or matcher activation. The Self cut-over remains off
 (or compare-only). The current phase has no production writes.
+
+## Phase B1 — isolated matcher reference core (proposed)
+
+`scripts/lde/reconciliation/matcher-core.mjs` is an offline reference, not a
+server matcher or migration. It accepts a single owner's synthetic/test
+snapshot mapped to explicit fields (including strict trusted vault recording
+identity, milliseconds, qualification and exclusion flags). Unknown flags
+fail closed. It compares Companion with Last.fm only, using the existing
+120-second ambiguity window, reciprocal uniqueness, a provisional 2-second
+proposal cap and the duration cap. Duplicate suspects stay separate. Spotify,
+version/work equivalence and fuzzy names are not automatically paired.
+
+No proposal is approved automatically. Explicit ordered approval/revocation
+events are replayed into an evidence-membership preview, with deterministic
+ordering, one-to-one pairing and observation conservation. Invalid or stale
+approvals fail closed. Undo removes only the reviewed pair. This preview is
+not a canonical build, a play count or a persistent audit log.
+
+Tests in `scripts/lde/reconciliation/matcher-core.test.mjs` use synthetic
+rows only and are included by the existing recursive LDE test workflow.
+
+Remaining B2/server work: map committed owner-scoped vault observations and
+trusted identity resolution (provider IDs, MBIDs, explicit overrides) to the
+contract; implement a durable, fingerprint-bound decision ledger and
+ambiguity review; define measured evidence priority and qualifier semantics;
+calibrate Spotify separately and decide any multi-source group rules;
+integrate versioned build/projection staging, rollback, capacity checks and
+owner-scoped database invariants. Test synthetic database integration,
+repeated imports, failure/resume, projection hashes and activation gates.
+The existing m0, automatic processing, projections, Self and Wrapped remain
+unchanged. No real review sample, production access, migration or activation
+is part of B1. The Phase A owner-review gate remains mandatory.
