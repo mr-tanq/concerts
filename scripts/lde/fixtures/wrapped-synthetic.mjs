@@ -108,3 +108,42 @@ export function syntheticVault({ companionOnly = false } = {}) {
     coverage: companionOnly ? coverageCompanionOnly() : coverageMixed(),
   };
 }
+
+/**
+ * The all-years view of the same synthetic vault, in the shape of
+ * lde_stats('year') and lde_top(kind, 'all' | 'YYYY', n) (LDE.5).
+ */
+export function syntheticAllTime({ companionOnly = false } = {}) {
+  const { docs } = syntheticVault({ companionOnly });
+  const firstDays = { 2023: "2023-03-04", 2024: "2024-01-01", 2025: "2025-01-01", 2026: "2026-12-03" };
+  const rows = Object.values(docs).map((d) => ({
+    period: String(d.year), plays: d.plays, qualified: d.qualification.qualified, source_asserted: d.qualification.source_asserted,
+    indeterminate: d.qualification.indeterminate, not_qualified: d.qualification.not_qualified,
+    listening_ms_measured: d.listening_ms_measured, listens_measured: d.duration_coverage.listens_measured,
+    listens_unmeasured: d.duration_coverage.listens_unmeasured, share_measured: d.duration_coverage.share_measured,
+    active_days: d.active_days, first_day: firstDays[d.year], last_day: d.year === 2026 ? "2026-12-10" : `${d.year}-12-31`,
+    by_source: d.sources, possible_double_count: d.months_with_multiple_sources.length > 0,
+  }));
+  const merge = (kind) => {
+    const by = new Map();
+    for (const d of Object.values(docs)) for (const x of d[kind]) {
+      const k = `${x.name}\u0001${x.artist || ""}`;
+      const y = by.get(k) || { ...x, plays: 0, active_days: 0, first_day: `${d.year}-01-01`, last_day: `${d.year}-12-31` };
+      y.plays += x.plays; y.active_days += x.active_days;
+      if (`${d.year}` < y.first_day.slice(0, 4)) y.first_day = `${d.year}-02-11`;
+      if (`${d.year}` > y.last_day.slice(0, 4)) y.last_day = d.year === 2026 ? "2026-12-09" : `${d.year}-11-20`;
+      by.set(k, y);
+    }
+    return [...by.values()].sort((a, b) => b.plays - a.plays).map((x, i) => ({ ...x, rank: i + 1 }));
+  };
+  const top = { artist: merge("top_artists"), track: merge("top_tracks"), album: merge("top_albums") };
+  return {
+    stats: { grain: "year", periods: rows.length, rows, meta: META },
+    top: (kind, period, limit) => ({
+      kind, period, entities: 999,
+      items: (period === "all" ? top[kind] : (docs[period]?.[`top_${kind}s`] || [])).slice(0, limit),
+      possible_double_count_months: period === "all" && !companionOnly ? ["2024-04", "2024-05", "2024-06"] : [],
+      meta: META,
+    }),
+  };
+}
