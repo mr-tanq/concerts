@@ -2,7 +2,7 @@
 // No database access, runtime integration, writes or automatic approvals.
 // Inputs must be a single owner's committed observation snapshot, mapped by
 // the future server adapter; recordingId must be a trusted vault identity.
-export const MATCHER_VERSION = "m1-reference-v2";
+export const MATCHER_VERSION = "m1-reference-v3";
 const BROAD_MS = 120_000;
 const PROVISIONAL_MS = 2_000;
 const cmp = (a,b) => a < b ? -1 : a > b ? 1 : 0;
