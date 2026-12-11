@@ -26,8 +26,9 @@ function snapshot(rows) {
   return byId;
 }
 
-const eligible = r => r.committed === true && r.content === "music" &&
-  validId(r.recordingId) && validMs(r.startMs) &&
+const comparable = r => r.committed === true && r.content === "music" &&
+  validId(r.recordingId) && validMs(r.startMs);
+const eligible = r => comparable(r) &&
   // Explicit null means the source did not report the flag. Both supported
   // sources may omit these values. Unknown is review-only, never auto-approved.
   [r.skipped,r.offline,r.privateSession].every(v => v === false || v === null) &&
@@ -46,25 +47,29 @@ export function proposeMatches(rows) {
   snapshot(rows);
   const index = new Map();
   for (const r of rows) {
-    if (r.source !== "lastfm_export" || !eligible(r)) continue;
+    if (r.source !== "lastfm_export" || !comparable(r)) continue;
     if (!index.has(r.recordingId)) index.set(r.recordingId, []);
     index.get(r.recordingId).push(r);
   }
   for (const group of index.values()) group.sort((a,b)=>a.startMs-b.startMs||cmp(a.id,b.id));
   const candidates=[], degrees=new Map();
+  let examined=0;
   const inc=id=>degrees.set(id,(degrees.get(id)||0)+1);
   for (const c of rows) {
-    if (c.source !== "companion" || !eligible(c)) continue;
+    if (c.source !== "companion" || !comparable(c)) continue;
     const group=index.get(c.recordingId)||[];
     for (let i=lowerBound(group,c.startMs-BROAD_MS); i<group.length; i++) {
       const l=group[i];
       if (l.startMs>c.startMs+BROAD_MS) break;
       const deltaMs=Math.abs(c.startMs-l.startMs);
       const durationCapMs=Math.min(BROAD_MS,(c.durationMs??150_000)/2,(l.durationMs??150_000)/2);
-      if(candidates.length>=1_000_000) fail("lde_matcher_candidate_limit");
+      if(++examined>1_000_000) fail("lde_matcher_candidate_limit");
+      // Ineligible neighbors still block reciprocal uniqueness: removing a
+      // duplicate suspect must never manufacture an apparently unique pair.
+      inc(c.id); inc(l.id);
+      if(!eligible(c)||!eligible(l)) continue;
       candidates.push({key:pairKey(c.id,l.id),companionId:c.id,lastfmId:l.id,deltaMs,
         durationCapMs,unknownSourceFlags:[c.skipped,c.offline,c.privateSession,l.skipped,l.offline,l.privateSession].includes(null),qualificationOK:c.qualification==="qualified"&&l.qualification==="source_asserted"});
-      inc(c.id); inc(l.id);
     }
   }
   return candidates.map(p=>({...p,category:
