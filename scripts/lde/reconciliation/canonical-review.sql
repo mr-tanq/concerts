@@ -145,8 +145,38 @@ begin
     then raise exception 'lde_canonical_stale_identity'; end if;
   if exists(select 1 from lde.matcher_review_events e
     where e.owner_id=p_owner and e.snapshot_hash=p_snapshot
-      and (e.build_id<>bid or e.build_hash<>s->>'buildFingerprint' or e.version<>'m1-reference-v3'))
+      and (e.build_id<>bid or e.build_hash<>(s->>'buildFingerprint') or e.version<>'m1-reference-v3'))
     then raise exception 'lde_canonical_stale_ledger'; end if;
+
+  -- Defensive conservation checks on persisted active approvals. The hash
+  -- protects the input snapshot; these guards protect evidence membership.
+  if exists(
+    with pairs as (
+      select a.companion_id,a.lastfm_id from lde.matcher_review_events a
+      where a.owner_id=p_owner and a.snapshot_hash=p_snapshot and a.action='approve'
+        and not exists(select 1 from lde.matcher_review_events r where r.owner_id=a.owner_id
+          and r.snapshot_hash=a.snapshot_hash and r.action='revoke' and r.approval_id=a.event_id)
+    )
+    select 1 from pairs p
+    left join lde.listens c on c.build_id=bid and c.id=p.companion_id
+    left join lde.listens lf on lf.build_id=bid and lf.id=p.lastfm_id
+    left join lde.observations co on co.id=c.id and co.owner_id=p_owner
+    left join lde.observations lo on lo.id=lf.id and lo.owner_id=p_owner
+    where c.id is null or lf.id is null or co.id is null or lo.id is null
+      or co.source_kind<>'companion' or lo.source_kind<>'lastfm_export'
+      or c.recording_id<>lf.recording_id or c.qualification<>'qualified'
+      or lf.qualification<>'source_asserted' or (c.flags & 35)<>0 or (lf.flags & 35)<>0
+      or lf.ms_played is not null
+  ) then raise exception 'lde_canonical_invalid_evidence'; end if;
+  if exists(
+    select x.obs from (
+      select unnest(array[a.companion_id,a.lastfm_id]) as obs
+      from lde.matcher_review_events a where a.owner_id=p_owner
+        and a.snapshot_hash=p_snapshot and a.action='approve'
+        and not exists(select 1 from lde.matcher_review_events r where r.owner_id=a.owner_id
+          and r.snapshot_hash=a.snapshot_hash and r.action='revoke' and r.approval_id=a.event_id)
+    ) x group by x.obs having count(*)>1
+  ) then raise exception 'lde_canonical_duplicate_evidence'; end if;
 
   return query
   with approved as materialized (
