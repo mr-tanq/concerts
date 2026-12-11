@@ -178,3 +178,39 @@ language sql stable security invoker set search_path=pg_catalog,pg_temp as $$
     and lde._reviewed_pair_ok(p_owner,p.companion_id,p.lastfm_id,p_batches)
 $$;
 revoke all on function lde._reviewed_window_pairs(uuid,bigint[],lde.step_row[]) from public,anon,authenticated,service_role;
+
+-- Private read-only review list for the operator; never print to public CI.
+-- This is intentionally not an automatic approval path.
+create function lde._reviewed_pair_list(p_owner uuid)
+returns jsonb language plpgsql stable security invoker set search_path=pg_catalog,pg_temp as $$
+declare b lde.builds; result jsonb;
+begin
+  select bb.* into b from lde.builds bb join lde.owner_state s on s.active_build_id=bb.id
+  where bb.owner_id=p_owner and s.owner_id=p_owner and bb.status='active'
+    and not s.needs_rebuild and bb.matcher_version in ('m0','m1-reviewed')
+    and bb.qualifier_version='q1' and bb.input_fingerprint=lde._fingerprint(p_owner,bb.matcher_version,'q1');
+  if not found then raise exception 'lde_reviewed_stale_build'; end if;
+  select coalesce(jsonb_agg(to_jsonb(p) order by p.companion_start,p.companion_id,p.lastfm_id),'[]') into result
+  from (
+    select c.id::text companion_id,l.id::text lastfm_id,cs.artist_raw artist,cs.track_raw track,
+      c.start_est companion_start,l.start_est lastfm_start,c.ms_played,
+      abs(extract(epoch from c.start_est-l.start_est)*1000) delta_ms
+    from lde.observations c
+    join lde.source_tracks cs on cs.id=c.source_track_id and cs.owner_id=p_owner
+    join lde.listens cl on cl.build_id=b.id and cl.id=c.id
+    join lde.observations l on l.owner_id=p_owner and l.source_kind='lastfm_export'
+      and l.t_sort between c.start_est-interval '2 seconds' and c.start_est+interval '2 seconds'
+    join lde.source_tracks ls on ls.id=l.source_track_id and ls.owner_id=p_owner and ls.recording_id=cs.recording_id
+    join lde.listens ll on ll.build_id=b.id and ll.id=l.id
+    where c.owner_id=p_owner and c.source_kind='companion'
+      and cl.qualification='qualified' and ll.qualification='source_asserted'
+      and cl.flags & 35=0 and ll.flags & 35=0
+      and not exists(select 1 from lde.reviewed_play_pairs e where e.owner_id=p_owner and e.revoked_at is null
+        and (e.companion_id=c.id or e.lastfm_id=l.id))
+      and lde._reviewed_pair_ok(p_owner,c.id,l.id,b.batch_ids)
+    order by c.start_est,c.id,l.id limit 1001
+  ) p;
+  if jsonb_array_length(result)>1000 then raise exception 'lde_reviewed_pair_limit'; end if;
+  return jsonb_build_object('build_id',b.id::text,'pairs',result);
+end $$;
+revoke all on function lde._reviewed_pair_list(uuid) from public,anon,authenticated,service_role;
