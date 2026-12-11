@@ -84,14 +84,17 @@ function vaultClient({ sources = ["lastfm_export"], scale = 1, needsRebuild = fa
 const signedIn = () => true;
 
 // ---------------------------------------------------------------- flag
-test("the LDE flag is off by default and only takes the three known values", () => {
+test("the LDE flag defaults to the vault and persists explicit rollback", () => {
   const st = memoryStorage();
-  assert.equal(readLdeMode(st), "off");
+  assert.equal(readLdeMode(st), "lde");
   assert.equal(writeLdeMode("shadow", st), "shadow");
   st.setItem(LDE_FLAG_KEY, "on-please");
   assert.equal(readLdeMode(st), "off", "an unknown value is off");
   assert.equal(writeLdeMode("off", st), "off");
-  assert.deepEqual(st.keys(), [], "off leaves nothing behind");
+  assert.deepEqual(st.keys(), [LDE_FLAG_KEY], "off is a persistent rollback");
+  assert.equal(readLdeMode(st), "off");
+  assert.equal(writeLdeMode("lde", st), "lde");
+  assert.equal(readLdeMode(st), "lde");
   assert.throws(() => writeLdeMode("yes", st));
 });
 
