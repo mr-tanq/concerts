@@ -43,7 +43,7 @@ export function createAppListeningData({ mode, onChange }) {
   const auth = ownerAuth();
   const client = ownerClient();
   const provider = createLdeProvider({ client, isSignedIn: () => auth.isSignedIn() });
-  const controller = createListeningDataController({ mode, provider, auth, onChange });
+  const controller = createListeningDataController({ mode, provider, auth, onChange, vaultOnly: mode === "lde" });
   let lastRefresh = 0;
   // A link opened in another tab finishes here in the background: read the vault then.
   auth.onLinkResult((r) => { if (r.ok) { lastRefresh = Date.now(); client.invalidate(); void controller.refresh(); } });
