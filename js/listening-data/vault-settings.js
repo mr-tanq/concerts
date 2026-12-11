@@ -129,14 +129,16 @@ export function mountVaultSettings(box, { el, esc, data, reload = () => location
           return response.json();
         };
         const [catalogue,config,legacy]=await Promise.all([readPublic("neutral-concert-catalogue.json"),readPublic("config.json"),readPublic("recommendations.json")]);
+        let similarityEntries=[],similarityAvailable=false;
+        try{const response=await data.readSimilarityCache();if(response?.private===true&&Array.isArray(response.entries)){similarityEntries=response.entries;similarityAvailable=true;}}catch{/* direct preview remains usable before deployment */}
         if(!current()){if(host.isConnected)host.textContent="Listening data changed. Run the check again.";return;}
         const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Amsterdam",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-        const result=rankVaultCatalogue({catalogue,config,today,series:view.timeseries});
+        const result=rankVaultCatalogue({catalogue,config,today,series:view.timeseries,similarityEntries});
         const old=(legacy.concerts||[]).filter(c=>(c.endDate||c.date)>=today);
         const overlap=result.events.filter(c=>old.some(o=>sameSearchConcert(c,o))).length;
         host.replaceChildren(el(`<p class="footnote">${result.totalArtists} artists read · ${result.eligibleArtists} eligible · ${result.scanned} catalogue events · ${result.events.length} fresh matches · ${overlap} overlap with current recommendations.</p>`),
-          el(`<p class="footnote">${result.complete?"Catalogue complete":"Catalogue still building; results are incomplete."} ${result.stale} stale entries excluded. Checked ${esc(result.generatedAt)}.</p>`));
-        for(const c of result.events.slice(0,10))host.appendChild(el(`<p class="footnote"><b>${esc(c.festivalName||c.artist)}</b> · ${esc(c.date)} · ${esc(c.city)}</p>`));
+          el(`<p class="footnote">${result.complete?"Catalogue complete":"Catalogue still building; results are incomplete."} ${result.stale} stale entries excluded. ${similarityAvailable?`${similarityEntries.length} cached provider responses; ${result.events.filter(e=>e.match.matchedBy==="similar").length} similar matches.`:"Similar-artist cache not available; direct matches only."} Checked ${esc(result.generatedAt)}.</p>`));
+        for(const c of result.events.slice(0,10))host.appendChild(el(`<p class="footnote"><b>${esc(c.festivalName||c.artist)}</b> · ${esc(c.date)} · ${esc(c.city)}${c.match.matchedBy==="similar"?` · Because you listen to ${esc(c.match.similarTo.join(", "))}`:""}</p>`));
       }catch{if(current())host.textContent="The new catalogue is not available yet. Try again after the daily scan.";}
       finally{if(button.isConnected)button.disabled=false;}
     });
