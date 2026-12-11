@@ -2,7 +2,7 @@
 // No database access, runtime integration, writes or automatic approvals.
 // Inputs must be a single owner's committed observation snapshot, mapped by
 // the future server adapter; recordingId must be a trusted vault identity.
-export const MATCHER_VERSION = "m1-reference-v1";
+export const MATCHER_VERSION = "m1-reference-v2";
 const BROAD_MS = 120_000;
 const PROVISIONAL_MS = 2_000;
 const cmp = (a,b) => a < b ? -1 : a > b ? 1 : 0;
@@ -61,8 +61,9 @@ export function proposeMatches(rows) {
       if (l.startMs>c.startMs+BROAD_MS) break;
       const deltaMs=Math.abs(c.startMs-l.startMs);
       const durationCapMs=Math.min(BROAD_MS,(c.durationMs??150_000)/2,(l.durationMs??150_000)/2);
+      if(candidates.length>=1_000_000) fail("lde_matcher_candidate_limit");
       candidates.push({key:pairKey(c.id,l.id),companionId:c.id,lastfmId:l.id,deltaMs,
-        durationCapMs,qualificationOK:c.qualification==="qualified"&&l.qualification==="source_asserted"});
+        durationCapMs,unknownSourceFlags:[c.skipped,c.offline,c.privateSession,l.skipped,l.offline,l.privateSession].includes(null),qualificationOK:c.qualification==="qualified"&&l.qualification==="source_asserted"});
       inc(c.id); inc(l.id);
     }
   }
