@@ -252,3 +252,47 @@ path. Remaining work includes migration generation, full deployment and
 backup/rollback gates, server-side global candidate expansion parity,
 append latency at scale, and durable identity/canonical/projection
 integration. No private listening data is used.
+
+## Consolidated package 1 — private identity and three-source calibration report
+
+PR #129 also contains a local compare-only workflow, rather than a separate
+PR for each remaining calibration component. It reads a consistent current
+Vault snapshot and committed music source-track evidence in one SELECT. The
+identity review uses the existing strict recording and artist normalized
+keys, validated Spotify track IDs, Last.fm MusicBrainz IDs, and optional
+explicit owner aliases (exact normalized keys only). Conflicting MBIDs,
+different version/title keys, differing artist names and non-reciprocal
+candidates are kept for review; no identity is silently merged or rewritten.
+
+Spotify estimated starts are calibrated separately against Companion and
+Last.fm, using a broad 120-second window only for measurement. Absolute
+delta histograms, reciprocal uniqueness and ambiguity counts are reported;
+offline or unknown-offline Spotify records do not become eligible pairs.
+The existing Companion/Last.fm proposal categories are included. No
+Spotify threshold has been accepted and no automatic approval occurs.
+
+After CI passes and the owner approves a private read-only calibration,
+run locally using the existing private database connection and owner UUID:
+
+```sh
+set -o pipefail
+node scripts/lde/review-matcher.mjs --sql "$LDE_CALIBRATION_OWNER" |
+  psql "$LDE_DATABASE_URL" -X -w -qAt -v ON_ERROR_STOP=1 |
+  node scripts/lde/review-matcher.mjs --report "$LDE_CALIBRATION_OWNER"
+```
+
+The optional third argument to --report is a local private JSON file
+containing an array of exact alias objects {"from":"old key","to":"new key"}.
+Do not place that file or intermediate SQL JSON output in the repository.
+The report only prints aggregates; names, raw provider IDs, observation
+IDs and listening times do not appear in it. The SQL result itself is
+private. Use no real data in CI. The existing active m0 build must be fresh;
+the report refuses stale/oversized snapshots.
+
+This is useful calibration and identity proposal infrastructure, not
+identity persistence or a production matcher. Remaining gates are the
+private owner sample review (50 matches and 50 non-matches), actual Spotify
+calibration, durable identity decisions, migration generation and
+deployment-chain rehearsal, server-side canonical integration and
+projection activation. Existing m0 remains unchanged. No production query
+has been executed by this PR.
