@@ -23,7 +23,19 @@ artist's work). The result:
   record. Nothing guessed." "On record" was already the honesty language;
   now it is the brand. The internal module names (`wrapped*.js`) are
   unchanged.
-- **A riso poster run per year** (second pass, after the owner found the
+- **Stencils on walls (third pass, 11 December 2026).** The owner asked for
+  street stencil art "in the spirit of Banksy". This means the technique and
+  the restraint, never a copy of any artist's work. Each story is sprayed on a
+  wall: whitewashed plaster, grey concrete, brick or the night. The palette is
+  black and white with one red, used only where it matters. Headliners use a
+  cut stencil face (Big Shoulders Stencil), human sentences a freehand spray
+  marker (Permanent Marker), and facts a stencilled typewriter (Special Elite).
+  Every edge carries overspray. The numbers spray in, and red drips run from
+  the names. Artist photos are cut down to two tones. Real covers are
+  wheat-pasted posters, in their own colours. A stencil layer at the end of
+  `css/wrapped.css` re-points the print variables, so the structure below
+  still holds.
+- **(Before that) a riso poster run per year** (second pass, after the owner found the
   first "wall" look too close to the old one). Every year is printed in its
   own pair of fluorescent inks plus black on off-white paper (`inkSet(year)`,
   six sets; *All years* uses the first). Each story is printed on paper, on

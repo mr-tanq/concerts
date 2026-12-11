@@ -6,9 +6,9 @@ concerts, setlists, planned shows, venues, cities and numbers are all invented, 
 Artwork is the generated riso portrait, because no bundled image matches an
 invented name.
 
-The look is a two-ink risograph gig-poster run: each year gets its own pair of
-fluorescent inks (plus black) on off-white paper, and each story is printed on
-paper, on one of the inks, or on black.
+The look is street stencil art on walls (in the spirit of Banksy, copying no
+work): whitewash, concrete, brick and the night, black and white with one red,
+cut stencil type, freehand spray sentences and drips.
 
 Viewport: Pixel 7 (412 × 915), headless Chromium, with "today" set to
 10 December 2026. They were made by opening the player through a fake owner

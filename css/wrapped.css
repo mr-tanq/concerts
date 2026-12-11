@@ -546,3 +546,115 @@ html.wr-open, html.wr-open body { overflow: hidden; overscroll-behavior: none; }
   .wr-story [data-d] { opacity: 1; }
   .wr-bars > span.is-now > i { animation: none; width: 100%; }
 }
+
+/* ============================================================================
+   STENCIL LAYER (December 2026, the owner's direction: "in the spirit of
+   Banksy"). Street stencil art, never a copy of any artist's work:
+   - walls instead of paper: whitewash, concrete, brick and the night;
+   - black stencil and white, with ONE red, used only where it matters;
+   - cut stencil type with bridges for headliners, a freehand spray marker
+     for human sentences, a stencilled typewriter for facts;
+   - overspray on every edge, drips under the names, photos cut down to two
+     tones; real covers are wheat-pasted posters on the wall.
+   It re-points the print variables above, so every story follows.
+   ========================================================================= */
+.wr-entry, .wr-player {
+  --stencil: "Big Shoulders Stencil Display", "Big Shoulders Stencil", Impact, var(--sans);
+  --marker: "Permanent Marker", "Comic Sans MS", cursive;
+  --type: "Special Elite", var(--mono);
+  --red: #d7261e;
+  --paper: #ebe6dc; --k: #141414;
+}
+.wr-inks-0, .wr-inks-1, .wr-inks-2, .wr-inks-3, .wr-inks-4, .wr-inks-5 { --i1: #9b9993; --i2: #7a3b2e; --on1: #141414; --on2: #f2eee6; }
+/* Walls. paper: whitewashed plaster · i1: grey concrete · i2: brick · k: the night. One red everywhere. */
+.wr-player[data-print="paper"] { --bg: #ebe6dc; --fg: #141414; --a: var(--red); --blend: multiply; }
+.wr-player[data-print="i1"] { --bg: #a3a19b; --fg: #121212; --a: var(--red); --blend: multiply; }
+.wr-player[data-print="i2"] { --bg: #7a3b2e; --fg: #f2eee6; --a: #f2eee6; --blend: normal; }
+.wr-player[data-print="k"] { --bg: #151515; --fg: #f0ece4; --a: var(--red); --blend: normal; }
+
+/* The wall's surface. */
+.wr-bg::after { opacity: .55; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45 0 0 0 0 .43 0 0 0 0 .4 0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+.wr-player[data-print="k"] .wr-bg::after { opacity: .5; mix-blend-mode: screen; }
+.wr-player[data-print="i2"] .wr-bg { background:
+  linear-gradient(#5d2a20 0 0) 0 0 / 100% 100%,
+  #7a3b2e; }
+.wr-player[data-print="i2"] .wr-bg::before { /* courses of brick, offset, mortar between; darkened so white paint reads */
+  content: ""; position: absolute; inset: 0; width: auto; aspect-ratio: auto; right: 0; top: 0; opacity: 1; filter: none; mix-blend-mode: normal;
+  -webkit-mask-image: none; mask-image: none;
+  background: linear-gradient(rgba(20,10,8,.38), rgba(20,10,8,.5)), url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='96' height='48'><rect width='96' height='48' fill='%23a89a88'/><rect x='2' y='2' width='92' height='20' fill='%23854131'/><rect x='-46' y='26' width='92' height='20' fill='%23763729'/><rect x='50' y='26' width='92' height='20' fill='%238e4736'/></svg>") 0 0 / 96px 48px; }
+/* Overspray mist instead of a halftone sun. */
+.wr-bg::before { background: radial-gradient(closest-side, color-mix(in srgb, var(--fg) 26%, transparent), transparent) ; opacity: .5; filter: blur(8px);
+  -webkit-mask-image: none; mask-image: none; mix-blend-mode: var(--blend); }
+.wr-player[data-print="k"] .wr-bg::before { background: radial-gradient(closest-side, color-mix(in srgb, var(--red) 40%, transparent), transparent); opacity: .35; }
+
+/* Cut type. Every stencil edge carries a little overspray. */
+.wr-mega, .wr-name, .wr-wall-year, .wr-tour-head, .wr-entry-num, .wr-entry-title, .wr-route b, .wr-poster-one b, .wr-stamps b {
+  font-family: var(--stencil); font-weight: 900; letter-spacing: -0.01em;
+  text-shadow: 0 0 1px var(--fg), 0 0 7px color-mix(in srgb, var(--fg) 30%, transparent); }
+.wr-mega { letter-spacing: -0.02em; }
+.wr-story.is-in .wr-mega, .wr-story.is-in .wr-wall-year span:last-child { animation: wr-spray .9s ease-out .15s backwards; }
+@keyframes wr-spray { from { opacity: 0; filter: blur(10px); } 60% { opacity: 1; filter: blur(1.5px); } }
+.wr-wall-year { letter-spacing: -0.03em; }
+.wr-wall-year span:first-child { -webkit-text-stroke: 0; color: transparent; text-shadow: none;
+  background: radial-gradient(circle, var(--fg) 30%, transparent 32%) 0 0 / 6px 6px; -webkit-background-clip: text; background-clip: text; }
+.wr-name { position: relative; }
+/* Freehand sentences, sprayed. */
+.wr-title.wr-italic, .wr-aside, .wr-lead, .wr-tour-head.is-marker { font-family: var(--marker); font-style: normal; font-weight: 400; letter-spacing: 0; line-height: 1.08; }
+.wr-title.wr-italic { font-size: clamp(30px, 8.6vw, 44px); }
+.wr-title-xl.wr-italic { font-size: clamp(40px, 11vw, 56px); }
+.wr-title-s.wr-italic { font-size: clamp(24px, 7vw, 34px); }
+/* Stencilled typewriter for facts and labels. */
+.wr-kicker, .wr-note, .wr-facts, .wr-unit, .wr-btn, .wr-tour time, .wr-tour small, .wr-stubs small, .wr-rows dt, .wr-mark, .wr-top-label, .wr-entry-tag, .wr-entry-tagline {
+  font-family: var(--type); }
+.wr-kicker { background: none; color: var(--fg); padding: 0; letter-spacing: .22em; border-bottom: 3px solid var(--a); padding-bottom: 3px; }
+.wr-btn { background: transparent; color: var(--fg); box-shadow: inset 0 0 0 3px var(--fg), 0 0 6px color-mix(in srgb, var(--fg) 35%, transparent); }
+.wr-btn:active { transform: translate(1px, 2px); box-shadow: inset 0 0 0 3px var(--a); }
+.wr-btn:not(.is-quiet) { background: var(--a); color: #fff; box-shadow: 0 0 8px color-mix(in srgb, var(--a) 60%, transparent); }
+
+/* Drips: red paint running from the name, as if sprayed too close. */
+.wr-name::after { content: ""; position: absolute; z-index: -1; left: 6%; top: 86%; width: 60%; height: 30px; pointer-events: none; opacity: .9;
+  background:
+    linear-gradient(var(--a), var(--a)) 4% 0 / 3px 62% no-repeat,
+    radial-gradient(circle at 50% 50%, var(--a) 3px, transparent 3.5px) calc(4% - 2px) 62% / 8px 8px no-repeat,
+    linear-gradient(var(--a), var(--a)) 31% 0 / 2px 34% no-repeat,
+    linear-gradient(var(--a), var(--a)) 57% 0 / 4px 92% no-repeat,
+    radial-gradient(circle at 50% 50%, var(--a) 3.5px, transparent 4px) calc(57% - 1px) 92% / 9px 9px no-repeat,
+    linear-gradient(var(--a), var(--a)) 88% 0 / 2px 48% no-repeat;
+  transform-origin: top; }
+.wr-story.is-in .wr-name::after { animation: wr-drip 2.4s cubic-bezier(.3, 0, .2, 1) .6s backwards; }
+@keyframes wr-drip { from { transform: scaleY(0); } }
+
+/* Photos cut down to two tones, sprayed onto the wall. */
+.wr-art img { filter: grayscale(1) contrast(3.4) brightness(1.18); mix-blend-mode: multiply; }
+.wr-player[data-print="k"] .wr-art img, .wr-player[data-print="i2"] .wr-art img { filter: grayscale(1) contrast(3.4) brightness(1.05) invert(1); mix-blend-mode: screen; }
+/* Stencil portraits: black cut shapes, a spray speckle, the red only on the tag. */
+.wr-st-dots { fill: var(--fg); opacity: .32; mix-blend-mode: normal; }
+.wr-st-shapes { fill: var(--fg); transform: none; filter: drop-shadow(0 0 2px color-mix(in srgb, var(--fg) 45%, transparent)); }
+.wr-st-tag { fill: var(--a); font-family: var(--marker); font-weight: 400; }
+/* Real covers: wheat-pasted posters, a little crooked, edges lifting. */
+.wr-art.is-cover { box-shadow: 0 2px 0 rgba(0,0,0,.25), 0 8px 18px rgba(0,0,0,.28); background: #f4f1ea; padding: 4px; transform: rotate(-1.2deg); }
+.wr-art.is-cover img { filter: saturate(.9) contrast(1.05); mix-blend-mode: normal; }
+.wr-art.is-cover::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(115deg, rgba(255,255,255,.18), transparent 30%, rgba(0,0,0,.08) 55%, transparent 70%, rgba(255,255,255,.12)); }
+
+/* Labels and paste-ups lose the riso offsets. */
+.wr-paste .wr-art { box-shadow: 0 6px 14px rgba(0,0,0,.22); }
+.wr-repeat-cover .wr-art { box-shadow: 0 8px 18px rgba(0,0,0,.3); }
+.wr-tour time { color: var(--a); }
+.wr-stubs li { background: var(--fg); }
+
+/* Self entry: each year a patch of wall with its number sprayed on. */
+.wr-entry-year { background: #a3a19b; color: #141414; }
+.wr-entry-year:nth-child(3n) { background: #ebe6dc; }
+.wr-entry-year:nth-child(3n+1):not(.is-all) { background: #7a3b2e; color: #f2eee6; }
+.wr-entry-year::before { background: radial-gradient(closest-side, rgba(0,0,0,.25), transparent); filter: blur(6px); -webkit-mask-image: none; mask-image: none; }
+.wr-entry-year.is-all { background: #151515; color: #f0ece4; }
+.wr-entry-year.is-all::before { background: radial-gradient(closest-side, rgba(215,38,30,.45), transparent); mix-blend-mode: normal; }
+.wr-entry-num span:last-child { text-shadow: 0 0 6px currentColor; color: inherit; }
+.wr-entry-tag { background: #d7261e; color: #fff; }
+.wr-entry-title em { font-family: var(--marker); font-style: normal; color: #d7261e; }
+
+@media (prefers-reduced-motion: reduce) {
+  .wr-story.is-in .wr-name::after, .wr-story.is-in .wr-mega, .wr-story.is-in .wr-wall-year span:last-child { animation: none !important; }
+}
