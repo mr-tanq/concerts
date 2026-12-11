@@ -9,6 +9,7 @@ import { owner, row } from "./vault-helpers.mjs";
 import { calibrationSql } from "../reconciliation/calibration.mjs";
 import { vaultSnapshotSql, bindVaultSnapshot, newReviewLedger, appendVaultReview, replayVaultReview } from "../reconciliation/vault-review.mjs";
 import { loadReviewSql, appendReviewSql } from "../reconciliation/review-ledger-sql.mjs";
+import { packageReviewSql,packageReview } from "../reconciliation/package-review.mjs";
 
 // Real concurrent psql sessions, on the harness's private Unix socket only.
 function session(c,db,name){
@@ -92,6 +93,16 @@ test("LDE.3c strict calibration is read-only and owner scoped", {skip:skipUnless
   const snapshot=()=>c.sql("begin read only; "+vaultSnapshotSql(A)+" commit;",{db,json:true});
   const snap=snapshot();
   const bound=bindVaultSnapshot(snap,A);
+  const packageData=c.sql("begin read only; "+packageReviewSql(A)+" commit;",{db,json:true});
+  assert.deepEqual(packageData.snapshot,snap);
+  assert.ok(packageData.tracks.length>0);
+  assert.ok(packageData.tracks.every(r=>r.ownerId===A));
+  const aggregate=packageReview(packageData,A);
+  assert.equal(aggregate.mode,"compare-only");
+  assert.equal(aggregate.activation,false);
+  assert.equal(aggregate.spotify.spotifyRows,0);
+  assert.ok(!JSON.stringify(aggregate).includes("Synthetic"));
+  assert.deepEqual(snapshot(),snap);
   assert.equal(bound.rows.length,14);
   assert.ok(bound.rows.every(r=>r.ownerId===A));
   assert.ok(bound.rows.filter(r=>r.source==="lastfm_export").every(r=>r.privateSession===null));
