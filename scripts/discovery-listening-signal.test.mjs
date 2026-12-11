@@ -98,7 +98,7 @@ test("actual discovery entry point reaches all three crawlers, publishes with sa
     assert.equal(parsed.meta.listening.source,"snapshot");assert.equal(parsed.meta.listening.similarComplete,false);
     assert.equal(parsed.meta.listening.fetchedAt,snapshot().meta.lastUpdated);
     assert.ok(parsed.meta.discoveryFetchedAt>parsed.meta.listening.fetchedAt);
-    const empty=run({EMPTY_CRAWL:"1"});assert.equal(empty.status,0,empty.stderr+"\n"+empty.stdout);
+    const empty=run({EMPTY_CRAWL:"1",LASTFM_API_KEY:"unused-legacy-key"});assert.equal(empty.status,0,empty.stderr+"\n"+empty.stdout);
     const emptyPublished=await readFile(path,"utf8"),emptyResult=JSON.parse(emptyPublished);
     assert.deepEqual(emptyResult.concerts,[]);
     assert.equal(emptyResult.meta.runStatus,"DEGRADED");
@@ -107,4 +107,15 @@ test("actual discovery entry point reaches all three crawlers, publishes with sa
     await json("data/identity.json",{});const failed=run();assert.notEqual(failed.status,0);
     assert.doesNotMatch(failed.stdout,/CRAWLER_/);assert.equal(await readFile(path,"utf8"),emptyPublished);
   } finally {await rm(root,{recursive:true,force:true});}
+});
+
+test("active discovery entry points and workflows cannot depend on the Last.fm API", async () => {
+  for (const path of ["scripts/discover-concerts.mjs", "scripts/sources/taste-concert-search.mjs", "scripts/search-concerts.mjs"]) {
+    const source=await readFile(new URL("../"+path,import.meta.url),"utf8");
+    assert.doesNotMatch(source,/audioscrobbler\\.com|LASTFM_API_KEY|lastfmFetchJson|resolveListeningSignal|artist\\.getsimilar/i,path);
+  }
+  for (const path of [".github/workflows/discover-concerts.yml",".github/workflows/discover-concerts-full.yml",".github/workflows/search-concerts.yml"]) {
+    const source=await readFile(new URL("../"+path,import.meta.url),"utf8");
+    assert.doesNotMatch(source,/LASTFM_API_KEY/,path);
+  }
 });
