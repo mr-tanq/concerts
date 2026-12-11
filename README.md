@@ -43,7 +43,7 @@ supabase/migration.sql         relay schema (private tables + SECURITY DEFINER R
 
 ## Data sources
 
-- **Last.fm** — your listening signal (top / recent / similar artists).
+- **Listening Vault (LDE)** — your personal listening history and statistics. The legacy concert-discovery input is frozen pending the private catalogue cutover; no live listening API reads.
 - **Podiuminfo** — NL/BE concert agenda, scanned day by day.
 - **Festivalinfo** and official festival sites — festival line-ups and artwork.
 - **setlist.fm** — setlists for archive nights and warm-up setlists for Going.
@@ -71,7 +71,7 @@ countries, radius, score weights). Adding another source means one adapter in
 
 | Secret | Used for |
 |---|---|
-| `LASTFM_API_KEY`, `LASTFM_USER` | discovery, identity, listening history |
+| `LASTFM_USER` | temporary expected-owner validation of the frozen discovery snapshot; no API requests |
 | `SETLISTFM_API_KEY` | setlists |
 | `PARSE_API_KEY` | TicketSwap refresh |
 
