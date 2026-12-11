@@ -1,11 +1,7 @@
 // identity.js
 //
-// "Who you are, according to what you play." Built entirely from a single
-// static data/identity.json, refreshed twice daily by a GitHub Action.
-// The job status is checked separately. An identity
-// built from habits is honestly a slower-moving thing than a single
-// instant of playback, so a periodic snapshot is the right cadence, not a
-// compromise.
+// Identity from the private Listening Vault or the frozen Last.fm snapshot.
+// No legacy workflow status polling.
 //
 // The one exception is tapping into an artist: that opens what you've
 // actually played by them, and tapping a track there reuses the SAME
@@ -131,55 +127,12 @@ const YEAR_WORDS = ["zero","one","two","three","four","five","six","seven","eigh
 function yearWord(n) { return YEAR_WORDS[n] || String(n); }
 function titleCaseSmall(s) { return s ? s[0].toUpperCase() + s.slice(1) : s; }
 
-export async function identityFetchStatus() {
-  try {
-    const res = await fetch("https://api.github.com/repos/mr-tanq/concerts/actions/workflows/fetch-identity.yml/runs?branch=main&per_page=1", {
-      cache: "no-store",
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!res.ok) return "unknown";
-    const run = (await res.json())?.workflow_runs?.[0];
-    if (!run) return "unknown";
-    if (run.status !== "completed") return "running";
-    if (run.conclusion === "success") return "success";
-    if (!Number.isSafeInteger(run.id) || run.id <= 0) return "failed";
-    const result = { state: "failed", runId: run.id, reason: "Reason unavailable; check the workflow run" };
-    try {
-      const base = "https://api.github.com/repos/mr-tanq/concerts";
-      const jobsRes = await fetch(`${base}/actions/runs/${run.id}/jobs`, {
-        cache: "no-store", signal: AbortSignal.timeout(8000),
-      });
-      if (!jobsRes.ok) return result;
-      const job = (await jobsRes.json())?.jobs?.find(job => job.conclusion === "failure");
-      const check = /^https:\/\/api\.github\.com\/repos\/mr-tanq\/concerts\/check-runs\/(\d+)$/.exec(job?.check_run_url || "");
-      if (check) {
-        const annotationsRes = await fetch(`${base}/check-runs/${check[1]}/annotations`, {
-          cache: "no-store", signal: AbortSignal.timeout(8000),
-        });
-        if (annotationsRes.ok) {
-          const annotations = await annotationsRes.json();
-          const annotation = annotations.find(item => item.title === "Identity fetch" && typeof item.message === "string" && item.message.startsWith("Identity fetch: "));
-          if (annotation) result.reason = annotation.message.slice("Identity fetch: ".length, 500);
-        }
-      }
-      if (result.reason.startsWith("Reason unavailable")) {
-        const step = job?.steps?.find(step => step.conclusion === "failure");
-        if (step?.name) result.reason = `Failed step: ${String(step.name).slice(0, 100)}; check the workflow run`;
-      }
-    } catch {}
-    return result;
-  } catch {
-    return "unknown";
-  }
-}
-
 export function renderHero(root, data) {
   const { el, esc } = renderDeps;
   currentData = data;
   root.innerHTML = "";
 
-  const failed = data?.fetchStatus?.state === "failed" || data?.fetchStatus === "failed";
-  const status = failed || data?.meta?.artistCountsStale?.length ? "Some listening stats may be out of date." : "";
+  const status = data?.meta?.artistCountsStale?.length ? "Some listening stats may be out of date." : "";
   if (!data?.meta?.lastUpdated) {
     root.appendChild(el(`
       <div class="stage-empty">
@@ -203,6 +156,8 @@ export function renderHero(root, data) {
   const top = data.topArtistsOverall?.[0] || null;
   const month = data.topArtistsMonth?.[0] || null;
   const yearsWord = years >= 2 ? `${titleCaseSmall(yearWord(years))} years.` : "";
+  const snapshotDate = new Date(data.meta.lastUpdated);
+  const snapshotLabel = Number.isFinite(snapshotDate.getTime()) ? ` · snapshot ${snapshotDate.toISOString().slice(0, 10)}` : " · archived snapshot";
 
   root.appendChild(el(`
     <div class="opening self-opening">
@@ -219,7 +174,7 @@ export function renderHero(root, data) {
         ${top ? `<div><dt>Most played</dt><dd><b>${esc(top.name)}</b><span>${withCommas(top.playcount)}×</span></dd></div>` : ""}
         ${month ? `<div><dt>This month</dt><dd><b>${esc(month.name)}</b><span>${withCommas(month.playcount)}×</span></dd></div>` : ""}
       </dl>
-      <p class="hero-footnote">${data.profile?.url ? `<a href="${esc(data.profile.url)}" target="_blank" rel="noopener">Last.fm ↗</a>` : "Last.fm"} · days ≈ 4 min a song</p>
+      <p class="hero-footnote">${data.profile?.url ? `<a href="${esc(data.profile.url)}" target="_blank" rel="noopener">Last.fm ↗</a>` : "Last.fm"}${esc(snapshotLabel)} · days ≈ 4 min a song</p>
       ${status ? `<p class="hero-footnote" role="status">${status}</p>` : ""}
     </div>
   `));

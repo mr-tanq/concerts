@@ -1,8 +1,8 @@
 // flags.js — the LDE.6 feature flag for Self, Insights and the Listening
-// Timeline. OFF by default: with the flag off the app loads and renders the
-// public snapshot exactly as before and never contacts the Listening Vault.
+// Timeline. Vault by default; explicit off remains a persistent rollback.
+// Signed-out readers and unavailable sections use the frozen public snapshot.
 //
-//   off     the public snapshot only (default)
+//   off     the public snapshot only (explicit rollback)
 //   shadow  dual-run: the UI keeps the snapshot; when the owner is signed in,
 //           the vault's projections are read in the background and compared
 //           locally (parity report, in memory only)
@@ -19,16 +19,15 @@ export const LDE_MODES = Object.freeze(["off", "shadow", "lde"]);
 export function readLdeMode(storage = safeLocalStorage()) {
   try {
     const v = storage?.getItem(LDE_FLAG_KEY);
-    return LDE_MODES.includes(v) ? v : "off";
+    return v == null ? "lde" : LDE_MODES.includes(v) ? v : "off";
   } catch { return "off"; }
 }
 
 export function writeLdeMode(mode, storage = safeLocalStorage()) {
   if (!LDE_MODES.includes(mode)) throw new Error("bad_mode");
   try {
-    if (mode === "off") storage?.removeItem(LDE_FLAG_KEY);
-    else storage?.setItem(LDE_FLAG_KEY, mode);
-  } catch { /* storage off: stays off */ }
+    storage?.setItem(LDE_FLAG_KEY, mode);
+  } catch { /* storage unavailable: readLdeMode handles it */ }
   return readLdeMode(storage);
 }
 

@@ -39,7 +39,7 @@ import { concertSearchState, sameSearchConcert } from "./concert-search-model.js
 import { overlayOpened, pageChanged, startPage, watchSheetRoot } from "./back-nav.js";
 import { initSheetGestures } from "./sheet-gestures.js";
 import { initMirror, renderMirror, stopPolling as stopMirrorPolling } from "./mirror.js?v=lyrica-20261101";
-import { initIdentity, renderHero, renderExplore as renderIdentityExplore, openArtistSheet, identityFetchStatus } from "./identity.js";
+import { initIdentity, renderHero, renderExplore as renderIdentityExplore, openArtistSheet } from "./identity.js";
 import { initRealm, renderRealm } from "./realm.js";
 import { computeListeningLife, selectEditorialMoments, renderListeningLife, renderEditorialMoments } from "./self-timeline.js?v=self-20261004-rotation";
 import { applyLdeModeFromHash } from "./listening-data/flags.js";
@@ -142,20 +142,8 @@ let goingCalendarSelectedDate = null;
 let archiveConcerts = [];
 let archiveView = null;
 let archiveViewData = null;
-let identityStatusRequest = null;
-function refreshIdentityFetchStatus() {
-  if (!archiveViewData || identityStatusRequest) return;
-  identityStatusRequest = identityFetchStatus().then(status => {
-    if (!archiveViewData) return;
-    archiveViewData.identityData.fetchStatus = status;
-    const heroRoot = document.getElementById("self-hero-root");
-    // The snapshot job's status only concerns the snapshot hero.
-    if (heroRoot && !listeningData?.view) renderHero(heroRoot, archiveViewData.identityData);
-  }).finally(() => { identityStatusRequest = null; });
-}
-
 // LDE.6: Self, Insights and the Listening Timeline read through a listening-
-// data provider when the LDE flag is on (off by default). Concert features
+// data provider by default, with explicit snapshot rollback. Concert features
 // (discovery suggestions, the going-season listening window) keep reading
 // the public snapshot in archiveViewData.
 let listeningData = null;
@@ -3739,7 +3727,6 @@ async function init() {
 
   document.addEventListener("visibilitychange", () => {
     syncScheduleClock();
-    if (!document.hidden) refreshIdentityFetchStatus();
     if (!document.hidden) listeningData?.maybeRefresh();
     if (!document.hidden && concertsReady) askWorkArrangements();
     if(!document.hidden&&concertsReady&&hasPendingPlannedPhoto()){
@@ -3770,11 +3757,6 @@ async function init() {
       originsData: originsResult.value || { artists: {} },
       timeseriesData: timeseriesResult.value || { meta: { weekStarts: [] }, artists: {} },
     };
-    archiveViewData.identityData.fetchStatus = "checking";
-    refreshIdentityFetchStatus();
-    setInterval(() => {
-      if (!document.hidden) refreshIdentityFetchStatus();
-    }, 15 * 60 * 1000);
 
     let archiveReady = false;
     if (archiveResult.status === "fulfilled") {

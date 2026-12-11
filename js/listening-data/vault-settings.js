@@ -58,8 +58,8 @@ export function mountVaultSettings(box, { el, esc, data, reload = () => location
     box.innerHTML = "";
     box.appendChild(el(`
       <div>
-        <p class="footnote">Preview. Sign in to read your private Listening Vault in Self.</p>
-        <div class="explore-modes" role="radiogroup" aria-label="Listening Vault preview">
+        <p class="footnote">Sign in to view your up-to-date listening history.</p>
+        <div class="explore-modes" role="radiogroup" aria-label="Listening Vault source">
           ${[["off", "Off"], ["shadow", "Compare only"], ["lde", "Use the vault"]].map(([m, label]) =>
             `<button type="button" class="explore-mode ${data.mode === m ? "on" : ""}" role="radio" aria-checked="${data.mode === m}" data-mode="${m}">${label}</button>`).join("")}
         </div>

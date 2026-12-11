@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { readIdentityProfile } from './lib/identity-profile.mjs';
-import { initIdentity, renderHero, identityFetchStatus } from '../js/identity.js';
+import { initIdentity, renderHero } from '../js/identity.js';
 
 const previous = {
   meta: { lastfmUser: 'errz', lastUpdated: 'old' },
@@ -281,80 +281,15 @@ test('Self hides routine fetch diagnostics while preserving freshness warnings',
   assert.doesNotMatch(root.html, /last successful fetch|data updated/);
 });
 
-test('Self reports the latest failed workflow separately from the preserved snapshot', async () => {
-  const originalFetch = globalThis.fetch;
-  try {
-    initIdentity({ el: html => html, esc: String });
-    const root = { innerHTML: '', appendChild(html) { this.html = html; } };
-    const data = {
-      meta: { lastUpdated: '2020-01-01T00:00:00.000Z', lastFetchedAt: '2020-01-02T00:00:00.000Z' },
-      profile: { totalScrobbles: 1 }
-    };
-    globalThis.fetch = async () => ({
-      ok: true, json: async () => ({ workflow_runs: [{ status: 'completed', conclusion: 'failure' }] })
-    });
-
-    data.fetchStatus = await identityFetchStatus();
-    renderHero(root, data);
-    assert.match(root.html, /Some listening stats may be out of date/);
-    assert.doesNotMatch(root.html, /Latest identity fetch failed|last successful fetch|data updated/);
-
-    globalThis.fetch = async () => ({
-      ok: true, json: async () => ({ workflow_runs: [{ status: 'completed', conclusion: 'success' }] })
-    });
-    data.fetchStatus = await identityFetchStatus();
-    renderHero(root, data);
-    assert.doesNotMatch(root.html, /Some listening stats may be out of date|Latest identity fetch failed/);
-    globalThis.fetch = async () => ({ ok: false, status: 403 });
-    assert.equal(await identityFetchStatus(), 'unknown');
-    globalThis.fetch = async () => { throw new Error('offline'); };
-    assert.equal(await identityFetchStatus(), 'unknown');
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
-});
-
-test('Self keeps failure annotations out of the UI while retaining diagnostics', async () => {
-  const originalFetch = globalThis.fetch;
-  try {
-    initIdentity({ el: html => html, esc: text => String(text).replaceAll('<', '&lt;') });
-    const root = { innerHTML: '', appendChild(html) { this.html = html; } };
-    const data = {
-      meta: { lastUpdated: '2020-01-01T00:00:00.000Z', lastFetchedAt: '2020-01-02T00:00:00.000Z' },
-      profile: { totalScrobbles: 1 }
-    };
-    const calls = [];
-    globalThis.fetch = async url => {
-      calls.push(url);
-      if (url.includes('/workflows/')) return {
-        ok: true, json: async () => ({ workflow_runs: [{ id: 123, status: 'completed', conclusion: 'failure' }] })
-      };
-      if (url.endsWith('/jobs')) return {
-        ok: true, json: async () => ({ jobs: [{ conclusion: 'failure',
-          check_run_url: 'https://api.github.com/repos/mr-tanq/concerts/check-runs/456',
-          steps: [{ name: 'Fetch Last.fm identity stats', conclusion: 'failure' }] }] })
-      };
-      return { ok: true, json: async () => [{
-        title: 'Identity fetch',
-        message: 'Identity fetch: user.getinfo: HTTP 403, Last.fm error 10: Invalid API key <unsafe>'
-      }] };
-    };
-    data.fetchStatus = await identityFetchStatus();
-    assert.equal(calls.length, 3);
-    renderHero(root, data);
-    assert.match(data.fetchStatus.reason, /HTTP 403/);
-    assert.equal(data.fetchStatus.runId, 123);
-    assert.match(root.html, /Some listening stats may be out of date/);
-    assert.doesNotMatch(root.html, /HTTP 403|Invalid API key|last successful fetch|actions\/runs/);
-    globalThis.fetch = async url => url.includes('/workflows/')
-      ? { ok: true, json: async () => ({ workflow_runs: [{ id: 123, status: 'completed', conclusion: 'failure' }] }) }
-      : { ok: false };
-    data.fetchStatus = await identityFetchStatus();
-    renderHero(root, data);
-    assert.match(data.fetchStatus.reason, /Reason unavailable; check the workflow run/);
-    assert.match(root.html, /Some listening stats may be out of date/);
-    assert.doesNotMatch(root.html, /Reason unavailable|workflow run/);
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
+test('Self labels the frozen snapshot and ignores retired workflow failures', () => {
+  initIdentity({ el: html => html, esc: String });
+  const root = { innerHTML: '', appendChild(html) { this.html = html; } };
+  const data = {
+    meta: { lastUpdated: '2020-01-01T00:00:00.000Z' },
+    profile: { totalScrobbles: 1 },
+    fetchStatus: { state: 'failed', reason: 'HTTP 403' }
+  };
+  assert.equal(renderHero(root, data), true);
+  assert.match(root.html, /snapshot 2020-01-01/);
+  assert.doesNotMatch(root.html, /HTTP 403|fetch failed|out of date/);
 });
