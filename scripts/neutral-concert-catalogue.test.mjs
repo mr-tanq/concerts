@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {collectNeutralPodium,collectNeutralCatalogue} from "./lib/neutral-concert-catalogue.mjs";
+import {collectNeutralPodium,collectNeutralCatalogue,neutralPodiumTTL} from "./lib/neutral-concert-catalogue.mjs";
 import {discoverFestivals} from "./sources/festivalinfo.mjs";
 import {discoverOfficialFestivals} from "./sources/official-festivals.mjs";
 const now=Date.parse("2027-04-01T10:00:00Z");
@@ -57,4 +57,50 @@ test("neutral collector supports the configured 18-month horizon without network
   const r=await collectNeutralPodium({...opts,startDate:"2026-12-11",endDate:"2028-06-11",dayCacheEntries:{},maxDetailRequests:0,fetcher:async()=>assert.fail()});
   assert.equal(r.stats.days,549);assert.equal(r.stats.missingDays,549);assert.equal(r.stats.requests,0);
   await assert.rejects(collectNeutralPodium({...opts,startDate:"2026-12-11",endDate:"2030-12-11",fetcher:async()=>assert.fail()}),/invalid_window/);
+});
+
+test("public date policy refreshes near events more often",()=>{
+  const t=Date.parse("2026-12-11T12:00:00Z"),day=86400000;
+  assert.equal(neutralPodiumTTL("2026-12-17",t),day);
+  assert.equal(neutralPodiumTTL("2026-12-18",t),7*day);
+  assert.equal(neutralPodiumTTL("2027-01-10",t),30*day);
+  assert.equal(neutralPodiumTTL("2027-03-11",t),90*day);
+});
+test("bounded incremental refresh reserves work for both new and overdue records",async()=>{
+  const requested=[];
+  const first=await collectNeutralPodium({...opts,maxDetailRequests:1,fetcher:async()=>detail("1")});
+  const future=now+8*86400000;
+  const next=await collectNeutralPodium({...opts,now:future,details:first.details,maxDetailRequests:2,
+    fetcher:async u=>{requested.push(u);return detail(u===url("1")?"1":"2");}});
+  assert.deepEqual(requested,[url("1"),url("2")]);
+  assert.equal(next.stats.refreshes,1);
+  assert.equal(next.stats.firstChecks,1);
+  assert.equal(next.events.length,2);
+});
+test("failed candidates back off so subsequent runs can progress",async()=>{
+  const first=await collectNeutralPodium({...opts,maxDetailRequests:1,fetcher:async()=>{throw Error("offline")}});
+  assert.equal(first.stats.failed,1);
+  assert.equal(first.attempts["1"].failures,1);
+  const calls=[];
+  const second=await collectNeutralPodium({...opts,now:now+3600000,details:first.details,attempts:first.attempts,
+    maxDetailRequests:1,fetcher:async u=>{calls.push(u);return detail("2");}});
+  assert.deepEqual(calls,[url("2")]);
+  assert.equal(second.stats.backoff,1);
+  assert.equal(second.events.length,1);
+  const third=await collectNeutralPodium({...opts,now:now+9*3600000,details:second.details,attempts:second.attempts,
+    maxDetailRequests:1,fetcher:async u=>{calls.push(u);return detail("1");}});
+  assert.deepEqual(calls,[url("2"),url("1")]);
+  assert.deepEqual(third.attempts,{});
+  assert.equal(third.events.length,2);
+});
+test("transient failure retains stale evidence; confirmed different date suppresses it",async()=>{
+  const first=await collectNeutralPodium({...opts,maxDetailRequests:1,fetcher:async()=>detail("1")});
+  const future=now+8*86400000;
+  const failure=await collectNeutralPodium({...opts,now:future,details:first.details,maxDetailRequests:1,fetcher:async()=>{throw Error("offline")}});
+  assert.equal(failure.events[0].stale,true);
+  const moved=await collectNeutralPodium({...opts,now:future,details:first.details,maxDetailRequests:1,
+    fetcher:async()=>detail("1").replace("15 april","16 april")});
+  assert.equal(moved.stats.dateChanged,1);
+  assert.equal(moved.events.length,0);
+  assert.equal(moved.details["1"],undefined);
 });
