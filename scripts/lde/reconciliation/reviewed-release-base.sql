@@ -150,6 +150,7 @@ begin
   if p_enabled is null or p_confirm is distinct from 'CHANGE REVIEWED MATCHER'
     then raise exception 'lde_confirmation_required'; end if;
   perform lde._lock(p_owner);
+  if (lde._reviewed_matcher(p_owner)='m1-reviewed')=p_enabled then return; end if;
   if p_enabled then perform lde._require_capacity(); end if;
   insert into lde.reviewed_matcher_config(owner_id,enabled) values(p_owner,p_enabled)
     on conflict(owner_id) do update set enabled=excluded.enabled;
