@@ -81,16 +81,16 @@ test("actual discovery entry point reaches all three crawlers, publishes with sa
       }`);
     await write("scripts/sources/festivalinfo.mjs",'export const watchedFestivalUrls=()=>[]; export async function discoverFestivals(){console.log("CRAWLER_FESTIVALINFO");return {events:[],stats:{}}}');
     await write("scripts/sources/official-festivals.mjs",'export async function discoverOfficialFestivals(){console.log("CRAWLER_OFFICIAL");return {events:[],stats:{failed:0}}}');
-    await write("mock.mjs",`globalThis.fetch=async url=>{
-      if(String(url).includes("artist.getsimilar")) throw Error("similar lookup must be skipped");
-      return new Response(JSON.stringify({error:33}),{status:403});
+    await write("mock.mjs",`globalThis.fetch=async ()=>{
+      console.error("UNEXPECTED_NETWORK_CALL");
+      process.exit(71);
     };`);
     await json("data/config.json",{location:{homeCountry:"NL",searchCountries:["NL"]},discovery:{minPlaycountToTrack:5,minScoreToShow:30,includeSimilarArtists:true},scoring:{weights:{directArtistMatch:40,listeningFrequency:25,listeningRecency:20,distanceBonus:5}}});
     await json("data/archive.json",{concerts:[]});await json("data/planned.json",{concerts:[]});
     await json("data/recommendation-history.json",{dismissedIds:[],plannedIds:[]});
     await json("data/recommendations.json",{concerts:[]});
     await json("data/identity.json",snapshot());
-    const run=(extraEnv={})=>spawnSync(process.execPath,["--import",join(root,"mock.mjs"),join(root,"scripts/discover-concerts.mjs")],{encoding:"utf8",env:{...process.env,LASTFM_USER:"tester",LASTFM_API_KEY:"fake",...extraEnv},timeout:15000});
+    const run=(extraEnv={})=>spawnSync(process.execPath,["--import",join(root,"mock.mjs"),join(root,"scripts/discover-concerts.mjs")],{encoding:"utf8",env:{...process.env,LASTFM_USER:"tester",LASTFM_API_KEY:"",...extraEnv},timeout:15000});
     const result=run();assert.equal(result.status,0,result.stderr+"\n"+result.stdout);
     for(const marker of ["CRAWLER_PODIUMINFO","CRAWLER_FESTIVALINFO","CRAWLER_OFFICIAL"])assert.match(result.stdout,new RegExp(marker));
     const path=join(root,"data/recommendations.json"),published=await readFile(path,"utf8"),parsed=JSON.parse(published);
@@ -98,13 +98,24 @@ test("actual discovery entry point reaches all three crawlers, publishes with sa
     assert.equal(parsed.meta.listening.source,"snapshot");assert.equal(parsed.meta.listening.similarComplete,false);
     assert.equal(parsed.meta.listening.fetchedAt,snapshot().meta.lastUpdated);
     assert.ok(parsed.meta.discoveryFetchedAt>parsed.meta.listening.fetchedAt);
-    const empty=run({EMPTY_CRAWL:"1"});assert.equal(empty.status,0,empty.stderr+"\n"+empty.stdout);
+    const empty=run({EMPTY_CRAWL:"1",LASTFM_API_KEY:"unused-legacy-key"});assert.equal(empty.status,0,empty.stderr+"\n"+empty.stdout);
     const emptyPublished=await readFile(path,"utf8"),emptyResult=JSON.parse(emptyPublished);
     assert.deepEqual(emptyResult.concerts,[]);
     assert.equal(emptyResult.meta.runStatus,"DEGRADED");
     assert.equal(emptyResult.meta.listening.recencyAvailable,false);
-    assert.match(emptyResult.meta.listening.providerFailure,/error 33/);
+    assert.match(emptyResult.meta.listening.providerFailure,/provider retired/);
     await json("data/identity.json",{});const failed=run();assert.notEqual(failed.status,0);
     assert.doesNotMatch(failed.stdout,/CRAWLER_/);assert.equal(await readFile(path,"utf8"),emptyPublished);
   } finally {await rm(root,{recursive:true,force:true});}
+});
+
+test("active discovery entry points and workflows cannot depend on the Last.fm API", async () => {
+  for (const path of ["scripts/discover-concerts.mjs", "scripts/sources/taste-concert-search.mjs", "scripts/search-concerts.mjs"]) {
+    const source=await readFile(new URL("../"+path,import.meta.url),"utf8");
+    assert.doesNotMatch(source,/audioscrobbler\\.com|LASTFM_API_KEY|lastfmFetchJson|resolveListeningSignal|artist\\.getsimilar/i,path);
+  }
+  for (const path of [".github/workflows/discover-concerts.yml",".github/workflows/discover-concerts-full.yml",".github/workflows/search-concerts.yml"]) {
+    const source=await readFile(new URL("../"+path,import.meta.url),"utf8");
+    assert.doesNotMatch(source,/LASTFM_API_KEY/,path);
+  }
 });

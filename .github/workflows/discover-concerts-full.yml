@@ -44,7 +44,6 @@ jobs:
 
       - name: Run discovery script (force-refresh every day, ignoring cache)
         env:
-          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
           LASTFM_USER: ${{ secrets.LASTFM_USER }}
           FORCE_REFRESH_DAYS: "true"
         run: node scripts/discover-concerts.mjs

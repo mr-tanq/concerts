@@ -21,30 +21,14 @@ export function listeningCandidates(identity) {
       pool.set(key,a);
     }
   }
-  return [...pool.values()].map(a=>({...a,score:60+Math.min(20,Math.log2(1+a.overall)*1.5)+Math.min(20,Math.log2(1+a.recent)*3),reason:a.recent?`${a.recent} plays in your past-month Last.fm snapshot`:`${a.overall} plays in your all-time Last.fm snapshot`,kind:'listened'})).sort((a,b)=>b.score-a.score);
+  return [...pool.values()].map(a=>({...a,score:60+Math.min(20,Math.log2(1+a.overall)*1.5)+Math.min(20,Math.log2(1+a.recent)*3),reason:a.recent?`${a.recent} plays in your past-month listening snapshot`:`${a.overall} plays in your all-time listening snapshot`,kind:'listened'})).sort((a,b)=>b.score-a.score);
 }
-export async function searchByTaste(request,{identity,dayCacheEntries,startDate,endDate,apiKey=process.env.LASTFM_API_KEY,fetcher=fetch,search=searchConcerts,now=Date.now}={}) {
+export async function searchByTaste(request,{identity,dayCacheEntries,startDate,endDate,search=searchConcerts,now=Date.now}={}) {
   const seeds=listeningCandidates(identity || {});
   if(!seeds.length)throw new Error('No listening snapshot available');
-  const deadline=now()+390000, warnings=[],related=new Map();
-  if(apiKey) {
-    for(const seed of seeds.slice(0,12)) {
-      try {
-        const url=new URL('https://ws.audioscrobbler.com/2.0/');
-        url.search=new URLSearchParams({method:'artist.getsimilar',artist:seed.name,api_key:apiKey,format:'json',limit:'15',autocorrect:'1'});
-        const response=await fetcher(url,{signal:AbortSignal.timeout(10000)});
-        if(!response.ok)throw new Error('Unavailable');
-        const json=await response.json();if(json.error)throw new Error('Unavailable');
-        for(const a of json.similarartists?.artist || []) {
-          const key=searchKey(a.name),similarity=Number(a.match);
-          if(typeof a.name!=='string' || a.name.length>100 || key.length<2 || !Number.isFinite(similarity) || similarity<0.3 || similarity>1 || seeds.some(s=>searchKey(s.name)===key))continue;
-          const candidate={name:a.name,score:30+similarity*20,kind:'similar',reason:`Similar to ${seed.name} on Last.fm`};
-          if(!related.has(key) || related.get(key).score<candidate.score)related.set(key,candidate);
-        }
-      } catch {warnings.push('Some similar-artist suggestions could not be loaded.');}
-    }
-  } else warnings.push('Similar-artist suggestions are unavailable; searching your listening favourites only.');
-  const candidates=[...seeds,...[...related.values()].sort((a,b)=>b.score-a.score)];
+  const deadline=now()+390000;
+  const warnings=['Similar-artist suggestions are unavailable; searching your listening favourites only.'];
+  const candidates=seeds;
   const scope=searchLocation(request.place);
   const supported=['NL','BE','GR'].includes(scope.country) || !scope.country && (SEARCH_VENUES.some(v=>placeMatches({venue:v[0],city:v[1]},request.place)) || /athens|athina|thessaloniki|αθηνα|θεσσαλονικη/i.test(searchKey(request.place)));
   if(supported) {

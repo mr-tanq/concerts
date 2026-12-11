@@ -64,3 +64,7 @@ a reviewed PR.
 ## Final cutover
 
 The owner-approved cutover retires both scheduled/manual Last.fm snapshot workflows and their browser status polling. Existing public JSON remains frozen, byte-for-byte, as the fallback and discovery input. Self, Insights, and the timeline default to the owner-authenticated vault; signed-out users and unavailable sections retain the old snapshot, labeled with its date. Explicit `off` and `shadow` remain available. No private vault data is sent to GitHub. Historical publisher scripts and their synthetic tests are retained for reference, not scheduled or invoked in production. P3 and P4 (removing public snapshots and privately updating discovery affinity) are separate, not included. Earlier public copies cannot be recalled.
+
+### Last.fm independence — phase 1
+
+Automatic discovery and manual taste search no longer invoke Last.fm. The validated frozen snapshot remains the temporary input; its expected-owner check is retained. The API key is no longer needed by these discovery entry points. Similar-artist expansion is unavailable; existing similar-only recommendations retain the incomplete-expansion preservation policy. Private Vault affinity, complete history/coverage verification and eventual snapshot retirement are separate gates. Do not publish private listening data through GitHub. Historical importer/publisher code remains unscheduled for reference.

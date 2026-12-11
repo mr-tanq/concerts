@@ -6,7 +6,7 @@
 // an explicit user decision (swipe in the app, or the Plan concert Action).
 //
 // Pipeline:
-//   1. Live Last.fm or validated saved listening signal (artists above minPlaycountToTrack)
+//   1. Validated frozen listening signal (no Last.fm API reads) (artists above minPlaycountToTrack)
 //   2. Crawl Podiuminfo per-day agenda pages over the lookahead window
 //   3. One recommendation per Podiuminfo concert id, matched against ALL
 //      tracked artists at once
@@ -22,8 +22,8 @@
 // The guiding rule: an upstream outage must never be silently recorded as
 // "you have no recommendations".
 //
-// Required secrets:
-//   LASTFM_API_KEY, LASTFM_USER
+// LASTFM_USER is only the expected owner identifier for validating the frozen snapshot.
+// No Last.fm API key or network request is needed.
 //
 // FORCE_REFRESH_DAYS=true bypasses day-cache freshness checks (without
 // discarding the cache — entries are replaced only on successful fetch).
@@ -36,7 +36,7 @@
 import { concertSearchEnd } from '../js/concert-search-window.js';
 import { discoverFestivals,watchedFestivalUrls } from './sources/festivalinfo.mjs';
 import {discoverOfficialFestivals} from './sources/official-festivals.mjs';
-import {lastfmFetchJson, weightArtists, resolveListeningSignal} from "./lib/discovery-listening-signal.mjs";
+import {snapshotSignal} from "./lib/discovery-listening-signal.mjs";
 import {mergeOfficialFestivalEvents} from './lib/merge-official-festivals.mjs';
 import {festivalLineupRevisit,sameFestivalUpdate} from '../js/festival-revisit-model.js';
 import { readFile, writeFile, rename } from "node:fs/promises";
@@ -98,100 +98,7 @@ if (FORCE_REFRESH) {
 
 // ---------- 1. Listening signal ----------
 
-async function getLastfmWeightedArtists() {
-  const key = process.env.LASTFM_API_KEY;
-  const user = process.env.LASTFM_USER;
-  if (!key || !user) throw new Error("Last.fm not configured (set LASTFM_API_KEY and LASTFM_USER)");
-
-  const topUrl = `https://ws.audioscrobbler.com/2.0/?method=user.gettopartists&user=${user}&api_key=${key}&format=json&period=overall&limit=1000`;
-  const recentUrl = `https://ws.audioscrobbler.com/2.0/?method=user.getrecenttracks&user=${user}&api_key=${key}&format=json&limit=200`;
-
-  const [top, recent] = await Promise.all([lastfmFetchJson(topUrl), lastfmFetchJson(recentUrl)]);
-
-  if (!Array.isArray(top?.topartists?.artist) || !top.topartists.artist.length || !Array.isArray(recent?.recenttracks?.track)) throw new Error("Invalid live listening response");
-  const weighted = new Map();
-  for (const a of top?.topartists?.artist || []) {
-    if (typeof a?.name !== "string" || !a.name.trim() || !/^\d+$/.test(String(a.playcount)) || !Number.isSafeInteger(Number(a.playcount))) throw new Error("Invalid live artist counts");
-    weighted.set(normalizeArtistName(a.name), {
-      name: a.name,
-      playcount: Number(a.playcount) || 0,
-      recentPlays: 0,
-    });
-  }
-  for (const t of recent?.recenttracks?.track || []) {
-    const name = t.artist?.["#text"];
-    if (!name) continue;
-    const k = normalizeArtistName(name);
-    const entry = weighted.get(k) || { name, playcount: 0, recentPlays: 0 };
-    entry.recentPlays += 1;
-    weighted.set(k, entry);
-  }
-
-  const list = [...weighted.values()];
-  if (list.length === 0) throw new Error("Last.fm returned no artists — refusing to treat that as a real empty library");
-
-  return weightArtists(list);
-}
-
-// ---------- 1b. Similar artists ----------
-//
-// Direct matching only ever surfaces artists already in the listening
-// history, which means discovery can never tell you about a band you'd love
-// but haven't found yet. Last.fm's artist.getSimilar closes that gap.
-//
-// These are kept strictly second-class: a similar-artist match scores from a
-// lower base than a direct one and carries the seed artist in its reason, so
-// a real favourite always outranks a suggestion and you can always see WHY
-// something was suggested. A name that is both listened-to and similar to
-// something else stays a direct match.
-
-async function getSimilarArtists(topArtists, cfg) {
-  const key = process.env.LASTFM_API_KEY;
-  const perSeed = cfg.discovery.similarArtistsPerSeed ?? 15;
-  const seedCount = cfg.discovery.similarSeedCount ?? 40;
-
-  // Seed from the strongest listening signal only. Going deeper adds a long
-  // tail of weak suggestions and one API call each for very little gain.
-  const seeds = [...topArtists]
-    .sort((a, b) => (b.frequencyScore + b.recencyScore) - (a.frequencyScore + a.recencyScore))
-    .slice(0, seedCount);
-
-  const similar = new Map(); // normalized name -> { name, similarity, via }
-  let failures = 0;
-
-  for (const seed of seeds) {
-    const url = `https://ws.audioscrobbler.com/2.0/?method=artist.getsimilar` +
-      `&artist=${encodeURIComponent(seed.name)}&api_key=${key}&format=json&limit=${perSeed}&autocorrect=1`;
-    try {
-      const json = await lastfmFetchJson(url, 2);
-      for (const a of json?.similarartists?.artist || []) {
-        if (!a?.name) continue;
-        const k = normalizeArtistName(a.name);
-        const match = Number(a.match) || 0;
-        const prev = similar.get(k);
-        // Keep the strongest link, and remember which favourite it came from.
-        if (!prev || match > prev.similarity) {
-          similar.set(k, { name: a.name, similarity: match, via: seed.name });
-        }
-      }
-    } catch (err) {
-      failures++;
-      console.warn(`similar-artists lookup failed for "${seed.name}": ${err.message}`);
-      if (err.permanent) return {artists: similar, complete: false};
-    }
-  }
-
-  if (failures === seeds.length && seeds.length > 0) {
-    // Every call failed — almost certainly an API problem, not a real absence.
-    // Discovery still works on direct matches alone, so this degrades rather
-    // than aborting.
-    console.warn("All similar-artist lookups failed — continuing with direct matches only.");
-    return {artists: new Map(), complete: false};
-  }
-
-  console.log(`Similar artists: ${similar.size} candidates from ${seeds.length} seeds (${failures} lookups failed).`);
-  return {artists: similar, complete: failures === 0};
-}
+// The frozen snapshot is read locally; private Vault affinity is a separate cutover.
 
 // ---------- 2. Identity & migration ----------
 
@@ -330,15 +237,14 @@ async function main() {
   const today = new Date().toISOString().slice(0, 10);
   const lookaheadEnd = concertSearchEnd(today, CONFIG.discovery);
 
-  // Live provider is optional; only failure of both sources is fatal.
+  // No network provider. Keep validating the frozen snapshot against the expected owner.
   let listening;
   try {
-    listening = await resolveListeningSignal({loadLive: getLastfmWeightedArtists,
-      loadSnapshot: () => loadJsonSafe(path.join(ROOT, "data/identity.json"), null),
-      expectedUser: process.env.LASTFM_USER});
+    listening = snapshotSignal(await loadJsonSafe(path.join(ROOT, "data/identity.json"), null), process.env.LASTFM_USER);
+    listening.providerFailure = "Live listening provider retired; using frozen snapshot until private Vault affinity is available.";
   } catch (err) {
     console.error(`FAILED: could not load the listening signal — ${err.message}`);
-    console.error("Refusing to publish: neither live listening data nor a valid snapshot is available.");
+    console.error("Refusing to publish: no valid listening snapshot is available.");
     console.error("data/recommendations.json left untouched.");
     process.exit(1);
   }
@@ -350,23 +256,10 @@ async function main() {
   const minPlaycount = CONFIG.discovery.minPlaycountToTrack ?? 0;
   const listenedNames = signals.filter((s) => s.playcount > minPlaycount).map((s) => s.name);
 
-  // Optional second layer: artists Last.fm considers similar to your
-  // favourites. Failure here is non-fatal — discovery still works on direct
-  // matches, so a Last.fm hiccup degrades the results rather than the run.
-  let similarByName = new Map();
-  let similarComplete = !CONFIG.discovery.includeSimilarArtists;
-  if (CONFIG.discovery.includeSimilarArtists && listening.source === "live") {
-    try {
-      const expansion = await getSimilarArtists(
-        signals.filter((s) => s.playcount > minPlaycount),
-        CONFIG
-      );
-      similarByName = expansion.artists;
-      similarComplete = expansion.complete;
-    } catch (err) {
-      console.warn(`Similar-artist expansion skipped: ${err.message}`);
-    }
-  }
+  // Similar-artist provider retired. Preserve prior similar-only recommendations
+  // through the existing incomplete-expansion policy until a replacement is ready.
+  const similarByName = new Map();
+  const similarComplete = !CONFIG.discovery.includeSimilarArtists;
 
   if (!similarComplete) console.warn("Similar-artist expansion incomplete; continuing with available matches.");
 
