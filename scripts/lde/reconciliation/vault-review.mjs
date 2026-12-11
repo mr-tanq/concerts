@@ -79,7 +79,7 @@ export function bindVaultSnapshot(snapshot, expectedOwner) {
     return Object.fromEntries(FIELDS.map(k=>[k,r[k]]));
   }).sort((a,b)=>cmp(a.id,b.id));
   if(new Set(rows.map(r=>r.id)).size!==rows.length)fail("lde_matcher_invalid_vault_row");
-  const fingerprint=hash([MATCHER_VERSION,snapshot.ownerId,snapshot.buildId,snapshot.buildFingerprint,rows]);
+  const fingerprint=hash([MATCHER_VERSION,snapshot.ownerId,snapshot.buildId,snapshot.buildFingerprint,rows.map(r=>FIELDS.map(k=>r[k]))]);
   return {ownerId:snapshot.ownerId,fingerprint,rows};
 }
 
