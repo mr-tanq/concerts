@@ -1,6 +1,7 @@
 // Neutral catalogue pilot. No owner data, recommendations, database, or file
 // writes. The public day index supplies candidates; each own page verifies
 // its event. A bounded request budget is intentionally reported as incomplete.
+import * as cheerio from "cheerio";
 import { parseConcertPageTitle, parseConcertCountry } from "../sources/podiuminfo.mjs";
 import { discoverFestivals } from "../sources/festivalinfo.mjs";
 import { discoverOfficialFestivals } from "../sources/official-festivals.mjs";
@@ -24,12 +25,13 @@ export function neutralPodiumTTL(date,now) {
 function neutralCacheEntry(old,candidate,now) {
   const checked=Date.parse(old?.checkedAt);
   return old?.neutralVersion===1&&old.date===candidate.date&&old.url===candidate.url&&
-    String(old.concertId)===candidate.id&&Array.isArray(old.lineup)&&old.lineup.length>0&&
+    String(old.concertId)===candidate.id&&old.agendaTitle===candidate.agendaTitle&&
+    (old.cancelled===true||(Array.isArray(old.lineup)&&old.lineup.length>0))&&
     Number.isFinite(checked)&&checked<=now ? old:null;
 }
 
 function retryState(old,candidate,now) {
-  return old?.date===candidate.date&&old.url===candidate.url&&
+  return old?.date===candidate.date&&old.url===candidate.url&&old.agendaTitle===candidate.agendaTitle&&
     Number.isSafeInteger(old.failures)&&old.failures>0&&old.failures<=6&&
     Number.isFinite(old.lastAttemptAt)&&old.lastAttemptAt<=now ? old:null;
 }
@@ -88,10 +90,10 @@ function normalizePublicEvent(e,source,countries,startDate,endDate,now,ttl) {
 export async function collectNeutralPodium({dayCacheEntries={},details={},attempts={},startDate,endDate,
     countries=["NL","BE"],now=Date.now(),maxDetailRequests=50,fetcher}) {
   validateWindow(startDate,endDate,now);
-  if(!Number.isSafeInteger(maxDetailRequests)||maxDetailRequests<0||maxDetailRequests>500||
+  if(!Number.isSafeInteger(maxDetailRequests)||maxDetailRequests<0||maxDetailRequests>2000||
       typeof fetcher!=="function")throw Error("invalid_budget");
   const stats={days:0,missingDays:0,staleDays:0,candidates:0,requests:0,deferred:0,
-    failed:0,reused:0,conflicts:0,rejected:0,backoff:0,firstChecks:0,refreshes:0,dateChanged:0};
+    failed:0,reused:0,conflicts:0,rejected:0,backoff:0,firstChecks:0,refreshes:0,dateChanged:0,cancelled:0,unverified:0};
   const pool=new Map(),conflicts=new Set(),updated={},nextAttempts={};
   for(let t=Date.parse(startDate);t<=Date.parse(endDate);t+=86400000) {
     stats.days++;
@@ -104,9 +106,10 @@ export async function collectNeutralPodium({dayCacheEntries={},details={},attemp
       if(!/^\d+$/.test(id)||conflicts.has(id))continue;
       const url=safePodiumURL(row.href,id);
       if(!url){stats.rejected++;continue;}
+      const agendaTitle=typeof row.rawTitle==="string"?row.rawTitle:Array.isArray(row.lineup)?row.lineup.join(" + "):"";
       const old=pool.get(id);
-      if(old&&(old.date!==date||old.url!==url)){pool.delete(id);conflicts.add(id);stats.conflicts++;continue;}
-      pool.set(id,{id,date,url});
+      if(old&&(old.date!==date||old.url!==url||old.agendaTitle!==agendaTitle)){pool.delete(id);conflicts.add(id);stats.conflicts++;continue;}
+      pool.set(id,{id,date,url,agendaTitle});
     }
   }
   stats.candidates=pool.size;
@@ -117,7 +120,7 @@ export async function collectNeutralPodium({dayCacheEntries={},details={},attemp
     const retry=retryState(attempts[id],candidate,now);
     const ttl=neutralPodiumTTL(date,now);
     work.set(id,{...candidate,event:old,ttl,retry});
-    if(retry)nextAttempts[id]={date:candidate.date,url:candidate.url,failures:retry.failures,lastAttemptAt:retry.lastAttemptAt};
+    if(retry)nextAttempts[id]={date:candidate.date,url:candidate.url,agendaTitle:candidate.agendaTitle,failures:retry.failures,lastAttemptAt:retry.lastAttemptAt};
     if(old&&now-Date.parse(old.checkedAt)<ttl){stats.reused++;continue;}
     if(retry&&now-retry.lastAttemptAt<retryDelay(retry.failures)){stats.backoff++;continue;}
     if(old)refresh.push({...candidate,overdue:(now-Date.parse(old.checkedAt))/ttl});
@@ -125,12 +128,17 @@ export async function collectNeutralPodium({dayCacheEntries={},details={},attemp
   }
   const selected=selectDue(missing,refresh,maxDetailRequests);
   stats.deferred=missing.length+refresh.length-selected.length;
-  for(const {id,date,url} of selected) {
+  for(const {id,date,url,agendaTitle} of selected) {
     const state=work.get(id);
     stats.requests++;
     if(state.event)stats.refreshes++;else stats.firstChecks++;
     try {
       const html=await fetcher(url);
+      const heading=cheerio.load(html)("h1").first().text();
+      if(/afgelast|geannuleerd|cancelled|canceled/i.test(heading)){
+        state.event={concertId:id,date,url,agendaTitle,cancelled:true,checkedAt:new Date(now).toISOString(),neutralVersion:1};
+        delete nextAttempts[id];continue;
+      }
       const parsed=parseConcertPageTitle(html,null);
       if(!parsed)throw Error("unverified_detail");
       if(parsed.date!==date){
@@ -138,17 +146,18 @@ export async function collectNeutralPodium({dayCacheEntries={},details={},attemp
         // continue presenting the old verified date as a stale event.
         state.event=null;stats.dateChanged++;throw Error("date_changed");
       }
-      state.event={...parsed,concertId:id,url,checkedAt:new Date(now).toISOString(),
+      state.event={...parsed,concertId:id,url,agendaTitle,checkedAt:new Date(now).toISOString(),
         country:parseConcertCountry(html,parsed),neutralVersion:1};
       delete nextAttempts[id];
     }catch{
       stats.failed++;
-      nextAttempts[id]={date,url,lastAttemptAt:now,failures:Math.min(6,(state.retry?.failures||0)+1)};
+      nextAttempts[id]={date,url,agendaTitle,lastAttemptAt:now,failures:Math.min(6,(state.retry?.failures||0)+1)};
     }
   }
   for(const [id,{event,ttl}] of work) {
-    if(!event)continue;
+    if(!event){stats.unverified++;continue;}
     updated[id]=event;
+    if(event.cancelled){stats.cancelled++;continue;}
     const publicEvent=normalizePublicEvent(event,"podiuminfo",countries,startDate,endDate,now,ttl);
     if(publicEvent)events.push(publicEvent);else stats.rejected++;
   }
@@ -160,14 +169,14 @@ export async function collectNeutralPodium({dayCacheEntries={},details={},attemp
 // Cross-source deduplication and cancellation rechecks are separate gates.
 export async function collectNeutralCatalogue({dayCacheEntries,details,attempts,festivalCache={},officialCache={},
     startDate,endDate,countries=["NL","BE"],now=Date.now(),maxDetailRequests=50,
-    podiumFetcher,festivalFetcher,officialFetcher,pause,deadline}) {
+    podiumFetcher,festivalFetcher,officialFetcher,pause,deadline,forceRefresh=false}) {
   validateWindow(startDate,endDate,now);
   const podium=await collectNeutralPodium({dayCacheEntries,details,attempts,startDate,endDate,countries,now,
     maxDetailRequests,fetcher:podiumFetcher});
   const festival=await discoverFestivals({neutralCatalogue:true,startDate,endDate,countries,
-    cache:festivalCache,now,fetcher:festivalFetcher,pause,deadline});
+    cache:festivalCache,now,fetcher:festivalFetcher,pause,deadline,forceRefresh});
   const official=await discoverOfficialFestivals({neutralCatalogue:true,startDate,endDate,countries,
-    cache:officialCache,now,fetcher:officialFetcher,pause});
+    cache:officialCache,now,fetcher:officialFetcher,pause,forceRefresh});
   const festivals=festival.events.map(e=>normalizePublicEvent(e,"festivalinfo",countries,startDate,endDate,now,20*HOUR)).filter(Boolean);
   const officials=official.events.map(e=>normalizePublicEvent(e,"officialfestival",countries,startDate,endDate,now,18*HOUR)).filter(Boolean);
   const events=[...podium.events,...festivals,...officials].sort((a,b)=>a.date.localeCompare(b.date)||
