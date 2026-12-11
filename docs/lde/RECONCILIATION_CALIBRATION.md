@@ -147,3 +147,43 @@ and rollback semantics; identity resolution by provider IDs, MBIDs and
 explicit overrides; server-side versioned canonical build and projection
 staging, atomic activation, capacity/scale tests and Spotify calibration.
 The production matcher remains m0 and all original activation gates apply.
+
+## Phase B2b — private persistent review ledger rehearsal (proposed)
+
+The SQL prototype lives at
+`scripts/lde/reconciliation/review-ledger-prototype.sql`, **outside the
+migration chain**. Only the throwaway PostgreSQL calibration test loads it.
+It creates a private owner-scoped append-only event table, with explicit
+approve/revoke events, sequence ordering, build and snapshot fingerprints,
+and references to the original observations. Revocation does not rewrite
+the original approval. Cascading observation deletion removes the associated
+events, including revocations; deleting the auth user removes its events.
+No names, titles, timestamps of plays or raw source payloads are duplicated.
+
+`review-ledger-sql.mjs` generates local load/append statements. The trusted
+local adapter validates candidate eligibility, snapshot hash, ordered replay
+and event payload before generating a statement. The private invoker function
+independently checks the current m0/q1 build fingerprint, owner and source
+of committed observations, expected ledger revision, unique active pairing
+and valid revocation. A revision conflict requires reloading the ledger
+and current snapshot; never retry blindly or auto-rebase. The snapshot hash
+is a stale-input guard, **not an authorization token**. The database function
+does not independently recompute the full JS snapshot hash or the candidate
+policy; it is not safe to expose as a client API. All API role table, sequence
+and function grants are explicitly revoked; RLS is enabled. No public RPC,
+browser integration, scheduled job, canonical build or projection consumer.
+
+The rehearsal extends the existing synthetic import/Companion test with
+reloaded decisions, undo, stale revision, foreign observations, role grants,
+stale build refusal and deletion via actual import rollback. Old events can
+remain as audit records when a new build is created but cannot be used with
+the new snapshot; if either linked observation is deleted the associated
+events are removed.
+
+This is a persistence prototype, not a deployable migration. Remaining gates
+include independent server-side candidate validation and owner authorization,
+migration generation and rollback/rehearsal across the full deployment chain,
+capacity and concurrent-transaction testing, durable identity decisions,
+staged canonical build and projection integration, Spotify calibration,
+private owner review and explicit production approval. Existing m0 remains
+unchanged. No real ledger or production write is performed.
