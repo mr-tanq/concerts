@@ -329,3 +329,11 @@ test("vault-only mode never displays archived counts or timeline on cold start/f
   ctl.setSnapshot(identity,timeseries);await ctl.refresh();
   assert.equal(ctl.view.source,"unavailable");assert.equal(ctl.view.identity,null);
 });
+
+test("support recommendations do not invent zero plays for a truncated or unavailable vault", async()=>{
+  const {supportChoices}=await import("../js/concert-discovery.js");
+  const shows=[{date:"2027-01-02",artist:"Headliner",supportingArtists:["Unknown","Known"]}];
+  const ranked=supportChoices(shows,"2027-01-01",{known:3},false);
+  assert.deepEqual(ranked.map(x=>[x.name,x.plays]),[["Known",3],["Unknown",null]]);
+  assert.ok(supportChoices(shows,"2027-01-01",null,false).every(x=>x.plays===null));
+});
