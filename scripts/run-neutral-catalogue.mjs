@@ -1,0 +1,64 @@
+// Public neutral catalogue only. Never read identity, recommendations,
+// listening history or private credentials. Separate cache and output files.
+import { readFile,writeFile,rename } from "node:fs/promises";
+import { setTimeout as sleep } from "node:timers/promises";
+import { pathToFileURL } from "node:url";
+import { concertSearchEnd } from "../js/concert-search-window.js";
+import { collectNeutralCatalogue } from "./lib/neutral-concert-catalogue.mjs";
+const ROOT=new URL("../",import.meta.url);
+const CACHE="data/neutral-catalogue-cache.json",OUTPUT="data/neutral-concert-catalogue.json";
+const caps={podiuminfo:2000,festivalinfo:500,officialfestival:12};
+const hosts={podiuminfo:["www.podiuminfo.nl","podiuminfo.nl"],festivalinfo:["www.festivalinfo.nl","festivalinfo.nl"],officialfestival:["roadburn.com","www.graspop.be"]};
+const read=async p=>JSON.parse(await readFile(new URL(p,ROOT),"utf8"));
+async function save(p,obj){
+  const temp=new URL(p+".tmp",ROOT);
+  await writeFile(temp,JSON.stringify(obj)+"\n");await rename(temp,new URL(p,ROOT));
+}
+function network(fetchImpl=fetch){
+  const stats=Object.fromEntries(Object.keys(caps).map(k=>[k,{requests:0,failed:0,blocked:0,rateLimited:false}]));
+  let last=0;
+  const make=source=>async raw=>{
+    const s=stats[source];
+    if(s.requests>=caps[source]||s.rateLimited){s.blocked++;throw Error("source_budget");}
+    const u=new URL(raw);
+    if(u.protocol!=="https:"||!hosts[source].includes(u.hostname)||u.username||u.password||u.port)throw Error("source_url");
+    const wait=last+1200-Date.now();if(wait>0)await sleep(wait);
+    last=Date.now();s.requests++;
+    try{
+      const res=await fetchImpl(u,{redirect:"manual",signal:AbortSignal.timeout(15000),headers:{"User-Agent":"ListeningMirror/2.0 (public concert catalogue)","Accept":"text/html"}});
+      if(res.status===403||res.status===429)s.rateLimited=true;
+      if(!res.ok||!/text\/html/i.test(res.headers.get("content-type")||"")){await res.body?.cancel();throw Error("source_http");}
+      const chunks=[];let bytes=0;
+      for await(const chunk of res.body){bytes+=chunk.byteLength;if(bytes>8000000)throw Error("source_size");chunks.push(Buffer.from(chunk));}
+      return Buffer.concat(chunks).toString("utf8");
+    }catch{ s.failed++;throw Error("source_unavailable");}
+  };
+  return {stats,podiumFetcher:make("podiuminfo"),festivalFetcher:make("festivalinfo"),officialFetcher:make("officialfestival")};
+}
+
+export async function buildDailyCatalogue({entries,previous={},startDate,endDate,countries,now=Date.now(),fetchers,requestBudget=caps.podiuminfo}){
+  if(previous.version!==undefined&&previous.version!==1)throw Error("unknown_cache_version");
+  const festivalCache=previous.festivals||{},officialCache=previous.official||{};
+  const r=await collectNeutralCatalogue({dayCacheEntries:entries,details:previous.details,attempts:previous.attempts,
+    festivalCache,officialCache,startDate,endDate,countries,now,maxDetailRequests:requestBudget,
+    ...fetchers,pause:async()=>{},forceRefresh:true});
+  // A full index pass is not equivalent to verified detail coverage.
+  // Never claim complete coverage in this shadow run.
+  const catalogue={version:1,generatedAt:r.generatedAt,startDate,endDate,complete:false,
+    coverage:r.coverage,events:r.events};
+  return {catalogue,cache:{version:1,details:r.neutralDetails,attempts:r.neutralAttempts,
+    festivals:festivalCache,official:officialCache}};
+}
+
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+  const config=await read("data/config.json"),index=await read("data/podiuminfo-day-cache.json");
+  let previous={};
+  try{previous=await read(CACHE);}catch(e){if(e.code!=="ENOENT")throw e;}
+  const now=Date.now(),startDate=new Date(now).toISOString().slice(0,10),endDate=concertSearchEnd(startDate,config.discovery);
+  const countries=[...new Set([...config.location.searchCountries,...(config.location.highScoreSearchCountries||[])])];
+  const fetchers=network();
+  const r=await buildDailyCatalogue({entries:index.entries,previous,startDate,endDate,countries,now,fetchers});
+  await save(CACHE,r.cache);await save(OUTPUT,r.catalogue);
+  console.log("NEUTRAL_DAILY "+JSON.stringify({window:{startDate,endDate},complete:false,
+    eventCount:r.catalogue.events.length,coverage:r.catalogue.coverage,network:fetchers.stats}));
+}
