@@ -1,0 +1,28 @@
+name: Neutral catalogue benchmark
+on:
+  pull_request:
+    paths:
+      - "scripts/neutral-catalogue-benchmark.mjs"
+      - ".github/workflows/neutral-catalogue-benchmark.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Validate benchmark and catalogue
+        run: node --test scripts/neutral-catalogue-benchmark.test.mjs scripts/neutral-concert-catalogue.test.mjs
+      - name: Measure bounded live sample and offline reuse
+        run: |
+          set -o pipefail
+          node scripts/neutral-catalogue-benchmark.mjs --live | tee benchmark.txt
+          cat benchmark.txt >> "$GITHUB_STEP_SUMMARY"

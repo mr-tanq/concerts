@@ -25,7 +25,7 @@ function safeHTTPS(value) {
 }
 function validateWindow(startDate,endDate,now) {
   if(!day(startDate)||!day(endDate)||startDate>endDate||
-      Date.parse(endDate)-Date.parse(startDate)>366*86400000||!Number.isFinite(now))
+      Date.parse(endDate)-Date.parse(startDate)>1097*86400000||!Number.isFinite(now))
     throw Error("invalid_window");
 }
 function normalizePublicEvent(e,source,countries,startDate,endDate,now,ttl) {
