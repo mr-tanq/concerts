@@ -4,9 +4,9 @@
 //   flag off     the snapshot, exactly as before; the vault is never contacted
 //   flag shadow  the snapshot on screen; with an owner session the vault is
 //                read in the background and compared (report in memory)
-//   flag lde     the vault for the sections it can serve while its dataset is
-//                usable (ok, or stale with a note); the snapshot for every
-//                other section, and for everything on any problem
+//   flag lde     the vault for available sections; the app uses vaultOnly
+//                so unavailable sections never display archived statistics.
+//                Legacy fallback remains a diagnostic compatibility option.
 //
 // Nothing here persists a response. The view and the report are dropped on
 // sign-out or a change of owner.
@@ -72,7 +72,7 @@ export function selfView(snapshot, lde, { vaultOnly = false } = {}) {
  */
 export function createListeningDataController({ mode, provider, auth, vaultOnly = false, onChange = () => {}, now = () => new Date() }) {
   let snapshot = null;
-  let view = null;           // null = the snapshot as the app loaded it
+  let view = null;           // no private view yet
   let lde = null;            // last vault dataset (memory only)
   let report = null;         // last dual-run report (memory only)
   let seq = 0;               // ignore late results after sign-out or a newer refresh
@@ -88,7 +88,7 @@ export function createListeningDataController({ mode, provider, auth, vaultOnly 
 
   return {
     get mode() { return mode; },
-    /** The view Self should render: null means "the snapshot, unchanged". */
+    /** Current private view; null before a read, in diagnostic modes or after sign-out. */
     get view() { return view; },
     get report() { return report; },
     get vaultState() { return lde?.state || (mode === "off" ? "off" : "unknown"); },
