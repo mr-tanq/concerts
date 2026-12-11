@@ -8,7 +8,8 @@ export const O = "00000000-0000-4000-8000-00000000050a";
 export const TZ = "Europe/Berlin";
 export const N = { spotify: 170_000, duplicates: 600, lastfm: 110_000, companion: 25_000 };
 
-export function generate(c, db) {
+export function generate(c, db, counts = N) {
+  const N = counts;
   const o = lit(O);
   c.sql(`
 create function pg_temp.rnd(s text) returns float8 language sql immutable as
