@@ -1,0 +1,28 @@
+name: Similarity provider probe
+on:
+  pull_request:
+    paths:
+      - "js/listening-data/similarity-engine.js"
+      - "scripts/similarity-provider-probe.mjs"
+      - "scripts/similarity-engine.test.mjs"
+      - ".github/workflows/similarity-provider-probe.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  public-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: node --test scripts/similarity-engine.test.mjs
+      - name: Probe public providers (no owner data)
+        run: |
+          set -o pipefail
+          node scripts/similarity-provider-probe.mjs | tee similarity-report.txt
+          cat similarity-report.txt >> "$GITHUB_STEP_SUMMARY"
