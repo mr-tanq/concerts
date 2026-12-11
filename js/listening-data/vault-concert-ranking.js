@@ -2,6 +2,7 @@
 // weekly Vault view. Pure: no network, persistence, RPC or publication.
 import { normalizeArtistKey } from "./provider.js";
 import { sameSearchConcert } from "../concert-search-model.js";
+import { freshSimilarityIndex } from "./similarity-cache.js";
 const fold=n=>normalizeArtistKey(n).replace(/[-\u2010-\u2015]/g," ").replace(/\s+/g," ").trim();
 const day=v=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v;
 const DAY=86400000;
@@ -32,7 +33,7 @@ function verifiedURL(value){
   try{const u=new URL(value);return u.protocol==="https:"&&!u.username&&!u.password&&!u.port;}catch{return false;}
 }
 const label=s=>s>=70?"Excellent match":s>=45?"Strong match":s>=25?"Possible match":"Weak match";
-export function rankVaultCatalogue({catalogue,series,config,today}){
+export function rankVaultCatalogue({catalogue,series,config,today,similarityEntries=[],now=Date.now()}){
   if(catalogue?.version!==1||!Array.isArray(catalogue.events)||!day(catalogue.startDate)||!day(catalogue.endDate)||
     catalogue.startDate>catalogue.endDate||!Number.isFinite(Date.parse(catalogue.generatedAt))||
     !day(today))throw Error("catalogue_unavailable");
@@ -41,6 +42,7 @@ export function rankVaultCatalogue({catalogue,series,config,today}){
     !["directArtistMatch","listeningFrequency","listeningRecency","distanceBonus"].every(k=>Number.isFinite(w[k]))||
     !Number.isFinite(d.minScoreToShow))throw Error("invalid_discovery_config");
   const {totalArtists,index}=fullListeningIndex(series,today,{lookbackDays:d.lookbackDays??180,minPlaycount:d.minPlaycountToTrack??0});
+  const related=d.includeSimilarArtists===true?freshSimilarityIndex(similarityEntries,index,now):new Map();
   const candidates=[];let stale=0,invalid=0;
   for(const e of catalogue.events){
     if(!e||!["podiuminfo","festivalinfo","officialfestival"].includes(e.source)||
@@ -55,17 +57,34 @@ export function rankVaultCatalogue({catalogue,series,config,today}){
       if(a)names.set(k,a);
     }
     const ranked=[...names.values()].sort((a,b)=>(b.frequency+b.recency)-(a.frequency+a.recency)||a.name.localeCompare(b.name));
-    if(!ranked.length)continue;
-    const p=ranked[0];
-    const score=Math.round(Math.max(0,Math.min(100,w.directArtistMatch+w.listeningFrequency*p.frequency+
-      w.listeningRecency*p.recency+Math.min((ranked.length-1)*4,12)+(e.country===l.homeCountry?w.distanceBonus:0))));
+    let match,artist,score;
+    if(ranked.length){
+      const p=ranked[0];artist=p.name;
+      score=Math.round(Math.max(0,Math.min(100,w.directArtistMatch+w.listeningFrequency*p.frequency+
+        w.listeningRecency*p.recency+Math.min((ranked.length-1)*4,12)+(e.country===l.homeCountry?w.distanceBonus:0))));
+      match={score,label:label(score),matchedBy:"direct",matchedArtists:ranked.map(a=>a.name)};
+    }else{
+      if(!Number.isFinite(w.similarArtistMatch))continue;
+      const edges=e.lineup.flatMap(n=>related.get(normalizeArtistKey(n))||[]);
+      if(!edges.length)continue;
+      // No calibrated provider similarity strength exists. Apply seed affinity
+      // and the existing similar-match weight, not a fictional strength score.
+      const evidenceScore=x=>w.similarArtistMatch+w.listeningFrequency*x.frequency+w.listeningRecency*x.recency+(e.country===l.homeCountry?w.distanceBonus:0);
+      edges.sort((a,b)=>evidenceScore(b)-evidenceScore(a)||a.artist.localeCompare(b.artist)||a.seed.localeCompare(b.seed));
+      const p=edges[0];artist=p.artist;
+      score=Math.round(Math.max(0,Math.min(100,w.directArtistMatch-1,evidenceScore(p))));
+      const evidence=edges.filter(x=>normalizeArtistKey(x.artist)===normalizeArtistKey(artist));
+      match={score,label:label(score),matchedBy:"similar",matchedArtists:[artist],
+        similarTo:[...new Set(evidence.map(x=>x.seed))],
+        similaritySources:[...new Set(evidence.map(x=>x.source))]};
+    }
     const countries=score>=(l.highScoreThreshold??Infinity)?l.highScoreSearchCountries||l.searchCountries:l.searchCountries;
     if(score<d.minScoreToShow||(!countries.includes(e.country)&&!(e.country===null&&l.allowUnknownCountry)))continue;
-    candidates.push({...e,artist:p.name,match:{score,label:label(score),matchedBy:"direct",matchedArtists:ranked.map(a=>a.name)}});
+    candidates.push({...e,artist,match});
   }
   // Prefer official festival evidence when the same edition occurs in both sources.
   const sourceRank={officialfestival:0,festivalinfo:1,podiuminfo:2};
-  candidates.sort((a,b)=>sourceRank[a.source]-sourceRank[b.source]||b.match.score-a.match.score||a.date.localeCompare(b.date));
+  candidates.sort((a,b)=>Number(b.match.matchedBy==="direct")-Number(a.match.matchedBy==="direct")||sourceRank[a.source]-sourceRank[b.source]||b.match.score-a.match.score||a.date.localeCompare(b.date));
   const events=[];
   for(const c of candidates)if(!events.some(e=>sameSearchConcert(e,c)))events.push(c);
   events.sort((a,b)=>b.match.score-a.match.score||a.date.localeCompare(b.date)||a.sourceId.localeCompare(b.sourceId));
