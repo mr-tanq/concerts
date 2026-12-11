@@ -28,7 +28,9 @@ function snapshot(rows) {
 
 const eligible = r => r.committed === true && r.content === "music" &&
   validId(r.recordingId) && validMs(r.startMs) &&
-  r.skipped === false && r.offline === false && r.privateSession === false &&
+  // Explicit null means the source did not report the flag. Both supported
+  // sources may omit these values. Unknown is review-only, never auto-approved.
+  [r.skipped,r.offline,r.privateSession].every(v => v === false || v === null) &&
   r.excluded === false && r.duplicateSuspect === false;
 
 function lowerBound(rows, t) {
