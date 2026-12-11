@@ -147,7 +147,6 @@ let archiveViewData = null;
 let listeningData = null;
 const ldeMode = applyLdeModeFromHash();
 function selfData() {
-  const view = listeningData?.view;
   if (ldeMode === "lde") return vaultConcertData();
   return { identityData: archiveViewData?.identityData, timeseriesData: archiveViewData?.timeseriesData };
 }
@@ -177,7 +176,7 @@ async function startListeningData() {
     listeningData.maybeRefresh();
   } catch (err) {
     // Personal views remain unavailable; only a code-free message is logged.
-    console.warn("Listening Vault preview unavailable");
+    console.warn("Listening Vault unavailable");
     listeningData = null;
   }
 }
