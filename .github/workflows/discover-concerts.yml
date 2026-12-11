@@ -1,9 +1,7 @@
 name: Discover concerts
 
 on:
-  schedule:
-    - cron: "0 15,23 * * *"  # with the 07:00 UTC deep refresh, every eight hours
-  workflow_dispatch: {}       # lets you trigger it manually from the Actions tab
+  workflow_dispatch: {}       # manual cached discovery; daily full scan is a separate workflow
 
 permissions:
   contents: write

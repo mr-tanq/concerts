@@ -142,3 +142,11 @@ test('city search with a country matches the Dutch spelling of a Belgian city wi
   assert.equal(inSearchLocation({city:'Brussel',venue:'X',country:'NL'},scope,'Brussels, Belgium'),false);
   assert.equal(inSearchLocation({city:'Antwerpen',venue:'X',country:'BE'},scope,'Brussels, Belgium'),false);
 });
+
+test('daily full refresh rechecks monthly and edition pages even with a warm cache',async()=>{
+  const cache={},requests=[];
+  const fetcher=async u=>{requests.push(u);return u===url?html():month(festival);};
+  await discoverFestivals({...options,cache,fetcher,now:1e12});
+  await discoverFestivals({...options,cache,fetcher,now:1e12+1000,forceRefresh:true});
+  assert.equal(requests.length,4);
+});

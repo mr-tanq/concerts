@@ -119,3 +119,18 @@ test("active discovery entry points and workflows cannot depend on the Last.fm A
     assert.doesNotMatch(source,/LASTFM_API_KEY/,path);
   }
 });
+
+test("daily full discovery runs once at 07:00 Netherlands time; both manual paths remain",async()=>{
+  const read=path=>readFile(new URL("../"+path,import.meta.url),"utf8");
+  const regular=await read(".github/workflows/discover-concerts.yml");
+  const full=await read(".github/workflows/discover-concerts-full.yml");
+  assert.doesNotMatch(regular,/^\s+schedule:/m);
+  assert.match(regular,/workflow_dispatch:/);
+  assert.equal((full.match(/- cron:/g)||[]).length,1);
+  assert.match(full,/- cron: "0 7 \* \* \*"\s+timezone: "Europe\/Amsterdam"/);
+  assert.match(full,/workflow_dispatch:/);
+  assert.match(full,/FORCE_REFRESH_DAYS: "true"/);
+  const discovery=await read("scripts/discover-concerts.mjs");
+  assert.match(discovery,/cache:FESTIVAL_CACHE,watchedUrls,forceRefresh:FORCE_REFRESH/);
+  assert.match(discovery,/cache:OFFICIAL_FESTIVAL_CACHE,forceRefresh:FORCE_REFRESH/);
+});

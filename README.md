@@ -57,8 +57,8 @@ countries, radius, score weights). Adding another source means one adapter in
 
 | Workflow | When |
 |---|---|
-| Discover concerts | 13:00 & 19:00 UTC — cheap run on cached days |
-| Discover concerts (daily deep refresh) | 07:00 UTC — re-checks every day in the window |
+| Discover concerts | Manual cached refresh |
+| Discover concerts (daily deep refresh) | 07:00 Europe/Amsterdam daily — full source-index scan; manual trigger also available |
 | Refresh concert schedules | every 30 min — timetables / set times for Going |
 | Fetch identity | twice daily |
 | Fetch listening history, Fetch artist origins | weekly |

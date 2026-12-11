@@ -115,3 +115,13 @@ test('discovery workflow persists the official cache and the main pipeline merge
   assert.match(script,/mergeOfficialFestivalEvents\(events,official.events,FESTIVAL_CACHE\)/);
   assert.match(script,/officialStats/);
 });
+
+test('daily full refresh bypasses a warm official cache',async()=>{
+  let calls=0;const cache={};
+  const fetcher=async url=>{calls++;return url===road.datesUrl?dateHtml:lineupHtml;};
+  const opts={trackedArtistNames:['MONO'],startDate:'2027-04-01',endDate:'2027-04-30',
+    editions:[road],cache,now:100000000,pause:async()=>{},fetcher};
+  await discoverOfficialFestivals(opts);
+  await discoverOfficialFestivals({...opts,now:100000001,forceRefresh:true});
+  assert.equal(calls,4);
+});
