@@ -1,0 +1,21 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {Cluster,skipUnlessPostgres,lit} from "./pg-harness.mjs";
+const A="00000000-0000-4000-8000-00000000000a",B="00000000-0000-4000-8000-00000000000b";
+test("S3 private similarity SQL: owner-only, fresh, delete cascade", {skip:skipUnlessPostgres()},t=>{
+ const c=new Cluster();t.after(()=>c.stop());const db=c.createDb("similarity");c.bootstrap(db);
+ c.loadFile("supabase/ops/similarity-cache-draft.sql",db);
+ c.sql("insert into auth.users(id) values ("+lit(A)+"),("+lit(B)+");insert into lde.owner_state(owner_id) values ("+lit(A)+"),("+lit(B)+");",{db});
+ c.sql("insert into lde.similarity_cache values ("+lit(A)+",'a','Synthetic A','deezer','1',now(),'[]'),("+lit(B)+",'b','Synthetic B','deezer','2',now(),'[]'),("+lit(A)+",'old','Old','deezer','3',now()-interval '31 days','[]');",{db});
+ const read=sub=>c.as("authenticated","select public.lde_similarity_cache();",{db,sub,json:true});
+ assert.equal(read(A).private,true);assert.deepEqual(read(A).entries.map(x=>x.seed),["Synthetic A"]);assert.deepEqual(read(B).entries.map(x=>x.seed),["Synthetic B"]);
+ assert.match(c.asError("anon","select public.lde_similarity_cache();",{db}),/permission denied/);
+ assert.match(c.asError("service_role","select public.lde_similarity_cache();",{db}),/permission denied/);
+ assert.match(c.asError("authenticated","select public.lde_similarity_cache();",{db}),/lde_not_authenticated/);
+ assert.match(c.asError("authenticated","select * from lde.similarity_cache;",{db,sub:A}),/permission denied/);
+ assert.match(c.asError("authenticated","delete from lde.similarity_cache;",{db,sub:A}),/permission denied/);
+ const posture=c.sql("select json_build_array(relrowsecurity,has_table_privilege('authenticated','lde.similarity_cache','select'),has_schema_privilege('authenticated','lde','usage')) from pg_class where oid='lde.similarity_cache'::regclass;",{db,json:true});
+ assert.deepEqual(posture,[true,false,false]);
+ c.sql("delete from lde.owner_state where owner_id="+lit(A),{db});
+ assert.deepEqual(read(A).entries,[]);assert.equal(read(B).entries.length,1);
+});
