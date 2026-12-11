@@ -187,3 +187,38 @@ capacity and concurrent-transaction testing, durable identity decisions,
 staged canonical build and projection integration, Spotify calibration,
 private owner review and explicit production approval. Existing m0 remains
 unchanged. No real ledger or production write is performed.
+
+## Phase B2c — independent server validation rehearsal (proposed)
+
+The isolated B2b SQL prototype now independently reconstructs the committed
+owner snapshot and verifies its SHA-256 digest before accepting any event.
+Reference v3 changes the fingerprint serialization to ordered primitive
+arrays (not JSON object property order); v2 ledgers must not be replayed as
+v3. The SQL uses the same fields, lexicographic ID order and integer
+millisecond representation as the JS adapter. The digest is not an
+authorization credential. The server refuses stale, oversized or fractional
+millisecond snapshots rather than rounding. No production v2 ledger was
+installed by these PRs.
+
+Before approving, SQL independently checks strict recording identity,
+source types, qualified/source-asserted status, exclusions and duplicate
+flags, reciprocal uniqueness within 120 seconds (including ineligible
+comparable neighbors), and the provisional 2-second/duration cap. Unknown
+source flags remain unknown and require explicit review. The existing
+Vault owner advisory lock is acquired before the owner-state row lock.
+The private invoker helpers have no API grants and no public endpoint.
+
+The synthetic regression fixture checks snapshot and hash parity, all
+fixture candidate classifications, forged fingerprints, direct SQL attempts
+to approve invalid candidates, grants and isolated rollback. The rollback
+removes only the experimental table and its functions; it does not delete
+observations or canonical listens. It is not a production rollback plan.
+
+Still required: a normal generated migration and full deployment-chain
+rehearsal, server-side owner authorization if an API is needed, scale
+benchmarks (the current full-snapshot hash is deliberately unoptimized),
+real concurrent-transaction tests and a policy for the global candidate
+expansion cap (enforced in JS, not recomputed by the SQL pair check).
+No production use is authorized. No real-data export, canonical write,
+projection change or activation. The CLI and PostgreSQL are not available
+in the current editing environment; CI is required to verify these tests.
