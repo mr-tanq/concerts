@@ -361,7 +361,7 @@ async function main() {
     const watchedUrls=watchedFestivalUrls([...(HISTORY.dismissed||[]),...(PLANNED.concerts||[]),...(EXISTING_RECS.concerts||[])],today,lookaheadEnd);
     const festivals = await discoverFestivals({trackedArtistNames,startDate:today,endDate:lookaheadEnd,
       countries:[...new Set([...(CONFIG.location.searchCountries || []),...(CONFIG.location.highScoreSearchCountries || [])])],
-      cache:FESTIVAL_CACHE,watchedUrls});
+      cache:FESTIVAL_CACHE,watchedUrls,forceRefresh:FORCE_REFRESH});
     events.push(...festivals.events);
     festivalStats=festivals.stats;
   } catch(error) {
@@ -382,7 +382,7 @@ async function main() {
       trackedArtistNames,startDate:today,endDate:lookaheadEnd,
       countries:[...new Set([...(CONFIG.location.searchCountries||[]),
         ...(CONFIG.location.highScoreSearchCountries||[])])],
-      cache:OFFICIAL_FESTIVAL_CACHE
+      cache:OFFICIAL_FESTIVAL_CACHE,forceRefresh:FORCE_REFRESH
     });
     officialStats=official.stats;
     const combined=mergeOfficialFestivalEvents(events,official.events,FESTIVAL_CACHE);
