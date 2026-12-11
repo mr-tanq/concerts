@@ -17,7 +17,7 @@ export function isMusicPlay(item) {
 export const SOURCE_LABEL = Object.freeze({
   companion: "Companion",
   spotify_extended: "Spotify history",
-  lastfm_export: "Last.fm",
+  lastfm_export: "Imported history",
   manual: "Manual",
 });
 

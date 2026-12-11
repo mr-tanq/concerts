@@ -174,7 +174,7 @@ export function renderHero(root, data) {
         ${top ? `<div><dt>Most played</dt><dd><b>${esc(top.name)}</b><span>${withCommas(top.playcount)}×</span></dd></div>` : ""}
         ${month ? `<div><dt>This month</dt><dd><b>${esc(month.name)}</b><span>${withCommas(month.playcount)}×</span></dd></div>` : ""}
       </dl>
-      <p class="hero-footnote">${data.profile?.url ? `<a href="${esc(data.profile.url)}" target="_blank" rel="noopener">Last.fm ↗</a>` : "Last.fm"}${esc(snapshotLabel)} · days ≈ 4 min a song</p>
+      <p class="hero-footnote">Archived listening data${esc(snapshotLabel)} · days ≈ 4 min a song</p>
       ${status ? `<p class="hero-footnote" role="status">${status}</p>` : ""}
     </div>
   `));
@@ -354,11 +354,6 @@ export function renderRightNow(root, data) {
     root.appendChild(more);
   }
 
-  if (data.profile?.url) {
-    const link = el(`<div class="act-row"><button class="plain-act" id="identity-lastfm-link">View on Last.fm</button></div>`);
-    link.querySelector("button").addEventListener("click", () => window.open(data.profile.url, "_blank"));
-    root.appendChild(link);
-  }
 }
 
 function albumCard(a) {

@@ -208,10 +208,11 @@ test("only the app bridge reaches the owner client; app.js loads the vault code 
   assert.doesNotMatch(app, /\blde_[a-z_]+/, "app.js names no vault RPC");
 });
 
-test("concert features keep reading the public snapshot, not the vault view", () => {
+test("concert listening presentation reads only the owner vault view; background discovery stays isolated", () => {
   const app = readFileSync(path.join(ROOT, "js/app.js"), "utf8");
-  assert.match(app, /counts: archiveViewData\?\.identityData\?\.artistCounts\?\.overall/);
-  assert.match(app, /listeningWindow\(archiveViewData\?\.timeseriesData/);
+  assert.match(app, /const \{ identityData \} = vaultConcertData\(\)/);
+  assert.match(app, /listeningWindow\(vaultConcertData\(\)\.timeseriesData/);
+  assert.doesNotMatch(app, /counts: archiveViewData\?\.identityData|listeningWindow\(archiveViewData/);
   for (const f of ["js/concert-discovery.js", "js/going-season.js", "scripts/discover-concerts.mjs"])
     assert.doesNotMatch(readFileSync(path.join(ROOT, f), "utf8"), /listening-data|owner-client|lde_/, f);
 });

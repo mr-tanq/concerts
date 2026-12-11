@@ -10,13 +10,13 @@ import { mountHistorySettings } from "./history-settings.js";
 const STATE_TEXT = {
   off: "Off.",
   unknown: "Not read yet.",
-  signed_out: "Signed out: Self shows the public snapshot.",
-  empty: "The vault is empty: Self shows the public snapshot.",
-  not_ready: "No finished projection yet: Self shows the public snapshot.",
-  projecting: "A projection is running: Self shows the public snapshot for now.",
+  signed_out: "Signed out. Sign in to view your listening history.",
+  empty: "The vault is empty.",
+  not_ready: "Listening statistics are not ready yet.",
+  projecting: "Listening statistics are being updated.",
   stale: "Read. New listening waits for a rebuild; the projection shown is the last one.",
   ok: "Read.",
-  error: "Could not be read: Self shows the public snapshot.",
+  error: "Listening statistics are unavailable. Try Refresh.",
 };
 const ERROR_TEXT = {
   bad_email: "That doesn't look like an email address.",
@@ -60,7 +60,7 @@ export function mountVaultSettings(box, { el, esc, data, reload = () => location
       <div>
         <p class="footnote">Sign in to view your up-to-date listening history.</p>
         <div class="explore-modes" role="radiogroup" aria-label="Listening Vault source">
-          ${[["off", "Off"], ["shadow", "Compare only"], ["lde", "Use the vault"]].map(([m, label]) =>
+          ${[["off", "Archived data (rollback)"], ["shadow", "Compare only"], ["lde", "Use the vault"]].map(([m, label]) =>
             `<button type="button" class="explore-mode ${data.mode === m ? "on" : ""}" role="radio" aria-checked="${data.mode === m}" data-mode="${m}">${label}</button>`).join("")}
         </div>
         ${signedIn ? `

@@ -142,28 +142,41 @@ let goingCalendarSelectedDate = null;
 let archiveConcerts = [];
 let archiveView = null;
 let archiveViewData = null;
-// LDE.6: Self, Insights and the Listening Timeline read through a listening-
-// data provider by default, with explicit snapshot rollback. Concert features
-// (discovery suggestions, the going-season listening window) keep reading
-// the public snapshot in archiveViewData.
+// Normal personal listening views use the private Vault only.
+// Explicit legacy rollback/comparison remains available for diagnostics.
 let listeningData = null;
 const ldeMode = applyLdeModeFromHash();
 function selfData() {
+  if (ldeMode === "lde") return vaultConcertData();
+  return { identityData: archiveViewData?.identityData, timeseriesData: archiveViewData?.timeseriesData };
+}
+// Concert listening features never read the legacy snapshot, even during
+// explicit diagnostic rollback. Missing sections remain unavailable.
+function vaultConcertData() {
   const view = listeningData?.view;
-  return view
-    ? { identityData: view.identity, timeseriesData: view.timeseries }
-    : { identityData: archiveViewData.identityData, timeseriesData: archiveViewData.timeseriesData };
+  return {
+    identityData: view?.sections?.hero === "lde" ? view.identity : null,
+    timeseriesData: view?.sections?.timeline === "lde" ? view.timeseries : null,
+  };
+}
+function onVaultListeningChange() {
+  if (archiveViewData) renderSelfPanel();
+  // Refresh only the caught-up support suggestions, not the concert deck.
+  const support = document.querySelector("#panel-concerts .support-discovery");
+  if (support && !deckQueue.length) mountVaultSupport(support);
+  // Remove private values from an already-open sheet on sign-out as well.
+  for (const section of document.querySelectorAll(".night-warmup")) updateWarmupListening(section);
 }
 async function startListeningData() {
   if (ldeMode === "off" || listeningData || !archiveViewData) return;
   try {
     const { createAppListeningData } = await import("./listening-data/app-bridge.js");
-    listeningData = createAppListeningData({ mode: ldeMode, onChange: () => { if (archiveViewData) renderSelfPanel(); } });
+    listeningData = createAppListeningData({ mode: ldeMode, onChange: onVaultListeningChange });
     listeningData.setSnapshot(archiveViewData.identityData, archiveViewData.timeseriesData);
     listeningData.maybeRefresh();
   } catch (err) {
-    // The snapshot stays on screen; only a code-free message is logged.
-    console.warn("Listening Vault preview unavailable");
+    // Personal views remain unavailable; only a code-free message is logged.
+    console.warn("Listening Vault unavailable");
     listeningData = null;
   }
 }
@@ -854,7 +867,7 @@ function renderSelfPanel() {
   // Stories first (what this week says about you), then the long view, then
   // the plain rankings. "Recent listening" is left to Mirror, which shows
   // what's playing live.
-  if (hasIdentity) {
+  if (hasIdentity && timeseriesData) {
     const life = computeListeningLife(timeseriesData, archiveConcerts, { maxTraces: 10 });
 
     const momentsRoot = el(`<div id="self-moments-root"></div>`);
@@ -869,6 +882,8 @@ function renderSelfPanel() {
     selfPanel.appendChild(lifeRoot);
     renderListeningLife(lifeRoot, life, { el, esc }, (name) => openArtistSheet(name));
 
+  }
+  if (hasIdentity) {
     const exploreRoot = el(`<div id="self-explore-root"></div>`);
     selfPanel.appendChild(exploreRoot);
     renderIdentityExplore(exploreRoot, identityData);
@@ -2228,18 +2243,23 @@ function stageReason(c) {
 
 // An empty deck is the normal state most days, so it shouldn't read as a
 // dead end. Show what's genuinely next instead.
-function caughtUp() {
-  const wrap = el('<div class="caughtup"></div>');
-  const discovery = document.createElement("section");
-  wrap.appendChild(discovery);
-  mountSupportDiscovery(discovery, {
+function mountVaultSupport(host) {
+  const { identityData } = vaultConcertData();
+  mountSupportDiscovery(host, {
     concerts: plannedConcerts,
     today: dutchToday(),
-    counts: archiveViewData?.identityData?.artistCounts?.overall || {},
+    counts: identityData?.artistCounts?.overall || null,
+    countsComplete: identityData?.meta?.artistCountsComplete === true,
     imageFor,
     formatDate: fullDate,
     openConcert: openSheet,
   });
+}
+function caughtUp() {
+  const wrap = el('<div class="caughtup"></div>');
+  const discovery = document.createElement("section");
+  wrap.appendChild(discovery);
+  mountVaultSupport(discovery);
 
   const aside = dismissedConcerts.length + legacyDismissedIds.length;
   if (aside) {
@@ -2508,16 +2528,14 @@ function clearNextNightClock() { clearInterval(nextNightClock); nextNightClock =
 
 function mountWarmup(host, concert) {
   host.dataset.warmupArtists = JSON.stringify([concert.date, concert.venue, concert.city, concert.country, warmupArtists(concert)]);
-  const window = listeningWindow(archiveViewData?.timeseriesData, dutchToday());
   const unique = warmupArtists(concert);
   const section = el(`<section class="night-warmup" aria-label="Listening warm-up">
-    ${window?.weeks?.length ? `<p class="footnote">${window.weeks.length} recorded weeks · weeks of ${fullDate(window.weeks[0])} – ${fullDate(window.weeks.at(-1))}</p>` : ""}
+    <p class="footnote" data-warmup-period hidden></p>
     <div class="warmup-artists"></div>
   </section>`);
   for (const name of unique) {
-    const plays = window?.plays(name) || 0;
     const label = artistLabel(displayPlannedArtist(name));
-    const row = el(`<div class="warmup-artist"><div><strong>${esc(label)}</strong><span>${plays ? `${plays} ${plays === 1 ? 'play' : 'plays'} in this period` : 'Explore their music'}</span></div>
+    const row = el(`<div class="warmup-artist"><div><strong>${esc(label)}</strong><span data-warmup-name="${esc(name)}">Explore their music</span></div>
       <a class="plain-act" href="https://open.spotify.com/search/${encodeURIComponent(name)}" target="_blank" rel="noopener noreferrer" aria-label="Find ${esc(label)} on Spotify">Listen ↗</a></div>`);
     const entry = el('<div class="warmup-entry"></div>');
     entry.appendChild(row);
@@ -2525,6 +2543,21 @@ function mountWarmup(host, concert) {
     section.querySelector('.warmup-artists').appendChild(entry);
   }
   host.appendChild(section);
+  updateWarmupListening(section);
+}
+
+function updateWarmupListening(section) {
+  const window = listeningWindow(vaultConcertData().timeseriesData, dutchToday());
+  const period = section.querySelector("[data-warmup-period]");
+  if (period) {
+    period.hidden = !window?.weeks?.length;
+    period.textContent = window?.weeks?.length
+      ? `${window.weeks.length} recorded weeks · weeks of ${fullDate(window.weeks[0])} – ${fullDate(window.weeks.at(-1))}` : "";
+  }
+  for (const row of section.querySelectorAll("[data-warmup-name]")) {
+    const plays = window?.plays(row.dataset.warmupName) || 0;
+    row.textContent = plays ? `${plays} recorded ${plays === 1 ? "play" : "plays"} in this period` : "Explore their music";
+  }
 }
 
 function seasonOverview(concerts) {
