@@ -308,7 +308,7 @@ test("the listening history view reads only through the owner client and makes n
   assert.match(fn, /thumbnail\(historyArtwork\?\.albums\?\.\[key\]\?\.\[release\]\)/);
   assert.match(fn, /thumbnail\(historyArtwork\?\.artists\?\.\[key\]\) \|\| bundledArtistPhoto\(key\) \|\| artistImages\.get\(key\)/);
   assert.match(app, /fetch\("data\/history-artwork\.json", \{/);
-  assert.match(app, /mountListeningHistory\(selfHistoryRoot, \{ el, esc, artworkFor: localHistoryArtwork \}\)/);
+  assert.match(app, /mountListeningHistory\(selfHistoryRoot, \{ el, esc, artworkFor: localHistoryArtwork, playSong \}\)/);
 });
 
 // ---------------------------------------------------------------------
@@ -379,7 +379,7 @@ test("Wrapped reads only through the owner client, stores nothing, and shows onl
   const app = readFileSync(path.join(ROOT, "js/app.js"), "utf8");
   const fn = app.slice(app.indexOf("function mountSelfWrapped("), app.indexOf("function localHistoryArtwork("));
   assert.match(fn, /if \(ldeMode === "off"\) return;/);
-  assert.match(fn, /mountWrapped\(selfWrappedRoot, \{ el, esc, artworkFor: localHistoryArtwork, coverFor, live: wrappedLiveData,\s+songFor: lookup\.findSongInfo, countryFor: lookup\.findArtistCountry, home: WRAPPED_HOME \}\)/);
+  assert.match(fn, /mountWrapped\(selfWrappedRoot, \{ el, esc, artworkFor: localHistoryArtwork, coverFor, live: wrappedLiveData,\s+songFor: lookup\.findSongInfo, playSong, countryFor: lookup\.findArtistCountry, home: WRAPPED_HOME \}\)/);
   assert.match(app, /const WRAPPED_HOME = "GR";/);
   // Covers (owner's choice, December 2026): album and song names go to the public catalogues through
   // the app's existing lookup (js/artwork-lookup.js), never from the view itself.

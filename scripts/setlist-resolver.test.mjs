@@ -152,7 +152,7 @@ function render(result,concert=c) {
     host,c:concert,
     setlists:new Map([[c.id,{artists:{mono:result}}]]),
     actuallySeenArtistsOf:()=>['MONO'],
-    normalizeKey:s=>s.toLowerCase(),esc,el,URL,window:{open(){}}
+    normalizeKey:s=>s.toLowerCase(),esc,el,makePlayable:n=>n,URL,window:{open(){}}
   });
   const flatten=node=>node.html+node.children.map(flatten).join('');
   return flatten(host);

@@ -4,7 +4,7 @@ import { warmupArtists } from "./warmup-setlist-model.js?v=festival-discovery-20
 import {canShowFestivalRevisit,hasVisitedFestival} from "./festival-revisit-model.js?v=festival-visit-20261203";
 import {festivalArtworkMatchesEdition} from "./festival-artwork.js?v=festival-images-20261111";
 import {usableConcertImage} from "./concert-image-quality.js?v=source-logo-20261111";
-import { mountWarmupSetlist } from "./warmup-setlists.js?v=setlist-guide-20261111";
+import { mountWarmupSetlist } from "./warmup-setlists.js?v=play-20261211";
 import { removeArchiveRecord, mountArchiveRemoval } from "./archive-remove.js?v=archive-remove-20261025";
 import { mutateJSONFiles } from "./github-transaction.js?v=atomic-concerts-20261016";
 import { bundledArtistPhoto, mountSupportDiscovery } from "./concert-discovery.js?v=image-share-20261015";
@@ -39,6 +39,7 @@ import { concertSearchState, sameSearchConcert } from "./concert-search-model.js
 import { overlayOpened, pageChanged, startPage, watchSheetRoot } from "./back-nav.js";
 import { initSheetGestures } from "./sheet-gestures.js";
 import { initMirror, renderMirror, stopPolling as stopMirrorPolling } from "./mirror.js?v=lyrica-20261101";
+import { makePlayable, playSong } from "./spotify-play.js";
 import { initIdentity, renderHero, renderExplore as renderIdentityExplore, openArtistSheet } from "./identity.js";
 import { initRealm, renderRealm } from "./realm.js";
 import { computeListeningLife, selectEditorialMoments, renderListeningLife, renderEditorialMoments } from "./self-timeline.js?v=self-20261004-rotation";
@@ -910,7 +911,7 @@ function mountSelfHistory(selfPanel) {
     Promise.all([import("./listening-data/app-bridge.js"), loadHistoryArtwork()])
       .then(([{ mountListeningHistory }, artwork]) => {
         historyArtwork = artwork;
-        mountListeningHistory(selfHistoryRoot, { el, esc, artworkFor: localHistoryArtwork });
+        mountListeningHistory(selfHistoryRoot, { el, esc, artworkFor: localHistoryArtwork, playSong });
       })
       .catch(() => { selfHistoryRoot.innerHTML = ""; });
   }
@@ -937,7 +938,7 @@ function mountSelfWrapped(selfPanel) {
         // countries, from the same public catalogues. "Home" in Home and away
         // is Greece, the owner's country (not config.json's map location).
         mountWrapped(selfWrappedRoot, { el, esc, artworkFor: localHistoryArtwork, coverFor, live: wrappedLiveData,
-          songFor: lookup.findSongInfo, countryFor: lookup.findArtistCountry, home: WRAPPED_HOME });
+          songFor: lookup.findSongInfo, playSong, countryFor: lookup.findArtistCountry, home: WRAPPED_HOME });
       })
       .catch(() => { selfWrappedRoot.innerHTML = ""; });
   }
@@ -1976,7 +1977,7 @@ function renderSetlist(host, c) {
         const hide = fold && ++shown > FOLD;
         if (!fold) shown++;
         folded = folded || hide;
-        ol.appendChild(el(`<li${hide ? ' class="is-folded"' : ""}>${esc(song)}</li>`));
+        ol.appendChild(makePlayable(el(`<li${hide ? ' class="is-folded"' : ""}>${esc(song)}</li>`), song, result.artist));
       }
       block.appendChild(ol);
       wrap.appendChild(block);

@@ -18,8 +18,8 @@ export { mountVaultSettings } from "./vault-settings.js";
  * the reviewed owner client. `artworkFor` may only suggest images hosted on
  * this site; the view refuses any other origin and draws a monogram.
  */
-export function mountListeningHistory(root, { el, esc, artworkFor }) {
-  return mountHistoryView(root, { el, esc, artworkFor, client: ownerClient(), auth: ownerAuth(), base: root.ownerDocument?.baseURI });
+export function mountListeningHistory(root, { el, esc, artworkFor, playSong }) {
+  return mountHistoryView(root, { el, esc, artworkFor, playSong, client: ownerClient(), auth: ownerAuth(), base: root.ownerDocument?.baseURI });
 }
 
 /**
@@ -27,8 +27,8 @@ export function mountListeningHistory(root, { el, esc, artworkFor }) {
  * the owner's yearly documents. Same session and client as the history; only
  * images hosted on this site, otherwise a generated aura.
  */
-export function mountWrapped(root, { el, esc, artworkFor, coverFor, songFor, countryFor, home, live }) {
-  return mountWrappedView(root, { el, esc, artworkFor, coverFor, songFor, countryFor, home, live, client: ownerClient(), auth: ownerAuth(), base: root.ownerDocument?.baseURI });
+export function mountWrapped(root, { el, esc, artworkFor, coverFor, songFor, playSong, countryFor, home, live }) {
+  return mountWrappedView(root, { el, esc, artworkFor, coverFor, songFor, playSong, countryFor, home, live, client: ownerClient(), auth: ownerAuth(), base: root.ownerDocument?.baseURI });
 }
 
 const MIN_REFRESH_MS = 5 * 60_000;

@@ -8,7 +8,7 @@
 // Spotify connection Mirror already set up — no separate login, no new
 // secret, just the existing session doing a search-and-play.
 
-import { getValidAccessToken, isSpotifyConnected } from "./spotify-auth.js";
+import { makePlayable } from "./spotify-play.js";
 import { actuallySeenArtistsOf } from "./archive-stats.js";
 import { setArtistPhoto } from "./artist-photo.js";
 
@@ -304,7 +304,7 @@ function renderExploreSongs(host, data) {
   data.topTracks.slice(0, 5).forEach((t, i) => {
     const row = rankRow(i + 1, t.name, t.artist, t.playcount, false);
     row.classList.add("is-tappable");
-    row.addEventListener("click", () => playViaSpotify(t.name, t.artist, status));
+    makePlayable(row, t.name, t.artist);
     list.appendChild(row);
   });
   host.appendChild(list);
@@ -339,12 +339,12 @@ export function renderRightNow(root, data) {
   const list = el(`<div></div>`);
   const count = rightNowExpanded ? 10 : Math.min(5, data.recentTracks.length);
   data.recentTracks.slice(0, count).forEach((t) => {
-    list.appendChild(el(`
+    list.appendChild(makePlayable(el(`
       <div class="recent-row">
         <div class="recent-when">${esc(timeAgo(t.playedAt))}</div>
         <div class="recent-body"><b>${esc(t.name)}</b><br><span>${esc(t.artist)}</span></div>
       </div>
-    `));
+    `), t.name, t.artist));
   });
   root.appendChild(list);
 
@@ -493,58 +493,7 @@ export function openArtistSheet(artistName) {
   tracks.forEach((t, i) => {
     const row = rankRow(i + 1, t.name, null, t.playcount, false);
     row.classList.add("is-tappable");
-    row.addEventListener("click", () => playViaSpotify(t.name, artistName, status));
+    makePlayable(row, t.name, artistName);
     list.appendChild(row);
   });
-}
-
-async function playViaSpotify(trackName, artistName, status) {
-  if (!isSpotifyConnected()) {
-    status.textContent = "Connect Spotify in the Mirror tab first.";
-    status.className = "status bad";
-    return;
-  }
-
-  status.textContent = "Finding it on Spotify…";
-  status.className = "status";
-
-  try {
-    const token = await getValidAccessToken();
-    if (!token) throw new Error("Connect Spotify in the Mirror tab first.");
-
-    const q = encodeURIComponent(`track:${trackName} artist:${artistName}`);
-    const searchRes = await fetch(`https://api.spotify.com/v1/search?q=${q}&type=track&limit=1`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!searchRes.ok) throw new Error(`Spotify search failed (HTTP ${searchRes.status}).`);
-    const searchJson = await searchRes.json();
-    const uri = searchJson?.tracks?.items?.[0]?.uri;
-    if (!uri) {
-      status.textContent = "Couldn't find that track on Spotify.";
-      status.className = "status bad";
-      return;
-    }
-
-    const playRes = await fetch("https://api.spotify.com/v1/me/player/play", {
-      method: "PUT",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ uris: [uri] }),
-    });
-    if (playRes.status === 404) {
-      status.textContent = "No active Spotify device — open Spotify somewhere first.";
-      status.className = "status bad";
-    } else if (playRes.status === 403) {
-      status.textContent = "Playback needs Spotify Premium.";
-      status.className = "status bad";
-    } else if (!playRes.ok && playRes.status !== 204) {
-      status.textContent = `Couldn't play that (HTTP ${playRes.status}).`;
-      status.className = "status bad";
-    } else {
-      status.textContent = "Playing — check Mirror.";
-      status.className = "status";
-    }
-  } catch (err) {
-    status.textContent = err.message;
-    status.className = "status bad";
-  }
 }

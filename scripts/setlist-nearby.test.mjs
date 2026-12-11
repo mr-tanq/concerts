@@ -125,7 +125,7 @@ function render(result) {
     host,c,setlists:new Map([[c.id,{artists:{band:result}}]]),
     actuallySeenArtistsOf:()=>['Band'],
     normalizeKey:s=>s.toLowerCase(),
-    esc:s=>String(s??''),el,URL,window:{open(){}}
+    esc:s=>String(s??''),el,makePlayable:n=>n,URL,window:{open(){}}
   });
   const flatten=node=>node.html+node.children.map(flatten).join('');
   return flatten(host);
