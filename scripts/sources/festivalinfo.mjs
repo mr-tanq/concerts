@@ -120,13 +120,14 @@ export async function fetchFestivalPage(url) {
   }
   throw last;
 }
-export async function discoverFestivals({trackedArtistNames,festivalQuery='',acceptEvent=()=>true,deadline=Infinity,clock=Date.now,startDate,endDate,countries=['NL','BE'],cache={months:{},editions:{}},watchedUrls=[],fetcher=fetchFestivalPage,now=Date.now(),pause=()=>new Promise(r=>setTimeout(r,1000))}) {
+export async function discoverFestivals({trackedArtistNames=[],neutralCatalogue=false,festivalQuery='',acceptEvent=()=>true,deadline=Infinity,clock=Date.now,startDate,endDate,countries=['NL','BE'],cache={months:{},editions:{}},watchedUrls=[],fetcher=fetchFestivalPage,now=Date.now(),pause=()=>new Promise(r=>setTimeout(r,1000))}) {
+  if(neutralCatalogue && (trackedArtistNames.length || festivalQuery || watchedUrls.length))throw Error('Neutral catalogue cannot use personalized inputs');
   cache.months ||= {};cache.editions ||= {};
   const tracked=new Set(trackedArtistNames.map(normalizeArtistName)), candidates=new Map();
   const stats={monthsTotal:0,monthsMissing:0,monthsStale:0,editionsFailed:0,editionsStale:0,watchedUrls:0,watchedRecovered:0};
   const wanted=e=>!e.cancelled&&(e.endDate||e.date)>=startDate&&e.date<=endDate&&(!countries || countries.includes(e.country))&&acceptEvent(e);
   const festivalKey=(name,year)=>searchKey(name).replace(new RegExp('(?:^| )'+year+'$'),'').replace(/\bfestival\b/g,'').trim();
-  const matches=e=>isFestivalBrowse(festivalQuery) || e.lineup.some(n=>isTrackedName(n,tracked)) || (!!festivalQuery && !!festivalKey(festivalQuery,e.date.slice(0,4)) && festivalKey(festivalQuery,e.date.slice(0,4))===festivalKey(e.festivalName,e.date.slice(0,4)));
+  const matches=e=>neutralCatalogue || isFestivalBrowse(festivalQuery) || e.lineup.some(n=>isTrackedName(n,tracked)) || (!!festivalQuery && !!festivalKey(festivalQuery,e.date.slice(0,4)) && festivalKey(festivalQuery,e.date.slice(0,4))===festivalKey(e.festivalName,e.date.slice(0,4)));
   for(const month of festivalMonthKeys(startDate,endDate)) {
     stats.monthsTotal++;
     const old=cache.months[month];let events;
@@ -176,7 +177,7 @@ export async function discoverFestivals({trackedArtistNames,festivalQuery='',acc
       if(!event)throw new Error('Unrecognised festival edition');
       cache.editions[candidate.url]={version:VERSION,checkedAt:now,event};
     }catch{stats.editionsFailed++;if(old?.version===VERSION){event=old.event;stats.editionsStale++;}}
-    if(event && wanted(event) && matches(event))events.push({...event,matchedTracked:event.lineup.filter(n=>isTrackedName(n,tracked))});
+    if(event && wanted(event) && matches(event))events.push(neutralCatalogue ? {...event,checkedAt:cache.editions[candidate.url]?.checkedAt ?? null} : {...event,matchedTracked:event.lineup.filter(n=>isTrackedName(n,tracked))});
   }
   for(const [key,entry]of Object.entries(cache.months))if(key<startDate.slice(0,7)||key>endDate.slice(0,7))delete cache.months[key];
   for(const [key,entry]of Object.entries(cache.editions))if((entry.event.endDate||entry.event.date)<startDate||entry.event.date>endDate)delete cache.editions[key];
