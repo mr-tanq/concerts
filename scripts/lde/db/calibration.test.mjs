@@ -1,11 +1,35 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import path from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { Cluster, skipUnlessPostgres, lit } from "./pg-harness.mjs";
 import { owner, row } from "./vault-helpers.mjs";
 import { calibrationSql } from "../reconciliation/calibration.mjs";
 import { vaultSnapshotSql, bindVaultSnapshot, newReviewLedger, appendVaultReview, replayVaultReview } from "../reconciliation/vault-review.mjs";
 import { loadReviewSql, appendReviewSql } from "../reconciliation/review-ledger-sql.mjs";
+import { packageReviewSql,packageReview } from "../reconciliation/package-review.mjs";
+
+// Real concurrent psql sessions, on the harness's private Unix socket only.
+function session(c,db,name){
+  const child=spawn(path.join(c.bin,"psql"),["-X","-q","-At","-v","ON_ERROR_STOP=1",
+    "-h",c.dir,"-p",String(c.port),"-U","postgres","-d",db],
+    {env:{...process.env,PGAPPNAME:name},stdio:["pipe","pipe","pipe"]});
+  let stdout="",stderr="";
+  child.stdout.on("data",x=>{stdout+=x.toString();});
+  child.stderr.on("data",x=>{stderr+=x.toString();});
+  child.stdin.on("error",()=>{});
+  const done=new Promise(resolve=>{
+    child.once("error",e=>resolve({code:-1,stdout,stderr:String(e)}));
+    child.once("close",code=>resolve({code,stdout,stderr}));
+  });
+  return {child,done};
+}
+async function waitFor(predicate){
+  for(let i=0;i<150;i++){if(predicate())return;await delay(40);}
+  assert.fail("concurrent test did not reach synchronization point");
+}
 
 const A="00000000-0000-4000-8000-0000000003c1";
 const B="00000000-0000-4000-8000-0000000003c2";
@@ -69,6 +93,16 @@ test("LDE.3c strict calibration is read-only and owner scoped", {skip:skipUnless
   const snapshot=()=>c.sql("begin read only; "+vaultSnapshotSql(A)+" commit;",{db,json:true});
   const snap=snapshot();
   const bound=bindVaultSnapshot(snap,A);
+  const packageData=c.sql("begin read only; "+packageReviewSql(A)+" commit;",{db,json:true});
+  assert.deepEqual(packageData.snapshot,snap);
+  assert.ok(packageData.tracks.length>0);
+  assert.ok(packageData.tracks.every(r=>r.ownerId===A));
+  const aggregate=packageReview(packageData,A);
+  assert.equal(aggregate.mode,"compare-only");
+  assert.equal(aggregate.activation,false);
+  assert.equal(aggregate.spotify.spotifyRows,0);
+  assert.ok(!JSON.stringify(aggregate).includes("Synthetic"));
+  assert.deepEqual(snapshot(),snap);
   assert.equal(bound.rows.length,14);
   assert.ok(bound.rows.every(r=>r.ownerId===A));
   assert.ok(bound.rows.filter(r=>r.source==="lastfm_export").every(r=>r.privateSession===null));
@@ -124,6 +158,8 @@ test("LDE.3c strict calibration is read-only and owner scoped", {skip:skipUnless
       assert.equal(c.sql(`select has_function_privilege('${role}','lde.${sig}','execute')`,{db}),"f");
   }
   assert.equal(c.sql("select count(*) from lde.matcher_review_events",{db}),"0");
+  assert.match(c.sqlError("begin; set local lde.capacity_stop_mb='1'; "+approveSql+" commit;",{db}),/lde_capacity_stop/);
+  assert.equal(c.sql("select count(*) from lde.matcher_review_events",{db}),"0");
   const result=c.sql(approveSql,{db,json:true});
   const saved=load();
   assert.equal(saved.revision,result.revision);
@@ -145,12 +181,41 @@ test("LDE.3c strict calibration is read-only and owner scoped", {skip:skipUnless
   const forgedCurrent=directApprovalSql(pair.companionId,foreign,saved.revision,"foreign-attempt");
   assert.match(c.sqlError(forgedCurrent,{db}),/lde_matcher_invalid_pair/);
   const reversal={id:"db-r",action:"revoke",approvalId:"db-a"};
-  c.sql(appendReviewSql(snap,A,saved,reversal),{db,json:true});
+  c.sql("begin; set local lde.capacity_stop_mb='1'; "+appendReviewSql(snap,A,saved,reversal)+" commit;",{db,json:true});
   const persistedUndo=load();
   assert.deepEqual(persistedUndo.ledger.events,[approval,reversal]);
   assert.deepEqual(replayVaultReview(snap,A,persistedUndo.ledger),initial);
+  // Both writers start from the same ledger revision. Keep writer A's
+  // transaction open until PostgreSQL confirms writer B is actually waiting.
+  const raceA={...approval,id:"race-a"},raceB={...approval,id:"race-b"};
+  const sqlA=appendReviewSql(snap,A,persistedUndo,raceA);
+  const sqlB=appendReviewSql(snap,A,persistedUndo,raceB);
+  const writerA=session(c,db,"lde-review-race-a");
+  let writerB;
+  try {
+    writerA.child.stdin.write("begin;\nset local statement_timeout='20s';\n"+sqlA+"\n");
+    await waitFor(()=>c.sql("select count(*) from pg_stat_activity where application_name='lde-review-race-a' and state='idle in transaction' and query like '%lde._matcher_review_append%'",{db})==="1");
+    writerB=session(c,db,"lde-review-race-b");
+    writerB.child.stdin.end("begin;\nset local statement_timeout='20s';\n"+sqlB+"\ncommit;\n");
+    await waitFor(()=>c.sql("select count(*) from pg_stat_activity where application_name='lde-review-race-b' and wait_event_type='Lock' and lower(wait_event)='advisory'",{db})==="1");
+    writerA.child.stdin.end("commit;\n");
+    const [ra,rb]=await Promise.all([writerA.done,writerB.done]);
+    assert.equal(ra.code,0,ra.stderr);
+    assert.notEqual(rb.code,0);
+    assert.match(rb.stderr,/lde_matcher_revision_conflict/);
+  } finally {
+    writerA.child.kill();
+    if(writerB)writerB.child.kill();
+    await Promise.all([writerA.done,...(writerB?[writerB.done]:[])]);
+  }
+  const afterRace=load();
+  assert.deepEqual(afterRace.ledger.events,[approval,reversal,raceA]);
+  assert.equal(replayVaultReview(snap,A,afterRace.ledger).groupCount,13);
+  c.sql(appendReviewSql(snap,A,afterRace,{id:"race-undo",action:"revoke",approvalId:"race-a"}),{db,json:true});
+  const finalReview=load();
+  assert.deepEqual(replayVaultReview(snap,A,finalReview.ledger),initial);
   const nextApproval={...approval,id:"db-a2"};
-  const pendingSql=appendReviewSql(snap,A,persistedUndo,nextApproval);
+  const pendingSql=appendReviewSql(snap,A,finalReview,nextApproval);
   assert.deepEqual(snapshot(),snap);
   assert.equal(c.sql("select count(*) from lde.observations",{db}),before);
   // A new committed batch makes the old m0 view stale until rebuilt.
@@ -160,7 +225,7 @@ test("LDE.3c strict calibration is read-only and owner scoped", {skip:skipUnless
   a.rebuild();
   assert.throws(()=>replayVaultReview(snapshot(),A,ledger),/lde_matcher_stale_ledger/);
   assert.match(c.sqlError(pendingSql,{db}),/lde_matcher_stale_build/);
-  assert.equal(c.sql("select count(*) from lde.matcher_review_events",{db}),"2");
+  assert.equal(c.sql("select count(*) from lde.matcher_review_events",{db}),"4");
   a.rollbackAll(newer);
   a.rollbackAll(lastfmBatch);
   assert.equal(c.sql("select count(*) from lde.matcher_review_events",{db}),"0");

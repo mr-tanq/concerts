@@ -17,6 +17,8 @@ import assert from "node:assert/strict";
 import { Cluster, skipUnlessPostgres, lit } from "./pg-harness.mjs";
 import { project, timedCall, stats, planCost } from "./projection-helpers.mjs";
 import { O, TZ, N, generate, oracleSql } from "./scale-history.mjs";
+import { bindVaultSnapshot, newReviewLedger, replayVaultReview } from "../reconciliation/vault-review.mjs";
+import { performance } from "node:perf_hooks";
 
 const skip = skipUnlessPostgres();
 
@@ -49,6 +51,50 @@ test("LDE.5 projections at scale (300,000+ observations)", { skip }, async (t) =
     timing.build = { wallSeconds: (Date.now() - t0) / 1000, calls: stats(times) };
     t.diagnostic(`build: ${JSON.stringify(timing.build)}`);
     assert.ok(build.activated);
+  });
+
+  await t.test("LDE.3c B2d: review ledger rehearsal at the existing 305,600-observation scale", () => {
+    const dbBytes=()=>Number(c.sql("select pg_database_size(current_database())",{db}));
+    const buildState=()=>c.sql(`select jsonb_build_array(b.id,b.input_fingerprint,b.metrics->>'listens_hash',s.needs_rebuild)
+      from lde.owner_state s join lde.builds b on b.id=s.active_build_id where s.owner_id=${lit(O)}`,{db,json:true});
+    const before=buildState(), beforeBytes=dbBytes();
+    c.loadFile("scripts/lde/reconciliation/review-ledger-prototype.sql",db);
+    try {
+      const storage=dbBytes()-beforeBytes;
+      const snapshotExpr=`lde._matcher_review_snapshot(${lit(O)}::uuid)`;
+      // These are privileged local operations, not the 8-second browser RPCs.
+      // Bound the test calls, and record actual elapsed time instead of
+      // claiming production latency from a CI runner.
+      const query=(sql,json=false)=>c.sql("set statement_timeout='60s'; "+sql,{db,json});
+      let start=performance.now();
+      const snap=query(`select ${snapshotExpr};`,true);
+      const snapshotMs=Math.round(performance.now()-start);
+      const expected=Number(c.sql(`select count(*) from lde.observations where owner_id=${lit(O)} and content='music'`,{db}));
+      assert.equal(snap.rows.length,expected);
+      assert.ok(expected>290000);
+      start=performance.now();
+      const bound=bindVaultSnapshot(snap,O);
+      const clientHashMs=Math.round(performance.now()-start);
+      start=performance.now();
+      const serverHash=query(`select lde._matcher_review_hash(${snapshotExpr});`);
+      const serverHashMs=Math.round(performance.now()-start);
+      assert.equal(serverHash,bound.fingerprint);
+      start=performance.now();
+      const preview=replayVaultReview(snap,O,newReviewLedger(snap,O));
+      const previewMs=Math.round(performance.now()-start);
+      assert.equal(preview.observationCount,expected);
+      assert.equal(preview.groupCount,expected);
+      assert.equal(preview.reviewedPairCount,0);
+      assert.equal(c.sql("select count(*) from lde.matcher_review_events",{db}),"0");
+      assert.deepEqual(buildState(),before);
+      t.diagnostic(JSON.stringify({musicObservations:expected,candidates:preview.candidates.length,
+        proposed:preview.candidates.filter(x=>x.category==="proposed_pair").length,
+        snapshotMs,clientHashMs,serverHashMs,previewMs,emptyLedgerStorageBytes:storage}));
+    } finally {
+      c.loadFile("scripts/lde/reconciliation/review-ledger-prototype-rollback.sql",db);
+    }
+    assert.equal(c.sql("select to_regclass('lde.matcher_review_events') is null",{db}),"t");
+    assert.deepEqual(buildState(),before);
   });
 
   await t.test("projection through the RPCs, every step under the 8 s statement timeout", () => {
