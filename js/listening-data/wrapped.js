@@ -392,6 +392,39 @@ export function storyHTML(s, { esc, artworkFor = () => ({}), base = null }) {
         <li data-d="${Math.min(7, i + 3)}"><b>${esc(x.code || x.name.slice(0, 2).toUpperCase())}</b><span>${esc(x.name)}</span><em>${esc(fmt(x.count))}</em></li>`).join("")}</ul>
       <p class="wr-line" data-d="7">${esc(s.line)}${s.more ? ` And ${esc(fmt(s.more))} more ${s.more === 1 ? "country" : "countries"}.` : ""}</p>
       ${s.note ? `<p class="wr-note" data-d="7">${esc(s.note)}</p>` : ""}`;
+    case "live-route": return `
+      <p class="wr-kicker wr-head" data-d="1">${esc(s.title)} · ${y}</p>
+      <h2 class="wr-title wr-italic" data-d="2">${esc(s.headline)}</h2>
+      <ol class="wr-route">${s.stops.map((x, i) => `<li data-d="${Math.min(7, i + 3)}"><b>${esc(x.city)}</b><time>${esc(x.day)}</time></li>`).join("")}</ol>
+      ${s.more ? `<p class="wr-tour-more">+ ${esc(fmt(s.more))} more ${s.more === 1 ? "stop" : "stops"}</p>` : ""}
+      <p class="wr-note" data-d="7">${esc(s.line)}</p>`;
+    case "live-waited": case "live-first": return `
+      <div class="wr-repeat-cover wr-song-cover" data-d="1">${art(s.song, { artist: s.artist, track: s.song, size: "l" })}</div>
+      <div class="wr-bottom">
+        <p class="wr-kicker" data-d="2">${esc(s.title)}</p>
+        <h2 class="wr-title wr-italic wr-title-s" data-d="3">${esc(s.headline)}</h2>
+        <p class="wr-name" data-d="4">${esc(s.song)}</p>
+        <p class="wr-line" data-d="5">${esc(s.line)}</p>
+        ${s.missed ? `<p class="wr-line wr-missed" data-d="6">${esc(s.missed)}</p>` : ""}
+        ${note(s.note, 7)}
+      </div>`;
+    case "next-bill": case "all-next": return `
+      <p class="wr-kicker wr-head" data-d="1">${esc(s.title)}</p>
+      <div class="wr-tour" data-d="2">
+        <h2 class="wr-tour-head">${esc(s.headline)}</h2>
+        <ol>${s.items.map((d, i) => `
+          <li data-d="${Math.min(7, i + 3)}"><time datetime="${esc(d.date)}">${esc(d.day)}</time><b>${esc(d.name)}</b><small>${esc(d.city)}${d.ticket ? " · ticket in hand" : ""}</small></li>`).join("")}</ol>
+      </div>
+      ${s.line ? `<p class="wr-note" data-d="7">${esc(s.line)}</p>` : ""}`;
+    case "all-room": return `
+      <p class="wr-kicker wr-head" data-d="1">${esc(s.title)}</p>
+      <div class="wr-bottom">
+        <h2 class="wr-title wr-italic" data-d="2">${esc(s.headline)}</h2>
+        <p class="wr-name" data-d="3">${esc(s.name)}</p>
+        <p class="wr-facts" data-d="4"><span>${esc(s.city || "")}</span></p>
+        <p class="wr-chips" data-d="5">${s.years.map((x) => `<span>${esc(x)}</span>`).join("")}</p>
+        <p class="wr-line" data-d="6">${esc(s.line)}</p>
+      </div>`;
     case "all-live": return `
       <p class="wr-kicker wr-head" data-d="1">${esc(s.kicker)} · all years</p>
       <h2 class="wr-title wr-italic" data-d="2">${esc(s.headline)}</h2>
@@ -412,6 +445,8 @@ const STORY_LABEL = {
   "all-tracks": "Songs of your record", "all-albums": "Albums of your record", "all-longest": "The long run", "all-outro": "The end", "all-notes": "Liner notes",
   live: "Nights out", "live-heard": "Seen live, played back", "live-effect": "After the show", "live-origins": "On stage, by country",
   "all-live": "Nights out", "all-live-heard": "Your record, live", "all-origins": "On stage, by country",
+  "live-route": "The route", "live-waited": "The song you waited for", "live-first": "From the stage", "next-bill": "Next on the bill",
+  "all-room": "Your room", "all-next": "Next on the bill",
 };
 
 /** Each story is a print: on paper, on the first ink, on the second, or on black. */
@@ -422,6 +457,7 @@ const PRINT = {
   "all-longest": "i2", "all-outro": "k", "all-notes": "paper",
   live: "k", "live-heard": "paper", "live-effect": "i2", "live-origins": "paper",
   "all-live": "i2", "all-live-heard": "paper", "all-origins": "i1",
+  "live-route": "i1", "live-waited": "paper", "live-first": "i1", "next-bill": "k", "all-room": "k", "all-next": "paper",
 };
 /** Two inks per year, like a two-colour poster run (6 sets; "all years" uses the first). */
 export const inkSet = (year) => (year === "all" ? 0 : ((Number(year) % 6) + 6) % 6);
@@ -484,12 +520,16 @@ export function mountWrapped(root, { esc, client, auth, artworkFor = () => ({}),
     const t = today();
     const origins = l.origins && typeof l.origins === "object" ? l.origins : {};
     try {
-      if (year === "all") return buildLiveAll({ concerts: l.concerts, origins, top: res.top?.artist || [], today: t });
+      const planned = Array.isArray(l.planned) ? l.planned : [];
+      const setlists = l.setlists && typeof l.setlists === "object" ? l.setlists : null;
+      if (year === "all") return buildLiveAll({ concerts: l.concerts, origins, top: res.top?.artist || [], today: t, planned });
       const opt = { projection };
       const months = liveMonths(l.concerts, year, t);
-      if (!months.length && !l.concerts.some((c) => String(c?.date || "").startsWith(`${year}-`))) return [];
+      if (String(year) !== t.slice(0, 4) && !months.length && !l.concerts.some((c) => String(c?.date || "").startsWith(`${year}-`))) return [];
       const [yr, ...per] = await Promise.all([client.top("artist", String(year), LIVE_LIMIT, opt),
         ...months.map((m) => client.top("artist", m, LIVE_LIMIT, opt))]);
+      // Songs on the night: the year's songs and every song's first play (only with setlists).
+      const [ytr, atr] = setlists ? await Promise.all([client.top("track", String(year), LIVE_LIMIT, opt), client.top("track", "all", LIVE_LIMIT, opt)]) : [];
       // Two names of one artist (an explicit alias) add up.
       const toMap = (items) => {
         const m = new Map();
@@ -504,7 +544,8 @@ export function mountWrapped(root, { esc, client, auth, artworkFor = () => ({}),
       months.forEach((m, i) => { monthPlays[m] = new Map([...toMap(per[i]?.items)].map(([k, v]) => [k, v.plays])); });
       const recorded = (ym) => yearCoverage(Number(ym.slice(0, 4)), state.coverage, t).months[Number(ym.slice(5, 7)) - 1] === "recorded";
       const overlap = [...new Set([yr, ...per].flatMap((r) => (Array.isArray(r?.possible_double_count_months) ? r.possible_double_count_months : [])))];
-      return buildLive({ year, concerts: l.concerts, origins, played, playedFull: (yr?.items || []).length < LIVE_LIMIT, monthPlays, recorded, overlap, today: t });
+      return buildLive({ year, concerts: l.concerts, origins, played, playedFull: (yr?.items || []).length < LIVE_LIMIT, monthPlays, recorded, overlap, today: t,
+        setlists, tracks: ytr?.items || [], allTracks: atr?.items || [], planned });
     } catch (e) {
       if (e?.code === "projection_mismatch") throw e;
       return [];

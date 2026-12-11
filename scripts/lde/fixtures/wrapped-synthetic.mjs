@@ -141,8 +141,8 @@ export function syntheticAllTime({ companionOnly = false } = {}) {
     stats: { grain: "year", periods: rows.length, rows, meta: META },
     top: (kind, period, limit) => ({
       kind, period, entities: 999,
-      items: (period === "all" ? top[kind] : /^\d{4}-\d{2}$/.test(period) ? monthTop(docs, kind, period)
-        : [...(docs[period]?.[`top_${kind}s`] || []), ...(kind === "artist" ? extraArtists(docs[period]) : [])]).slice(0, limit),
+      items: (period === "all" ? (kind === "track" ? [...top.track, ...extraTracks("all")] : top[kind]) : /^\d{4}-\d{2}$/.test(period) ? monthTop(docs, kind, period)
+        : [...(docs[period]?.[`top_${kind}s`] || []), ...(kind === "artist" ? extraArtists(docs[period]) : []), ...(kind === "track" ? extraTracks(period) : [])]).slice(0, limit),
       possible_double_count_months: period === "all" && !companionOnly ? ["2024-04", "2024-05", "2024-06"] : [],
       meta: META,
     }),
@@ -201,4 +201,27 @@ export function syntheticConcerts() {
     o("Hollow Pines", "CA", "Canada"), o("Brass Lighthouse", "NL", "Netherlands"),
   ]);
   return { concerts, origins };
+}
+
+// Songs beyond the top five, for the setlist stories: "Tidewater Hymn" was
+// first played three days after Nadia Sol played it on 9 May 2024.
+function extraTracks(period) {
+  if (period !== "all" && period !== "2024") return [];
+  return [item(6, "Tidewater Hymn", 64, { artist: "Nadia Sol", first_day: "2024-05-12", last_day: "2024-12-02" }),
+    item(7, "Lantern Light", 22, { artist: "The Paper Lanterns", first_day: "2023-02-01", last_day: "2024-11-30" })];
+}
+
+/** SYNTHETIC setlists (setlist.fm shape) for some synthetic concerts, and planned shows. */
+export function syntheticSetlists() {
+  const set = (artist, songs, matchType = "exact") => ({ [artist.toLowerCase()]: { artist, sets: [{ name: "Set", songs }], songCount: songs.length, matchType } });
+  return {
+    "syn-2024-03-14-Velvet Arcade": { artists: set("Velvet Arcade", ["Neon Tides", "Glass Harbour", "Arcade Lights", "Small Hours", "Blue Hour", "Static", "Afterimage", "Last Tram"]) },
+    "syn-2024-05-09-Nadia Sol": { artists: set("Nadia Sol", ["Quiet Orbit", "Tidewater Hymn", "Low Sun"]) },
+    "syn-2024-11-15-The Paper Lanterns": { artists: set("The Paper Lanterns", ["Paper Moon Motel", "Lantern Light"], "similar-show") },
+  };
+}
+export function syntheticPlanned() {
+  const p = (date, artist, venue, city, ticket) => ({ id: `planned-${date}-${artist}`, artist, date, venue, city, country: "NL", isFestival: false, practical: { ticketBought: ticket } });
+  return [p("2026-12-20", "Hollow Pines", "The Foundry", "Harbourtown", true), p("2027-02-17", "Orrin Vale", "Hall Seven", "Northbridge", true),
+    p("2027-04-03", "Juno Reyes", "Club Meridian", "Eastvale", false), p("2027-06-19", "Kite Theory", "Dune Park", "Saltmere", false), p("2028-01-10", "Far Future", "X", "Y", false)];
 }

@@ -589,7 +589,7 @@ export function nightsOut(concerts, today) {
     const seen = new Map();
     for (const n of seenOf(c)) { const k = liveKey(n); if (k && !seen.has(k)) seen.set(k, String(n).trim().replace(/\s+/g, " ")); }
     out.push({
-      date: c.date, festival: !!c.isFestival,
+      id: c.id ?? null, date: c.date, festival: !!c.isFestival,
       name: String((c.isFestival && c.festivalName) || c.artist || [...seen.values()][0] || "").trim(),
       venue: String(c.venueFamily || c.venue || "").trim(), city: String(c.city || "").trim(),
       country: countryName(c.country), seen,
@@ -640,9 +640,11 @@ function originStory(id, year, nights, origins) {
  *   recorded     (ym) => boolean: the month is on record in the vault
  *   overlap      months where more than one source counted plays
  */
-export function buildLive({ year, concerts, origins = {}, played = new Map(), playedFull = true, monthPlays = {}, recorded = () => false, overlap = [], today }) {
+export function buildLive({ year, concerts, origins = {}, played = new Map(), playedFull = true, monthPlays = {}, recorded = () => false, overlap = [], today,
+  setlists = null, tracks = [], allTracks = [], planned = [] }) {
   const nights = nightsOut(concerts, today).filter((n) => n.date.slice(0, 4) === String(year));
-  if (!nights.length) return [];
+  const current = String(year) === today.slice(0, 4);
+  if (!nights.length) return current ? [nextStory("next-bill", year, planned, today)].filter(Boolean) : [];
   const stories = [];
   const artists = new Set(), cities = new Set(), countries = new Set();
   for (const n of nights) { for (const k of n.seen.keys()) artists.add(k); if (n.city) cities.add(n.city); if (n.country) countries.add(n.country); }
@@ -657,6 +659,9 @@ export function buildLive({ year, concerts, origins = {}, played = new Map(), pl
       `${fmt(artists.size)} ${artists.size === 1 ? "artist" : "artists"} on stage`,
       festivals ? `${fmt(festivals)} ${festivals === 1 ? "festival" : "festivals"}` : null,
       `${fmt(cities.size)} ${cities.size === 1 ? "city" : "cities"}${countries.size > 1 ? ` in ${fmt(countries.size)} countries` : ""}`,
+      (() => { const v = new Map(); for (const n of nights) if (n.venue) v.set(n.venue, (v.get(n.venue) || 0) + 1);
+        const [name, k] = [...v.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0] || [];
+        return k > 1 ? `Most nights at ${name} (${k})` : null; })(),
     ].filter(Boolean),
   });
 
@@ -700,14 +705,23 @@ export function buildLive({ year, concerts, origins = {}, played = new Map(), pl
 
   const o = originStory("live-origins", year, nights, origins);
   if (o) stories.push(o);
-  return stories;
+
+  // The route, the songs on the night, and what is coming next.
+  const route = routeStory(year, nights);
+  if (route) stories.splice(1, 0, route);
+  const at = stories.findIndex((x) => x.id === "live-effect");
+  const songs = [waitedStory(year, nights, setlists, tracks), firstLiveStory(year, nights, setlists, allTracks, recorded)].filter(Boolean);
+  const og = stories.findIndex((x) => x.id === "live-origins");
+  stories.splice(at >= 0 ? at : og >= 0 ? og : stories.length, 0, ...songs);
+  if (current) { const n = nextStory("next-bill", year, planned, today); if (n) stories.push(n); }
+  return stories.filter(Boolean);
 }
 
 /**
  * Encore stories for all years: every night out in the archive, next to the
  * all-time record (`top`: client.top("artist", "all", 500) items).
  */
-export function buildLiveAll({ concerts, origins = {}, top = [], today }) {
+export function buildLiveAll({ concerts, origins = {}, top = [], today, planned = [] }) {
   const nights = nightsOut(concerts, today);
   if (!nights.length) return [];
   const stories = [];
@@ -748,6 +762,10 @@ export function buildLiveAll({ concerts, origins = {}, top = [], today }) {
   }
   const o = originStory("all-origins", "all", nights, origins);
   if (o) stories.push(o);
+  const room = roomStory(nights);
+  if (room) stories.splice(1, 0, room);
+  const n = nextStory("all-next", "all", planned, today);
+  if (n) stories.push(n);
   return stories;
 }
 
@@ -759,4 +777,148 @@ export function withEncore(deck, live) {
   const stories = deck.stories.map((s) => ((s.id === "method" || s.id === "all-notes") && Array.isArray(s.lines) ? { ...s, lines: [...s.lines, note] } : s));
   stories.splice(at < 0 ? stories.length : at, 0, ...live);
   return { ...deck, stories };
+}
+
+// ---------------------------------------------------------------------
+// Songs on the night (setlist.fm, exact matches only), the route, your
+// room, and the shows planned next.
+// ---------------------------------------------------------------------
+
+/** A song title key: lowercase, no accents, no "(Live)" / " - Remastered" tails, punctuation as spaces. */
+export function songKey(title) {
+  return String(title || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s*[([][^)\]]*[)\]]/g, "").replace(/\s+-\s+.*$/, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
+/** The exact setlists of one concert: Map artist key -> { artist, songs }. Other match types (another night of the tour) are left out. */
+function exactSets(setlists, id) {
+  const entry = setlists instanceof Map ? setlists.get(id) : setlists?.[id];
+  const out = new Map();
+  for (const a of Object.values(entry?.artists || {})) {
+    if (a?.matchType !== "exact" || !Array.isArray(a.sets)) continue;
+    const songs = a.sets.flatMap((x) => (Array.isArray(x?.songs) ? x.songs : [])).filter((t) => typeof t === "string" && t.trim());
+    if (songs.length) out.set(liveKey(a.artist), { artist: String(a.artist || ""), songs });
+  }
+  return out;
+}
+
+function trackIndex(items) {
+  const m = new Map();
+  for (const x of items || []) {
+    if (!x?.name) continue;
+    const k = `${liveKey(x.artist)}|${songKey(x.name)}`;
+    const e = m.get(k);
+    m.set(k, { name: e?.name || x.name, artist: e?.artist || x.artist, plays: (e?.plays || 0) + (Number(x.plays) || 0),
+      first: [e?.first, x.first_day].filter(Boolean).sort()[0] || null });
+  }
+  return m;
+}
+
+const daysBetween = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
+
+/** "The song you waited for": the song from a night's setlist you played most that year. */
+function waitedStory(year, nights, setlists, tracks) {
+  if (!setlists) return null;
+  const idx = trackIndex(tracks);
+  let best = null;
+  for (const n of nights) {
+    for (const [ak, set] of exactSets(setlists, n.id)) {
+      for (const song of set.songs) {
+        const t = idx.get(`${ak}|${songKey(song)}`);
+        if (t && t.plays >= 3 && (!best || t.plays > best.plays)) best = { night: n, set, song: t.name, artist: t.artist || set.artist, plays: t.plays, ak };
+      }
+    }
+  }
+  if (!best) return null;
+  // Their most played song of yours that year, if it wasn't on the night.
+  const on = new Set(best.set.songs.map(songKey));
+  const missed = [...idx.values()].filter((t) => liveKey(t.artist) === best.ak && !on.has(songKey(t.name)) && t.plays >= 3)
+    .sort((a, b) => b.plays - a.plays)[0];
+  return {
+    id: "live-waited", year, title: "The song you waited for",
+    headline: "They played it.", song: best.song, artist: best.artist,
+    line: `${best.artist} played it${best.night.venue ? ` at ${best.night.venue}` : ""}, ${dayLabel(best.night.date)}: one of ${best.set.songs.length} songs that night. You played it ${fmt(best.plays)} times this year.`,
+    missed: missed && best.set.songs.length >= 8 ? `Not on the night: "${missed.name}", your most played of theirs (${fmt(missed.plays)}).` : null,
+    note: "Setlist from setlist.fm, matched to that exact night.",
+  };
+}
+
+/** "Heard it live first": a song from a night's setlist whose first play on record came after the show. */
+function firstLiveStory(year, nights, setlists, allTracks, recorded) {
+  if (!setlists) return null;
+  const idx = trackIndex(allTracks);
+  let best = null;
+  for (const n of nights) {
+    const ym = n.date.slice(0, 7);
+    // Only when the vault was listening in the months before: otherwise "first" could be a gap.
+    if (![ymShift(ym, -2), ymShift(ym, -1), ym].every((m) => recorded(m))) continue;
+    for (const [ak, set] of exactSets(setlists, n.id)) {
+      for (const song of set.songs) {
+        const t = idx.get(`${ak}|${songKey(song)}`);
+        if (!t?.first || t.plays < 5) continue;
+        const after = daysBetween(n.date, t.first);
+        if (after < 1 || after > 60) continue;
+        if (!best || t.plays > best.plays) best = { night: n, song: t.name, artist: t.artist || set.artist, plays: t.plays, after };
+      }
+    }
+  }
+  if (!best) return null;
+  return {
+    id: "live-first", year, title: "From the stage",
+    headline: "Heard it live first.", song: best.song, artist: best.artist,
+    line: `${best.artist} played it${best.night.venue ? ` at ${best.night.venue}` : ""} on ${dayLabel(best.night.date)}. Your first play on record came ${best.after === 1 ? "the next day" : `${best.after} days later`}; ${fmt(best.plays)} plays since.`,
+    note: "Setlist from setlist.fm, matched to that exact night.",
+  };
+}
+
+/** The route: the year's cities in the order you went, not to scale. */
+function routeStory(year, nights) {
+  const stops = [];
+  for (const n of nights) if (n.city && stops.at(-1)?.city !== n.city) stops.push({ city: n.city, day: dayLabel(n.date) });
+  const cities = new Set(stops.map((x) => x.city));
+  if (nights.length < 3 || cities.size < 2) return null;
+  return {
+    id: "live-route", year, title: "The route",
+    headline: `${fmt(cities.size)} cities, in order.`,
+    stops: stops.slice(0, 10), more: Math.max(0, stops.length - 10),
+    line: "Every stop of the year, in the order you went. Not to scale.",
+  };
+}
+
+/** Your room: the venue of most nights. */
+function roomStory(nights) {
+  const by = new Map();
+  for (const n of nights) {
+    if (!n.venue) continue;
+    const e = by.get(n.venue) || { name: n.venue, city: n.city, nights: 0, first: n.date, last: n.date, artists: new Set(), years: new Set() };
+    e.nights++; e.last = n.date; for (const k of n.seen.keys()) e.artists.add(k); e.years.add(n.date.slice(0, 4));
+    by.set(n.venue, e);
+  }
+  const r = [...by.values()].sort((a, b) => b.nights - a.nights || a.name.localeCompare(b.name))[0];
+  if (!r || r.nights < 2) return null;
+  return {
+    id: "all-room", year: "all", title: "Your room",
+    name: r.name, city: r.city, nights: r.nights,
+    headline: `${fmt(r.nights)} nights in one room.`,
+    line: `From ${dayLabel(r.first)} ${r.first.slice(0, 4)} to ${dayLabel(r.last)} ${r.last.slice(0, 4)}: ${fmt(r.artists.size)} ${r.artists.size === 1 ? "artist" : "artists"} on its stage.`,
+    years: [...r.years].sort(),
+  };
+}
+
+/** Next on the bill: the shows you planned, after today. */
+function nextStory(id, year, planned, today) {
+  const ahead = (Array.isArray(planned) ? planned : [])
+    .filter((c) => /^\d{4}-\d{2}-\d{2}$/.test(c?.date || "") && c.date > today)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  if (!ahead.length) return null;
+  const yearOut = `${Number(today.slice(0, 4)) + 1}${today.slice(4)}`;
+  const soon = ahead.filter((c) => c.date <= yearOut);
+  const tickets = soon.filter((c) => c?.practical?.ticketBought === true).length;
+  return {
+    id, year, title: "Next on the bill",
+    headline: soon.length ? `${fmt(soon.length)} ${soon.length === 1 ? "night" : "nights"} ahead.` : "Next on the bill.",
+    items: ahead.slice(0, 4).map((c) => ({ date: c.date, day: `${dayLabel(c.date)} ${c.date.slice(0, 4)}`,
+      name: String((c.isFestival && c.festivalName) || c.artist || "").trim(), city: String(c.city || "").trim(), ticket: c?.practical?.ticketBought === true })),
+    line: soon.length ? `Planned for the next twelve months${tickets ? `, ${fmt(tickets)} with a ticket in hand` : ""}.` : null,
+  };
 }

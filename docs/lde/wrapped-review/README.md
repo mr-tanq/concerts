@@ -2,7 +2,7 @@
 
 Every screenshot here was made from **synthetic data**
 (`scripts/lde/fixtures/wrapped-synthetic.mjs`). The artists, songs, albums,
-concerts, venues, cities and numbers are all invented, and none comes from a real listening history.
+concerts, setlists, planned shows, venues, cities and numbers are all invented, and none comes from a real listening history.
 Artwork is the generated riso portrait, because no bundled image matches an
 invented name.
 
@@ -18,8 +18,8 @@ client in a local harness; this is not a real-device validation.
 |---|---|
 | 00-entry | Self: *All years* first, then one poster per year, with the current year tagged *So far* |
 | 00-entry-companion-only | A vault holding only Companion data, with its note; one year, so no *All years* card |
-| all-01 … all-13 | *All years*: the span, the long count, the fullest year, each year's number one, the artists, songs and albums of the whole record, the longest run, the encore (all-09 … all-11: nights out since the first show, your top ten live, artists on stage by country), the ending and the liner notes |
-| 2024-01 … 2024-17 | 2024, a complete year from Spotify plus Last.fm, overlapping in three months: every story, in order, with the encore (2024-12 … 2024-15: nights out, seen live and played back, after the show, artists on stage by country) |
+| all-01 … all-15 | *All years*: the span, the long count, the fullest year, each year's number one, the artists, songs and albums of the whole record, the longest run, the encore (all-09 … all-13: nights out, your room, your top ten live, artists on stage by country, next on the bill), the ending and the liner notes |
+| 2024-01 … 2024-20 | 2024, a complete year from Spotify plus Last.fm, overlapping in three months: every story, in order, with the encore (2024-12 … 2024-18: nights out, the route, seen live and played back, the song you waited for, from the stage, after the show, artists on stage by country) |
 | 2025-12, 2025-13 | A smaller encore: two nights out |
 | 2025-01-intro | A year with a missing month (*as recorded*, except February) |
 | 2025-04-time | Fully measured listening time |
@@ -27,4 +27,4 @@ client in a local harness; this is not a real-device validation.
 | 2023-04-first-year | First year on record: *First print* instead of discoveries |
 | 2023-15-outro | The ending of a partly recorded year |
 | 2026-01-intro | Companion only, in progress: *as your phone heard it*, "not your complete listening history" |
-| 2026-11-outro, 2026-12-method | "A first chapter." and its liner notes |
+| 2026-11-next-bill, 2026-12-outro, 2026-13-method | Next on the bill (planned shows), then "A first chapter." and its liner notes |
