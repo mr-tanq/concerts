@@ -744,3 +744,12 @@ test("wall pieces: bundled stencil illustrations behind the text, never in the w
   assert.ok(urls.length >= 13);
   for (const f of new Set(urls)) assert.ok(readFileSync(new URL(`../assets/wrapped/stencils/${f}`, import.meta.url)).length < 200_000, `${f} is small`);
 });
+
+test("listening time: shown only when most plays were measured, never as a tiny growing floor", () => {
+  const low = { ...doc2024(), listening_ms_measured: 6 * 3_600_000, duration_coverage: { listens_measured: 120, listens_unmeasured: 11_354, share_measured: 0.0105 } };
+  const deck = buildWrapped({ year: 2024, doc: low, coverage: coverageMixed(), years: [2024], today: TODAY });
+  assert.ok(!deck.stories.some((s) => s.id === "time"));
+  assert.ok(deck.stories.find((s) => s.id === "method").lines.includes("Listening time is measured for only 1% of plays, too few for a total, so it isn't shown."));
+  const half = { ...low, duration_coverage: { ...low.duration_coverage, share_measured: 0.5 } };
+  assert.ok(buildWrapped({ year: 2024, doc: half, coverage: coverageMixed(), years: [2024], today: TODAY }).stories.some((s) => s.id === "time"));
+});

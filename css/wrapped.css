@@ -565,24 +565,17 @@ html.wr-open, html.wr-open body { overflow: hidden; overscroll-behavior: none; }
   --red: #d7261e;
   --paper: #ebe6dc; --k: #141414;
 }
-.wr-inks-0, .wr-inks-1, .wr-inks-2, .wr-inks-3, .wr-inks-4, .wr-inks-5 { --i1: #9b9993; --i2: #7a3b2e; --on1: #141414; --on2: #f2eee6; }
-/* Walls. paper: whitewashed plaster · i1: grey concrete · i2: brick · k: the night. One red everywhere. */
+.wr-inks-0, .wr-inks-1, .wr-inks-2, .wr-inks-3, .wr-inks-4, .wr-inks-5 { --i1: #9b9993; --i2: #2c2a27; --on1: #141414; --on2: #f2eee6; }
+/* Walls. paper: whitewashed plaster · i1: grey concrete · i2: charcoal · k: the night. One red everywhere. */
 .wr-player[data-print="paper"] { --bg: #ebe6dc; --fg: #141414; --a: var(--red); --blend: multiply; }
 .wr-player[data-print="i1"] { --bg: #a3a19b; --fg: #121212; --a: var(--red); --blend: multiply; }
-.wr-player[data-print="i2"] { --bg: #7a3b2e; --fg: #f2eee6; --a: #f2eee6; --blend: normal; }
+.wr-player[data-print="i2"] { --bg: #2c2a27; --fg: #f2eee6; --a: var(--red); --blend: normal; }
 .wr-player[data-print="k"] { --bg: #151515; --fg: #f0ece4; --a: var(--red); --blend: normal; }
 
 /* The wall's surface. */
 .wr-bg::after { opacity: .55; mix-blend-mode: multiply;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45 0 0 0 0 .43 0 0 0 0 .4 0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
 .wr-player[data-print="k"] .wr-bg::after { opacity: .5; mix-blend-mode: screen; }
-.wr-player[data-print="i2"] .wr-bg { background:
-  linear-gradient(#5d2a20 0 0) 0 0 / 100% 100%,
-  #7a3b2e; }
-.wr-player[data-print="i2"] .wr-bg::before { /* courses of brick, offset, mortar between; darkened so white paint reads */
-  content: ""; position: absolute; inset: 0; width: auto; aspect-ratio: auto; right: 0; top: 0; opacity: 1; filter: none; mix-blend-mode: normal;
-  -webkit-mask-image: none; mask-image: none;
-  background: linear-gradient(rgba(20,10,8,.38), rgba(20,10,8,.5)), url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='96' height='48'><rect width='96' height='48' fill='%23a89a88'/><rect x='2' y='2' width='92' height='20' fill='%23854131'/><rect x='-46' y='26' width='92' height='20' fill='%23763729'/><rect x='50' y='26' width='92' height='20' fill='%238e4736'/></svg>") 0 0 / 96px 48px; }
 /* Overspray mist instead of a halftone sun. */
 .wr-bg::before { background: radial-gradient(closest-side, color-mix(in srgb, var(--fg) 26%, transparent), transparent) ; opacity: .5; filter: blur(8px);
   -webkit-mask-image: none; mask-image: none; mix-blend-mode: var(--blend); }
