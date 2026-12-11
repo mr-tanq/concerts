@@ -8,6 +8,47 @@ import { discoverOfficialFestivals } from "../sources/official-festivals.mjs";
 const day = d => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) &&
   Number.isFinite(Date.parse(d)) && new Date(d).toISOString().slice(0,10) === d;
 const HOUR=3600000;
+const DAY=24*HOUR;
+
+// Pilot policy: nearer events expire sooner. All scheduling uses public
+// dates and neutral cache metadata only, never listening preferences.
+export function neutralPodiumTTL(date,now) {
+  const today=new Date(now).toISOString().slice(0,10);
+  const ahead=Math.floor((Date.parse(date)-Date.parse(today))/DAY);
+  if(ahead<7)return DAY;
+  if(ahead<30)return 7*DAY;
+  if(ahead<90)return 30*DAY;
+  return 90*DAY;
+}
+
+function neutralCacheEntry(old,candidate,now) {
+  const checked=Date.parse(old?.checkedAt);
+  return old?.neutralVersion===1&&old.date===candidate.date&&old.url===candidate.url&&
+    String(old.concertId)===candidate.id&&Array.isArray(old.lineup)&&old.lineup.length>0&&
+    Number.isFinite(checked)&&checked<=now ? old:null;
+}
+
+function retryState(old,candidate,now) {
+  return old?.date===candidate.date&&old.url===candidate.url&&
+    Number.isSafeInteger(old.failures)&&old.failures>0&&old.failures<=6&&
+    Number.isFinite(old.lastAttemptAt)&&old.lastAttemptAt<=now ? old:null;
+}
+
+function retryDelay(failures) { return Math.min(48,8*2**(failures-1))*HOUR; }
+
+// Split the available budget between first checks and refreshes. Neither
+// lane consumes the entire budget when both have eligible work (except a
+// one-request budget, which prefers an overdue refresh).
+function selectDue(missing,refresh,budget) {
+  if(!budget)return [];
+  const order=(a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id,"en",{numeric:true});
+  missing.sort(order);
+  refresh.sort((a,b)=>b.overdue-a.overdue||order(a,b));
+  const refreshSlots=missing.length&&refresh.length?Math.max(1,Math.floor(budget*0.6)):budget;
+  const r=refresh.slice(0,refreshSlots);
+  const m=missing.slice(0,budget-r.length);
+  return [...r,...m,...refresh.slice(r.length,r.length+budget-r.length-m.length)];
+}
 function safePodiumURL(href,id) {
   try {
     const u=new URL(href,"https://www.podiuminfo.nl");
@@ -44,14 +85,14 @@ function normalizePublicEvent(e,source,countries,startDate,endDate,now,ttl) {
     checkedAt:new Date(checkedAt).toISOString(),stale:now-checkedAt>=ttl};
 }
 
-export async function collectNeutralPodium({dayCacheEntries={},details={},startDate,endDate,
+export async function collectNeutralPodium({dayCacheEntries={},details={},attempts={},startDate,endDate,
     countries=["NL","BE"],now=Date.now(),maxDetailRequests=50,fetcher}) {
   validateWindow(startDate,endDate,now);
   if(!Number.isSafeInteger(maxDetailRequests)||maxDetailRequests<0||maxDetailRequests>500||
       typeof fetcher!=="function")throw Error("invalid_budget");
   const stats={days:0,missingDays:0,staleDays:0,candidates:0,requests:0,deferred:0,
-    failed:0,reused:0,conflicts:0,rejected:0};
-  const pool=new Map(),conflicts=new Set(),updated={};
+    failed:0,reused:0,conflicts:0,rejected:0,backoff:0,firstChecks:0,refreshes:0,dateChanged:0};
+  const pool=new Map(),conflicts=new Set(),updated={},nextAttempts={};
   for(let t=Date.parse(startDate);t<=Date.parse(endDate);t+=86400000) {
     stats.days++;
     const date=new Date(t).toISOString().slice(0,10),entry=dayCacheEntries[date];
@@ -69,42 +110,59 @@ export async function collectNeutralPodium({dayCacheEntries={},details={},startD
     }
   }
   stats.candidates=pool.size;
-  const events=[];
+  const events=[],missing=[],refresh=[],work=new Map();
   for(const candidate of pool.values()) {
-    const {id,date,url}=candidate;
-    const old=details[id],checked=Date.parse(old?.checkedAt);
-    // Only caches produced by this neutral collector can be reused.
-    const usable=old?.neutralVersion===1&&old.date===date&&old.url===url&&
-      Number.isFinite(checked)&&checked<=now;
-    let event=usable?old:null;
-    if(usable&&now-checked<24*HOUR)stats.reused++;
-    else if(stats.requests>=maxDetailRequests){stats.deferred++;}
-    else {
-      stats.requests++;
-      try {
-        const html=await fetcher(url);
-        const parsed=parseConcertPageTitle(html,null);
-        if(!parsed||parsed.date!==date)throw Error("unverified_detail");
-        event={...parsed,concertId:id,url,checkedAt:new Date(now).toISOString(),
-          country:parseConcertCountry(html,parsed),neutralVersion:1};
-      }catch{stats.failed++;}
+    const {id,date}=candidate;
+    const old=neutralCacheEntry(details[id],candidate,now);
+    const retry=retryState(attempts[id],candidate,now);
+    const ttl=neutralPodiumTTL(date,now);
+    work.set(id,{...candidate,event:old,ttl,retry});
+    if(retry)nextAttempts[id]={date:candidate.date,url:candidate.url,failures:retry.failures,lastAttemptAt:retry.lastAttemptAt};
+    if(old&&now-Date.parse(old.checkedAt)<ttl){stats.reused++;continue;}
+    if(retry&&now-retry.lastAttemptAt<retryDelay(retry.failures)){stats.backoff++;continue;}
+    if(old)refresh.push({...candidate,overdue:(now-Date.parse(old.checkedAt))/ttl});
+    else missing.push(candidate);
+  }
+  const selected=selectDue(missing,refresh,maxDetailRequests);
+  stats.deferred=missing.length+refresh.length-selected.length;
+  for(const {id,date,url} of selected) {
+    const state=work.get(id);
+    stats.requests++;
+    if(state.event)stats.refreshes++;else stats.firstChecks++;
+    try {
+      const html=await fetcher(url);
+      const parsed=parseConcertPageTitle(html,null);
+      if(!parsed)throw Error("unverified_detail");
+      if(parsed.date!==date){
+        // An authoritative page contradicts the agenda date. Do not
+        // continue presenting the old verified date as a stale event.
+        state.event=null;stats.dateChanged++;throw Error("date_changed");
+      }
+      state.event={...parsed,concertId:id,url,checkedAt:new Date(now).toISOString(),
+        country:parseConcertCountry(html,parsed),neutralVersion:1};
+      delete nextAttempts[id];
+    }catch{
+      stats.failed++;
+      nextAttempts[id]={date,url,lastAttemptAt:now,failures:Math.min(6,(state.retry?.failures||0)+1)};
     }
+  }
+  for(const [id,{event,ttl}] of work) {
     if(!event)continue;
     updated[id]=event;
-    const publicEvent=normalizePublicEvent(event,"podiuminfo",countries,startDate,endDate,now,24*HOUR);
+    const publicEvent=normalizePublicEvent(event,"podiuminfo",countries,startDate,endDate,now,ttl);
     if(publicEvent)events.push(publicEvent);else stats.rejected++;
   }
-  return {events,details:updated,stats};
+  return {events,details:updated,attempts:nextAttempts,stats};
 }
 
 // No personalized filters or watched-festival lists cross this interface.
 // The caller supplies independent neutral caches and controlled fetchers.
 // Cross-source deduplication and cancellation rechecks are separate gates.
-export async function collectNeutralCatalogue({dayCacheEntries,details,festivalCache={},officialCache={},
+export async function collectNeutralCatalogue({dayCacheEntries,details,attempts,festivalCache={},officialCache={},
     startDate,endDate,countries=["NL","BE"],now=Date.now(),maxDetailRequests=50,
     podiumFetcher,festivalFetcher,officialFetcher,pause,deadline}) {
   validateWindow(startDate,endDate,now);
-  const podium=await collectNeutralPodium({dayCacheEntries,details,startDate,endDate,countries,now,
+  const podium=await collectNeutralPodium({dayCacheEntries,details,attempts,startDate,endDate,countries,now,
     maxDetailRequests,fetcher:podiumFetcher});
   const festival=await discoverFestivals({neutralCatalogue:true,startDate,endDate,countries,
     cache:festivalCache,now,fetcher:festivalFetcher,pause,deadline});
@@ -116,5 +174,5 @@ export async function collectNeutralCatalogue({dayCacheEntries,details,festivalC
     a.source.localeCompare(b.source)||a.sourceId.localeCompare(b.sourceId));
   return {version:1,generatedAt:new Date(now).toISOString(),startDate,endDate,events,
     coverage:{podiuminfo:podium.stats,festivalinfo:festival.stats,officialfestival:official.stats},
-    neutralDetails:podium.details};
+    neutralDetails:podium.details,neutralAttempts:podium.attempts};
 }
