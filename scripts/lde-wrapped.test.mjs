@@ -5,9 +5,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { buildWrapped, buildAllTime, buildLive, buildLiveAll, liveMonths, liveKey, nightsOut, withEncore, ARTIST_ALIASES, songKey, yearCoverage, companionOnlyVault, listeningTime, yearChips, aura, stencil, TOP_N } from "../js/listening-data/wrapped-model.js";
-import { storyHTML, isBundledImage, isCoverURL, artHTML, mountWrapped, stencilSVG, storyDuration, inkSet } from "../js/listening-data/wrapped.js";
-import { doc2023, doc2024, doc2025, doc2026, coverageMixed, coverageCompanionOnly, syntheticVault, syntheticAllTime, syntheticConcerts, syntheticSetlists, syntheticPlanned } from "./lde/fixtures/wrapped-synthetic.mjs";
+import { buildWrapped, buildAllTime, buildLive, buildLiveAll, liveMonths, liveKey, nightsOut, withEncore, ARTIST_ALIASES, songKey, withTime, mixtapeStory, seasonsStory, artistWeeks, longestRun, loyalStory, ageStory, homeStory, yearCoverage, companionOnlyVault, listeningTime, yearChips, aura, stencil, TOP_N } from "../js/listening-data/wrapped-model.js";
+import { storyHTML, isBundledImage, isCoverURL, isPreviewURL, soundOf, artHTML, mountWrapped, stencilSVG, storyDuration, inkSet } from "../js/listening-data/wrapped.js";
+import { doc2023, doc2024, doc2025, doc2026, coverageMixed, coverageCompanionOnly, syntheticVault, syntheticAllTime, syntheticConcerts, syntheticSetlists, syntheticPlanned, syntheticWeekly, syntheticSongInfo, syntheticCountry } from "./lde/fixtures/wrapped-synthetic.mjs";
 
 const TODAY = "2026-12-10";
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -409,7 +409,7 @@ const P1 = { build_id: 41, projection_run_id: 77, projection_hash: "a".repeat(64
 const P2 = { build_id: 42, projection_run_id: 78, projection_hash: "b".repeat(64) };
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
-function harness({ signedIn = true, companionOnly = false, live = null } = {}) {
+function harness({ signedIn = true, companionOnly = false, live = null, catalog = false, weekly = true, lookupWait = 2_500, slow = false } = {}) {
   const vault = syntheticVault({ companionOnly });
   let meta = { ...vault.meta, ...P1 };
   const calls = [];
@@ -440,11 +440,22 @@ function harness({ signedIn = true, companionOnly = false, live = null } = {}) {
       if (h.extraTop && kind === "artist" && /^\d{4}$/.test(period)) r.items = [...r.items, ...h.extraTop];
       return { ...r, meta };
     },
+    async weeklySeries(cursor, limit, { projection = null } = {}) {
+      calls.push(["weeklySeries", `${cursor}:${limit}`, projection, false]);
+      if (projection && projection.projection_hash !== meta.projection_hash) throw Object.assign(new Error("x"), { code: "projection_mismatch" });
+      return weekly ? { ...syntheticWeekly(), meta } : { available: false, reason: "weekly_not_projected", meta };
+    },
   };
   const root = { innerHTML: "", addEventListener() {} };
-  const view = mountWrapped(root, { esc, client, auth, live: () => live, base: BASE, now: () => Date.parse(`${TODAY}T12:00:00Z`), doc: null, win: null });
+  const asked = { song: [], country: [] };
+  const lookups = catalog ? {
+    songFor: async (q) => { asked.song.push(q); return slow ? new Promise(() => {}) : syntheticSongInfo(q); },
+    countryFor: async (q) => { asked.country.push(q); return slow ? new Promise(() => {}) : syntheticCountry(q); },
+    home: "GR",
+  } : {};
+  const view = mountWrapped(root, { esc, client, auth, live: () => live, base: BASE, now: () => Date.parse(`${TODAY}T12:00:00Z`), doc: null, win: null, lookupWait, ...lookups });
   const h = {
-    view, root, calls, auth,
+    view, root, calls, auth, asked,
     setProjection(p) { meta = { ...meta, ...p }; },
     failNext(code) { failNext = code; },
     hold() { let release; gate = new Promise((r) => { release = r; }); return () => { gate = null; release(); }; },
@@ -463,7 +474,8 @@ test("the year list, the coverage and every year's deck come from one projection
   assert.deepEqual(h.calls[1], ["coverage", null, P1, false], "coverage is bound to the list's projection");
   assert.match(h.root.innerHTML, /data-year="2026"[\s\S]*So far/);
   const deck = await h.view.deck(2024);
-  assert.deepEqual(h.calls.at(-1), ["wrapped", 2024, P1, false]);
+  assert.deepEqual(h.calls.find(([k, y]) => k === "wrapped" && y === 2024), ["wrapped", 2024, P1, false]);
+  for (const [, , p] of h.calls.slice(2)) assert.deepEqual(p, P1, "every read of the deck is bound to the same projection");
   assert.equal(deck.framing.title, "2024, played back");
 });
 
@@ -488,14 +500,14 @@ test("the encore reads plays from the same projection, and nothing extra without
   assert.ok(reads.some(([k, what]) => k === "top" && what === "artist:2024"));
   assert.ok(reads.some(([k, what]) => k === "top" && what === "artist:2024-04"), "the month after the March show");
   for (const [, , p] of reads) assert.deepEqual(p, P1);
-  assert.ok(!reads.some(([k, what]) => k === "top" && what.startsWith("track:")), "no setlists: no song reads");
+  assert.ok(!reads.some(([k, what]) => k === "top" && /^track:(\d{4}|all)$/.test(what)), "no setlists: no song reads beyond each month's first");
   const all = await h.view.deck("all");
   assert.ok(all.stories.some((s) => s.id === "all-live"));
   const plain = harness();
   await tick(); await tick();
   const d = await plain.view.deck(2024);
   assert.ok(!d.stories.some((s) => s.id.startsWith("live")));
-  assert.deepEqual(plain.calls.slice(2).map(([k]) => k), ["wrapped"], "no concert archive: no extra reads");
+  assert.ok(!plain.calls.slice(2).some(([k, what]) => k === "top" && /^artist:\d{4}$/.test(what)), "no concert archive and no home: no year artist list");
 });
 
 test("a vault with one year offers no All years card", async () => {
@@ -513,7 +525,8 @@ test("if the statistics change meanwhile, it re-reads everything from the new pr
   const deck = await h.view.deck(2025);
   assert.equal(deck.year, 2025);
   const tail = h.calls.slice(2).map(([k, y, p, f]) => [k, y, p?.projection_hash?.[0] ?? null, f]);
-  assert.deepEqual(tail, [["wrapped", 2025, "a", false], ["wrapped", null, null, true], ["coverage", null, "b", true], ["wrapped", 2025, "b", false]]);
+  assert.deepEqual(tail.slice(0, 4), [["wrapped", 2025, "a", false], ["wrapped", null, null, true], ["coverage", null, "b", true], ["wrapped", 2025, "b", false]]);
+  assert.ok(tail.slice(4).length > 0 && tail.slice(4).every(([, , p]) => p === "b"), "the rest of the deck is read from the new projection only");
 });
 
 test("a session change mid-read drops the result and starts again; nothing is kept", async () => {
@@ -552,4 +565,171 @@ test("server errors are shown by code; a not-ready projection offers no retry lo
   h.failNext("network");
   await h.view.refresh();
   assert.match(h.root.innerHTML, /data-wr="retry"/);
+});
+
+// ---------------------------------------------------------------------
+// Time and place: mixtape, seasons, most loyal, musical age, home and away.
+// ---------------------------------------------------------------------
+const mon = (track, recorded = true) => ({ recorded, track, items: [] });
+const tr = (name, artist, plays) => ({ name, artist, plays });
+
+test("the mixtape: each recorded month's song, blank where the month isn't on record", () => {
+  const months = Array.from({ length: 12 }, (_, i) => (i === 1 ? mon(null, false) : mon(tr(`Song ${i}`, "Velvet Arcade", 10 + i))));
+  months[3] = mon(tr("Glass Harbour", "Velvet Arcade", 90));
+  const s = mixtapeStory(2024, months);
+  assert.equal(s.id, "mixtape");
+  assert.equal(s.sideA.length, 6); assert.equal(s.sideB.length, 6);
+  assert.equal(s.sideA[1].name, null); assert.equal(s.sideA[1].recorded, false);
+  assert.deepEqual(s.peak, { month: "April", name: "Glass Harbour", artist: "Velvet Arcade", plays: 90 });
+  assert.deepEqual(s.sound, { artist: "Velvet Arcade", track: "Glass Harbour" });
+  assert.equal(s.headline, "11 months, 11 songs.");
+  assert.match(s.note, /^1 month isn't on record/);
+  // The same song topping two months is one song.
+  months[4] = mon(tr("Glass Harbour (Live)", "Velvet Arcade", 40));
+  assert.equal(mixtapeStory(2024, months).headline, "11 months, 10 songs: some months agreed.");
+  assert.equal(mixtapeStory(2024, months.map((m, i) => (i < 9 ? mon(null, false) : m))), null, "fewer than four months: no tape");
+});
+
+test("seasons: the leader of each season with two months on record; a full list makes the count a floor", () => {
+  const a = (name, plays) => ({ name, plays });
+  const m = (items, recorded = true) => ({ recorded, track: null, items });
+  const months = Array.from({ length: 12 }, () => m([a("Nadia Sol", 20), a("Kite Theory", 5)]));
+  months[11] = m([a("Velvet Arcade", 200), a("Nadia Sol", 10)]);                // December belongs to this year's winter
+  months[5] = m([a("Sable Coast", 50), a("Nadia Sol", 1)]); months[6] = m([a("Sable Coast", 50), a("Nadia Sol", 2)]);
+  months[8] = m([], false); months[9] = m([], false);                         // autumn: one month on record
+  const s = seasonsStory(2024, months, 2);
+  assert.deepEqual(s.items.map((x) => [x.season, x.name]), [["Winter", "Velvet Arcade"], ["Spring", "Nadia Sol"], ["Summer", "Sable Coast"]]);
+  assert.equal(s.items[0].atLeast, true, "missing from January's full list");
+  assert.equal(s.items[1].atLeast, false);
+  assert.equal(s.items[1].plays, 60);
+  assert.equal(s.headline, "3 seasons, 3 voices.");
+  assert.match(s.note, /^Winter is January, February and December of this year\./);
+  assert.equal(seasonsStory(2024, months.map((x, i) => (i < 3 ? x : m([], false))), 2), null, "one season only: nothing to compare");
+});
+
+test("most loyal: the longest run of consecutive weeks, within the year or across all years", () => {
+  const w = syntheticWeekly();
+  const { artists } = artistWeeks(w, 2024);
+  assert.equal(artists[0].name, "Velvet Arcade");
+  assert.equal(longestRun([1, 2, 3, 5, 6, 7, 8, 10]).length, 4);
+  assert.deepEqual(longestRun([]), { length: 0, from: null, to: null });
+  const y = loyalStory("loyal", 2024, w, TODAY);
+  assert.equal(y.name, "Velvet Arcade");
+  assert.equal(y.weeks, 27);
+  assert.equal(y.headline, "Not one week missed.");
+  assert.match(y.line, /^From the week of 4 February to the week of 4 August: at least one play every week\.$/);
+  assert.equal(y.strip.filter((k) => k === "run").length, 27);
+  assert.ok(y.strip.length >= 52 && y.strip.length <= 53);
+  const all = loyalStory("all-loyal", "all", w, TODAY);
+  assert.equal(all.name, "Kite Theory", "a run across the new year counts in all years");
+  assert.equal(all.weeks, 44);
+  assert.match(all.line, /2024 to the week of .* 2025:/);
+  assert.equal(all.strip, null);
+  assert.equal(loyalStory("loyal", 2024, { available: false }, TODAY), null);
+  assert.equal(loyalStory("loyal", 2023, w, TODAY).weeks, 5);
+  assert.equal(loyalStory("loyal", 2024, { ...w, artists: [w.artists[1]] }, TODAY), null, "every other week: no run of four");
+});
+
+test("musical age: a plays-weighted median of the release years found, never a guess", () => {
+  const songs = [["A", 2024, 100], ["B", 2019, 40], ["C", 2016, 30], ["D", 1997, 20], ["E", 1989, 10], ["F", null, 500], ["G", 2030, 50]]
+    .map(([name, released, plays]) => ({ name, artist: "X", released, plays }));
+  const s = ageStory(2024, songs, 7);
+  assert.equal(s.released, 2019);
+  assert.equal(s.headline, "2024 sounded like 2019.");
+  assert.match(s.line, /^Half of these plays went to music released in 2019 or earlier, 5 years before\. 50% to songs from 2024\.$/);
+  assert.deepEqual(s.oldest, { name: "E", artist: "X", released: 1989 });
+  assert.match(s.note, /^Release years found for 5 of your 7 most played songs/);
+  assert.equal(s.decades.reduce((n, d) => n + d.share, 0), 100);
+  assert.equal(ageStory(2024, songs.slice(1), 6), null, "fewer than five dated songs");
+});
+
+test("home and away: shares among plays whose artist's country is known, only when most are", () => {
+  const list = [["Nadia Sol", 300, "GR"], ["Velvet Arcade", 200, "GB"], ["Kite Theory", 100, "NL"], ["Orrin Vale", 100, "IE"], ["Moth", 100, "GR"], ["Unknown", 100, null]]
+    .map(([name, plays, country]) => ({ name, plays, country }));
+  const s = homeStory("home-world", 2024, list, "GR");
+  assert.equal(s.home.share, 50);
+  assert.equal(s.headline, "Greece 50%, the world 50%.");
+  assert.deepEqual(s.items.map((x) => x.code), ["GB", "IE", "NL"]);
+  assert.match(s.note, /^Country known for 5 of 6 artists \(89% of their plays\)/);
+  assert.equal(homeStory("home-world", 2024, list.map((x, i) => (i < 3 ? { ...x, country: null } : x)), "GR"), null, "under 60% known");
+  assert.equal(homeStory("home-world", 2024, list, "Greece"), null, "home is an ISO code");
+});
+
+test("withTime places the stories after the fullest month, before the encore and the end", () => {
+  const deck = buildWrapped({ year: 2024, doc: doc2024(), coverage: coverageMixed(), years: [2024], today: TODAY });
+  const out = withTime(deck, [{ id: "mixtape" }, null, { id: "age" }]);
+  const ids = out.stories.map((s) => s.id);
+  assert.equal(ids.indexOf("mixtape"), ids.indexOf("moments") + 1);
+  assert.equal(ids.indexOf("age"), ids.indexOf("mixtape") + 1);
+  assert.ok(ids.indexOf("age") < ids.indexOf("outro"));
+  assert.equal(withTime(deck, []), deck);
+});
+
+test("the deck reads time and place from the same projection; the catalogue gets song and artist names only", async () => {
+  const h = harness({ catalog: true });
+  await tick(); await tick();
+  const deck = await h.view.deck(2024);
+  const ids = deck.stories.map((s) => s.id);
+  for (const id of ["mixtape", "seasons", "loyal", "age", "home-world"]) assert.ok(ids.includes(id), id);
+  assert.equal(ids.indexOf("mixtape"), ids.indexOf("moments") + 1);
+  for (const [, , p] of h.calls.slice(2)) assert.deepEqual(p, P1);
+  assert.ok(h.calls.some(([k, what]) => k === "weeklySeries" && what === "0:100"));
+  assert.ok(h.calls.some(([k, what]) => k === "top" && what === "track:2024-07"), "each recorded month's song");
+  assert.ok(!h.calls.some(([k, what]) => k === "top" && /^(track|artist):2023-0[12]$/.test(what)), "never a month of another year");
+  const mix = deck.stories.find((s) => s.id === "mixtape");
+  assert.equal(mix.sideA[3].name, "Glass Harbour");
+  assert.equal(deck.stories.find((s) => s.id === "loyal").name, "Velvet Arcade");
+  assert.equal(deck.stories.find((s) => s.id === "age").released > 1980, true);
+  assert.equal(deck.stories.find((s) => s.id === "home-world").home.code, "GR");
+  for (const q of h.asked.song) assert.deepEqual(Object.keys(q).sort(), ["artist", "track"]);
+  for (const q of h.asked.country) assert.deepEqual(Object.keys(q), ["artist"]);
+  const all = await h.view.deck("all");
+  assert.ok(all.stories.some((s) => s.id === "all-loyal" && s.name === "Kite Theory"));
+  assert.ok(all.stories.some((s) => s.id === "all-home-world"));
+  // 2025 has February off record: its slot is blank, and nothing is read for it.
+  const d25 = await h.view.deck(2025);
+  assert.equal(d25.stories.find((s) => s.id === "mixtape").sideA[1].recorded, false);
+  assert.ok(!h.calls.some(([k, what]) => k === "top" && what === "track:2025-02"));
+});
+
+test("catalogue answers that don't arrive in time leave their stories out; nothing else waits", async () => {
+  const h = harness({ catalog: true, slow: true, lookupWait: 20 });
+  await tick(); await tick();
+  const deck = await h.view.deck(2024);
+  const ids = deck.stories.map((s) => s.id);
+  assert.ok(!ids.includes("age") && !ids.includes("home-world"));
+  assert.ok(ids.includes("mixtape") && ids.includes("loyal"));
+  const plain = harness({ weekly: false });
+  await tick(); await tick();
+  const d = await plain.view.deck(2024);
+  assert.ok(!d.stories.some((s) => ["loyal", "age", "home-world"].includes(s.id)), "no weekly series, no catalogue: no such stories");
+});
+
+test("previews: only Apple's preview host over https; a story sounds like the song it is about", () => {
+  assert.equal(isPreviewURL("https://audio-ssl.itunes.apple.com/itunes-assets/x/y.m4a"), true);
+  for (const u of ["http://audio-ssl.itunes.apple.com/x.m4a", "https://audio-ssl.itunes.apple.com.evil.example/x", "https://evil.example/x.m4a",
+    "https://u:p@audio-ssl.itunes.apple.com/x", "https://audio-ssl.itunes.apple.com:8443/x", "javascript:alert(1)", null, ""]) assert.equal(isPreviewURL(u), false, String(u));
+  const deck = buildWrapped({ year: 2024, doc: doc2024(), coverage: coverageMixed(), years: [2024], today: TODAY });
+  const by = (id) => deck.stories.find((s) => s.id === id);
+  assert.deepEqual(soundOf(by("top-tracks")), { artist: "Velvet Arcade", track: "Glass Harbour" });
+  assert.equal(soundOf(by("intro")), null);
+  assert.deepEqual(soundOf({ id: "mixtape", sound: { artist: "A", track: "B" } }), { artist: "A", track: "B" });
+  assert.deepEqual(soundOf({ id: "live-waited", song: "S", artist: "A" }), { artist: "A", track: "S" });
+});
+
+test("time and place stories render escaped, with numeric-only inline styles", () => {
+  const evil = '<img src=x onerror="alert(1)">';
+  const months = Array.from({ length: 12 }, (_, i) => ({ recorded: i !== 2, track: { name: evil, artist: evil, plays: 5 + i }, items: [{ name: evil, plays: 9 }, { name: `${evil}2`, plays: 3 }] }));
+  const w = syntheticWeekly();
+  w.artists[0].name = evil;
+  const st = [mixtapeStory(2024, months), seasonsStory(2024, months, 50), loyalStory("loyal", 2024, w, TODAY), loyalStory("all-loyal", "all", w, TODAY),
+    ageStory(2024, Array.from({ length: 6 }, (_, i) => ({ name: evil, artist: evil, plays: 3 + i, released: 1990 + i })), 6),
+    homeStory("home-world", 2024, Array.from({ length: 6 }, (_, i) => ({ name: evil, plays: 10, country: ["GR", "GB", "US"][i % 3] })), "GR")];
+  for (const s of st) {
+    assert.ok(s, "every story is built");
+    const html = storyHTML(s, { esc, base: BASE });
+    assert.ok(html.length > 50, s.id);
+    assert.doesNotMatch(html, /<img src=x|onerror="/, s.id);
+    for (const m of html.matchAll(/style="([^"]*)"/g)) assert.match(m[1], /^[-\w:;.%() ]*$/, `${s.id}: ${m[1]}`);
+  }
 });

@@ -213,3 +213,101 @@ export async function findAlbumArtwork({ artist, album }) {
   albumInflight.set(key, job);
   try { return await job; } finally { albumInflight.delete(key); }
 }
+
+// ---------------------------------------------------------------------
+// Song facts and artist countries (The Year in Record).
+//
+//   findSongInfo  — iTunes Search: a 30-second preview and the release
+//                   year; MusicBrainz's first release date when iTunes has
+//                   no match (no preview then).
+//   findArtistCountry — MusicBrainz, with the rule of
+//                   scripts/fetch-artist-origins.mjs: only the top result,
+//                   only an exact name match with a score of 90 or more.
+//                   A wrong country is worse than none.
+//
+// Same habits as covers: remembered per song / artist in this browser
+// (misses for 3 days), never throws, MusicBrainz calls queued a second apart.
+// ---------------------------------------------------------------------
+function cachedLookup(storeKey) {
+  const mem = new Map(), flight = new Map();
+  let ready = false;
+  return async (key, work) => {
+    if (!ready) {
+      ready = true;
+      try { for (const [k, v] of Object.entries(JSON.parse(localStorage.getItem(storeKey) || "{}"))) mem.set(k, v); } catch {}
+    }
+    const known = mem.get(key);
+    if (known && (known.value || Date.now() - known.at < MISS_TTL_MS)) return known.value || null;
+    if (flight.has(key)) return flight.get(key);
+    const job = (async () => {
+      let value = null;
+      try { value = await work(); } catch { value = null; }
+      mem.delete(key);
+      mem.set(key, { value, at: Date.now() });
+      try { localStorage.setItem(storeKey, JSON.stringify(Object.fromEntries([...mem.entries()].slice(-MAX_ENTRIES)))); } catch {}
+      return value;
+    })();
+    flight.set(key, job);
+    try { return await job; } finally { flight.delete(key); }
+  };
+}
+
+const songInfoCache = cachedLookup("lm_song_info_cache_v1");
+const countryCache = cachedLookup("lm_artist_country_cache_v1");
+
+const yearOf = (d) => { const y = Number(String(d || "").slice(0, 4)); return Number.isInteger(y) && y >= 1900 && y <= 2100 ? y : null; };
+
+/** The iTunes match for a song: { preview, released } (either may be null), or null. */
+export function pickItunesSong(json, artist, track) {
+  const want = normalizeName(track);
+  const results = (json?.results || []).filter((r) => sameArtist(r?.artistName, artist) && want
+    && (normalizeName(r.trackName) === want || normalizeName(r.trackName).startsWith(`${want} `)));
+  if (!results.length) return null;
+  const exact = results.filter((r) => normalizeName(r.trackName) === want);
+  const pool = exact.length ? exact : results;
+  // The earliest release among the matches: reissues and compilations come later.
+  const released = pool.map((r) => yearOf(r.releaseDate)).filter(Boolean).sort((a, b) => a - b)[0] || null;
+  const withPreview = pool.find((r) => /^https:\/\/[a-z0-9.-]+\.itunes\.apple\.com\//.test(r.previewUrl || ""));
+  return { preview: withPreview?.previewUrl || null, released };
+}
+
+/** MusicBrainz: the first release year of a recording, or null. */
+export function pickMusicBrainzYear(json, artist, track) {
+  const want = normalizeName(track);
+  const years = (json?.recordings || [])
+    .filter((r) => Number(r.score) >= 90 && normalizeName(r.title) === want
+      && (r["artist-credit"] || []).some((c) => sameArtist(c?.name || c?.artist?.name, artist)))
+    .map((r) => yearOf(r["first-release-date"])).filter(Boolean).sort((a, b) => a - b);
+  return years[0] || null;
+}
+
+/** { preview, released } for a song, or null. Never throws. */
+export function findSongInfo({ artist, track }) {
+  const clean = cleanForSearch({ artist, track });
+  if (!clean.artist || !clean.track) return Promise.resolve(null);
+  return songInfoCache(`${normalizeName(clean.artist)}|${normalizeName(clean.track)}`, async () => {
+    const term = encodeURIComponent(`${clean.artist} ${clean.track}`);
+    const it = pickItunesSong(await getJSON(`https://itunes.apple.com/search?term=${term}&media=music&entity=song&limit=15`), clean.artist, clean.track);
+    if (it?.released) return it;
+    const q = `recording:"${clean.track.replace(/"/g, "")}" AND artist:"${clean.artist.replace(/"/g, "")}"`;
+    const released = pickMusicBrainzYear(await mbJSON(`https://musicbrainz.org/ws/2/recording/?fmt=json&limit=10&query=${encodeURIComponent(q)}`), clean.artist, clean.track);
+    return it || released ? { preview: it?.preview || null, released: released || null } : null;
+  });
+}
+
+/** MusicBrainz's artist search: the top result's country, only on an exact name match scored 90 or more. */
+export function pickMusicBrainzCountry(json, artist) {
+  const top = (json?.artists || [])[0];
+  if (!top || Number(top.score) < 90) return null;
+  const want = normalizeName(artist);
+  if (normalizeName(top.name) !== want && normalizeName(top["sort-name"]) !== want) return null;
+  return /^[A-Z]{2}$/.test(top.country || "") ? top.country : null;
+}
+
+/** An artist's country (ISO 3166 alpha-2), or null. Never throws. */
+export function findArtistCountry({ artist }) {
+  const a = String(artist || "").trim();
+  if (!a) return Promise.resolve(null);
+  return countryCache(normalizeName(a), async () =>
+    pickMusicBrainzCountry(await mbJSON(`https://musicbrainz.org/ws/2/artist/?fmt=json&limit=1&query=${encodeURIComponent(`artist:"${a.replace(/"/g, "")}"`)}`), a));
+}

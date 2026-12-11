@@ -17,8 +17,12 @@
 //     everything else is a private, generated stencil (shapes, halftone and
 //     initials derived from the name). No image is ever requested from
 //     anyone else, and nothing depicts a real person.
+//   * catalogue lookups (covers, song facts, artist countries) go through
+//     functions the app injects (coverFor, songFor, countryFor); this module
+//     makes no request itself. A preview plays only after the owner turns
+//     the sound on, and only from Apple's preview host (isPreviewURL).
 
-import { buildWrapped, buildAllTime, buildLive, buildLiveAll, liveMonths, liveKey, withEncore, yearCoverage, yearChips, companionOnlyVault, stencil, fmt, localDate, SOURCE_NAME, BRAND, TAGLINE } from "./wrapped-model.js";
+import { buildWrapped, buildAllTime, buildLive, buildLiveAll, liveMonths, liveKey, withEncore, withTime, mixtapeStory, seasonsStory, loyalStory, ageStory, homeStory, yearCoverage, yearChips, companionOnlyVault, stencil, fmt, localDate, SOURCE_NAME, BRAND, TAGLINE } from "./wrapped-model.js";
 
 
 const ERROR_TEXT = {
@@ -93,6 +97,24 @@ export function isCoverURL(url) {
     return u.protocol === "https:" && !u.username && !u.password && !u.port
       && (/^is\d{1,2}-ssl\.mzstatic\.com$/.test(u.hostname) || u.hostname === "coverartarchive.org");
   } catch { return false; }
+}
+
+/** A song preview the player may play: https on Apple's preview host only, no credentials or port. */
+export function isPreviewURL(url) {
+  try {
+    const u = new URL(String(url));
+    return u.protocol === "https:" && u.hostname === "audio-ssl.itunes.apple.com" && !u.username && !u.password && !u.port;
+  } catch { return false; }
+}
+
+/** The song a story can sound like: the one it is about, if any. */
+export function soundOf(s) {
+  if (!s) return null;
+  if (s.sound?.artist && s.sound?.track) return { artist: s.sound.artist, track: s.sound.track };
+  if (s.id === "repeat" && s.track?.name) return { artist: s.track.artist || "", track: s.track.name };
+  if ((s.id === "top-tracks" || s.id === "all-tracks") && s.items?.[0]?.name) return { artist: s.items[0].artist || "", track: s.items[0].name };
+  if ((s.id === "live-waited" || s.id === "live-first") && s.song) return { artist: s.artist || "", track: s.song };
+  return null;
 }
 
 const MONTH_LETTERS = "JFMAMJJASOND";
@@ -432,6 +454,55 @@ export function storyHTML(s, { esc, artworkFor = () => ({}), base = null }) {
         <b>${esc(s.first.name)}</b><small>${esc([s.first.venue, s.first.city].filter(Boolean).join(", "))}</small><time>${esc(s.first.day)}</time></div>
       <dl class="wr-rows">${s.rows.map((r, i) => `<div data-d="${i + 4}"><dt>${esc(r.label)}</dt><dd><b>${esc(r.value)}</b><em>${esc(r.n)}</em></dd></div>`).join("")}</dl>
       <p class="wr-facts wr-facts-row" data-d="7">${s.facts.map((f) => `<span>${esc(f)}</span>`).join("")}</p>`;
+    case "mixtape": {
+      const side = (label, list, d) => `
+        <div class="wr-jcard-side" data-d="${d}"><p class="wr-jcard-label">Side ${label}</p>
+          <ol>${list.map((m) => `<li class="${m.name ? "" : "is-blank"}"><span class="wr-jcard-m">${esc(m.month)}</span>${m.name
+            ? `<b>${esc(m.name)}</b><small>${esc(m.artist || "")}</small>` : `<b>${m.recorded ? "—" : "off record"}</b>`}</li>`).join("")}</ol></div>`;
+      return `
+      <p class="wr-kicker wr-head" data-d="1">${esc(s.title)} · ${y}</p>
+      <div class="wr-jcard" data-d="2">
+        <div class="wr-jcard-shell" aria-hidden="true"><i></i><i></i><span>${y}</span></div>
+        <h2 class="wr-jcard-head">${esc(s.headline)}</h2>
+        ${side("A", s.sideA, 3)}${side("B", s.sideB, 4)}
+      </div>
+      <p class="wr-line" data-d="6">${esc(s.line)}</p>
+      ${note(s.note, 7)}`;
+    }
+    case "seasons": return `
+      <p class="wr-kicker wr-head" data-d="1">${esc(s.title)} · ${y}</p>
+      <h2 class="wr-title wr-italic" data-d="2">${esc(s.headline)}</h2>
+      <ul class="wr-seasons">${s.items.map((x, i) => `
+        <li class="is-${esc(x.season.toLowerCase())}" data-d="${i + 3}"><span>${esc(x.season)}</span>${art(x.name, { size: "s" })}<b>${esc(x.name)}</b>
+          <em>${x.atLeast ? "at least " : ""}${esc(fmt(x.plays))} plays${x.partial ? ` · ${esc(String(x.months))} months` : ""}</em></li>`).join("")}</ul>
+      <p class="wr-line" data-d="7">${esc(s.line)}</p>
+      ${note(s.note, 7)}`;
+    case "loyal": case "all-loyal": return `
+      <p class="wr-kicker wr-head" data-d="1">${esc(s.title)}${s.year === "all" ? " · all years" : ` · ${y}`}</p>
+      <div class="wr-bottom">
+        <div class="wr-loyal-num" data-d="2"><span data-count="${esc(String(s.weeks))}">${esc(fmt(s.weeks))}</span><small>weeks in a row</small></div>
+        <h2 class="wr-title wr-italic wr-title-s" data-d="3">${esc(s.headline)}</h2>
+        <p class="wr-name" data-d="4">${esc(s.name)}</p>
+        ${s.strip ? `<p class="wr-weeks" data-d="5" aria-hidden="true">${s.strip.map((k) => `<i class="is-${k}"></i>`).join("")}</p>` : ""}
+        <p class="wr-line" data-d="5">${esc(s.line)}</p>
+        ${note(s.note, 6)}
+      </div>`;
+    case "age": return `
+      <p class="wr-kicker wr-head" data-d="1">${esc(s.title)} · ${y}</p>
+      <div class="wr-age-year" data-d="2" aria-hidden="true">${esc(String(s.released))}</div>
+      <h2 class="wr-title wr-italic wr-title-s" data-d="3">${esc(s.headline)}</h2>
+      <ul class="wr-decades" data-d="4">${s.decades.map((d) => `<li style="--w:${Math.max(2, Math.min(100, Number(d.share) || 0))}%"><span>${esc(d.decade)}</span><i></i><em>${esc(String(d.share))}%</em></li>`).join("")}</ul>
+      <p class="wr-line" data-d="5">${esc(s.line)}</p>
+      <p class="wr-line wr-missed" data-d="6">The oldest: "${esc(s.oldest.name)}", ${esc(s.oldest.artist || "")} (${esc(String(s.oldest.released))}).</p>
+      ${note(s.note, 7)}`;
+    case "home-world": case "all-home-world": return `
+      <p class="wr-kicker wr-head" data-d="1">${esc(s.title)}${s.year === "all" ? " · all years" : ` · ${y}`}</p>
+      <h2 class="wr-title wr-italic" data-d="2">${esc(s.headline)}</h2>
+      <div class="wr-split" data-d="3" style="--home:${Math.max(0, Math.min(100, Number(s.home.share) || 0))}%"><b>${esc(s.home.code)}</b><i></i><span>world</span></div>
+      <ul class="wr-stamps">${s.items.map((x, i) => `
+        <li data-d="${Math.min(7, i + 4)}"><b>${esc(x.code)}</b><span>${esc(x.name)}</span><em>${esc(String(x.share))}%</em></li>`).join("")}</ul>
+      <p class="wr-line" data-d="7">${esc(s.line)}${s.more ? ` And ${esc(fmt(s.more))} more ${s.more === 1 ? "country" : "countries"}.` : ""}</p>
+      ${note(s.note, 7)}`;
     default: return "";
   }
 }
@@ -447,6 +518,8 @@ const STORY_LABEL = {
   "all-live": "Nights out", "all-live-heard": "Your record, live", "all-origins": "On stage, by country",
   "live-route": "The route", "live-waited": "The song you waited for", "live-first": "From the stage", "next-bill": "Next on the bill",
   "all-room": "Your room", "all-next": "Next on the bill",
+  mixtape: "The year as a mixtape", seasons: "Seasons", loyal: "Most loyal", "all-loyal": "Most loyal", age: "Musical age",
+  "home-world": "Home and away", "all-home-world": "Home and away",
 };
 
 /** Each story is a print: on paper, on the first ink, on the second, or on black. */
@@ -458,12 +531,15 @@ const PRINT = {
   live: "k", "live-heard": "paper", "live-effect": "i2", "live-origins": "paper",
   "all-live": "i2", "all-live-heard": "paper", "all-origins": "i1",
   "live-route": "i1", "live-waited": "paper", "live-first": "i1", "next-bill": "k", "all-room": "k", "all-next": "paper",
+  mixtape: "k", seasons: "paper", loyal: "i2", "all-loyal": "i2", age: "i1", "home-world": "paper", "all-home-world": "paper",
 };
 /** Two inks per year, like a two-colour poster run (6 sets; "all years" uses the first). */
 export const inkSet = (year) => (year === "all" ? 0 : ((Number(year) % 6) + 6) % 6);
 
 /** How many artists a period's list may hold when matching the concert archive (the server's own bound). */
 const LIVE_LIMIT = 500;
+/** Time and place: how much is read, and how long the deck waits for catalogue answers (the rest arrive for next time). */
+const SEASON_ARTISTS = 50, LOYAL_ARTISTS = 100, AGE_SONGS = 20, HOME_ARTISTS = 30, LOOKUP_WAIT = 2_500;
 
 /** How long a story stays before moving on: enough to read it, never rushed. */
 export function storyDuration(words) {
@@ -476,8 +552,8 @@ export function storyDuration(words) {
  * @param {{ el: Function, esc: Function, client: { wrapped: Function, coverage: Function }, auth: { isSignedIn(): boolean, onChange(fn): () => void },
  *           artworkFor?: Function, now?: () => number, doc?: Document, base?: string, win?: Window }} deps
  */
-export function mountWrapped(root, { esc, client, auth, artworkFor = () => ({}), coverFor = null, live = () => null, now = () => Date.now(),
-  doc = globalThis.document, base = doc?.baseURI, win = globalThis.window }) {
+export function mountWrapped(root, { esc, client, auth, artworkFor = () => ({}), coverFor = null, songFor = null, countryFor = null, home = null,
+  live = () => null, now = () => Date.now(), doc = globalThis.document, base = doc?.baseURI, win = globalThis.window, lookupWait = LOOKUP_WAIT }) {
   let state = { phase: "idle", years: [], coverage: null, projection: null, timezone: "UTC", error: null };
   let gen = 0;
   let player = null;
@@ -552,6 +628,62 @@ export function mountWrapped(root, { esc, client, auth, artworkFor = () => ({}),
     }
   }
 
+  /** Catalogue answers that arrive in time: the rest keep looking (and are remembered) for next time. */
+  function inTime(jobs) {
+    let open = true;
+    const out = jobs.map(() => null);
+    const wrapped = jobs.map((job, i) => Promise.resolve().then(job).then((v) => { if (open) out[i] = v ?? null; }, () => {}));
+    return Promise.race([Promise.all(wrapped), new Promise((r) => setTimeout(r, lookupWait))]).then(() => { open = false; return out; });
+  }
+
+  /** Home and away: the artists' countries, from the concert archive's origins first, then the catalogue. */
+  async function homeInputs(id, year, items) {
+    if (!home) return null;
+    const origins = concertsHeld()?.origins || {};
+    const list = (items || []).slice(0, HOME_ARTISTS).map((x) => ({ name: String(x?.name || ""), plays: Number(x?.plays) || 0,
+      country: /^[A-Z]{2}$/.test(origins?.[liveKey(x?.name)]?.country || "") ? origins[liveKey(x.name)].country : null }));
+    const ask = list.filter((a) => !a.country);
+    if (ask.length && typeof countryFor === "function") {
+      const found = await inTime(ask.map((a) => () => countryFor({ artist: a.name })));
+      ask.forEach((a, i) => { if (/^[A-Z]{2}$/.test(found[i] || "")) a.country = found[i]; });
+    }
+    return homeStory(id, year, list, home);
+  }
+
+  /**
+   * Time and place: the year as a mixtape, its seasons, the most loyal
+   * artist, its musical age, and home and away. Every read is from the same
+   * projection; a projection change propagates (the deck re-reads), any
+   * other failure only leaves a story out.
+   */
+  async function timeInputs(year, projection, res) {
+    const opt = { projection };
+    const t = today();
+    const keep = (p) => p.catch((e) => { if (e?.code === "projection_mismatch") throw e; return null; });
+    const loyal = typeof client.weeklySeries === "function"
+      ? keep(client.weeklySeries(0, LOYAL_ARTISTS, opt).then((series) => loyalStory(year === "all" ? "all-loyal" : "loyal", year, series, t))) : Promise.resolve(null);
+    if (year === "all") {
+      const hw = home ? keep(client.top("artist", "all", HOME_ARTISTS, opt).then((r) => homeInputs("all-home-world", "all", r?.items))) : Promise.resolve(null);
+      return Promise.all([loyal, hw]);
+    }
+    const cov = yearCoverage(year, state.coverage, t);
+    const yms = cov.months.map((m, i) => ({ ym: `${year}-${String(i + 1).padStart(2, "0")}`, recorded: m === "recorded" }))
+      .map((m) => ({ ...m, recorded: m.recorded && m.ym <= t.slice(0, 7) }));
+    const months = keep(Promise.all(yms.map(async (m) => {
+      if (!m.recorded) return { recorded: false, track: null, items: [] };
+      const [tr, ar] = await Promise.all([client.top("track", m.ym, 1, opt), client.top("artist", m.ym, SEASON_ARTISTS, opt)]);
+      return { recorded: true, track: tr?.items?.[0] || null, items: ar?.items || [] };
+    })));
+    const age = typeof songFor === "function" ? keep(client.top("track", String(year), AGE_SONGS, opt).then(async (r) => {
+      const songs = (r?.items || []).filter((x) => x?.name && x?.artist);
+      const info = await inTime(songs.map((x) => () => songFor({ artist: x.artist, track: x.name })));
+      return ageStory(year, songs.map((x, i) => ({ name: x.name, artist: x.artist, plays: Number(x.plays) || 0, released: Number.isInteger(info[i]?.released) ? info[i].released : null })), songs.length);
+    })) : Promise.resolve(null);
+    const hw = home ? keep(client.top("artist", String(year), HOME_ARTISTS, opt).then((r) => homeInputs("home-world", year, r?.items))) : Promise.resolve(null);
+    const [m, ...rest] = await Promise.all([months, loyal, age, hw]);
+    return [m ? mixtapeStory(year, m) : null, m ? seasonsStory(year, m, SEASON_ARTISTS) : null, ...rest];
+  }
+
   /** Everything the "all years" deck needs, from the index's projection. */
   async function allTimeInputs(projection) {
     const opt = { projection };
@@ -571,7 +703,8 @@ export function mountWrapped(root, { esc, client, auth, artworkFor = () => ({}),
       let res;
       try {
         res = year === "all" ? await allTimeInputs(state.projection) : await client.wrapped(year, { projection: state.projection });
-        res = { ...res, encore: await encoreInputs(year, state.projection, res) };
+        const [encore, time] = await Promise.all([encoreInputs(year, state.projection, res), timeInputs(year, state.projection, res)]);
+        res = { ...res, encore, time };
       } catch (e) {
         if (e?.code !== "projection_mismatch" || attempt > 0) throw e;
         // The statistics changed since the list was read: start again from the new projection.
@@ -582,8 +715,8 @@ export function mountWrapped(root, { esc, client, auth, artworkFor = () => ({}),
       }
       // A session change (or a newer index) while this was in flight: drop it.
       if (mine !== gen || state.phase !== "ready") throw superseded();
-      if (year === "all") return withEncore(buildAllTime({ ...res, coverage: state.coverage, today: today() }), res.encore);
-      return withEncore(buildWrapped({ year, doc: res?.wrapped, coverage: state.coverage, years: state.years, today: today() }), res.encore);
+      if (year === "all") return withEncore(withTime(buildAllTime({ ...res, coverage: state.coverage, today: today() }), res.time), res.encore);
+      return withEncore(withTime(buildWrapped({ year, doc: res?.wrapped, coverage: state.coverage, years: state.years, today: today() }), res.time), res.encore);
     }
     return null;
   }
@@ -629,7 +762,7 @@ export function mountWrapped(root, { esc, client, auth, artworkFor = () => ({}),
 
   async function open(year, trigger) {
     if (player) player.close({ restore: false });
-    const shell = createPlayer({ esc, doc, win, year, artworkFor, coverFor, base,
+    const shell = createPlayer({ esc, doc, win, year, artworkFor, coverFor, songFor, base,
       onClose: (restore) => { if (player === shell) player = null; if (restore) trigger?.focus?.({ preventScroll: true }); },
       onYear: (y) => open(y, trigger) });
     player = shell;
@@ -673,7 +806,7 @@ export function mountWrapped(root, { esc, client, auth, artworkFor = () => ({}),
 // ---------------------------------------------------------------------------
 // The full-screen player
 // ---------------------------------------------------------------------------
-function createPlayer({ esc, doc, win, year, artworkFor, coverFor = null, base, onClose, onYear }) {
+function createPlayer({ esc, doc, win, year, artworkFor, coverFor = null, songFor = null, base, onClose, onYear }) {
   const reduced = !!win?.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
   const node = doc.createElement("div");
   node.className = `wr-player is-loading wr-inks-${inkSet(year)}`;
@@ -690,6 +823,7 @@ function createPlayer({ esc, doc, win, year, artworkFor, coverFor = null, base, 
     <div class="wr-top">
       <span class="wr-top-year">${year === "all" ? "All years" : esc(String(year))}</span>
       <span class="wr-top-label" aria-live="polite"></span>
+      ${typeof songFor === "function" ? `<button type="button" class="wr-icon wr-sound" data-wr="sound" aria-pressed="false" aria-label="Sound off. Play song previews"><span class="wr-i-sound"></span></button>` : ""}
       <button type="button" class="wr-icon" data-wr="pause" aria-label="Pause"><span class="wr-i-pause"></span></button>
       <button type="button" class="wr-icon" data-wr="close" aria-label="Close"><span class="wr-i-close"></span></button>
     </div>
@@ -712,6 +846,59 @@ function createPlayer({ esc, doc, win, year, artworkFor, coverFor = null, base, 
   const hint = node.querySelector(".wr-hint");
   let hintTimer = null;
 
+  // ---- sound: 30-second previews, off until the owner turns it on (kept in memory only) ----
+  const soundBtn = node.querySelector('[data-wr="sound"]');
+  let soundOn = false, audio = null, audioFor = null, fadeTimer = null, soundAsk = 0;
+  function fade(el, to, then) {
+    clearInterval(fadeTimer);
+    const step = (to - el.volume) / 8;
+    let n = 0;
+    fadeTimer = setInterval(() => {
+      n++;
+      el.volume = Math.max(0, Math.min(1, n >= 8 ? to : el.volume + step));
+      if (n >= 8) { clearInterval(fadeTimer); then?.(); }
+    }, 40);
+  }
+  function stopSound() {
+    soundAsk++;
+    const a = audio;
+    audio = null; audioFor = null;
+    if (a) fade(a, 0, () => { a.pause(); a.removeAttribute("src"); try { a.load(); } catch { /* ignore */ } });
+  }
+  function holdSound(h) {
+    if (!audio) return;
+    if (h) audio.pause();
+    else if (soundOn) audio.play()?.catch?.(() => {});
+  }
+  /** Play the current story's song, if it has one and a preview is found; otherwise silence. */
+  function syncSound() {
+    const q = soundOn && deck ? soundOf(deck.stories[index]) : null;
+    const key = q ? `${q.artist}|${q.track}` : null;
+    if (key && key === audioFor) { holdSound(paused || held); return; }
+    stopSound();
+    if (!q) return;
+    const ask = ++soundAsk;
+    Promise.resolve().then(() => songFor(q)).then((info) => {
+      if (ask !== soundAsk || closed || !soundOn || !isPreviewURL(info?.preview)) return;
+      const a = doc.createElement("audio");
+      a.preload = "auto"; a.volume = 0;
+      a.src = info.preview;
+      audio = a; audioFor = key;
+      if (paused || held) return;
+      const p = a.play();
+      (p?.then ? p : Promise.resolve()).then(() => { if (audio === a) fade(a, 0.8); }, () => { if (audio === a) audio = null; });
+    }, () => {});
+  }
+  function setSound(on) {
+    soundOn = on;
+    if (soundBtn) {
+      soundBtn.setAttribute("aria-pressed", String(on));
+      soundBtn.setAttribute("aria-label", on ? "Sound on. Turn song previews off" : "Sound off. Play song previews");
+      soundBtn.classList.toggle("is-on", on);
+    }
+    syncSound();
+  }
+
   // "Back" closes the player (the entry carries no data).
   let pushed = false;
   try { win?.history?.pushState?.({ wrapped: true }, ""); pushed = true; } catch { /* ignore */ }
@@ -731,6 +918,7 @@ function createPlayer({ esc, doc, win, year, artworkFor, coverFor = null, base, 
     node.classList.toggle("is-paused", paused || held);
     pauseBtn.setAttribute("aria-label", paused ? "Play" : "Pause");
     pauseBtn.firstElementChild.className = paused ? "wr-i-play" : "wr-i-pause";
+    holdSound(paused || held);
     schedule();
   }
   function hold(h) {
@@ -739,6 +927,7 @@ function createPlayer({ esc, doc, win, year, artworkFor, coverFor = null, base, 
     held = h;
     node.classList.toggle("is-paused", paused || held);
     node.classList.toggle("is-held", held);   // a clean frame: the chrome steps back while held
+    holdSound(paused || held);
     schedule();
   }
 
@@ -821,6 +1010,7 @@ function createPlayer({ esc, doc, win, year, artworkFor, coverFor = null, base, 
     countUp(story);
     remaining = duration;
     schedule();
+    syncSound();
   }
 
   function play(d) {
@@ -853,6 +1043,10 @@ function createPlayer({ esc, doc, win, year, artworkFor, coverFor = null, base, 
     clearTimeout(timer);
     clearTimeout(hintTimer);
     cancelAnimationFrame(raf);
+    soundOn = false;
+    const a = audio;
+    soundAsk++; audio = null; audioFor = null; clearInterval(fadeTimer);
+    if (a) { a.pause(); a.removeAttribute("src"); }
     win?.removeEventListener?.("popstate", onPop);
     doc.removeEventListener("keydown", onKey, true);
     doc.removeEventListener("visibilitychange", onVis);
@@ -871,6 +1065,7 @@ function createPlayer({ esc, doc, win, year, artworkFor, coverFor = null, base, 
     const act = b.dataset.wr;
     if (act === "close") close();
     else if (act === "pause") setPaused(!paused);
+    else if (act === "sound") setSound(!soundOn);
     else if (act === "next") { if (deck && index >= deck.stories.length - 1) return; node.classList.remove("has-hint"); go(index + 1); }
     else if (act === "prev") go(index - 1);
     else if (act === "replay") go(0);
