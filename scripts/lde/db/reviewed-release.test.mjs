@@ -5,6 +5,7 @@ import {Cluster,skipUnlessPostgres,lit,listMigrations,REPO_ROOT} from "./pg-harn
 import {readFileSync} from "node:fs";
 import path from "node:path";
 import {owner,row} from "./vault-helpers.mjs";
+import {O,generate} from "./scale-history.mjs";
 import {reviewedReleaseSql} from "../reconciliation/generate-reviewed-release.mjs";
 const A="00000000-0000-4000-8000-0000000009c1";
 const B="00000000-0000-4000-8000-0000000009c2";
@@ -134,4 +135,52 @@ test("reviewed release: actual auto rebuild, evidence, undo, new uploads, defaul
   assert.equal(b.summary().active_build.build_id,oldForeign.build_id);
   assert.equal(q("select count(*) from lde.observations where owner_id="+lit(A)),"10");
   assert.equal(q("select count(*) from lde.reviewed_play_pairs where owner_id="+lit(A)),"1");
+});
+
+test("reviewed release at current listening-history scale (synthetic only)",{skip:skipUnlessPostgres()},async t=>{
+  const c=new Cluster();t.after(()=>c.stop());
+  const db=c.createDb("reviewed_scale");c.bootstrap(db,{upTo:"20261211090000_lde6d_auto_processing.sql"});
+  const q=(sql,json=false)=>c.sql(sql,{db,json});
+  q("insert into auth.users(id) values ("+lit(O)+");");
+  generate(c,db,{spotify:1,duplicates:0,lastfm:144557,companion:101});
+  // Insert a deterministic overlap by retiming one generated Last.fm row
+  // before any build exists. Synthetic fixture setup, never production SQL.
+  const pair=q("with chosen as (select c.id cid,l.id lid,c.start_est ts "+
+    "from lde.observations c join lde.source_tracks cs on cs.id=c.source_track_id "+
+    "join lde.source_tracks ls on ls.owner_id=c.owner_id and ls.source_kind='lastfm_export' and ls.recording_id=cs.recording_id "+
+    "join lateral (select x.id from lde.observations x where x.owner_id=c.owner_id and x.source_track_id=ls.id "+
+    "and x.source_kind='lastfm_export' order by x.id limit 1) l on true "+
+    "where c.owner_id="+lit(O)+" and c.source_kind='companion' and c.ms_played>=240000 "+
+    "and not exists(select 1 from lde.observations x join lde.source_tracks st on st.id=x.source_track_id "+
+    "where x.owner_id=c.owner_id and st.recording_id=cs.recording_id and x.id<>c.id "+
+    "and x.source_kind in ('companion','lastfm_export') and x.t_sort between c.start_est-interval '121 seconds' and c.start_est+interval '121 seconds') "+
+    "order by c.id limit 1), updated as (update lde.observations x set start_est=z.ts+interval '1 second',ts_raw=z.ts+interval '1 second' "+
+    "from chosen z where x.id=z.lid returning x.id) select json_build_object('c',(select cid::text from chosen),'l',(select id::text from updated));",true);
+  assert.ok(pair.c&&pair.l);
+  const a=owner(c,db,O), baseline=a.rebuild();
+  q(reviewedReleaseSql());
+  q("select lde._reviewed_pair_approve("+lit(O)+","+baseline.build_id+","+pair.c+","+pair.l+",'APPROVE REVIEWED LISTEN PAIR');");
+  q("select lde._reviewed_matcher_enable("+lit(O)+",true,'CHANGE REVIEWED MATCHER');");
+  a.call("lde_auto_configure","p_enabled=>true","p_timezone=>'UTC'","p_quiet_minutes=>0",
+    "p_min_interval_minutes=>0","p_confirm=>'ENABLE AUTOMATIC PROCESSING'");
+  let done=false;const start=Date.now();let observedPeak=0;
+  for(let i=0;i<1000;i++){
+    q("call lde.auto_tick(0);");
+    const state=q("select row_to_json(s) from lde.auto_state s where owner_id="+lit(O),true);
+    assert.ok(!state.halted,JSON.stringify(state));
+    assert.equal(state.last_error,null,JSON.stringify(state));
+    if(i%10===0||state.phase==="swapping")observedPeak=Math.max(observedPeak,Number(q("select pg_database_size(current_database())")));
+    if(state.phase==="idle"&&!q("select lde._auto_due("+lit(O)+");")){done=true;break;}
+  }
+  assert.ok(done,"production-size staged build must finish");
+  const active=a.summary().active_build;
+  assert.equal(active.matcher,"m1-reviewed");
+  assert.equal(active.metrics.reviewed_pairs,1);
+  assert.equal(active.metrics.listens,baseline.metrics.listens-1);
+  assert.equal(active.metrics.plays_counted,baseline.metrics.plays_counted-1);
+  assert.equal(q("select count(*) from lde.observations where owner_id="+lit(O)),"144659");
+  assert.equal(a.call("lde_stats",lit("all")).meta.reviewed_pairs,1);
+  assert.ok(observedPeak<350*1048576);
+  t.diagnostic(JSON.stringify({syntheticObservations:144659,wallSeconds:(Date.now()-start)/1000,
+    sampledPeakMb:Math.round(observedPeak/1048576),reviewedPairs:active.metrics.reviewed_pairs}));
 });
