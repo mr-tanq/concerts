@@ -61,5 +61,6 @@ a reviewed PR.
 | P4 | With LDE.5 | Discovery's listening signal: keep the frozen public snapshot as the fallback. Any LDE-derived affinity used by discovery is computed and used **privately**, never committed. Running discovery itself off GitHub Actions is a separate design decision | D1, A.5 |
 | P5 | Optional | History rewrite (`git filter-repo`), or making the repository private. A private repository with Pages needs a paid GitHub plan, which conflicts with "no new paid dependencies". A rewrite does not recall copies that already exist. **Not recommended**, unless a specific item must be scrubbed | Owner |
 
-Nothing in P1–P5 is implemented by the LDE foundation PRs. Each stage changes
-user-visible behaviour, so each needs the owner's go-ahead.
+## Final cutover
+
+The owner-approved cutover retires both scheduled/manual Last.fm snapshot workflows and their browser status polling. Existing public JSON remains frozen, byte-for-byte, as the fallback and discovery input. Self, Insights, and the timeline default to the owner-authenticated vault; signed-out users and unavailable sections retain the old snapshot, labeled with its date. Explicit `off` and `shadow` remain available. No private vault data is sent to GitHub. Historical publisher scripts and their synthetic tests are retained for reference, not scheduled or invoked in production. P3 and P4 (removing public snapshots and privately updating discovery affinity) are separate, not included. Earlier public copies cannot be recalled.
