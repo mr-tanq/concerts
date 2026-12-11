@@ -39,7 +39,7 @@ revoke all on sequence lde.matcher_review_events_seq_seq from public, anon, auth
 -- the digest arrays are enums, numeric values, booleans, null or numeric/UUID
 -- IDs, so compacting JSON whitespace cannot alter string content.
 create function lde._matcher_review_snapshot(p_owner uuid) returns jsonb
-language sql stable security invoker set search_path = pg_catalog, pg_temp as $
+language sql stable security invoker set search_path = pg_catalog, pg_temp as $$
 with active as (
     select b.id,b.input_fingerprint,b.owner_id
     from lde.owner_state os join lde.builds b
@@ -74,9 +74,9 @@ with active as (
     'buildId',(select id::text from active),
     'buildFingerprint',(select encode(input_fingerprint,'hex') from active),
     'rows',coalesce((select jsonb_agg(to_jsonb(s) order by s.id) from selected s),'[]'::jsonb));
-$;
+$$;
 create function lde._matcher_review_hash(s jsonb) returns text
-language sql immutable security invoker set search_path = pg_catalog, pg_temp as $
+language sql immutable security invoker set search_path = pg_catalog, pg_temp as $$
   select case when s->>'buildId' is null or jsonb_array_length(s->'rows')>400000
     or exists(select 1 from jsonb_array_elements(s->'rows') r
       where (r->>'startMs')::numeric <> trunc((r->>'startMs')::numeric))
@@ -89,9 +89,9 @@ language sql immutable security invoker set search_path = pg_catalog, pg_temp as
         r->'duplicateSuspect',r->'qualification') order by (r->>'id') collate "C")
         from jsonb_array_elements(s->'rows') r),'[]'::jsonb)
     )::text,' ',''),'UTF8')),'hex') end
-$;
+$$;
 create function lde._matcher_review_candidate(s jsonb,p_c bigint,p_l bigint) returns boolean
-language sql immutable security invoker set search_path = pg_catalog, pg_temp as $
+language sql immutable security invoker set search_path = pg_catalog, pg_temp as $$
   with comparable as materialized (
     select * from jsonb_to_recordset(s->'rows') as r(
       id text,source text,"recordingId" text,"startMs" numeric,"durationMs" integer,
@@ -113,7 +113,7 @@ language sql immutable security invoker set search_path = pg_catalog, pg_temp as
       and (select count(*) from comparable x where x.source='companion'
         and x."recordingId"=l."recordingId" and abs(x."startMs"-l."startMs")<=120000)=1
   ) select exists(select 1 from pair)
-$;
+$$;
 revoke all on function lde._matcher_review_snapshot(uuid),
   lde._matcher_review_hash(jsonb),lde._matcher_review_candidate(jsonb,bigint,bigint)
   from public,anon,authenticated,service_role;
