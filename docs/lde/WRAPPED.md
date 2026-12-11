@@ -238,6 +238,27 @@ bound to the deck's projection: `client.top("artist", year, 500)` and
 (500 is the server's bound; above it the notes say so). Without an archive no
 extra read is made.
 
+## 3e. Wall pieces (December 2026)
+
+Thirteen stencil illustrations sit on the walls behind the text of some
+stories: a hand with a spray can (intro), an hourglass (time), a record with a
+repeat arrow (on repeat), a crowd (your five), a cassette (the mixtape), the
+season emblems (seasons), a dog in headphones (most loyal), a gramophone
+(musical age), a lighthouse and a paper plane (home and away), a microphone
+under a spotlight (nights out), a ticket (all years' nights out), a tour van
+(the route) and headphones on a nail (the end).
+
+- The owner made them with ChatGPT from prompts written for the deck:
+  original stencil illustrations, no real person, no logo, no copy of any
+  artwork or of any Banksy piece.
+- They are bundled with the site (`assets/wrapped/stencils/*.webp`, 640 px,
+  about 1.5 MB in all, each loaded only when its story shows) and placed by CSS
+  (`.wr-mural`), behind the text, in the part of the story that is free. The
+  view adds an empty, `aria-hidden` element; no image is requested from
+  anyone else.
+- Artist portraits are unchanged: a bundled photo, else the generated stencil.
+  An illustration never stands for a real artist.
+
 ## 3d. Time and place (December 2026)
 
 Six additions the owner chose. Each story appears only when there is enough

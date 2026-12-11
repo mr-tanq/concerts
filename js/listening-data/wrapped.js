@@ -140,7 +140,21 @@ function tally(days) {
 }
 
 /** The markup of one story. Pure (tested); every text goes through `esc`. */
-export function storyHTML(s, { esc, artworkFor = () => ({}), base = null }) {
+/**
+ * Wall pieces: stencil illustrations made for the deck (owner's choice,
+ * December 2026; generated with ChatGPT, no real person, no copy of any
+ * artwork), bundled under assets/wrapped/stencils/. CSS places each one
+ * behind the story's text; nothing is requested from anyone else.
+ */
+const MURAL = new Set(["intro", "all-intro", "time", "repeat", "top-artists", "mixtape", "loyal", "all-loyal", "age",
+  "home-world", "all-home-world", "live", "all-live", "live-route", "outro", "all-outro"]);
+
+export function storyHTML(s, opts) {
+  const body = storyBody(s, opts);
+  return body && MURAL.has(s.id) ? `<div class="wr-mural" aria-hidden="true"></div>${body}` : body;
+}
+
+function storyBody(s, { esc, artworkFor = () => ({}), base = null }) {
   const art = (name, { artist = null, album = null, track = null, size, hero = false } = {}) => {
     const urls = (() => { try { return artworkFor({ artist: artist || name, album }) || {}; } catch { return {}; } })();
     const cover = album || track ? { artist: artist || "", album, track } : null;
@@ -473,7 +487,7 @@ export function storyHTML(s, { esc, artworkFor = () => ({}), base = null }) {
       <p class="wr-kicker wr-head" data-d="1">${esc(s.title)} · ${y}</p>
       <h2 class="wr-title wr-italic" data-d="2">${esc(s.headline)}</h2>
       <ul class="wr-seasons">${s.items.map((x, i) => `
-        <li class="is-${esc(x.season.toLowerCase())}" data-d="${i + 3}"><span>${esc(x.season)}</span>${art(x.name, { size: "s" })}<b>${esc(x.name)}</b>
+        <li class="is-${esc(x.season.toLowerCase())}" data-d="${i + 3}"><i class="wr-season-mark" aria-hidden="true"></i><span>${esc(x.season)}</span>${art(x.name, { size: "s" })}<b>${esc(x.name)}</b>
           <em>${x.atLeast ? "at least " : ""}${esc(fmt(x.plays))} plays${x.partial ? ` · ${esc(String(x.months))} months` : ""}</em></li>`).join("")}</ul>
       <p class="wr-line" data-d="7">${esc(s.line)}</p>
       ${note(s.note, 7)}`;

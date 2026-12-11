@@ -733,3 +733,14 @@ test("time and place stories render escaped, with numeric-only inline styles", (
     for (const m of html.matchAll(/style="([^"]*)"/g)) assert.match(m[1], /^[-\w:;.%() ]*$/, `${s.id}: ${m[1]}`);
   }
 });
+
+test("wall pieces: bundled stencil illustrations behind the text, never in the way of reading", () => {
+  const deck = buildWrapped({ year: 2024, doc: doc2024(), coverage: coverageMixed(), years: [2024], today: TODAY });
+  const intro = storyHTML(deck.stories[0], { esc, base: BASE });
+  assert.match(intro, /^<div class="wr-mural" aria-hidden="true"><\/div>/);
+  assert.doesNotMatch(storyHTML(deck.stories.find((s) => s.id === "rhythm"), { esc, base: BASE }), /wr-mural/);
+  const css = readFileSync(new URL("../css/wrapped.css", import.meta.url), "utf8");
+  const urls = [...css.matchAll(/url\("\.\.\/assets\/wrapped\/stencils\/([a-z-]+\.webp)"\)/g)].map((m) => m[1]);
+  assert.ok(urls.length >= 13);
+  for (const f of new Set(urls)) assert.ok(readFileSync(new URL(`../assets/wrapped/stencils/${f}`, import.meta.url)).length < 200_000, `${f} is small`);
+});
