@@ -164,7 +164,13 @@ test("missing durations are never estimated", async () => {
   const partial = await createLdeProvider({ client: vaultClient({ share: 0.25 }), isSignedIn: signedIn }).load();
   renderHero(root, { ...partial.identity, qualityNotes: partial.quality.notes });
   assert.match(root.html, /Days measured<\/dt><dd title="Measured play time; 25% of plays have a measured duration and the others add none">4</);
-  assert.match(root.html, /measured for 25% of plays/);
+  assert.doesNotMatch(root.html, /measured for 25% of plays|\(preview\)/);
+  assert.match(root.html, /Listening Vault<\/p>/);
+  renderHero(root, { ...partial.identity, qualityNotes: ["Sources are not reconciled yet", "Weekly series could not be read"], listening: { measuredMs: 60_000, shareMeasured: 0.0001 } });
+  assert.match(root.html, /Days measured<\/dt><dd[^>]*>&lt;1</);
+  assert.doesNotMatch(root.html, /Sources are not reconciled|Weekly series could not be read/);
+  renderHero(root, { ...partial.identity, listening: { measuredMs: 0, shareMeasured: 0 } });
+  assert.match(root.html, /Days measured<\/dt><dd[^>]*>—</);
 });
 
 test("the snapshot hero is unchanged by the vault code", () => {
