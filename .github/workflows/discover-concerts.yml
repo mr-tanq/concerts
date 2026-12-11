@@ -31,7 +31,6 @@ jobs:
 
       - name: Run discovery script
         env:
-          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
           LASTFM_USER: ${{ secrets.LASTFM_USER }}
   
         run: node scripts/discover-concerts.mjs
