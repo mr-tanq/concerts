@@ -296,3 +296,62 @@ calibration, durable identity decisions, migration generation and
 deployment-chain rehearsal, server-side canonical integration and
 projection activation. Existing m0 remains unchanged. No production query
 has been executed by this PR.
+
+## Consolidated package 2 — durable identity decisions and canonical rows
+
+The isolated `canonical-review.sql` installs after
+`review-ledger-prototype.sql` on a throwaway database. The private
+`identity_review_events` table records explicit directed recording
+approvals and append-only revocations. It is owner-scoped, RLS-enabled,
+has no API grants and cascades on recording/owner deletion. The privileged
+invoker uses the existing Vault owner lock, expected revision, explicit
+confirmation and capacity gate for approvals. It binds the direction to a
+server-generated evidence hash covering the committed source-track set,
+strict title keys, artist keys and provider evidence. Different title
+versions, conflicting MusicBrainz IDs, missing/foreign recordings, chains
+and overlapping mappings are refused. This is a conservative recording
+mapping, **not** a global artist alias or a general graph merge; at most
+1,000 active mappings. New plays of the same source track preserve the
+identity decision across rebuilds. Changes in source-track evidence
+require revocation/re-review; no hidden rebase.
+
+The private `_canonical_review_rows` function now derives real rows
+with the same qualification, flags, time fields and source masks as the
+existing m0 listens. It retains one primary observation and, only for a
+currently approved Companion/Last.fm pair, includes the other observation
+as corroborating evidence. It removes the corroborating row from the
+candidate history, ORs source masks, retains Companion measured duration,
+and refuses missing/duplicate/invalid evidence. Explicit approved identity
+mappings change the candidate recording ID, not event membership or raw
+source data. Identity mapping alone never removes a play. Excluded and
+unresolved observations absent from m0 remain outside this candidate
+dataset. Spotify observations remain independent pending calibration;
+no transitive grouping or new pair inferred from an identity mapping.
+Historical play approvals from a different snapshot are **not** reused
+and are counted in the summary as stale; before activation, an explicit
+re-review/rebase policy is required.
+
+`_canonical_review_summary` returns the candidate count, represented
+evidence count, reviewed pairs, qualification/exclusion counts, measured
+time, recording count and deterministic digest, plus the stale play
+approval count. Both the play-ledger and identity-ledger revisions must
+match. A stale snapshot or stale identity is rejected. No active build
+pointer, m0 rows, existing projection or source observations are changed.
+
+The synthetic DB fixtures exercise real approved pair consolidation
+(14 observations -> 13 candidate rows), evidence conservation, equal
+measured duration, exact undo, identity remap without play loss, per-artist
+count changes, new plays across rebuilds, stale evidence, conflict and
+cross-owner rejection, role grants and owner deletion. The rollback removes
+only these rehearsal objects and runs before the matcher-ledger rollback.
+No real history is read or copied into CI.
+
+This creates a usable **compare-only candidate history**, not a persisted
+new active build or deployable migration. The existing production engine
+still serves m0. Remaining gates: real private calibration/sample review,
+Spotify event policy, stale play decision re-review, migration generation
+and full-chain deployment rehearsal, bounded canonical build/projection
+materialization with the existing atomic swap, and owner-approved
+activation. No production query, credential, migration, paid dependency
+or activation was made here. Local PostgreSQL and Supabase CLI are absent;
+CI is the verification path for this change.
