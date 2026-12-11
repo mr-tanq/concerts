@@ -1,6 +1,6 @@
 // Read-only calibration for Spotify's estimated start times. Never creates
 // approvals, combines source groups or assumes a calibrated tolerance.
-import { bindVaultSnapshot, vaultSnapshotSql } from "./vault-review.mjs";
+import { bindVaultSnapshot, vaultSnapshotSql, newReviewLedger, replayVaultReview } from "./vault-review.mjs";
 import { identityReview } from "./identity-review.mjs";
 
 const compare=(a,b)=>a<b?-1:a>b?1:0;
@@ -25,12 +25,7 @@ export function spotifyCalibration(snapshot,ownerId){
   const reports={};
   for(const other of ["companion","lastfm_export"]){
     const target=rows.filter(r=>r.source===other&&eligible(r));
-    const index=new Map(),edges=[],degree=new Map();
-    for(const r of target){
-      if(!index.has(r.recordingId))index.set(r.recordingId,[]);
-      index.get(r.recordingId).push(r);
-    }
-    for(const rs of index.values())rs.sort((a,b)=>a.startMs-b.startMs||compare(a.id,b.id));
+    const edges=[],degree=new Map();
     const histogram=emptyHistogram(),uniqueHistogram=emptyHistogram();
     const inc=k=>degree.set(k,(degree.get(k)??0)+1);
     // Include comparable ineligible neighbors for conservative ambiguity.
@@ -86,7 +81,11 @@ export function packageReview(data,ownerId,aliases=[]){
   const identity=identityReview(data.tracks,ownerId,aliases);
   const categories={};
   for(const c of identity.candidates)categories[c.category]=(categories[c.category]??0)+1;
+  const preview=replayVaultReview(data.snapshot,ownerId,newReviewLedger(data.snapshot,ownerId));
+  const matchCategories={};
+  for(const c of preview.candidates)matchCategories[c.category]=(matchCategories[c.category]??0)+1;
   return {mode:"compare-only",identity:{sourceTracks:identity.trackCount,recordings:identity.recordingCount,
     explicitAliases:identity.aliasCount,internalConflicts:identity.conflicts.length,categories},
+    companionLastfm:{observationCount:preview.observationCount,categories:matchCategories,automaticApprovals:0},
     spotify:calibration,activation:false};
 }
