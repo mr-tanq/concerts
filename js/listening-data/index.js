@@ -38,26 +38,28 @@ const WEEKLY_FALLBACK_NOTE = {
  * The Self view: per section, the dataset that serves it, plus the views the
  * existing components take.
  */
-export function selfView(snapshot, lde) {
+export function selfView(snapshot, lde, { vaultOnly = false } = {}) {
   const usable = !!lde && USABLE_STATES.includes(lde.state) && !!lde.identity;
   const sections = {};
+  const fallback = vaultOnly ? "unavailable" : "snapshot";
   for (const [section, capability] of Object.entries(SECTIONS)) {
-    sections[section] = usable && lde.capabilities.has(capability) ? "lde" : "snapshot";
+    sections[section] = usable && lde.capabilities.has(capability) ? "lde" : fallback;
   }
   const identityFromVault = sections.hero === "lde";
   const notes = [];
   if (usable) {
     notes.push(...lde.quality.notes);
-    if (Object.values(sections).includes("snapshot"))
-      notes.push(WEEKLY_FALLBACK_NOTE[lde.quality?.weekly?.state] || WEEKLY_FALLBACK_NOTE.unavailable);
+    if (Object.values(sections).includes(fallback))
+      notes.push(vaultOnly ? "The weekly listening series is unavailable. Stories and the timeline will appear when it is ready." :
+        WEEKLY_FALLBACK_NOTE[lde.quality?.weekly?.state] || WEEKLY_FALLBACK_NOTE.unavailable);
   } else if (lde && FALLBACK_NOTE[lde.state]) {
-    notes.push(FALLBACK_NOTE[lde.state]);
+    notes.push(vaultOnly ? "Listening statistics are unavailable from the vault right now." : FALLBACK_NOTE[lde.state]);
   }
   return {
-    source: identityFromVault ? "lde" : "snapshot",
+    source: identityFromVault ? "lde" : fallback,
     sections,
-    identity: identityFromVault ? { ...lde.identity, qualityNotes: notes } : snapshot.identity,
-    timeseries: sections.timeline === "lde" ? lde.timeseries : snapshot.timeseries,
+    identity: identityFromVault ? { ...lde.identity, qualityNotes: notes } : vaultOnly ? null : snapshot.identity,
+    timeseries: sections.timeline === "lde" ? lde.timeseries : vaultOnly ? null : snapshot.timeseries,
     notes,
     state: lde?.state || "off",
   };
@@ -68,7 +70,7 @@ export function selfView(snapshot, lde) {
  * @param {{ mode: "off"|"shadow"|"lde", provider: { load(o?): Promise<any> }, auth: { onChange(fn): () => void },
  *           onChange: (view) => void, now?: () => Date }} deps
  */
-export function createListeningDataController({ mode, provider, auth, onChange = () => {}, now = () => new Date() }) {
+export function createListeningDataController({ mode, provider, auth, vaultOnly = false, onChange = () => {}, now = () => new Date() }) {
   let snapshot = null;
   let view = null;           // null = the snapshot as the app loaded it
   let lde = null;            // last vault dataset (memory only)
@@ -90,7 +92,7 @@ export function createListeningDataController({ mode, provider, auth, onChange =
     get view() { return view; },
     get report() { return report; },
     get vaultState() { return lde?.state || (mode === "off" ? "off" : "unknown"); },
-    get qualityNotes() { return view?.notes || (lde ? selfView(snapshot, lde).notes : []); },
+    get qualityNotes() { return view?.notes || (lde ? selfView(snapshot, lde, { vaultOnly }).notes : []); },
 
     setSnapshot(identity, timeseries) { snapshot = snapshotDataset(identity, timeseries); },
 
@@ -110,7 +112,7 @@ export function createListeningDataController({ mode, provider, auth, onChange =
       lde = ds;
       report = compareListening(snapshot, ds, { now: now() });
       // Shadow mode never changes what is on screen.
-      view = mode === "lde" ? selfView(snapshot, ds) : null;
+      view = mode === "lde" ? selfView(snapshot, ds, { vaultOnly }) : null;
       if (fingerprint(view, ds) !== before) onChange(view);
       return view;
     },
