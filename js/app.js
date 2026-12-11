@@ -911,7 +911,7 @@ function mountSelfHistory(selfPanel) {
     Promise.all([import("./listening-data/app-bridge.js"), loadHistoryArtwork()])
       .then(([{ mountListeningHistory }, artwork]) => {
         historyArtwork = artwork;
-        mountListeningHistory(selfHistoryRoot, { el, esc, artworkFor: localHistoryArtwork });
+        mountListeningHistory(selfHistoryRoot, { el, esc, artworkFor: localHistoryArtwork, playSong });
       })
       .catch(() => { selfHistoryRoot.innerHTML = ""; });
   }

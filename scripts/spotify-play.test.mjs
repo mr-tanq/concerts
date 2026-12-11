@@ -35,3 +35,12 @@ test("Wrapped offers Play on Spotify only for a story's own song, through the in
 test("the bridge hands playSong to Wrapped", () => {
   assert.match(read("js/listening-data/app-bridge.js"), /mountWrappedView\(root, \{[^}]*songFor, playSong,/);
 });
+
+test("Recently played rows play through the injected playSong", () => {
+  const h = read("js/listening-data/listening-history.js");
+  assert.match(h, /playSong = null/);
+  assert.match(h, /playSong\(r\.dataset\.playTrack, r\.dataset\.playArtist\)/);
+  assert.doesNotMatch(h, /spotify\.com/);
+  assert.match(read("js/listening-data/app-bridge.js"), /mountHistoryView\(root, \{ el, esc, artworkFor, playSong,/);
+  assert.match(read("js/app.js"), /mountListeningHistory\(selfHistoryRoot, \{ el, esc, artworkFor: localHistoryArtwork, playSong \}\)/);
+});

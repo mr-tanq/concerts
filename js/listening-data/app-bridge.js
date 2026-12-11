@@ -18,8 +18,8 @@ export { mountVaultSettings } from "./vault-settings.js";
  * the reviewed owner client. `artworkFor` may only suggest images hosted on
  * this site; the view refuses any other origin and draws a monogram.
  */
-export function mountListeningHistory(root, { el, esc, artworkFor }) {
-  return mountHistoryView(root, { el, esc, artworkFor, client: ownerClient(), auth: ownerAuth(), base: root.ownerDocument?.baseURI });
+export function mountListeningHistory(root, { el, esc, artworkFor, playSong }) {
+  return mountHistoryView(root, { el, esc, artworkFor, playSong, client: ownerClient(), auth: ownerAuth(), base: root.ownerDocument?.baseURI });
 }
 
 /**

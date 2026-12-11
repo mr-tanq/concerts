@@ -70,7 +70,7 @@ export function dayTitle(day, tz, now = Date.now()) {
   return day === yesterday ? "Yesterday" : DAY_FMT.format(new Date(`${day}T00:00:00Z`));
 }
 
-export function mountListeningHistory(root, { el, esc, client, auth, artworkFor = () => ({}), timezone = deviceTimeZone(), now = () => Date.now(),
+export function mountListeningHistory(root, { el, esc, client, auth, artworkFor = () => ({}), playSong = null, timezone = deviceTimeZone(), now = () => Date.now(),
   doc = globalThis.document, base = doc?.baseURI }) {
   let tz = timezone;
   let items = [];
@@ -148,7 +148,10 @@ export function mountListeningHistory(root, { el, esc, client, auth, artworkFor 
 
   function row(it, timeFormat) {
     const date = new Date(it.t);
-    return `<li class="history-row">
+    // A known song plays on Spotify when tapped, through the app's injected playSong.
+    const playable = typeof playSong === "function" && it.track;
+    return `<li class="history-row${playable ? " is-playable" : ""}"${playable
+      ? ` role="button" tabindex="0" data-play-track="${esc(it.track)}" data-play-artist="${esc(it.artist || "")}" aria-label="Play ${esc(it.track)}${it.artist ? ` by ${esc(it.artist)}` : ""} on Spotify"` : ""}>
       ${artwork(it)}
       <span class="history-main">
         <span class="history-track">${esc(it.track || "Unknown track")}</span>
@@ -212,7 +215,17 @@ export function mountListeningHistory(root, { el, esc, client, auth, artworkFor 
     else img.remove();
   }, true);
 
+  const playRow = (ev) => {
+    const r = ev.target.closest?.(".history-row[data-play-track]");
+    if (!r || !root.contains(r) || typeof playSong !== "function") return false;
+    playSong(r.dataset.playTrack, r.dataset.playArtist);
+    return true;
+  };
+  root.addEventListener("keydown", (ev) => {
+    if ((ev.key === "Enter" || ev.key === " ") && ev.target.matches?.(".history-row[data-play-track]")) { ev.preventDefault(); playRow(ev); }
+  });
   root.addEventListener("click", (ev) => {
+    if (playRow(ev)) return;
     const button = ev.target.closest?.("button[data-act]");
     if (!button || !root.contains(button)) return;
     const act = button.dataset.act;

@@ -308,7 +308,7 @@ test("the listening history view reads only through the owner client and makes n
   assert.match(fn, /thumbnail\(historyArtwork\?\.albums\?\.\[key\]\?\.\[release\]\)/);
   assert.match(fn, /thumbnail\(historyArtwork\?\.artists\?\.\[key\]\) \|\| bundledArtistPhoto\(key\) \|\| artistImages\.get\(key\)/);
   assert.match(app, /fetch\("data\/history-artwork\.json", \{/);
-  assert.match(app, /mountListeningHistory\(selfHistoryRoot, \{ el, esc, artworkFor: localHistoryArtwork \}\)/);
+  assert.match(app, /mountListeningHistory\(selfHistoryRoot, \{ el, esc, artworkFor: localHistoryArtwork, playSong \}\)/);
 });
 
 // ---------------------------------------------------------------------
