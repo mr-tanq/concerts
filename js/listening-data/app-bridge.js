@@ -49,6 +49,7 @@ export function createAppListeningData({ mode, onChange }) {
   auth.onLinkResult((r) => { if (r.ok) { lastRefresh = Date.now(); client.invalidate(); void controller.refresh(); } });
   return Object.assign(controller, {
     auth,
+    readSimilarityCache: () => client.similarityCache(),
     /** Companion history: pairing codes, paired phones, the ingestion switch (owner only). */
     devices: deviceAdmin(),
     /** Refresh when the page comes back, at most every five minutes. */
