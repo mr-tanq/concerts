@@ -4,6 +4,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { Cluster, skipUnlessPostgres, lit } from "./pg-harness.mjs";
 import { owner, row } from "./vault-helpers.mjs";
 import { calibrationSql } from "../reconciliation/calibration.mjs";
+import { vaultSnapshotSql, bindVaultSnapshot, newReviewLedger, appendVaultReview, replayVaultReview } from "../reconciliation/vault-review.mjs";
 
 const A="00000000-0000-4000-8000-0000000003c1";
 const B="00000000-0000-4000-8000-0000000003c2";
@@ -63,4 +64,32 @@ test("LDE.3c strict calibration is read-only and owner scoped", {skip:skipUnless
   assert.deepEqual(c.sql(calibrationSql(A,{review:true}),{db,json:true}),review);
   assert.equal(c.sql(calibrationSql(B),{db,json:true}).candidate_pairs,0);
   assert.equal(c.sql("select count(*) from lde.observations",{db}),before);
+  // B2a: use the actual imported source flags and current m0 build.
+  const snapshot=()=>c.sql("begin read only; "+vaultSnapshotSql(A)+" commit;",{db,json:true});
+  const snap=snapshot();
+  const bound=bindVaultSnapshot(snap,A);
+  assert.equal(bound.rows.length,14);
+  assert.ok(bound.rows.every(r=>r.ownerId===A));
+  assert.ok(bound.rows.filter(r=>r.source==="lastfm_export").every(r=>r.privateSession===null));
+  assert.equal(bindVaultSnapshot({...snap,rows:[...snap.rows].reverse()},A).fingerprint,bound.fingerprint);
+  assert.throws(()=>bindVaultSnapshot(snap,B),/lde_matcher_snapshot_unavailable/);
+  const empty=newReviewLedger(snap,A);
+  const initial=replayVaultReview(snap,A,empty);
+  assert.equal(initial.groupCount,14);
+  const proposed=initial.candidates.filter(p=>p.category==="proposed_pair");
+  assert.equal(proposed.length,1);
+  assert.equal(proposed[0].unknownSourceFlags,true);
+  const pair=proposed[0];
+  const ledger=appendVaultReview(snap,A,empty,{id:"a",action:"approve",companionId:pair.companionId,lastfmId:pair.lastfmId});
+  assert.equal(empty.events.length,0);
+  assert.equal(replayVaultReview(snap,A,JSON.parse(JSON.stringify(ledger))).groupCount,13);
+  const undone=appendVaultReview(snap,A,ledger,{id:"r",action:"revoke",approvalId:"a"});
+  assert.deepEqual(replayVaultReview(snap,A,undone),initial);
+  assert.deepEqual(snapshot(),snap);
+  assert.equal(c.sql("select count(*) from lde.observations",{db}),before);
+  // A new committed batch makes the old m0 view stale until rebuilt.
+  a.importAll([lf("new-batch",5000,"New")],{source:"lastfm_export"});
+  assert.throws(()=>bindVaultSnapshot(snapshot(),A),/lde_matcher_snapshot_unavailable/);
+  a.rebuild();
+  assert.throws(()=>replayVaultReview(snapshot(),A,ledger),/lde_matcher_stale_ledger/);
 });

@@ -81,8 +81,8 @@ production migration or matcher activation. The Self cut-over remains off
 `scripts/lde/reconciliation/matcher-core.mjs` is an offline reference, not a
 server matcher or migration. It accepts a single owner's synthetic/test
 snapshot mapped to explicit fields (including strict trusted vault recording
-identity, milliseconds, qualification and exclusion flags). Unknown flags
-fail closed. It compares Companion with Last.fm only, using the existing
+identity, milliseconds, qualification and exclusion flags). Missing flag properties
+fail closed (B2a distinguishes explicit null from missing properties). It compares Companion with Last.fm only, using the existing
 120-second ambiguity window, reciprocal uniqueness, a provisional 2-second
 proposal cap and the duration cap. Duplicate suspects stay separate. Spotify,
 version/work equivalence and fuzzy names are not automatically paired.
@@ -107,3 +107,43 @@ repeated imports, failure/resume, projection hashes and activation gates.
 The existing m0, automatic processing, projections, Self and Wrapped remain
 unchanged. No real review sample, production access, migration or activation
 is part of B1. The Phase A owner-review gate remains mandatory.
+
+## Phase B2a — read-only Vault integration and review binding (proposed)
+
+`vault-review.mjs` generates one owner-scoped SELECT against committed music
+observations and the current active m0/q1 build. The caller must use the
+existing private PostgreSQL runbook, not the Data API, a browser or CI with
+real data. Missing/stale builds and snapshots beyond 400,000 rows are refused;
+candidate expansion is capped at one million examined edges. No partial
+snapshot is accepted. IDs remain strings; no raw names or provider IDs leave
+the database. The result still contains private listening timestamps and
+identifiers and must never be published.
+
+The adapter checks the current build fingerprint and binds the exact mapped
+rows, owner, build identity and matcher version with SHA-256. A serializable
+review ledger can replay explicit approvals and revocations only against
+that exact snapshot. It is an in-memory/local serialization contract, not
+a signed audit log or durable database ledger. Any changed input requires
+a new review; no automatic rebase or approval. No real review ledger is
+written by this PR.
+
+B1's explicit false-only flag check prevented review of real Last.fm and
+Companion rows (the source may not report skipped/offline/private-session
+flags). Reference version v2 preserves explicit null as unknown, reports
+unknown flags on candidates and still rejects explicit true or missing
+properties for eligibility. Unknown is review-only; this does not establish
+that an observation is non-private. Ineligible comparable neighbors still
+block reciprocal uniqueness to prevent false unique pairs. The stricter
+reference policy is not assumed to produce exactly Phase A's counts.
+
+Synthetic PostgreSQL tests extend the existing calibration fixture with
+actual imported Last.fm records and Companion uploads. They exercise owner
+scope, current-build gating, replay, undo, unchanged database inputs and
+stale ledger rejection after a new import and rebuild. No production query
+or private-data export is performed by this PR.
+
+Remaining: durable owner-authorized decisions in the Vault with deletion
+and rollback semantics; identity resolution by provider IDs, MBIDs and
+explicit overrides; server-side versioned canonical build and projection
+staging, atomic activation, capacity/scale tests and Spotify calibration.
+The production matcher remains m0 and all original activation gates apply.

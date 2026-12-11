@@ -101,3 +101,21 @@ test("generated disjoint repeat sequences conserve all evidence and are order in
   assert.deepEqual(previewReviewedMatches([...rows].reverse(),events),result);
   assert.equal(new Set(result.groups.flatMap(g=>g.evidenceIds)).size,400);
 });
+
+test("unknown source flags stay unknown and require explicit review",()=>{
+  const rows=[c("c",0,{privateSession:null}),l("l",1000,{skipped:null,offline:null,privateSession:null})];
+  const initial=previewReviewedMatches(rows);
+  assert.equal(initial.candidates[0].category,"proposed_pair");
+  assert.equal(initial.candidates[0].unknownSourceFlags,true);
+  assert.equal(initial.groupCount,2);
+  assert.equal(previewReviewedMatches(rows,[approve("a","c","l")]).groupCount,1);
+});
+
+test("ineligible neighbors block an apparently unique pair",()=>{
+  for(const extra of [{duplicateSuspect:true},{excluded:true},{privateSession:true},{offline:true}]){
+    const rows=[c("c",0),l("l",0),l("neighbor",1000,extra)];
+    assert.equal(proposeMatches(rows).length,1);
+    assert.equal(proposeMatches(rows)[0].category,"ambiguous");
+    assert.throws(()=>previewReviewedMatches(rows,[approve("a","c","l")]),/lde_matcher_approval_not_eligible/);
+  }
+});
