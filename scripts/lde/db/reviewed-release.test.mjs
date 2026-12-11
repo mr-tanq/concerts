@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {createHash,randomBytes,randomUUID} from "node:crypto";
-import {Cluster,skipUnlessPostgres,lit} from "./pg-harness.mjs";
+import {Cluster,skipUnlessPostgres,lit,listMigrations,REPO_ROOT} from "./pg-harness.mjs";
+import {readFileSync} from "node:fs";
+import path from "node:path";
 import {owner,row} from "./vault-helpers.mjs";
 import {reviewedReleaseSql} from "../reconciliation/generate-reviewed-release.mjs";
 const A="00000000-0000-4000-8000-0000000009c1";
@@ -16,11 +18,14 @@ test("release SQL is deterministic and contains targeted engine replacements",()
   for(const name of ["lde._fingerprint","public.lde_build_start","public.lde_build_step","public.lde_build_activate","lde._auto_due"])
     assert.ok(sql.includes("create or replace function "+name+"("));
   assert.ok(sql.trimEnd().endsWith("commit;"));
+  const generated=listMigrations().filter(f=>f.endsWith("_lde3c_reviewed_matcher.sql"));
+  assert.ok(generated.length<=1);
+  if(generated.length)assert.equal(readFileSync(path.join(REPO_ROOT,generated[0]),"utf8"),sql);
 });
 test("reviewed release: actual auto rebuild, evidence, undo, new uploads, default off and owner isolation",
   {skip:skipUnlessPostgres()}, async t=>{
   const c=new Cluster();t.after(()=>c.stop());
-  const db=c.createDb("reviewed_release");c.bootstrap(db);
+  const db=c.createDb("reviewed_release");c.bootstrap(db,{upTo:"20261211090000_lde6d_auto_processing.sql"});
   const q=(sql,json=false)=>c.sql(sql,{db,json});
   q("insert into auth.users(id) values ("+lit(A)+"),("+lit(B)+");");
   const a=owner(c,db,A),b=owner(c,db,B);
@@ -65,6 +70,12 @@ test("reviewed release: actual auto rebuild, evidence, undo, new uploads, defaul
   assert.match(c.sqlError(approve(ci,foreign),{db}),/lde_reviewed_invalid_pair/);
   assert.match(c.sqlError(approve(rc,rl),{db}),/lde_reviewed_invalid_pair/);
   assert.match(c.sqlError(approve(ci,li,0),{db}),/lde_reviewed_stale_build/);
+  const proposal=q("select lde._reviewed_pair_list("+lit(A)+");",true);
+  assert.equal(proposal.build_id,String(baseBuild.build_id));
+  assert.deepEqual(proposal.pairs.map(x=>[x.companion_id,x.lastfm_id]),[[ci,li]]);
+  const invalidBatch=JSON.stringify([{companion_id:ci,lastfm_id:li},{companion_id:rc,lastfm_id:rl}]);
+  assert.match(c.sqlError("select lde._reviewed_pair_approve_batch("+lit(A)+","+baseBuild.build_id+","+lit(invalidBatch)+"::jsonb,'APPROVE REVIEWED LISTEN PAIR');",{db}),/lde_reviewed_invalid_pair/);
+  assert.equal(q("select count(*) from lde.reviewed_play_pairs"),"0");
   const decision=q(approve(ci,li));
   assert.ok(/^[1-9][0-9]*$/.test(decision));
   assert.deepEqual(a.call("lde_stats",lit("all")),before);
@@ -93,6 +104,8 @@ test("reviewed release: actual auto rebuild, evidence, undo, new uploads, defaul
   drain();
   const merged=active();
   assert.equal(merged.matcher,"m1-reviewed");
+  assert.equal(a.call("lde_auto_status").inputs_changed,false);
+  assert.equal(a.call("lde_stats",lit("all")).meta.reviewed_pairs,1);
   assert.equal(merged.metrics.reviewed_pairs,1);
   assert.equal(merged.metrics.listens,baseBuild.metrics.listens-1);
   assert.equal(merged.metrics.plays_counted,baseBuild.metrics.plays_counted-1);
