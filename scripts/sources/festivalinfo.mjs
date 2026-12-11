@@ -120,7 +120,7 @@ export async function fetchFestivalPage(url) {
   }
   throw last;
 }
-export async function discoverFestivals({trackedArtistNames=[],neutralCatalogue=false,festivalQuery='',acceptEvent=()=>true,deadline=Infinity,clock=Date.now,startDate,endDate,countries=['NL','BE'],cache={months:{},editions:{}},watchedUrls=[],fetcher=fetchFestivalPage,now=Date.now(),pause=()=>new Promise(r=>setTimeout(r,1000))}) {
+export async function discoverFestivals({trackedArtistNames=[],neutralCatalogue=false,forceRefresh=false,festivalQuery='',acceptEvent=()=>true,deadline=Infinity,clock=Date.now,startDate,endDate,countries=['NL','BE'],cache={months:{},editions:{}},watchedUrls=[],fetcher=fetchFestivalPage,now=Date.now(),pause=()=>new Promise(r=>setTimeout(r,1000))}) {
   if(neutralCatalogue && (trackedArtistNames.length || festivalQuery || watchedUrls.length))throw Error('Neutral catalogue cannot use personalized inputs');
   cache.months ||= {};cache.editions ||= {};
   const tracked=new Set(trackedArtistNames.map(normalizeArtistName)), candidates=new Map();
@@ -131,7 +131,7 @@ export async function discoverFestivals({trackedArtistNames=[],neutralCatalogue=
   for(const month of festivalMonthKeys(startDate,endDate)) {
     stats.monthsTotal++;
     const old=cache.months[month];let events;
-    if(old?.version===VERSION && now-old.checkedAt<20*3600000)events=old.events;
+    if(!forceRefresh && old?.version===VERSION && now-old.checkedAt<20*3600000)events=old.events;
     else try {
       if(clock()>deadline-70000)throw new Error('Festival search time limit');
       await pause();
@@ -169,7 +169,7 @@ export async function discoverFestivals({trackedArtistNames=[],neutralCatalogue=
   const events=[];
   for(const candidate of candidates.values()) {
     const old=cache.editions[candidate.url];let event;
-    if(old?.version===VERSION&&old.event?.imageVersion===IMAGE_VERSION&&now-old.checkedAt<20*3600000)event=old.event;
+    if(!forceRefresh&&old?.version===VERSION&&old.event?.imageVersion===IMAGE_VERSION&&now-old.checkedAt<20*3600000)event=old.event;
     else try {
       if(clock()>deadline-70000)throw new Error('Festival search time limit');
       await pause();
