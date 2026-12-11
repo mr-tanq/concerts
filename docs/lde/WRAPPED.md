@@ -238,12 +238,52 @@ bound to the deck's projection: `client.top("artist", year, 500)` and
 (500 is the server's bound; above it the notes say so). Without an archive no
 extra read is made.
 
+## 3d. Time and place (December 2026)
+
+Six additions the owner chose. Each story appears only when there is enough
+to say something true; otherwise it is left out.
+
+| Story | What it says | Source | Shown when |
+|---|---|---|---|
+| The year as a mixtape | Each month's most played song, on a cassette J-card (Side A Jan–Jun, Side B Jul–Dec) | `client.top("track", "YYYY-MM", 1)` per month on record | 4 or more months have a song |
+| Seasons | The most played artist of winter, spring, summer and autumn | `client.top("artist", "YYYY-MM", 50)` per month on record | 2 or more seasons with 2 months on record |
+| Most loyal (year and all years) | The longest run of consecutive weeks with at least one play | `client.weeklySeries(0, 100)`: the 100 most played artists of all time | a run of 4 weeks or more |
+| Musical age | "2024 sounded like 2016": the plays-weighted median release year | `client.top("track", year, 20)`, release years from Apple Music, else MusicBrainz | 5 or more songs dated |
+| Home and away (year and all years) | The share of plays by artists from Greece and from elsewhere | `client.top("artist", …, 30)`, countries from the concert archive's origins, else MusicBrainz | the country is known for 60% of those plays |
+| Sound | A 30-second preview of the song a story is about | Apple Music previews | only after the owner turns the sound on |
+
+Rules (tested):
+
+- A month off record is left blank on the tape and in its season; it is never
+  read as silence. Winter is January, February and December of the same year.
+- A season leader missing from a month's full list (50 artists) is counted
+  "at least".
+- Weeks run Sunday 12:00 UTC to Sunday (the weekly series' basis). A week off
+  record breaks a run; a run may cross the new year in *All years*.
+- Musical age names how many songs were dated, and that the year is the
+  earliest release listed (a reissue can make a song look younger). Release
+  years later than the deck's year are ignored.
+- Home and away states the share of plays whose artist's country is known.
+  The country rule is the one of `scripts/fetch-artist-origins.mjs`: the top
+  MusicBrainz result only, exact name, score 90 or more. A wrong country is
+  worse than none. "Home" is Greece (`WRAPPED_HOME` in `app.js`), the owner's
+  country; it is not `config.json`'s map location.
+- Catalogue lookups have 2.5 seconds when a deck opens. What arrives later is
+  remembered on the device and appears the next time; the deck never waits
+  longer.
+- Sound is off by default and the choice is kept in memory only. It plays on
+  the song stories (top songs, on repeat, the mixtape, the song you waited
+  for, from the stage), fades in, pauses with the deck (pause, hold, a hidden
+  tab) and stops on close. Only `https` previews from
+  `audio-ssl.itunes.apple.com` are played (`isPreviewURL`).
+
 ## 4. Privacy and consistency
 
 - **Owner only.** Wrapped reads only through the reviewed owner client:
   `client.wrapped(year)` and `client.coverage()`, plus `client.stats()` and
-  `client.top()` for *All years* and the encore (both already in the owner
-  client's allowlist). The concert archive and artist origins are the site's
+  `client.top()` for *All years*, the encore and time and place, and
+  `client.weeklySeries()` for *Most loyal* (all already in the owner client's
+  allowlist). The concert archive and artist origins are the site's
   own public data, handed in by the app; the view requests nothing itself. The owner client is the only
   file that names `lde_wrapped`, and its allowlist gained exactly that read.
   `wrapped.js` and `wrapped-model.js` name no RPC and make no request.
@@ -274,6 +314,15 @@ extra read is made.
   replaces the generated portrait only once it has loaded, in its own colours.
   Covers are looked up as soon as a deck opens, so they're ready when their
   story comes. Without a cover, the riso portrait stays.
+- **Song facts and artist countries (same decision).** For musical age, the
+  sound and home and away, the app sends song and artist names, and nothing
+  else, to Apple (iTunes Search) and MusicBrainz through `js/artwork-lookup.js`
+  (`findSongInfo`, `findArtistCountry`; queued at one MusicBrainz request a
+  second; answers and misses remembered on the device). The view gets them as
+  injected `songFor()` and `countryFor()`. Concert origins already in the
+  archive are used first. Apple's Search API may refuse browser requests
+  (CORS); then release years come from MusicBrainz and there is no sound.
+  This has not been checked against the live services from here.
 - **Escaping.** Every name is escaped. Inline styles carry numbers only
   (tested).
 

@@ -160,8 +160,14 @@ function extraArtists(doc) {
 // rising in the month after its March 2024 show (for "after the show").
 function monthTop(docs, kind, ym) {
   const doc = docs[ym.slice(0, 4)];
-  if (!doc || kind !== "artist") return [];
+  if (!doc || (kind !== "artist" && kind !== "track")) return [];
   const m = Number(ym.slice(5, 7));
+  if (kind === "track") {
+    // One song leads each month (a rotation of the year's songs; "Glass Harbour" in March and April).
+    const lead = m === 3 || m === 4 ? 0 : (m * 3) % doc.top_tracks.length;
+    return doc.top_tracks.map((x, i) => ({ ...x, plays: i === lead ? 30 + ((m * 13) % 40) + (m === 4 ? 60 : 0) : 5 + (i % 7) }))
+      .sort((a, b) => b.plays - a.plays).map((x, i) => ({ ...x, rank: i + 1 }));
+  }
   return [...doc.top_artists, ...extraArtists(doc)].map((x, i) => {
     let plays = Math.max(0, Math.round(x.plays / 12 * (0.7 + ((m * 7 + i * 3) % 6) / 10)));
     if (x.name === "Velvet Arcade" && ym === "2024-02") plays = 41;
@@ -224,4 +230,34 @@ export function syntheticPlanned() {
   const p = (date, artist, venue, city, ticket) => ({ id: `planned-${date}-${artist}`, artist, date, venue, city, country: "NL", isFestival: false, practical: { ticketBought: ticket } });
   return [p("2026-12-20", "Hollow Pines", "The Foundry", "Harbourtown", true), p("2027-02-17", "Orrin Vale", "Hall Seven", "Northbridge", true),
     p("2027-04-03", "Juno Reyes", "Club Meridian", "Eastvale", false), p("2027-06-19", "Kite Theory", "Dune Park", "Saltmere", false), p("2028-01-10", "Far Future", "X", "Y", false)];
+}
+
+/**
+ * SYNTHETIC weekly artist series (lde_weekly_artist_series shape): Velvet
+ * Arcade every week from February to August 2024 (27 weeks); Kite Theory
+ * from October 2024 to July 2025 across the new year (44 weeks).
+ */
+export function syntheticWeekly() {
+  const anchor = (y) => { const d = new Date(Date.UTC(y, 0, 1)); d.setUTCDate(1 + ((7 - d.getUTCDay()) % 7)); return d.toISOString().slice(0, 10); };
+  const week_years = Object.fromEntries([2023, 2024, 2025, 2026].map((y) => [String(y), anchor(y)]));
+  const span = (wy, from, to) => { const wk = []; for (let i = from; i <= to; i++) wk.push(i); return [wy, wk, wk.map((i) => 3 + (i % 5)), wk.map(() => 1)]; };
+  const artists = [
+    { rank: 1, key: "velvet arcade", name: "Velvet Arcade", plays: 4210, weeks: [span(2023, 40, 44), span(2024, 4, 30), span(2024, 33, 35), span(2025, 2, 6)] },
+    { rank: 2, key: "nadia sol", name: "Nadia Sol", plays: 3100, weeks: [[2024, [1, 3, 5, 7, 9, 11, 13], [4, 4, 4, 4, 4, 4, 4], [1, 1, 1, 1, 1, 1, 1]]] },
+    { rank: 3, key: "kite theory", name: "Kite Theory", plays: 1900, weeks: [span(2024, 40, 51), span(2025, 0, 31)] },
+  ];
+  return { available: true, week_years, artists, next_cursor: null, coverage: [], meta: META };
+}
+
+/** SYNTHETIC catalogue answers: release years and previews (an invented path on Apple's preview host) for the synthetic songs. */
+const RELEASED = { "Glass Harbour": 2019, "Slow Satellites": 2008, "Paper Moon Motel": 1997, "Northbound, Again": 2024, "Small Hours": 2016,
+  "Copper Light": 2021, "Tidewater": 1989, "Afterglow Avenue": 2012, "Ferns": 2024, "Saltwater Choir": 2003, "Tidewater Hymn": 2023 };
+export function syntheticSongInfo({ track }) {
+  const released = RELEASED[track] ?? null;
+  return released ? { released, preview: `https://audio-ssl.itunes.apple.com/synthetic/${encodeURIComponent(track)}.m4a` } : null;
+}
+/** SYNTHETIC artist countries for names outside the concert origins. */
+export function syntheticCountry({ artist }) {
+  return { "Velvet Arcade": "GB", "Nadia Sol": "GR", "The Paper Lanterns": "US", "Orrin Vale": "IE", "Moth & Meridian": "GR", "Kite Theory": "NL",
+    "Lumen Drive": "SE", "Sable Coast": "AU", "Hollow Pines": "CA", "Juno Reyes": "US" }[artist] || null;
 }

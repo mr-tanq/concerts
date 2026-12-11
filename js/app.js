@@ -913,6 +913,7 @@ function mountSelfHistory(selfPanel) {
 // flag on (Compare only or Vault); Self's own statistics are untouched. The
 // element persists across Self re-renders, like the history.
 let selfWrappedRoot = null;
+const WRAPPED_HOME = "GR";
 function mountSelfWrapped(selfPanel) {
   if (ldeMode === "off") return;
   if (!selfWrappedRoot) {
@@ -924,7 +925,11 @@ function mountSelfWrapped(selfPanel) {
         // Album and song covers come from the public catalogues (iTunes, then
         // MusicBrainz / Cover Art Archive), the same lookup as Mirror's.
         const coverFor = ({ artist, album, track }) => (album ? lookup.findAlbumArtwork({ artist, album }) : lookup.findArtwork({ artist, track }));
-        mountWrapped(selfWrappedRoot, { el, esc, artworkFor: localHistoryArtwork, coverFor, live: wrappedLiveData });
+        // Song facts (a 30-second preview, the release year) and artist
+        // countries, from the same public catalogues. "Home" in Home and away
+        // is Greece, the owner's country (not config.json's map location).
+        mountWrapped(selfWrappedRoot, { el, esc, artworkFor: localHistoryArtwork, coverFor, live: wrappedLiveData,
+          songFor: lookup.findSongInfo, countryFor: lookup.findArtistCountry, home: WRAPPED_HOME });
       })
       .catch(() => { selfWrappedRoot.innerHTML = ""; });
   }

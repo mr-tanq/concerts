@@ -922,3 +922,241 @@ function nextStory(id, year, planned, today) {
     line: soon.length ? `Planned for the next twelve months${tickets ? `, ${fmt(tickets)} with a ticket in hand` : ""}.` : null,
   };
 }
+
+// ---------------------------------------------------------------------
+// Time and place: the year as a mixtape, its seasons, the most loyal
+// artist, the year your music sounded like, and home and away.
+//
+// Rules, as everywhere in the deck:
+//   * a month counts only when it is on record; a missing month is left
+//     blank, never read as silence;
+//   * a figure built from part of the record says which part ("at least",
+//     "of the N songs whose release year was found", "of plays whose
+//     artist's country is known");
+//   * a story appears only when there is enough to say something true.
+// ---------------------------------------------------------------------
+
+/**
+ * The year as a mixtape: each month's most played song, Side A (Jan–Jun)
+ * and Side B (Jul–Dec).
+ * @param {Array<{ recorded: boolean, track: any }>} months  12 entries, January first
+ */
+export function mixtapeStory(year, months) {
+  const list = Array.from({ length: 12 }, (_, i) => {
+    const m = months?.[i];
+    const t = m?.recorded && m.track?.name ? m.track : null;
+    return { month: MONTHS_SHORT[i], monthIndex: i, recorded: !!m?.recorded, name: t ? String(t.name) : null, artist: t?.artist ? String(t.artist) : null, plays: Number(t?.plays) || 0 };
+  });
+  const filled = list.filter((m) => m.name);
+  if (filled.length < 4) return null;
+  const peak = [...filled].sort((a, b) => b.plays - a.plays || a.monthIndex - b.monthIndex)[0];
+  const songs = new Set(filled.map((m) => `${liveKey(m.artist)}|${songKey(m.name)}`)).size;
+  const blank = list.filter((m) => !m.recorded).length;
+  return {
+    id: "mixtape", year, title: "The year as a mixtape",
+    headline: songs === filled.length ? `${fmt(filled.length)} months, ${fmt(songs)} songs.` : `${fmt(filled.length)} months, ${fmt(songs)} ${songs === 1 ? "song" : "songs"}: some months agreed.`,
+    sideA: list.slice(0, 6), sideB: list.slice(6),
+    peak: { month: MONTHS[peak.monthIndex], name: peak.name, artist: peak.artist, plays: peak.plays },
+    line: `Each month's most played song. Loudest: "${peak.name}" in ${MONTHS[peak.monthIndex]}, ${fmt(peak.plays)} plays.`,
+    note: blank ? `${fmt(blank)} ${blank === 1 ? "month isn't" : "months aren't"} on record, so ${blank === 1 ? "its slot stays" : "their slots stay"} blank.` : null,
+    sound: { artist: peak.artist, track: peak.name },
+  };
+}
+
+const SEASONS = [["Winter", [0, 1, 11]], ["Spring", [2, 3, 4]], ["Summer", [5, 6, 7]], ["Autumn", [8, 9, 10]]];
+
+/**
+ * Seasons: whose year each season was. Winter is January, February and
+ * December of the same year. A season needs two months on record.
+ * @param {Array<{ recorded: boolean, items: any[] }>} months  12 entries: each month's artist ranking
+ * @param {number} limit  the length of each ranking as asked: a full list may leave someone out
+ */
+export function seasonsStory(year, months, limit) {
+  const seasons = [];
+  for (const [name, idx] of SEASONS) {
+    const on = idx.filter((i) => months?.[i]?.recorded);
+    if (on.length < 2) continue;
+    const sum = new Map();
+    for (const i of on) {
+      for (const x of months[i].items || []) {
+        const k = liveKey(x?.name);
+        if (!k) continue;
+        const e = sum.get(k);
+        sum.set(k, { name: e?.name || String(x.name), plays: (e?.plays || 0) + (Number(x.plays) || 0) });
+      }
+    }
+    const lead = [...sum.entries()].sort((a, b) => b[1].plays - a[1].plays || a[0].localeCompare(b[0]))[0];
+    if (!lead || lead[1].plays <= 0) continue;
+    // Missing from a full month list: their plays there are unknown, so the count is a floor.
+    const atLeast = on.some((i) => (months[i].items || []).length >= limit && !(months[i].items || []).some((x) => liveKey(x?.name) === lead[0]));
+    seasons.push({ season: name, name: lead[1].name, plays: lead[1].plays, atLeast, months: on.length, partial: on.length < 3 });
+  }
+  if (seasons.length < 2) return null;
+  const voices = new Set(seasons.map((s) => liveKey(s.name))).size;
+  return {
+    id: "seasons", year, title: "Seasons",
+    headline: voices === 1 ? `One artist, ${seasons.length === 4 ? "all four seasons" : `${seasons.length} seasons`}.` : `${fmt(seasons.length)} seasons, ${fmt(voices)} ${voices === 1 ? "voice" : "voices"}.`,
+    items: seasons,
+    line: "The most played artist of each season.",
+    note: [
+      "Winter is January, February and December of this year.",
+      seasons.some((s) => s.partial) ? "A season with a month off record counts the months on record." : null,
+    ].filter(Boolean).join(" "),
+  };
+}
+
+const SUNDAY0 = Date.UTC(1970, 0, 4);   // a Sunday: weeks are counted from here
+const WEEK_MS = 7 * 86_400_000;
+const weekDate = (n) => new Date(SUNDAY0 + n * WEEK_MS).toISOString().slice(0, 10);
+
+/**
+ * Week numbers (counted from a fixed Sunday) with plays, per artist, from
+ * one page of the weekly artist series. `year` keeps only that week-year.
+ */
+export function artistWeeks(series, year = null) {
+  const base = {};
+  for (const [y, d] of Object.entries(series?.week_years || {})) {
+    const t = Date.parse(`${d}T00:00:00Z`);
+    if (Number.isFinite(t)) base[y] = Math.round((t - SUNDAY0) / WEEK_MS);
+  }
+  const out = [];
+  for (const a of Array.isArray(series?.artists) ? series.artists : []) {
+    const weeks = new Set();
+    for (const w of Array.isArray(a?.weeks) ? a.weeks : []) {
+      const [wy, wk, plays] = Array.isArray(w) ? w : [];
+      if (year != null && Number(wy) !== Number(year)) continue;
+      const b = base[String(wy)];
+      if (b == null || !Array.isArray(wk)) continue;
+      wk.forEach((i, j) => { if (Number.isInteger(i) && i >= 0 && (Array.isArray(plays) ? Number(plays[j]) > 0 : true)) weeks.add(b + i); });
+    }
+    if (weeks.size) out.push({ name: String(a.name || ""), rank: Number(a.rank) || 0, weeks: [...weeks].sort((x, y) => x - y) });
+  }
+  return { artists: out, base };
+}
+
+/** The longest run of consecutive weeks in a sorted list: { length, from, to } (week numbers). */
+export function longestRun(weeks) {
+  let best = { length: 0, from: null, to: null }, start = null, prev = null;
+  for (const w of weeks) {
+    if (prev == null || w !== prev + 1) start = w;
+    prev = w;
+    if (w - start + 1 > best.length) best = { length: w - start + 1, from: start, to: w };
+  }
+  return best;
+}
+
+/**
+ * Most loyal: the longest run of consecutive weeks with at least one play,
+ * among the artists the series page holds (the most played overall).
+ * @param {"loyal"|"all-loyal"} id
+ */
+export function loyalStory(id, year, series, today) {
+  if (!series?.available) return null;
+  const { artists, base } = artistWeeks(series, year === "all" ? null : year);
+  let best = null;
+  for (const a of artists) {
+    const r = longestRun(a.weeks);
+    if (r.length && (!best || r.length > best.run.length || (r.length === best.run.length && a.rank < best.rank))) best = { ...a, run: r };
+  }
+  if (!best || best.run.length < 4) return null;
+  const from = weekDate(best.run.from), to = weekDate(best.run.to);
+  const withYear = (d) => `${dayLabel(d)}${year === "all" || d.slice(0, 4) !== String(year) ? ` ${d.slice(0, 4)}` : ""}`;
+  // The year's weeks as a strip, the run marked (year decks only).
+  let strip = null;
+  if (year !== "all" && base[String(year)] != null) {
+    const b = base[String(year)], end = base[String(Number(year) + 1)] ?? b + 52;
+    const now = Math.floor((Date.parse(`${today}T12:00:00Z`) - SUNDAY0) / WEEK_MS);
+    const have = new Set(best.weeks);
+    strip = Array.from({ length: Math.max(0, end - b) }, (_, i) => b + i).map((w) =>
+      (w > now ? "future" : w >= best.run.from && w <= best.run.to ? "run" : have.has(w) ? "on" : "off"));
+  }
+  const n = Array.isArray(series.artists) ? series.artists.length : 0;
+  return {
+    id, year, title: "Most loyal",
+    name: best.name, weeks: best.run.length,
+    headline: "Not one week missed.",
+    line: `From the week of ${withYear(from)} to the week of ${withYear(to)}: at least one play every week.`,
+    strip,
+    note: `Weeks run Sunday to Sunday. Counted over your ${fmt(n)} most played ${n === 1 ? "artist" : "artists"} of all time; a week off record breaks a run.`,
+  };
+}
+
+/**
+ * Musical age: the year your music sounded like. A plays-weighted median of
+ * the release years found for the year's most played songs.
+ * @param {Array<{ name: string, artist: string, plays: number, released: number|null }>} songs
+ * @param {number} asked  how many songs were looked up
+ */
+export function ageStory(year, songs, asked) {
+  const dated = (Array.isArray(songs) ? songs : []).filter((s) => Number.isInteger(s?.released) && s.released >= 1900 && s.released <= Number(year) && Number(s.plays) > 0);
+  if (dated.length < 5) return null;
+  const total = dated.reduce((n, s) => n + Number(s.plays), 0);
+  const byYear = [...dated].sort((a, b) => a.released - b.released);
+  let acc = 0, median = byYear[0].released;
+  for (const s of byYear) { acc += Number(s.plays); if (acc * 2 >= total) { median = s.released; break; } }
+  const oldest = byYear[0];
+  const fresh = dated.filter((s) => s.released === Number(year)).reduce((n, s) => n + Number(s.plays), 0);
+  const age = Number(year) - median;
+  // Decades, for the bars: share of these plays per decade.
+  const dec = new Map();
+  for (const s of dated) { const d = Math.floor(s.released / 10) * 10; dec.set(d, (dec.get(d) || 0) + Number(s.plays)); }
+  return {
+    id: "age", year, title: "Musical age",
+    released: median, age,
+    headline: age === 0 ? `${year} sounded like ${year}.` : `${year} sounded like ${median}.`,
+    line: `Half of these plays went to music released in ${median} or earlier${age > 0 ? `, ${fmt(age)} ${age === 1 ? "year" : "years"} before` : ""}.${fresh ? ` ${Math.round((fresh / total) * 100)}% to songs from ${year}.` : ""}`,
+    oldest: { name: oldest.name, artist: oldest.artist, released: oldest.released },
+    decades: [...dec.entries()].sort((a, b) => a[0] - b[0]).map(([d, p]) => ({ decade: `${d}s`, share: Math.round((p / total) * 100) })),
+    note: `Release years found for ${fmt(dated.length)} of your ${fmt(asked)} most played songs, from Apple Music and MusicBrainz: the earliest release listed, so a reissue can make a song look younger.`,
+  };
+}
+
+/**
+ * Home and away: the share of plays by the artists' country, among the
+ * most played artists whose country is known.
+ * @param {"home-world"|"all-home-world"} id
+ * @param {Array<{ name: string, plays: number, country: string|null }>} artists
+ * @param {string} home  ISO 3166 alpha-2
+ */
+export function homeStory(id, year, artists, home) {
+  const h = String(home || "").toUpperCase();
+  if (!/^[A-Z]{2}$/.test(h)) return null;
+  const list = (Array.isArray(artists) ? artists : []).filter((a) => Number(a?.plays) > 0);
+  const total = list.reduce((n, a) => n + Number(a.plays), 0);
+  const known = list.filter((a) => /^[A-Z]{2}$/.test(a.country || ""));
+  const knownPlays = known.reduce((n, a) => n + Number(a.plays), 0);
+  if (list.length < 5 || !total || knownPlays / total < 0.6) return null;
+  const by = new Map();
+  for (const a of known) {
+    const e = by.get(a.country) || { code: a.country, name: countryName(a.country), plays: 0, artists: 0, top: a.name };
+    e.plays += Number(a.plays); e.artists++; by.set(a.country, e);
+  }
+  const homePlays = by.get(h)?.plays || 0;
+  const pct = Math.round((homePlays / knownPlays) * 100);
+  const away = [...by.values()].filter((c) => c.code !== h).sort((a, b) => b.plays - a.plays || a.name.localeCompare(b.name));
+  const homeName = countryName(h);
+  return {
+    id, year, title: "Home and away",
+    home: { code: h, name: homeName, share: pct, top: by.get(h)?.top || null },
+    headline: `${homeName} ${pct}%, the world ${100 - pct}%.`,
+    items: away.slice(0, 5).map((c) => ({ code: c.code, name: c.name, share: Math.round((c.plays / knownPlays) * 100), top: c.top })),
+    more: Math.max(0, away.length - 5),
+    line: `Plays of your ${fmt(list.length)} most played artists${year === "all" ? "" : ` of ${year}`}, by the country each artist comes from.`,
+    note: `Country known for ${fmt(known.length)} of ${fmt(list.length)} artists (${Math.round((knownPlays / total) * 100)}% of their plays), from your concert archive and MusicBrainz.`,
+  };
+}
+
+/**
+ * Place the time-and-place stories in a deck: after the fullest month (or,
+ * for all years, after the long run), before the encore and the ending.
+ */
+export function withTime(deck, extra) {
+  const add = (Array.isArray(extra) ? extra : []).filter(Boolean);
+  if (!deck?.available || !add.length) return deck;
+  const stories = [...deck.stories];
+  const anchor = ["moments", "all-longest", "constant", "top-artist", "all-albums", "all-tracks", "all-artists"].map((id) => stories.findIndex((s) => s.id === id)).find((i) => i >= 0);
+  const end = stories.findIndex((s) => s.id === "outro" || s.id === "all-outro");
+  const at = anchor != null ? anchor + 1 : end < 0 ? stories.length : end;
+  stories.splice(at, 0, ...add);
+  return { ...deck, stories };
+}

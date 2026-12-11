@@ -352,7 +352,8 @@ test("Wrapped reads only through the owner client, stores nothing, and shows onl
   // All years: statistics and top lists, bound to the same projection.
   assert.match(t, /client\.stats\("year", opt\)/);
   assert.match(t, /const opt = \{ projection \};/);
-  assert.deepEqual([...t.matchAll(/client\.([a-z]+)\(/gi)].map((m) => m[1]).filter((n, i, a) => a.indexOf(n) === i).sort(), ["coverage", "stats", "top", "wrapped"]);
+  assert.deepEqual([...t.matchAll(/client\.([a-z]+)\(/gi)].map((m) => m[1]).filter((n, i, a) => a.indexOf(n) === i).sort(), ["coverage", "stats", "top", "weeklySeries", "wrapped"]);
+  assert.match(t, /client\.weeklySeries\(0, LOYAL_ARTISTS, opt\)/, "the weekly series, bound to the same projection");
   // The history entry that lets "back" close the player carries no data and no URL.
   assert.match(t, /pushState\?\.\(\{ wrapped: true \}, ""\)/);
   assert.doesNotMatch(t, /location\.|replaceState|pushState\?\.\([^)]*,[^)]*,/);
@@ -362,6 +363,11 @@ test("Wrapped reads only through the owner client, stores nothing, and shows onl
   assert.equal((t.match(/\.src = url;/g) || []).length, 2);
   assert.match(t, /\.then\(\(url\) => \(isCoverURL\(url\) \? url : null\), \(\) => null\)/);
   assert.match(t, /if \(isBundledImage\(url, base\)\) \{/);
+  // Sound: one audio source, set only after isPreviewURL (https, Apple's preview host), and only once the owner turned it on.
+  assert.equal((t.match(/\.src = /g) || []).length, 3);
+  assert.equal((t.match(/a\.src = info\.preview;/g) || []).length, 1);
+  assert.match(t, /if \(ask !== soundAsk \|\| closed \|\| !soundOn \|\| !isPreviewURL\(info\?\.preview\)\) return;/);
+  assert.match(t, /let soundOn = false,/);
   // The bridge is the only importer of the view; the view is the only importer of the model.
   const importers = (name) => walkFiles(path.join(ROOT, "js"), (n) => n.endsWith(".js"))
     .filter((p) => new RegExp(`from\\s+["'][^"']*${name}["']|import\\(\\s*["'][^"']*${name}`).test(readFileSync(p, "utf8")))
@@ -372,7 +378,8 @@ test("Wrapped reads only through the owner client, stores nothing, and shows onl
   const app = readFileSync(path.join(ROOT, "js/app.js"), "utf8");
   const fn = app.slice(app.indexOf("function mountSelfWrapped("), app.indexOf("function localHistoryArtwork("));
   assert.match(fn, /if \(ldeMode === "off"\) return;/);
-  assert.match(fn, /mountWrapped\(selfWrappedRoot, \{ el, esc, artworkFor: localHistoryArtwork, coverFor, live: wrappedLiveData \}\)/);
+  assert.match(fn, /mountWrapped\(selfWrappedRoot, \{ el, esc, artworkFor: localHistoryArtwork, coverFor, live: wrappedLiveData,\s+songFor: lookup\.findSongInfo, countryFor: lookup\.findArtistCountry, home: WRAPPED_HOME \}\)/);
+  assert.match(app, /const WRAPPED_HOME = "GR";/);
   // Covers (owner's choice, December 2026): album and song names go to the public catalogues through
   // the app's existing lookup (js/artwork-lookup.js), never from the view itself.
   assert.match(fn, /const coverFor = \(\{ artist, album, track \}\) => \(album \? lookup\.findAlbumArtwork\(\{ artist, album \}\) : lookup\.findArtwork\(\{ artist, track \}\)\);/);
