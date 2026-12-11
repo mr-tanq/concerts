@@ -334,7 +334,7 @@ test("automatic processing is database-only: no workflow, public file or browser
 // LDE.7: Wrapped. Reads only through the injected owner client, keeps
 // nothing, and draws only bundled images or generated auras.
 // ---------------------------------------------------------------------
-test("Wrapped reads only through the owner client, stores nothing and shows no third-party image", () => {
+test("Wrapped reads only through the owner client, stores nothing, and shows only catalogue covers the app looked up", () => {
   const view = "js/listening-data/wrapped.js";
   const model = "js/listening-data/wrapped-model.js";
   for (const f of [view, model]) {
@@ -358,6 +358,9 @@ test("Wrapped reads only through the owner client, stores nothing and shows no t
   assert.doesNotMatch(t, /location\.|replaceState|pushState\?\.\([^)]*,[^)]*,/);
   // One image path, behind isBundledImage (this site's assets/ only).
   assert.equal((t.match(/<img /g) || []).length, 1);
+  // A remote cover is set only after isCoverURL (https, the catalogues' image hosts only).
+  assert.equal((t.match(/\.src = url;/g) || []).length, 2);
+  assert.match(t, /\.then\(\(url\) => \(isCoverURL\(url\) \? url : null\), \(\) => null\)/);
   assert.match(t, /if \(isBundledImage\(url, base\)\) \{/);
   // The bridge is the only importer of the view; the view is the only importer of the model.
   const importers = (name) => walkFiles(path.join(ROOT, "js"), (n) => n.endsWith(".js"))
@@ -369,7 +372,11 @@ test("Wrapped reads only through the owner client, stores nothing and shows no t
   const app = readFileSync(path.join(ROOT, "js/app.js"), "utf8");
   const fn = app.slice(app.indexOf("function mountSelfWrapped("), app.indexOf("function localHistoryArtwork("));
   assert.match(fn, /if \(ldeMode === "off"\) return;/);
-  assert.match(fn, /mountWrapped\(selfWrappedRoot, \{ el, esc, artworkFor: localHistoryArtwork, live: wrappedLiveData \}\)/);
+  assert.match(fn, /mountWrapped\(selfWrappedRoot, \{ el, esc, artworkFor: localHistoryArtwork, coverFor, live: wrappedLiveData \}\)/);
+  // Covers (owner's choice, December 2026): album and song names go to the public catalogues through
+  // the app's existing lookup (js/artwork-lookup.js), never from the view itself.
+  assert.match(fn, /const coverFor = \(\{ artist, album, track \}\) => \(album \? lookup\.findAlbumArtwork\(\{ artist, album \}\) : lookup\.findArtwork\(\{ artist, track \}\)\);/);
+  assert.match(fn, /import\("\.\/artwork-lookup\.js"\)/);
   // The encore gets the concert archive and artist origins the app already shows (public site data), nothing else.
   const liveFn = app.slice(app.indexOf("function wrappedLiveData("), app.indexOf("async function loadHistoryArtwork("));
   assert.match(liveFn, /return \{ concerts: archiveConcerts, origins: archiveViewData\?\.originsData\?\.artists \|\| \{\} \};/);

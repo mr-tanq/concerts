@@ -918,10 +918,13 @@ function mountSelfWrapped(selfPanel) {
   if (!selfWrappedRoot) {
     selfWrappedRoot = el(`<section id="self-wrapped-root" class="wrapped" aria-labelledby="wrapped-heading"></section>`);
     // The same local thumbnails as the history (public catalog, this site only).
-    Promise.all([import("./listening-data/app-bridge.js"), historyArtwork ? null : loadHistoryArtwork()])
-      .then(([{ mountWrapped }, artwork]) => {
+    Promise.all([import("./listening-data/app-bridge.js"), historyArtwork ? null : loadHistoryArtwork(), import("./artwork-lookup.js")])
+      .then(([{ mountWrapped }, artwork, lookup]) => {
         if (!historyArtwork && artwork) historyArtwork = artwork;
-        mountWrapped(selfWrappedRoot, { el, esc, artworkFor: localHistoryArtwork, live: wrappedLiveData });
+        // Album and song covers come from the public catalogues (iTunes, then
+        // MusicBrainz / Cover Art Archive), the same lookup as Mirror's.
+        const coverFor = ({ artist, album, track }) => (album ? lookup.findAlbumArtwork({ artist, album }) : lookup.findArtwork({ artist, track }));
+        mountWrapped(selfWrappedRoot, { el, esc, artworkFor: localHistoryArtwork, coverFor, live: wrappedLiveData });
       })
       .catch(() => { selfWrappedRoot.innerHTML = ""; });
   }

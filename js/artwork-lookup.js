@@ -140,3 +140,76 @@ export async function findArtwork({ artist, track }) {
   inflight.set(key, job);
   try { return await job; } finally { inflight.delete(key); }
 }
+
+// ---------------------------------------------------------------------
+// Album covers (The Year in Record). Same sources and rules as songs:
+// iTunes Search, then MusicBrainz → Cover Art Archive. Remembered in their
+// own store so album lookups never push songs out of Mirror's cache.
+// MusicBrainz asks for at most one request a second: its calls are queued.
+// ---------------------------------------------------------------------
+const ALBUM_STORE_KEY = "lm_album_artwork_cache_v1";
+const albumMemory = new Map();
+const albumInflight = new Map();
+let albumLoaded = false;
+let mbQueue = Promise.resolve();
+const MB_GAP_MS = 1100;
+
+function mbJSON(url) {
+  const job = mbQueue.then(() => getJSON(url));
+  mbQueue = job.then(() => new Promise((r) => setTimeout(r, MB_GAP_MS)), () => new Promise((r) => setTimeout(r, MB_GAP_MS)));
+  return job;
+}
+
+function sameTitle(a, b) {
+  const x = normalizeName(a), y = normalizeName(b);
+  return !!x && !!y && (x === y || x.startsWith(`${y} `) || y.startsWith(`${x} `));
+}
+
+export function pickItunesAlbum(json, artist, album) {
+  const results = (json?.results || []).filter((r) => r?.artworkUrl100 && sameArtist(r.artistName, artist) && sameTitle(r.collectionName, album));
+  if (!results.length) return null;
+  const want = normalizeName(album);
+  const best = results.find((r) => normalizeName(r.collectionName) === want) || results[0];
+  return best.artworkUrl100.replace(/\/\d+x\d+bb\./, "/600x600bb.");
+}
+
+async function albumFromItunes(artist, album) {
+  const term = encodeURIComponent(`${artist} ${album}`.trim());
+  const json = await getJSON(`https://itunes.apple.com/search?term=${term}&media=music&entity=album&limit=10`);
+  return pickItunesAlbum(json, artist, album);
+}
+
+async function albumFromMusicBrainz(artist, album) {
+  const q = `releasegroup:"${album.replace(/"/g, "")}" AND artist:"${artist.replace(/"/g, "")}"`;
+  const json = await mbJSON(`https://musicbrainz.org/ws/2/release-group/?fmt=json&limit=5&query=${encodeURIComponent(q)}`);
+  const group = (json?.["release-groups"] || []).find((g) => sameTitle(g.title, album)
+    && (g["artist-credit"] || []).some((c) => sameArtist(c?.name || c?.artist?.name, artist)));
+  // The image may not exist: the page shows it only once it has loaded.
+  return group?.id && /^[0-9a-f-]{36}$/.test(group.id) ? `https://coverartarchive.org/release-group/${group.id}/front-500` : null;
+}
+
+/**
+ * Cover art URL for an album, or null. Never throws.
+ */
+export async function findAlbumArtwork({ artist, album }) {
+  const a = String(artist || "").trim(), t = String(album || "").trim();
+  if (!a || !t) return null;
+  const key = `${normalizeName(a)}|${normalizeName(t)}`;
+  if (!albumLoaded) {
+    albumLoaded = true;
+    try { for (const [k, v] of Object.entries(JSON.parse(localStorage.getItem(ALBUM_STORE_KEY) || "{}"))) albumMemory.set(k, v); } catch {}
+  }
+  const known = albumMemory.get(key);
+  if (known && (known.url || Date.now() - known.at < MISS_TTL_MS)) return known.url || null;
+  if (albumInflight.has(key)) return albumInflight.get(key);
+  const job = (async () => {
+    let url = null;
+    try { url = await albumFromItunes(a, t) || await albumFromMusicBrainz(a, t); } catch { url = null; }
+    albumMemory.delete(key);
+    albumMemory.set(key, { url, at: Date.now() });
+    try { localStorage.setItem(ALBUM_STORE_KEY, JSON.stringify(Object.fromEntries([...albumMemory.entries()].slice(-MAX_ENTRIES)))); } catch {}
+    return url;
+  })();
+  albumInflight.set(key, job);
+  try { return await job; } finally { albumInflight.delete(key); }
+}

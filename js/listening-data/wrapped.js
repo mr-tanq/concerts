@@ -73,11 +73,26 @@ export function stencilSVG(esc, name, { hero = false } = {}) {
 }
 
 /** Artwork for a name: a bundled image, or the generated stencil. Always safe HTML. */
-export function artHTML(esc, { name, url, base, size = "m", hero = false }) {
+export function artHTML(esc, { name, url, base, size = "m", hero = false, cover = null }) {
   if (isBundledImage(url, base)) {
-    return `<span class="wr-art wr-art-${size}"><img src="${esc(new URL(url, base).href)}" alt="" loading="lazy" decoding="async"></span>`;
+    return `<span class="wr-art wr-art-${size}${cover ? " is-cover" : ""}"><img src="${esc(new URL(url, base).href)}" alt="" loading="lazy" decoding="async"></span>`;
   }
-  return `<span class="wr-art wr-art-${size} is-stencil" aria-hidden="true">${stencilSVG(esc, name, { hero })}</span>`;
+  // No image of our own: the stencil, marked so a cover can replace it once one has loaded.
+  const ask = cover?.artist && (cover.album || cover.track)
+    ? ` data-cover-artist="${esc(cover.artist)}"${cover.album ? ` data-cover-album="${esc(cover.album)}"` : ` data-cover-track="${esc(cover.track)}"`}` : "";
+  return `<span class="wr-art wr-art-${size} is-stencil" aria-hidden="true"${ask}>${stencilSVG(esc, name, { hero })}</span>`;
+}
+
+/**
+ * Cover images from a public catalogue (looked up by the app, see
+ * js/artwork-lookup.js): https only, from the catalogues' own image hosts.
+ */
+export function isCoverURL(url) {
+  try {
+    const u = new URL(String(url));
+    return u.protocol === "https:" && !u.username && !u.password && !u.port
+      && (/^is\d{1,2}-ssl\.mzstatic\.com$/.test(u.hostname) || u.hostname === "coverartarchive.org");
+  } catch { return false; }
 }
 
 const MONTH_LETTERS = "JFMAMJJASOND";
@@ -104,9 +119,10 @@ function tally(days) {
 
 /** The markup of one story. Pure (tested); every text goes through `esc`. */
 export function storyHTML(s, { esc, artworkFor = () => ({}), base = null }) {
-  const art = (name, { artist = null, album = null, size, hero = false } = {}) => {
+  const art = (name, { artist = null, album = null, track = null, size, hero = false } = {}) => {
     const urls = (() => { try { return artworkFor({ artist: artist || name, album }) || {}; } catch { return {}; } })();
-    return artHTML(esc, { name, url: album ? urls.album : urls.artist, base, size, hero });
+    const cover = album || track ? { artist: artist || "", album, track } : null;
+    return artHTML(esc, { name, url: album ? urls.album : track ? null : urls.artist, base, size, hero, cover });
   };
   const note = (t, d = 6) => (t ? `<p class="wr-note" data-d="${d}">${esc(t)}</p>` : "");
   const y = esc(String(s.year));
@@ -182,11 +198,12 @@ export function storyHTML(s, { esc, artworkFor = () => ({}), base = null }) {
       <div class="wr-setlist" data-d="2">
         <p class="wr-setlist-head"><span>Setlist</span><span>${y}</span></p>
         <ol>${s.items.map((x, i) => `
-          <li data-d="${i + 3}"><span class="wr-rank">${x.rank}</span><span class="wr-who"><b>${esc(x.name)}</b><small>${esc(x.artist || "")}</small></span><em>${esc(fmt(x.plays))}</em></li>`).join("")}</ol>
+          <li data-d="${i + 3}"><span class="wr-rank">${x.rank}</span>${art(x.name, { artist: x.artist, track: x.name, size: "xs" })}<span class="wr-who"><b>${esc(x.name)}</b><small>${esc(x.artist || "")}</small></span><em>${esc(fmt(x.plays))}</em></li>`).join("")}</ol>
       </div>`;
     case "repeat": return `
       <div class="wr-echo" aria-hidden="true">${Array.from({ length: 6 }, (_, i) => `<span style="--i:${i}">${esc(s.track.name)}</span>`).join("")}</div>
       <div class="wr-bottom">
+        <div class="wr-repeat-cover" data-d="1">${art(s.track.name, { artist: s.track.artist, track: s.track.name, size: "l" })}</div>
         <p class="wr-kicker" data-d="1">On repeat</p>
         <h2 class="wr-title wr-italic wr-title-s" data-d="2">${esc(s.headline)}</h2>
         <p class="wr-name" data-d="3">${esc(s.track.name)}</p>
@@ -299,7 +316,7 @@ export function storyHTML(s, { esc, artworkFor = () => ({}), base = null }) {
       return `
       <p class="wr-kicker wr-head" data-d="1">${esc(s.title)}</p>
       ${s.line ? `<p class="wr-line wr-aside" data-d="1">${esc(s.line)}</p>` : ""}
-      <div class="wr-poster-one" data-d="2">${art(one.name, { artist: one.artist, album: s.id === "all-albums" ? one.name : null, size: "l", hero: true })}
+      <div class="wr-poster-one" data-d="2">${art(one.name, { artist: one.artist, album: s.id === "all-albums" ? one.name : null, track: s.id === "all-tracks" ? one.name : null, size: "l", hero: true })}
         <p><span class="wr-rank">01</span><b>${esc(one.name)}</b>${sub(one)}<em>${esc(fmt(one.plays))} plays</em></p></div>
       <ol class="wr-poster-rest">${rest.map((x, i) => `<li data-d="${i + 3}"><span class="wr-rank">0${x.rank}</span><b>${esc(x.name)}</b>${sub(x)}<em>${esc(fmt(x.plays))}</em></li>`).join("")}</ol>`;
     }
@@ -423,7 +440,7 @@ export function storyDuration(words) {
  * @param {{ el: Function, esc: Function, client: { wrapped: Function, coverage: Function }, auth: { isSignedIn(): boolean, onChange(fn): () => void },
  *           artworkFor?: Function, now?: () => number, doc?: Document, base?: string, win?: Window }} deps
  */
-export function mountWrapped(root, { esc, client, auth, artworkFor = () => ({}), live = () => null, now = () => Date.now(),
+export function mountWrapped(root, { esc, client, auth, artworkFor = () => ({}), coverFor = null, live = () => null, now = () => Date.now(),
   doc = globalThis.document, base = doc?.baseURI, win = globalThis.window }) {
   let state = { phase: "idle", years: [], coverage: null, projection: null, timezone: "UTC", error: null };
   let gen = 0;
@@ -571,7 +588,7 @@ export function mountWrapped(root, { esc, client, auth, artworkFor = () => ({}),
 
   async function open(year, trigger) {
     if (player) player.close({ restore: false });
-    const shell = createPlayer({ esc, doc, win, year, artworkFor, base,
+    const shell = createPlayer({ esc, doc, win, year, artworkFor, coverFor, base,
       onClose: (restore) => { if (player === shell) player = null; if (restore) trigger?.focus?.({ preventScroll: true }); },
       onYear: (y) => open(y, trigger) });
     player = shell;
@@ -615,7 +632,7 @@ export function mountWrapped(root, { esc, client, auth, artworkFor = () => ({}),
 // ---------------------------------------------------------------------------
 // The full-screen player
 // ---------------------------------------------------------------------------
-function createPlayer({ esc, doc, win, year, artworkFor, base, onClose, onYear }) {
+function createPlayer({ esc, doc, win, year, artworkFor, coverFor = null, base, onClose, onYear }) {
   const reduced = !!win?.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
   const node = doc.createElement("div");
   node.className = `wr-player is-loading wr-inks-${inkSet(year)}`;
@@ -698,6 +715,40 @@ function createPlayer({ esc, doc, win, year, artworkFor, base, onClose, onYear }
     raf = requestAnimationFrame(step);
   }
 
+  // Covers from the public catalogues (coverFor, injected by the app): each
+  // stencil marked with data-cover-* is replaced once its image has loaded;
+  // until then, or if there is none, the stencil stays.
+  const coverQuery = (el) => ({ artist: el.dataset.coverArtist, album: el.dataset.coverAlbum || null, track: el.dataset.coverTrack || null });
+  function lookCover(q) {
+    if (typeof coverFor !== "function") return Promise.resolve(null);
+    return Promise.resolve().then(() => coverFor(q)).then((url) => (isCoverURL(url) ? url : null), () => null);
+  }
+  function upgradeCovers(el) {
+    for (const span of el.querySelectorAll("[data-cover-artist]")) {
+      lookCover(coverQuery(span)).then((url) => {
+        if (!url || closed || !span.isConnected) return;
+        const img = doc.createElement("img");
+        img.alt = ""; img.decoding = "async"; img.referrerPolicy = "no-referrer";
+        img.addEventListener("load", () => {
+          if (!span.isConnected) return;
+          span.replaceChildren(img);
+          span.classList.remove("is-stencil");
+          span.classList.add("is-cover");
+        }, { once: true });
+        img.src = url;
+      });
+    }
+  }
+  // Look every cover of the deck up as soon as it opens (lookups are cached), so they are ready in time.
+  function prefetchCovers(d) {
+    if (typeof coverFor !== "function") return;
+    const tmp = doc.createElement("div");
+    tmp.innerHTML = d.stories.map((s) => storyHTML(s, { esc, artworkFor, base })).join("");
+    for (const el of tmp.querySelectorAll("[data-cover-artist]")) {
+      lookCover(coverQuery(el)).then((url) => { if (url && !closed) { const im = doc.createElement("img"); im.referrerPolicy = "no-referrer"; im.src = url; } });
+    }
+  }
+
   function go(i) {
     if (!deck || closed) return;
     const n = deck.stories.length;
@@ -717,6 +768,7 @@ function createPlayer({ esc, doc, win, year, artworkFor, base, onClose, onYear }
     story.setAttribute("aria-label", `${STORY_LABEL[s.id] || ""}, ${index + 1} of ${n}`);
     story.innerHTML = storyHTML(s, { esc, artworkFor, base });
     stage.appendChild(story);
+    upgradeCovers(story);
     node.dataset.story = s.id;
     node.dataset.print = PRINT[s.id] || "paper";
     node.classList.toggle("is-last", index >= lastAuto);
@@ -733,6 +785,7 @@ function createPlayer({ esc, doc, win, year, artworkFor, base, onClose, onYear }
   function play(d) {
     if (closed) return;
     deck = d;
+    prefetchCovers(d);
     node.classList.remove("is-loading");
     node.classList.add(`wr-mode-${d.framing.mode}`);
     lastAuto = Math.max(0, d.stories.findIndex((x) => x.id === "outro" || x.id === "all-outro"));

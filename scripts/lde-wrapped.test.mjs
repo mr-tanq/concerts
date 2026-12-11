@@ -6,7 +6,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { buildWrapped, buildAllTime, buildLive, buildLiveAll, liveMonths, liveKey, nightsOut, withEncore, ARTIST_ALIASES, yearCoverage, companionOnlyVault, listeningTime, yearChips, aura, stencil, TOP_N } from "../js/listening-data/wrapped-model.js";
-import { storyHTML, isBundledImage, artHTML, mountWrapped, stencilSVG, storyDuration, inkSet } from "../js/listening-data/wrapped.js";
+import { storyHTML, isBundledImage, isCoverURL, artHTML, mountWrapped, stencilSVG, storyDuration, inkSet } from "../js/listening-data/wrapped.js";
 import { doc2023, doc2024, doc2025, doc2026, coverageMixed, coverageCompanionOnly, syntheticVault, syntheticAllTime, syntheticConcerts } from "./lde/fixtures/wrapped-synthetic.mjs";
 
 const TODAY = "2026-12-10";
@@ -184,6 +184,24 @@ test("artwork: only bundled raster images of this site, otherwise a generated au
   assert.doesNotMatch(aurHtml, /<img/);
   assert.match(aurHtml, />VA</);
   assert.deepEqual(aura("Velvet Arcade"), aura("Velvet Arcade"), "deterministic");
+});
+
+test("covers: albums and songs ask for a catalogue cover; only the catalogues' https image hosts are accepted", () => {
+  for (const ok of ["https://is1-ssl.mzstatic.com/image/thumb/Music/x/600x600bb.jpg", "https://is5-ssl.mzstatic.com/a.jpg",
+    "https://coverartarchive.org/release-group/0c9b9f47-0a2b-4d6e-9c1a-2f4c1b3d5e6f/front-500"]) assert.equal(isCoverURL(ok), true, ok);
+  for (const bad of ["http://is1-ssl.mzstatic.com/a.jpg", "https://evil.example/a.jpg", "https://is1-ssl.mzstatic.com.evil.example/a.jpg",
+    "https://user@coverartarchive.org/x", "https://coverartarchive.org:8443/x", "javascript:alert(1)", "data:image/png;base64,AA", "", null, undefined])
+    assert.equal(isCoverURL(bad), false, String(bad));
+  const evil = '"><img src=x onerror=alert(1)>';
+  const w = build(2024, doc2024());
+  const htmlOf = (id) => storyHTML(w.stories.find((s) => s.id === id), { esc, base: BASE });
+  assert.equal((htmlOf("top-albums").match(/data-cover-album=/g) || []).length, 5, "every album asks for its cover");
+  assert.equal((htmlOf("top-tracks").match(/data-cover-track=/g) || []).length, 5, "every song in the setlist too");
+  assert.match(htmlOf("repeat"), /data-cover-track="Glass Harbour"/);
+  const tag = artHTML(esc, { name: evil, url: null, base: BASE, cover: { artist: evil, album: evil } });
+  assert.doesNotMatch(tag, /"><img|<img src=x/, "the names stay text inside the attributes");
+  // A bundled image wins, and asks for nothing.
+  assert.doesNotMatch(artHTML(esc, { name: "A", url: "assets/artists/a.jpg", base: BASE, cover: { artist: "A", album: "B" } }), /data-cover/);
 });
 
 // ---------------------------------------------------------------------

@@ -26,3 +26,15 @@ test('iTunes: only the same artist counts, exact title preferred, 600px cover', 
   assert.equal(pickItunesArtwork({ results: [json.results[0]] }, 'Don Algodón', 'x'), null);
   assert.equal(pickItunesArtwork(null, 'a', 'b'), null);
 });
+
+test('album covers: the right artist and the right album only', async () => {
+  const { pickItunesAlbum } = await import('../js/artwork-lookup.js');
+  const json = { results: [
+    { artistName: 'Mono', collectionName: 'Oath', artworkUrl100: 'https://is1-ssl.mzstatic.com/a/100x100bb.jpg' },
+    { artistName: 'Mono', collectionName: 'Pilgrimage of the Soul', artworkUrl100: 'https://is1-ssl.mzstatic.com/b/100x100bb.jpg' },
+  ] };
+  assert.equal(pickItunesAlbum(json, 'Mono', 'Oath'), 'https://is1-ssl.mzstatic.com/a/600x600bb.jpg');
+  assert.equal(pickItunesAlbum(json, 'Mono', 'Oath (Deluxe)'), 'https://is1-ssl.mzstatic.com/a/600x600bb.jpg');
+  assert.equal(pickItunesAlbum(json, 'Mono', 'Hymn to the Immortal Wind'), null, 'no cover of a different album');
+  assert.equal(pickItunesAlbum(json, 'Someone Else', 'Oath'), null, 'no cover of a different artist');
+});
