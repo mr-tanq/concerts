@@ -1104,7 +1104,7 @@ export function ageStory(year, songs, asked) {
     id: "age", year, title: "Musical age",
     released: median, age,
     headline: age === 0 ? `${year} sounded like ${year}.` : `${year} sounded like ${median}.`,
-    line: `Half of these plays went to music released in ${median} or earlier${age > 0 ? `, ${fmt(age)} ${age === 1 ? "year" : "years"} before` : ""}. ${Math.round((fresh / total) * 100)}% to songs from ${year}.`,
+    line: `Half of these plays went to music released in ${median} or earlier${age > 0 ? `, ${fmt(age)} ${age === 1 ? "year" : "years"} before` : ""}.${fresh ? ` ${Math.round((fresh / total) * 100)}% to songs from ${year}.` : ""}`,
     oldest: { name: oldest.name, artist: oldest.artist, released: oldest.released },
     decades: [...dec.entries()].sort((a, b) => a[0] - b[0]).map(([d, p]) => ({ decade: `${d}s`, share: Math.round((p / total) * 100) })),
     note: `Release years found for ${fmt(dated.length)} of your ${fmt(asked)} most played songs, from Apple Music and MusicBrainz: the earliest release listed, so a reissue can make a song look younger.`,
