@@ -77,12 +77,19 @@ $$;
 -- Explicit review of one pair against the exact currently served build.
 -- Private operator only; the confirmation string is not authentication.
 -- No data from the prototype ledgers is promoted automatically.
-create function lde._reviewed_pair_approve(p_owner uuid,p_build bigint,p_c bigint,p_l bigint,p_confirm text)
-returns bigint language plpgsql security invoker set search_path=pg_catalog,pg_temp as $$
-declare b lde.builds; result bigint;
+create function lde._reviewed_pair_approve_batch(p_owner uuid,p_build bigint,p_pairs jsonb,p_confirm text)
+returns jsonb language plpgsql security invoker set search_path=pg_catalog,pg_temp as $$
+declare b lde.builds; p record; n integer; result jsonb;
 begin
   if p_confirm is distinct from 'APPROVE REVIEWED LISTEN PAIR'
     then raise exception 'lde_confirmation_required'; end if;
+  if p_pairs is null or jsonb_typeof(p_pairs)<>'array' then raise exception 'lde_reviewed_invalid_pair'; end if;
+  n:=jsonb_array_length(p_pairs);
+  if n<1 or n>1000 then raise exception 'lde_reviewed_pair_limit'; end if;
+  if exists(select 1 from jsonb_array_elements(p_pairs) x
+      where jsonb_typeof(x)<>'object' or (x->>'companion_id') is null or (x->>'lastfm_id') is null
+        or (x->>'companion_id') !~ '^[1-9][0-9]{0,17}$' or (x->>'lastfm_id') !~ '^[1-9][0-9]{0,17}$')
+    then raise exception 'lde_reviewed_invalid_pair'; end if;
   perform lde._lock(p_owner);
   perform lde._require_capacity();
   select bb.* into b from lde.builds bb join lde.owner_state s on s.active_build_id=bb.id
@@ -91,22 +98,37 @@ begin
       and bb.matcher_version in ('m0','m1-reviewed')
       and bb.input_fingerprint=lde._fingerprint(p_owner,bb.matcher_version,'q1');
   if not found then raise exception 'lde_reviewed_stale_build'; end if;
-  if not lde._reviewed_pair_ok(p_owner,p_c,p_l,b.batch_ids)
-    or not exists(select 1 from lde.listens c join lde.listens l on l.build_id=c.build_id and l.id=p_l
-      where c.build_id=b.id and c.id=p_c and c.recording_id=l.recording_id
-        and c.qualification='qualified' and l.qualification='source_asserted'
-        and c.flags & 35=0 and l.flags & 35=0 and l.ms_played is null)
-    then raise exception 'lde_reviewed_invalid_pair'; end if;
-  if (select count(*) from lde.reviewed_play_pairs where owner_id=p_owner and revoked_at is null)>=1000
+  if (select count(*) from lde.reviewed_play_pairs where owner_id=p_owner and revoked_at is null)+n>1000
     then raise exception 'lde_reviewed_pair_limit'; end if;
-  insert into lde.reviewed_play_pairs(owner_id,companion_id,lastfm_id)
-    values(p_owner,p_c,p_l) returning id into result;
+  for p in select * from jsonb_to_recordset(p_pairs) as z(companion_id bigint,lastfm_id bigint) loop
+    if not lde._reviewed_pair_ok(p_owner,p.companion_id,p.lastfm_id,b.batch_ids)
+      or not exists(select 1 from lde.listens c join lde.listens l on l.build_id=c.build_id and l.id=p.lastfm_id
+        where c.build_id=b.id and c.id=p.companion_id and c.recording_id=l.recording_id
+          and c.qualification='qualified' and l.qualification='source_asserted'
+          and c.flags & 35=0 and l.flags & 35=0 and l.ms_played is null)
+      then raise exception 'lde_reviewed_invalid_pair'; end if;
+  end loop;
+  -- Unique indexes make a duplicate or occupied observation fail the whole
+  -- batch. The caller must list every exact pair; never approve all by query.
+  with inserted as (
+    insert into lde.reviewed_play_pairs(owner_id,companion_id,lastfm_id)
+      select p_owner,z.companion_id,z.lastfm_id
+      from jsonb_to_recordset(p_pairs) as z(companion_id bigint,lastfm_id bigint)
+      returning id
+  )
+  select jsonb_agg(id::text order by id) into result from inserted;
   if lde._reviewed_matcher(p_owner)='m1-reviewed' then
     update lde.owner_state set needs_rebuild=true where owner_id=p_owner;
   end if;
-  perform lde._audit(p_owner,'reviewed_pair_approved',result,null);
+  perform lde._audit(p_owner,'reviewed_pair_approved',null,jsonb_build_object('count',n));
   return result;
 end $$;
+
+create function lde._reviewed_pair_approve(p_owner uuid,p_build bigint,p_c bigint,p_l bigint,p_confirm text)
+returns bigint language sql security invoker set search_path=pg_catalog,pg_temp as $$
+  select (lde._reviewed_pair_approve_batch(p_owner,p_build,
+    jsonb_build_array(jsonb_build_object('companion_id',p_c::text,'lastfm_id',p_l::text)),p_confirm)->>0)::bigint
+$$;
 
 create function lde._reviewed_pair_revoke(p_owner uuid,p_id bigint,p_confirm text)
 returns void language plpgsql security invoker set search_path=pg_catalog,pg_temp as $$
@@ -136,7 +158,7 @@ begin
 end $$;
 
 revoke all on function lde._reviewed_matcher(uuid),lde._reviewed_pair_ok(uuid,bigint,bigint,bigint[]),
-  lde._reviewed_pair_approve(uuid,bigint,bigint,bigint,text),lde._reviewed_pair_revoke(uuid,bigint,text),
+  lde._reviewed_pair_approve_batch(uuid,bigint,jsonb,text),lde._reviewed_pair_approve(uuid,bigint,bigint,bigint,text),lde._reviewed_pair_revoke(uuid,bigint,text),
   lde._reviewed_matcher_enable(uuid,boolean,text) from public,anon,authenticated,service_role;
 
 -- Apply reviewed pairs to a single already-qualified m0 window. The caller
