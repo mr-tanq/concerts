@@ -119,7 +119,10 @@ export function createListeningDataController({ mode, provider, auth, vaultOnly 
         const next = selfView(snapshot, partial, { vaultOnly });
         if (next.source !== "lde") return;
         if (view?.source === "lde" && lde?.quality?.provenance?.projectionHash === hash &&
-            lde?.quality?.weekly?.state === "loading") return;
+            lde?.quality?.weekly?.state === "loading") {
+          provisional = true; // this refresh now owns the provisional view
+          return;
+        }
         provisional = true;
         lde = partial; report = null; view = next;
         onChange(view);
