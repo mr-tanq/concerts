@@ -3,8 +3,10 @@
 Every screenshot here was made from **synthetic data**
 (`scripts/lde/fixtures/wrapped-synthetic.mjs`). The artists, songs, albums,
 concerts, setlists, planned shows, venues, cities, release years, countries, weekly runs and numbers are all invented, and none comes from a real listening history.
-Artwork is the generated riso portrait, because no bundled image matches an
-invented name.
+Artist artwork is the generated stencil portrait, because no bundled image
+matches an invented name. The wall pieces (spray can, hourglass, record, crowd,
+cassette, dog, gramophone and so on) are the deck's own illustrations, the same
+for everyone.
 
 The look is street stencil art on walls (in the spirit of Banksy, copying no
 work): whitewash, concrete, brick and the night, black and white with one red,

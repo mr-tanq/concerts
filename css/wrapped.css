@@ -715,6 +715,29 @@ html.wr-open, html.wr-open body { overflow: hidden; overscroll-behavior: none; }
 .wr-split b { position: relative; z-index: 1; padding-left: 10px; font: 900 30px var(--stencil); color: var(--fg); }
 .wr-split span { position: relative; z-index: 1; margin-left: auto; padding-right: 10px; font: 400 18px var(--marker); }
 
+/* ---- Wall pieces (stencil illustrations, assets/wrapped/stencils/) ------- */
+.wr-story { isolation: isolate; }
+.wr-mural { position: absolute; z-index: -1; pointer-events: none; background: no-repeat center / contain; }
+.wr-story.is-in .wr-mural { animation: wr-spray 1.1s ease-out .1s backwards; }
+.wr-s-intro .wr-mural, .wr-s-all-intro .wr-mural { background-image: url("../assets/wrapped/stencils/intro.webp"); aspect-ratio: 630 / 640; width: 56%; top: 8%; right: -3%; }
+.wr-s-all-intro .wr-mural { width: 46%; top: 10%; }
+.wr-s-time .wr-mural { background-image: url("../assets/wrapped/stencils/time.webp"); aspect-ratio: 395 / 640; width: 21%; top: 5%; left: 39.5%; }
+.wr-s-repeat .wr-mural { background-image: url("../assets/wrapped/stencils/repeat.webp"); aspect-ratio: 555 / 640; width: 50%; top: 37%; right: -12%; }
+.wr-s-top-artists .wr-mural { background-image: url("../assets/wrapped/stencils/crowd.webp"); aspect-ratio: 640 / 591; width: 72%; bottom: 8%; left: 14%; }
+.wr-s-mixtape .wr-mural { background-image: url("../assets/wrapped/stencils/mixtape.webp"); aspect-ratio: 585 / 640; width: 30%; top: 3%; right: 0; z-index: 2; transform: rotate(8deg); }
+.wr-s-loyal .wr-mural, .wr-s-all-loyal .wr-mural { background-image: url("../assets/wrapped/stencils/loyal.webp"); aspect-ratio: 411 / 640; width: 40%; top: 7%; right: 4%; }
+.wr-s-age .wr-mural { background-image: url("../assets/wrapped/stencils/age.webp"); aspect-ratio: 448 / 640; width: 36%; bottom: 8%; right: 3%; }
+.wr-s-home-world .wr-mural, .wr-s-all-home-world .wr-mural { background-image: url("../assets/wrapped/stencils/home-world.webp"); aspect-ratio: 634 / 640; width: 36%; bottom: 7%; right: 2%; }
+.wr-s-live .wr-mural { background-image: url("../assets/wrapped/stencils/top-artist.webp"); aspect-ratio: 496 / 640; width: 40%; bottom: 8%; right: 4%; }
+.wr-s-all-live .wr-mural { background-image: url("../assets/wrapped/stencils/live.webp"); aspect-ratio: 640 / 515; width: 74%; bottom: 8%; left: 13%; transform: rotate(-4deg); }
+.wr-s-live-route .wr-mural { background-image: url("../assets/wrapped/stencils/route.webp"); aspect-ratio: 640 / 612; width: 56%; bottom: 8%; left: 22%; }
+.wr-s-outro .wr-mural, .wr-s-all-outro .wr-mural { background-image: url("../assets/wrapped/stencils/outro.webp"); aspect-ratio: 452 / 640; width: 36%; bottom: 7%; left: 32%; }
+/* Seasons: one emblem from the strip in each patch's corner. */
+.wr-season-mark { position: absolute; top: 6px; right: 6px; width: 40px; height: 40px; background: url("../assets/wrapped/stencils/seasons.webp") no-repeat 0 50% / 400% auto; }
+.wr-seasons li.is-spring .wr-season-mark { background-position: 33.4% 50%; }
+.wr-seasons li.is-summer .wr-season-mark { background-position: 66.6% 50%; }
+.wr-seasons li.is-autumn .wr-season-mark { background-position: 100% 50%; }
+
 @media (prefers-reduced-motion: reduce) {
-  .wr-story.is-in .wr-name::after, .wr-story.is-in .wr-mega, .wr-story.is-in .wr-wall-year span:last-child, .wr-story.is-in .wr-age-year { animation: none !important; }
+  .wr-story.is-in .wr-name::after, .wr-story.is-in .wr-mural, .wr-story.is-in .wr-mega, .wr-story.is-in .wr-wall-year span:last-child, .wr-story.is-in .wr-age-year { animation: none !important; }
 }
