@@ -57,3 +57,37 @@ jobs:
           done
           echo "Could not publish after 3 attempts"
           exit 1
+
+  neutral-catalogue:
+    # Shadow output only; the working legacy discovery completes first.
+    needs: discover-refresh
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node --test scripts/neutral-concert-catalogue.test.mjs scripts/run-neutral-catalogue.test.mjs
+      - name: Build independent public catalogue
+        run: |
+          set -o pipefail
+          node scripts/run-neutral-catalogue.mjs | tee neutral-summary.txt
+          cat neutral-summary.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish neutral cache and catalogue only
+        run: |
+          git config user.name "listening-mirror-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/neutral-catalogue-cache.json data/neutral-concert-catalogue.json
+          git diff --cached --quiet && exit 0
+          git commit -m "chore: refresh public neutral concert catalogue"
+          for attempt in 1 2 3; do
+            git pull --rebase --autostash origin main
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 2
+          done
+          exit 1

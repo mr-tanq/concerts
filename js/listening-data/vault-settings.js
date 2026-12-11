@@ -6,6 +6,8 @@
 
 import { writeLdeMode } from "./flags.js";
 import { mountHistorySettings } from "./history-settings.js";
+import { rankVaultCatalogue } from "./vault-concert-ranking.js";
+import { sameSearchConcert } from "../concert-search-model.js";
 
 const STATE_TEXT = {
   off: "Off.",
@@ -73,6 +75,7 @@ export function mountVaultSettings(box, { el, esc, data, reload = () => location
             <button type="button" class="plain-act" data-act="signout">Sign out</button>
           </div>
           <div data-report></div>
+          ${data.mode === "lde" ? `<button type="button" class="plain-act" data-act="discovery-preview">Check new concert discovery</button><div data-discovery-preview role="status"></div>` : ""}
           <div data-history-slot></div>` : `
           <div class="field"><label for="vault-email">Owner email</label><input id="vault-email" type="email" autocomplete="email" value="${esc(email)}" /></div>
           ${auth.canRemember?.() ? `<p class="footnote"><label><input id="vault-remember" type="checkbox" ${remember ? "checked" : ""} /> Remember me on this device</label><br />Use only on a trusted personal device.</p>` : ""}
@@ -114,6 +117,29 @@ export function mountVaultSettings(box, { el, esc, data, reload = () => location
     box.querySelector('[data-act="refresh"]')?.addEventListener("click", async () => { await data.refreshNow(); draw(); });
     box.querySelector('[data-act="signout"]')?.addEventListener("click", async () => { remember = false; await auth.signOut(); draw(); });
     box.querySelector('[data-act="report"]')?.addEventListener("click", () => renderReport(box.querySelector("[data-report]"), data.report, { el, esc }));
+    box.querySelector('[data-act="discovery-preview"]')?.addEventListener("click",async ev=>{
+      const button=ev.currentTarget,host=box.querySelector("[data-discovery-preview]"),view=data.view,epoch=auth.epoch();
+      if(!auth.isSignedIn()||view?.sections?.timeline!=="lde"){host.textContent="The full listening timeline must finish loading first.";return;}
+      const current=()=>host.isConnected&&auth.isSignedIn()&&auth.epoch()===epoch&&data.view===view;
+      button.disabled=true;host.textContent="Checking the public concert catalogue…";
+      try{
+        const readPublic=async name=>{
+          const response=await fetch(new URL("../../data/"+name,import.meta.url),{cache:"no-cache",credentials:"omit",signal:AbortSignal.timeout(20000)});
+          if(!response.ok)throw Error("catalogue_unavailable");
+          return response.json();
+        };
+        const [catalogue,config,legacy]=await Promise.all([readPublic("neutral-concert-catalogue.json"),readPublic("config.json"),readPublic("recommendations.json")]);
+        if(!current()){if(host.isConnected)host.textContent="Listening data changed. Run the check again.";return;}
+        const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Amsterdam",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+        const result=rankVaultCatalogue({catalogue,config,today,series:view.timeseries});
+        const old=(legacy.concerts||[]).filter(c=>(c.endDate||c.date)>=today);
+        const overlap=result.events.filter(c=>old.some(o=>sameSearchConcert(c,o))).length;
+        host.replaceChildren(el(`<p class="footnote">${result.totalArtists} artists read · ${result.eligibleArtists} eligible · ${result.scanned} catalogue events · ${result.events.length} fresh matches · ${overlap} overlap with current recommendations.</p>`),
+          el(`<p class="footnote">${result.complete?"Catalogue complete":"Catalogue still building; results are incomplete."} ${result.stale} stale entries excluded. Checked ${esc(result.generatedAt)}.</p>`));
+        for(const c of result.events.slice(0,10))host.appendChild(el(`<p class="footnote"><b>${esc(c.festivalName||c.artist)}</b> · ${esc(c.date)} · ${esc(c.city)}</p>`));
+      }catch{if(current())host.textContent="The new catalogue is not available yet. Try again after the daily scan.";}
+      finally{if(button.isConnected)button.disabled=false;}
+    });
   };
   draw();
 }

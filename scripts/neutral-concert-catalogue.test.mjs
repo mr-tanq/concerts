@@ -104,3 +104,19 @@ test("transient failure retains stale evidence; confirmed different date suppres
   assert.equal(moved.events.length,0);
   assert.equal(moved.details["1"],undefined);
 });
+
+test("changed public agenda title triggers re-verification even inside the TTL",async()=>{
+  const first=await collectNeutralPodium({...opts,maxDetailRequests:1,fetcher:async()=>detail("1")});
+  const entries={"2027-04-15":{...opts.dayCacheEntries["2027-04-15"],candidates:[{...row("1"),rawTitle:"Synthetic changed"}]}};
+  const second=await collectNeutralPodium({...opts,dayCacheEntries:entries,details:first.details,
+    maxDetailRequests:1,fetcher:async()=>detail("changed")});
+  assert.equal(second.stats.requests,1);
+  assert.deepEqual(second.events[0].lineup,["Synthetic changed"]);
+});
+test("confirmed cancelled events are not published and cancellation is cached",async()=>{
+  const first=await collectNeutralPodium({...opts,maxDetailRequests:1,fetcher:async()=>detail("1")+"<h1>Concert afgelast</h1>"});
+  assert.equal(first.events.length,0);assert.equal(first.stats.cancelled,1);
+  const second=await collectNeutralPodium({...opts,details:first.details,maxDetailRequests:0,fetcher:async()=>assert.fail()});
+  assert.equal(second.events.length,0);assert.equal(second.stats.cancelled,1);
+  assert.equal(second.stats.reused,1);
+});
