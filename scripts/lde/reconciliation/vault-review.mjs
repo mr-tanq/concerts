@@ -23,6 +23,7 @@ export function vaultSnapshotSql(ownerId) {
       on b.id=os.active_build_id and b.owner_id=os.owner_id
     where os.owner_id='${ownerId}'::uuid and not os.needs_rebuild
       and b.status='active' and b.matcher_version='m0' and b.qualifier_version='q1'
+      and b.input_fingerprint=lde._fingerprint(os.owner_id,'m0','q1')
   ), selected as materialized (
     select o.id::text as id,o.owner_id::text as "ownerId",
       o.source_kind::text as source,o.content::text as content,
