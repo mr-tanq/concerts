@@ -66,6 +66,13 @@ test("canonical history: durable owner-reviewed recording identities, stale evid
     assert.match(err(approve("0","stale",from,to,h)),/lde_identity_revision_conflict/);
     assert.match(err(approve(event.revision,"cycle",to,from,hash(to,from))),/lde_identity_occupied/);
     assert.deepEqual(summary(event.revision),changed);
+    const artistCounts=q("select jsonb_object_agg(k,n) from (select ar.norm_key k,count(*) n "+
+      "from lde._canonical_review_rows("+lit(A)+","+lit(snap().fingerprint)+",0,"+event.revision+") x "+
+      "join lde.recordings r on r.id=x.recording_id join lde.artists ar on ar.id=r.artist_id "+
+      "where x.qualification in ('qualified','source_asserted') and x.flags & 34=0 group by ar.norm_key) z;",true);
+    assert.deepEqual(artistCounts,{"synthetic main":3,"synthetic conflict":1});
+    // Two actual observations mapped to one recording still count as two
+    // plays: identity decisions alone never deduplicate listening events.
     // New play of exactly the same raw source track does not change identity
     // evidence; the canonical mapping survives a fresh m0 build.
     a.importAll([lf("repeat","Synthetic Alias","Synthetic Song",{
