@@ -5,7 +5,9 @@ import { readFile } from "node:fs/promises";
 import { performance } from "node:perf_hooks";
 import { setTimeout as sleep } from "node:timers/promises";
 import { concertSearchEnd } from "../js/concert-search-window.js";
-import { collectNeutralCatalogue } from "./lib/neutral-concert-catalogue.mjs";
+import { collectNeutralCatalogue, collectNeutralPodium } from "./lib/neutral-concert-catalogue.mjs";
+import { OFFICIAL_FESTIVAL_EDITIONS } from "./sources/official-festivals.mjs";
+import { pathToFileURL } from "node:url";
 
 const ROOT = new URL("../",import.meta.url);
 const DAY = 86400000;
@@ -94,25 +96,39 @@ export async function benchmark({entries,startDate,endDate,now=Date.now(),live=f
       "The live sample is small and not representative of the entire catalogue."]};
   if(!live)return base;
   const festivalCache={},officialCache={},coldFetch=boundedFetchers({enabled:true,fetchImpl});
-  const args={dayCacheEntries:sample,startDate,endDate,countries:["NL","BE"],now,
-    maxDetailRequests:caps.podiuminfo,festivalCache,officialCache,pause:async()=>{}};
+  const args={dayCacheEntries:sample,startDate,endDate,countries:["NL","BE"],now};
+  // Give Festivalinfo a short window so the request budget is not consumed
+  // solely by monthly indexes; prefer a known upcoming official edition.
+  const edition=OFFICIAL_FESTIVAL_EDITIONS.find(e=>e.endDate>=startDate&&e.date<=endDate);
+  const festivalStart=edition && edition.date>startDate ? edition.date.slice(0,7)+"-01" : startDate;
+  const fs=festivalStart<startDate?startDate:festivalStart;
+  const candidateEnd=concertSearchEnd(fs,{lookaheadMonths:2});
+  const fe=candidateEnd>endDate?endDate:candidateEnd;
+  const festivalArgs={dayCacheEntries:{},startDate:fs,endDate:fe,countries:["NL","BE"],now,
+    maxDetailRequests:0,festivalCache,officialCache,pause:async()=>{}};
+  const run=async (network,details,budget)=>{
+    const podium=await collectNeutralPodium({...args,details,maxDetailRequests:budget,fetcher:network.podiumFetcher});
+    const festivals=await collectNeutralCatalogue({...festivalArgs,...network});
+    return {events:[...podium.events,...festivals.events],neutralDetails:podium.details,
+      coverage:{...festivals.coverage,podiuminfo:podium.stats}};
+  };
   const started=performance.now();
-  const cold=await collectNeutralCatalogue({...args,...coldFetch});
+  const cold=await run(coldFetch,{},caps.podiuminfo);
   const coldMs=Math.round(performance.now()-started);
   // Warm pass is strictly offline. A blocked request means a cache miss;
   // it is not reported as a successful refresh.
   const warmFetch=boundedFetchers({enabled:false,fetchImpl});
   const warmStart=performance.now();
-  const warm=await collectNeutralCatalogue({...args,...warmFetch,details:cold.neutralDetails,maxDetailRequests:0});
+  const warm=await run(warmFetch,cold.neutralDetails,0);
   const summarize=(r,network,elapsedMs)=>({elapsedMs,network:network.stats,
     eventCounts:Object.fromEntries(Object.keys(caps).map(k=>[k,r.events.filter(e=>e.source===k).length])),
     coverage:r.coverage,publicEventBytes:Buffer.byteLength(JSON.stringify(r.events))});
-  return {...base,cold:summarize(cold,coldFetch,coldMs),
+  return {...base,festivalSampleWindow:{startDate:fs,endDate:fe},cold:summarize(cold,coldFetch,coldMs),
     warm:summarize(warm,warmFetch,Math.round(performance.now()-warmStart)),
     neutralDetailCacheBytes:Buffer.byteLength(JSON.stringify(cold.neutralDetails))};
 }
 
-if(process.argv[1] && import.meta.url===new URL("file://"+process.argv[1]).href){
+if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
   const data=await read("data/podiuminfo-day-cache.json"),config=await read("data/config.json");
   const now=Date.now(),startDate=dateAt(now),endDate=concertSearchEnd(startDate,config.discovery);
   const report=await benchmark({entries:data.entries,startDate,endDate,now,live:process.argv.includes("--live")});
