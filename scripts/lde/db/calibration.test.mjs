@@ -116,7 +116,7 @@ test("LDE.3c strict calibration is read-only and owner scoped", {skip:skipUnless
   // SQL caller bypassed the local adapter.
   const forged=approveSql.replace(`${pair.lastfmId}::bigint,null)`,`${foreign}::bigint,null)`).replace("'db-a'","'foreign-attempt'");
   // Use the current revision rather than triggering the revision guard first.
-  const forgedCurrent=forged.replace(`'m1-reference-v2',0::bigint`,`'m1-reference-v2',${saved.revision}::bigint`);
+  const forgedCurrent=forged.replace(`'m1-reference-v3',0::bigint`,`'m1-reference-v3',${saved.revision}::bigint`);
   assert.match(c.sqlError(forgedCurrent,{db}),/lde_matcher_invalid_pair/);
   const reversal={id:"db-r",action:"revoke",approvalId:"db-a"};
   c.sql(appendReviewSql(snap,A,saved,reversal),{db,json:true});
