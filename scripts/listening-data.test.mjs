@@ -314,3 +314,18 @@ test("parity is never claimed before reconciliation; unlike sources are not comp
   const empty = compareListening(snap, { state: "empty", identity: null, quality: {} });
   assert.equal(empty.overall, "unavailable");
 });
+
+test("vault-only mode never displays archived counts or timeline on cold start/failure",async()=>{
+  const {identity,timeseries}=snapshotFixture();
+  const snapshot=snapshotDataset(identity,timeseries);
+  const empty=selfView(snapshot,null,{vaultOnly:true});
+  assert.equal(empty.identity,null);assert.equal(empty.timeseries,null);
+  assert.ok(Object.values(empty.sections).every(s=>s==="unavailable"));
+  const ds=await createLdeProvider({client:vaultClient(),isSignedIn:signedIn}).load();
+  const partial=selfView(snapshot,ds,{vaultOnly:true});
+  assert.equal(partial.source,"lde");assert.equal(partial.identity.meta.source,"lde");
+  assert.equal(partial.timeseries,null);assert.equal(partial.sections.timeline,"unavailable");
+  const ctl=createListeningDataController({mode:"lde",provider:{load:async()=>{throw Error("offline")}},vaultOnly:true});
+  ctl.setSnapshot(identity,timeseries);await ctl.refresh();
+  assert.equal(ctl.view.source,"unavailable");assert.equal(ctl.view.identity,null);
+});
