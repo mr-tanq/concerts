@@ -29,7 +29,7 @@ const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Satur
 
 export const SOURCE_NAME = Object.freeze({
   spotify_extended: "Spotify history",
-  lastfm_export: "Last.fm",
+  lastfm_export: "Imported history",
   companion: "Companion",
   manual: "Manual",
 });
