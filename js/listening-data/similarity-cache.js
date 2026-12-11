@@ -14,8 +14,10 @@ export function normalizeSimilarityEntry(entry,now=Date.now()){
  if(!Number.isFinite(fetched)||fetched>now)throw Error("invalid_similarity_timestamp");
  const edges=new Map();
  for(const e of entry.edges){
-  if(e?.source!==entry.source||!validId(entry.source,e.sourceArtistId)||!key(e.artist)||
-     key(e.artist)===key(entry.seed)||e.sourceArtistId===entry.seedId)continue;
+  if(e?.source!==entry.source||!validId(entry.source,e.sourceArtistId)||!key(e.artist))throw Error("invalid_similarity_edge");
+  if(key(e.artist)===key(entry.seed)||e.sourceArtistId===entry.seedId)continue;
+  const previous=edges.get(e.sourceArtistId);
+  if(previous&&key(previous.artist)!==key(e.artist))throw Error("conflicting_similarity_identity");
   edges.set(e.sourceArtistId,{artist:e.artist,source:entry.source,sourceArtistId:e.sourceArtistId});
  }
  return {seed:entry.seed,seedId:entry.seedId,source:entry.source,state:"ok",fetchedAt:new Date(fetched).toISOString(),edges:[...edges.values()]};
