@@ -908,10 +908,13 @@ function mountSelfHistory(selfPanel) {
   if (ldeMode === "off") return;
   if (!selfHistoryRoot) {
     selfHistoryRoot = el(`<section id="self-history-root" class="history" aria-labelledby="history-heading"></section>`);
-    Promise.all([import("./listening-data/app-bridge.js"), loadHistoryArtwork()])
-      .then(([{ mountListeningHistory }, artwork]) => {
+    Promise.all([import("./listening-data/app-bridge.js"), loadHistoryArtwork(), import("./artwork-lookup.js")])
+      .then(([{ mountListeningHistory }, artwork, lookup]) => {
         historyArtwork = artwork;
-        mountListeningHistory(selfHistoryRoot, { el, esc, artworkFor: localHistoryArtwork, playSong });
+        // Covers missing from the bundled set come from the public catalogues
+        // (iTunes, then MusicBrainz / Cover Art Archive), as in Wrapped and Mirror.
+        const coverFor = ({ artist, album, track }) => (album ? lookup.findAlbumArtwork({ artist, album }) : lookup.findArtwork({ artist, track }));
+        mountListeningHistory(selfHistoryRoot, { el, esc, artworkFor: localHistoryArtwork, coverFor, playSong });
       })
       .catch(() => { selfHistoryRoot.innerHTML = ""; });
   }

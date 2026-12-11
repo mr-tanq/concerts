@@ -41,6 +41,6 @@ test("Recently played rows play through the injected playSong", () => {
   assert.match(h, /playSong = null/);
   assert.match(h, /playSong\(r\.dataset\.playTrack, r\.dataset\.playArtist\)/);
   assert.doesNotMatch(h, /spotify\.com/);
-  assert.match(read("js/listening-data/app-bridge.js"), /mountHistoryView\(root, \{ el, esc, artworkFor, playSong,/);
-  assert.match(read("js/app.js"), /mountListeningHistory\(selfHistoryRoot, \{ el, esc, artworkFor: localHistoryArtwork, playSong \}\)/);
+  assert.match(read("js/listening-data/app-bridge.js"), /mountHistoryView\(root, \{ el, esc, artworkFor, coverFor, playSong,/);
+  assert.match(read("js/app.js"), /mountListeningHistory\(selfHistoryRoot, \{ el, esc, artworkFor: localHistoryArtwork, coverFor, playSong \}\)/);
 });
