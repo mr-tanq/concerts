@@ -6,8 +6,8 @@ import {normalizeArtistKey} from "../js/listening-data/provider.js";
 const cases=[
   {seed:"Moonspell",targets:["Amorphis","Insomnium","Unto Others"]},
   {seed:"Sólstafir",targets:["Amorphis","Insomnium","Unto Others"]},
-  {seed:"MONO",targets:["Alcest"]},
-  {seed:"Ólafur Arnalds",targets:["Joep Beving"]}
+  {seed:"MONO",mbid:"ffe02aed-ef7e-4736-a186-c2f1dd55ce8d",targets:["Alcest"]},
+  {seed:"Ólafur Arnalds",mbid:"6655955b-1c1e-4bcb-84e4-81bcd9efab30",targets:["Joep Beving"]}
 ];
 const hosts=new Set(["musicbrainz.org","api.listenbrainz.org","api.deezer.com"]);
 const blocked=new Set();let last=0;
@@ -28,14 +28,16 @@ async function get(url){
   if(body?.error)throw Error("provider_error");
   return body;
 }
-async function provider(seed,kind){
+async function provider(seed,kind,reviewedMbid){
   let stage="identity";
   try{
     const mb=kind==="listenbrainz",search=new URL(mb?"https://musicbrainz.org/ws/2/artist/":"https://api.deezer.com/search/artist");
     if(mb){search.searchParams.set("query",'artist:"'+seed.replace(/["\\]/g,"")+'"');search.searchParams.set("fmt","json");search.searchParams.set("limit","100");}
     else{search.searchParams.set("q",seed);search.searchParams.set("limit","100");}
-    const body=await get(search);
-    const identity=mb?exactMusicBrainzArtist(body,seed):exactDeezerArtist(body,seed);
+    // The reviewed MBIDs are for these explicit public fixtures only.
+    // Never auto-assign an ambiguous name from private listening history.
+    const body=mb&&reviewedMbid?null:await get(search);
+    const identity=mb&&reviewedMbid?{state:"ok",id:reviewedMbid,name:seed}:mb?exactMusicBrainzArtist(body,seed):exactDeezerArtist(body,seed);
     if(identity.state!=="ok")return {state:identity.state,stage,edges:[]};
     stage="similarity";
     const url=new URL(mb?"https://api.listenbrainz.org/1/lb-radio/artist/"+identity.id:"https://api.deezer.com/artist/"+identity.id+"/related");
@@ -49,7 +51,7 @@ const report=[];
 for(const c of cases){
   const results={};
   for(const kind of ["listenbrainz","deezer"]){
-    const r=await provider(c.seed,kind),found=new Set(r.edges.map(e=>normalizeArtistKey(e.artist)));
+    const r=await provider(c.seed,kind,c.mbid),found=new Set(r.edges.map(e=>normalizeArtistKey(e.artist)));
     results[kind]={state:r.state,stage:r.stage,error:r.error,count:r.edges.length,
       targets:Object.fromEntries(c.targets.map(t=>[t,found.has(normalizeArtistKey(t))]))};
   }
