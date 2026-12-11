@@ -36,6 +36,15 @@ export function deviceTimeZone() {
   try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch { return "UTC"; }
 }
 
+/** A catalogue cover the app looked up: https on Apple's artwork hosts or the Cover Art Archive only. */
+export function isCatalogueCover(url) {
+  try {
+    const u = new URL(String(url));
+    return u.protocol === "https:" && !u.username && !u.password && !u.port
+      && (/^is\d{1,2}-ssl\.mzstatic\.com$/.test(u.hostname) || u.hostname === "coverartarchive.org");
+  } catch { return false; }
+}
+
 /** Resolve only raster images under this installation's bundled assets directory. */
 export function isLocalImage(url, base) {
   if (typeof url !== "string" || !url || !base || url.length > 2048 || /^[\s\\/]*[\\/]{2}/.test(url)) return false;
@@ -70,7 +79,7 @@ export function dayTitle(day, tz, now = Date.now()) {
   return day === yesterday ? "Yesterday" : DAY_FMT.format(new Date(`${day}T00:00:00Z`));
 }
 
-export function mountListeningHistory(root, { el, esc, client, auth, artworkFor = () => ({}), playSong = null, timezone = deviceTimeZone(), now = () => Date.now(),
+export function mountListeningHistory(root, { el, esc, client, auth, artworkFor = () => ({}), coverFor = null, playSong = null, timezone = deviceTimeZone(), now = () => Date.now(),
   doc = globalThis.document, base = doc?.baseURI }) {
   let tz = timezone;
   let items = [];
@@ -137,13 +146,46 @@ export function mountListeningHistory(root, { el, esc, client, auth, artworkFor 
     let covers;
     try { covers = artworkFor({ artist: it.artist ?? null, album: it.album ?? null }); } catch { /* use the monogram */ }
     const local = (url) => isLocalImage(url, base) ? new URL(url, base).href : null;
-    const cover = local(covers?.album);
+    const q = catalogueQuery(it);
+    const looked = q ? catalogue.get(coverKey(q)) : null;
+    const cover = local(covers?.album) || (isCatalogueCover(looked) ? looked : null);
     const artist = local(covers?.artist);
     const url = cover || artist;
     const fallback = cover && artist !== cover ? artist : null;
     const letter = esc((Array.from((it.artist || it.track || "").trim())[0] || "?").toUpperCase());
-    return `<span class="history-art" aria-hidden="true"><span class="history-mono">${letter}</span>${url
+    // No cover here yet: ask the app's catalogue lookup (coverFor) once per song.
+    const ask = !cover && q
+      ? ` data-cover-artist="${esc(q.artist)}"${q.album ? ` data-cover-album="${esc(q.album)}"` : ` data-cover-track="${esc(q.track)}"`}` : "";
+    return `<span class="history-art" aria-hidden="true"${ask}><span class="history-mono">${letter}</span>${url
       ? `<img src="${esc(url)}"${fallback ? ` data-fallback="${esc(fallback)}"` : ""} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : ""}</span>`;
+  }
+
+  // Covers from the public catalogues, through the injected coverFor; kept in memory only.
+  const catalogue = new Map();
+  const coverKey = (q) => [q.artist, q.album || "", q.track || ""].join("\u0000").toLowerCase();
+  function catalogueQuery(it) {
+    if (typeof coverFor !== "function" || !it.artist || !(it.album || it.track)) return null;
+    return it.album ? { artist: it.artist, album: it.album } : { artist: it.artist, track: it.track };
+  }
+  function upgradeCovers() {
+    for (const span of root.querySelectorAll?.(".history-art[data-cover-artist]") || []) {
+      const d = span.dataset;
+      const q = d.coverAlbum ? { artist: d.coverArtist, album: d.coverAlbum } : { artist: d.coverArtist, track: d.coverTrack };
+      const key = coverKey(q);
+      span.removeAttribute("data-cover-artist");
+      const known = catalogue.get(key);
+      const found = catalogue.has(key) && !(known instanceof Promise) ? Promise.resolve(known)
+        : known || Promise.resolve().then(() => coverFor(q)).then((url) => (isCatalogueCover(url) ? url : null), () => null);
+      if (!catalogue.has(key)) catalogue.set(key, found);
+      found.then((url) => {
+        catalogue.set(key, url);
+        if (!url || !span.isConnected) return;
+        const img = doc.createElement("img");
+        img.alt = ""; img.decoding = "async"; img.referrerPolicy = "no-referrer";
+        img.addEventListener("load", () => { if (!span.isConnected) return; span.querySelector("img")?.remove(); span.appendChild(img); });
+        img.src = url;
+      });
+    }
   }
 
   function row(it, timeFormat) {
@@ -203,6 +245,7 @@ export function mountListeningHistory(root, { el, esc, client, auth, artworkFor 
           : message ? `<button type="button" class="life-page" data-act="refresh">Refresh</button>` : ""}
       </div>
     </div>`));
+    upgradeCovers();
     if (restore) (root.querySelector?.(restore) || root.querySelector?.("#history-heading"))?.focus({ preventScroll: !focus });
   }
 

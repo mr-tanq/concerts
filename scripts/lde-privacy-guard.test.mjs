@@ -308,7 +308,11 @@ test("the listening history view reads only through the owner client and makes n
   assert.match(fn, /thumbnail\(historyArtwork\?\.albums\?\.\[key\]\?\.\[release\]\)/);
   assert.match(fn, /thumbnail\(historyArtwork\?\.artists\?\.\[key\]\) \|\| bundledArtistPhoto\(key\) \|\| artistImages\.get\(key\)/);
   assert.match(app, /fetch\("data\/history-artwork\.json", \{/);
-  assert.match(app, /mountListeningHistory\(selfHistoryRoot, \{ el, esc, artworkFor: localHistoryArtwork, playSong \}\)/);
+  assert.match(app, /mountListeningHistory\(selfHistoryRoot, \{ el, esc, artworkFor: localHistoryArtwork, coverFor, playSong \}\)/);
+  // Covers missing from the bundled set: only through the injected catalogue lookup,
+  // only from Apple's artwork hosts or the Cover Art Archive, kept in memory only.
+  assert.match(t, /coverFor\(q\)\)\.then\(\(url\) => \(isCatalogueCover\(url\) \? url : null\)/);
+  assert.match(t, /\/\^is\\d\{1,2\}-ssl\\\.mzstatic\\\.com\$\/\.test\(u\.hostname\) \|\| u\.hostname === "coverartarchive\.org"/);
 });
 
 // ---------------------------------------------------------------------
