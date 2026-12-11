@@ -566,7 +566,7 @@ export function storyDuration(words) {
  * @param {{ el: Function, esc: Function, client: { wrapped: Function, coverage: Function }, auth: { isSignedIn(): boolean, onChange(fn): () => void },
  *           artworkFor?: Function, now?: () => number, doc?: Document, base?: string, win?: Window }} deps
  */
-export function mountWrapped(root, { esc, client, auth, artworkFor = () => ({}), coverFor = null, songFor = null, countryFor = null, home = null,
+export function mountWrapped(root, { esc, client, auth, artworkFor = () => ({}), coverFor = null, songFor = null, playSong = null, countryFor = null, home = null,
   live = () => null, now = () => Date.now(), doc = globalThis.document, base = doc?.baseURI, win = globalThis.window, lookupWait = LOOKUP_WAIT }) {
   let state = { phase: "idle", years: [], coverage: null, projection: null, timezone: "UTC", error: null };
   let gen = 0;
@@ -776,7 +776,7 @@ export function mountWrapped(root, { esc, client, auth, artworkFor = () => ({}),
 
   async function open(year, trigger) {
     if (player) player.close({ restore: false });
-    const shell = createPlayer({ esc, doc, win, year, artworkFor, coverFor, songFor, base,
+    const shell = createPlayer({ esc, doc, win, year, artworkFor, coverFor, songFor, playSong, base,
       onClose: (restore) => { if (player === shell) player = null; if (restore) trigger?.focus?.({ preventScroll: true }); },
       onYear: (y) => open(y, trigger) });
     player = shell;
@@ -820,7 +820,7 @@ export function mountWrapped(root, { esc, client, auth, artworkFor = () => ({}),
 // ---------------------------------------------------------------------------
 // The full-screen player
 // ---------------------------------------------------------------------------
-function createPlayer({ esc, doc, win, year, artworkFor, coverFor = null, songFor = null, base, onClose, onYear }) {
+function createPlayer({ esc, doc, win, year, artworkFor, coverFor = null, songFor = null, playSong = null, base, onClose, onYear }) {
   const reduced = !!win?.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
   const node = doc.createElement("div");
   node.className = `wr-player is-loading wr-inks-${inkSet(year)}`;
@@ -837,6 +837,7 @@ function createPlayer({ esc, doc, win, year, artworkFor, coverFor = null, songFo
     <div class="wr-top">
       <span class="wr-top-year">${year === "all" ? "All years" : esc(String(year))}</span>
       <span class="wr-top-label" aria-live="polite"></span>
+      ${typeof playSong === "function" ? `<button type="button" class="wr-icon wr-play" data-wr="play" hidden aria-label="Play on Spotify"><span class="wr-i-play"></span></button>` : ""}
       ${typeof songFor === "function" ? `<button type="button" class="wr-icon wr-sound" data-wr="sound" aria-pressed="false" aria-label="Sound off. Play song previews"><span class="wr-i-sound"></span></button>` : ""}
       <button type="button" class="wr-icon" data-wr="pause" aria-label="Pause"><span class="wr-i-pause"></span></button>
       <button type="button" class="wr-icon" data-wr="close" aria-label="Close"><span class="wr-i-close"></span></button>
@@ -884,6 +885,22 @@ function createPlayer({ esc, doc, win, year, artworkFor, coverFor = null, songFo
     if (h) audio.pause();
     else if (soundOn) audio.play()?.catch?.(() => {});
   }
+  // ---- play on Spotify: the story's own song, through the app's injected playSong ----
+  const playBtn = node.querySelector('[data-wr="play"]');
+  function syncPlay() {
+    if (!playBtn) return;
+    const q = deck ? soundOf(deck.stories[index]) : null;
+    playBtn.hidden = !q;
+    playBtn.setAttribute("aria-label", q ? `Play ${q.track} on Spotify` : "Play on Spotify");
+  }
+  function playOnSpotify() {
+    const q = deck ? soundOf(deck.stories[index]) : null;
+    if (!q || typeof playSong !== "function") return;
+    if (soundOn) setSound(false);
+    setPaused(true);
+    playSong(q.track, q.artist);
+  }
+
   /** Play the current story's song, if it has one and a preview is found; otherwise silence. */
   function syncSound() {
     const q = soundOn && deck ? soundOf(deck.stories[index]) : null;
@@ -1025,6 +1042,7 @@ function createPlayer({ esc, doc, win, year, artworkFor, coverFor = null, songFo
     remaining = duration;
     schedule();
     syncSound();
+    syncPlay();
   }
 
   function play(d) {
@@ -1080,6 +1098,7 @@ function createPlayer({ esc, doc, win, year, artworkFor, coverFor = null, songFo
     if (act === "close") close();
     else if (act === "pause") setPaused(!paused);
     else if (act === "sound") setSound(!soundOn);
+    else if (act === "play") playOnSpotify();
     else if (act === "next") { if (deck && index >= deck.stories.length - 1) return; node.classList.remove("has-hint"); go(index + 1); }
     else if (act === "prev") go(index - 1);
     else if (act === "replay") go(0);

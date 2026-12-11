@@ -3540,3 +3540,14 @@ details.season-overview .season-chart { border-top: 0; margin-top: 10px; padding
 }
 .warmup-spotify { gap:8px; background:none; border:0; color:inherit; cursor:pointer; padding:0; }
 .warmup-spotify:disabled { opacity:.5; cursor:default; }
+
+/* Songs that play on Spotify when tapped (js/spotify-play.js) */
+.is-playable { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: opacity 0.2s var(--ease); }
+.is-playable:active { opacity: 0.55; }
+.is-playable:focus-visible { outline: 2px solid var(--bone); outline-offset: 2px; border-radius: 4px; }
+.recent-row.is-playable::after, .setlist-songs li.is-playable::after {
+  content: "\25B6"; margin-left: auto; align-self: center; padding-left: 10px;
+  font-size: 10px; color: var(--bone-faint);
+}
+.play-note { gap: 12px; width: max-content; max-width: calc(100vw - 32px); }
+.play-note a { color: var(--bone); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }

@@ -122,6 +122,8 @@ html.wr-open, html.wr-open body { overflow: hidden; overscroll-behavior: none; }
 .wr-top-label { flex: 1; font: 600 var(--fs-label) var(--mono); letter-spacing: .12em; opacity: .7; white-space: pre; }
 .wr-icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; color: inherit; }
 .wr-icon:focus-visible { outline: 2px solid var(--fg); outline-offset: -4px; }
+.wr-icon[hidden] { display: none; }
+.wr-i-play { width: 0; height: 0; display: block; margin-left: 3px; border-left: 13px solid var(--fg); border-top: 8px solid transparent; border-bottom: 8px solid transparent; }
 .wr-i-close, .wr-i-pause, .wr-i-play { position: relative; width: 16px; height: 16px; display: block; }
 .wr-i-close::before, .wr-i-close::after { content: ""; position: absolute; left: 7px; top: -1px; width: 2.5px; height: 18px; background: var(--fg); transform: rotate(45deg); }
 .wr-i-close::after { transform: rotate(-45deg); }

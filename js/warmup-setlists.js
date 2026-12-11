@@ -3,6 +3,7 @@ import {requestWarmupSetlist} from './warmup-setlist-request.js?v=festival-disco
 import {getGithubConfig,getFile} from './github-api.js';
 import {buildSetlistGuide} from './setlist-prediction.js?v=setlist-guide-20261111';
 import {playlistTrackNames,createSetlistPlaylist} from './warmup-spotify-playlist.js';
+import {makePlayable} from './spotify-play.js';
 let snapshot,snapshotAt=0;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Amsterdam',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
@@ -46,7 +47,7 @@ export function mountWarmupSetlist(host,concert,artist,archive) {
       for(const [heading,songs]of sections) {
         if(!songs.length)continue;
         html+='<div class="setlist-block"><p class="setlist-name">'+esc(heading)+'</p><ul class="setlist-evidence">';
-        for(const song of songs)html+='<li><span>'+esc(song.name)+'</span><span class="setlist-evidence-count">'+(guide.showCount===1?'1 reference':esc(song.observed))+'</span></li>';
+        for(const song of songs)html+='<li data-song="'+esc(song.name)+'"><span>'+esc(song.name)+'</span><span class="setlist-evidence-count">'+(guide.showCount===1?'1 reference':esc(song.observed))+'</span></li>';
         html+='</ul></div>';
       }
       html+='<details class="setlist-evidence-sources"><summary>Source concerts ('+guide.showCount+')</summary><ul>';
@@ -57,6 +58,7 @@ export function mountWarmupSetlist(host,concert,artist,archive) {
       }
       html+='</ul></details>';
       body.innerHTML=html;
+      body.querySelectorAll('li[data-song]').forEach(li=>makePlayable(li,li.dataset.song,artist));
     }
     refresh.hidden=false;
     body.querySelector('.warmup-spotify')?.remove();
