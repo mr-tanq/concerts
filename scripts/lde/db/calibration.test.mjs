@@ -96,6 +96,26 @@ test("LDE.3c strict calibration is read-only and owner scoped", {skip:skipUnless
   assert.deepEqual(first.ledger,empty);
   const approval={id:"db-a",action:"approve",companionId:pair.companionId,lastfmId:pair.lastfmId};
   const approveSql=appendReviewSql(snap,A,first,approval);
+  // B2c: PostgreSQL independently reproduces the adapter's snapshot/hash.
+  const snapshotExpr=`lde._matcher_review_snapshot(${lit(A)}::uuid)`;
+  assert.deepEqual(c.sql(`select ${snapshotExpr};`,{db,json:true}),snap);
+  assert.equal(c.sql(`select lde._matcher_review_hash(${snapshotExpr});`,{db}),bound.fingerprint);
+  assert.match(c.sqlError(approveSql.replace(bound.fingerprint,"0".repeat(64)),{db}),/lde_matcher_stale_ledger/);
+  // Check all JS candidate classifications against independent SQL rules.
+  for(const candidate of initial.candidates){
+    const checked=c.sql(`select lde._matcher_review_candidate(${snapshotExpr},${candidate.companionId}::bigint,${candidate.lastfmId}::bigint);`,{db});
+    assert.equal(checked,candidate.category==="proposed_pair"?"t":"f");
+    if(candidate.category!=="proposed_pair"){
+      const invalid=approveSql.replace(`${pair.companionId}::bigint,${pair.lastfmId}::bigint,null)`,
+        `${candidate.companionId}::bigint,${candidate.lastfmId}::bigint,null)`);
+      assert.match(c.sqlError(invalid,{db}),/lde_matcher_invalid_candidate/);
+    }
+  }
+  for(const role of ["anon","authenticated","service_role"]){
+    for(const sig of ["_matcher_review_snapshot(uuid)","_matcher_review_hash(jsonb)","_matcher_review_candidate(jsonb,bigint,bigint)"])
+      assert.equal(c.sql(`select has_function_privilege('${role}','lde.${sig}','execute')`,{db}),"f");
+  }
+  assert.equal(c.sql("select count(*) from lde.matcher_review_events",{db}),"0");
   const result=c.sql(approveSql,{db,json:true});
   const saved=load();
   assert.equal(saved.revision,result.revision);
@@ -139,4 +159,10 @@ test("LDE.3c strict calibration is read-only and owner scoped", {skip:skipUnless
   a.rollbackAll(lastfmBatch);
   assert.equal(c.sql("select count(*) from lde.matcher_review_events",{db}),"0");
   assert.equal(c.sql(`select count(*) from lde.observations where owner_id=${lit(B)}`,{db}),"1");
+  // Roll back only the rehearsal objects; the Vault and m0 remain usable.
+  c.loadFile("scripts/lde/reconciliation/review-ledger-prototype-rollback.sql",db);
+  assert.equal(c.sql("select to_regclass('lde.matcher_review_events') is null",{db}),"t");
+  assert.equal(c.sql("select to_regprocedure('lde._matcher_review_snapshot(uuid)') is null",{db}),"t");
+  a.rebuild();
+  b.rebuild();
 });
