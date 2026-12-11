@@ -50,7 +50,7 @@ export function selfView(snapshot, lde, { vaultOnly = false } = {}) {
   if (usable) {
     notes.push(...lde.quality.notes);
     if (Object.values(sections).includes(fallback))
-      notes.push(vaultOnly ? "The weekly listening series is unavailable. Stories and the timeline will appear when it is ready." :
+      notes.push(vaultOnly ? (lde.quality?.weekly?.state === "loading" ? "Loading the listening timeline." : "The weekly listening series is unavailable. Stories and the timeline will appear when it is ready.") :
         WEEKLY_FALLBACK_NOTE[lde.quality?.weekly?.state] || WEEKLY_FALLBACK_NOTE.unavailable);
   } else if (lde && FALLBACK_NOTE[lde.state]) {
     notes.push(vaultOnly ? "Listening statistics are unavailable from the vault right now." : FALLBACK_NOTE[lde.state]);
@@ -101,12 +101,35 @@ export function createListeningDataController({ mode, provider, auth, vaultOnly 
       if (mode === "off" || !snapshot) return view;
       const mine = ++seq;
       let ds;
-      try { ds = await provider.load({ now: now() }); }
-      catch (e) { ds = { source: "lde", state: "error", error: e?.code || "error", capabilities: new Set(), quality: { notes: [] } }; }
+      let provisional = false;
+      const onProgress = vaultOnly && mode === "lde" ? (partial) => {
+        if (mine !== seq) return;
+        if (!partial) {
+          if (provisional) {
+            provisional = false;
+            view = null; lde = null; report = null;
+            onChange(null);
+          }
+          return;
+        }
+        // Avoid replacing a complete same-projection timeline on an ordinary refresh.
+        const hash = partial.quality?.provenance?.projectionHash;
+        if (view?.sections?.timeline === "lde" && hash &&
+            hash === lde?.quality?.provenance?.projectionHash) return;
+        const next = selfView(snapshot, partial, { vaultOnly });
+        if (next.source !== "lde") return;
+        if (view?.source === "lde" && lde?.quality?.provenance?.projectionHash === hash &&
+            lde?.quality?.weekly?.state === "loading") return;
+        provisional = true;
+        lde = partial; report = null; view = next;
+        onChange(view);
+      } : undefined;
+      try { ds = await provider.load({ now: now(), onProgress }); }
+      catch (e) { onProgress?.(null); ds = { source: "lde", state: "error", error: e?.code || "error", capabilities: new Set(), quality: { notes: [] } }; }
       if (mine !== seq) return view;      // signed out or refreshed again meanwhile
       // The owner session changed while reading (a new sign-in, even by the
       // same owner): nothing from the earlier session is shown or compared.
-      if (ds?.error === "superseded") return view;
+      if (ds?.error === "superseded") { onProgress?.(null); return view; }
       const fingerprint = (v, d) => v && JSON.stringify([v.sections, v.notes, d?.quality?.provenance?.projectionHash || null]);
       const before = fingerprint(view, lde);
       lde = ds;
