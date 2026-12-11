@@ -23,7 +23,7 @@ function session(c,db,name){
     child.once("error",e=>resolve({code:-1,stdout,stderr:String(e)}));
     child.once("close",code=>resolve({code,stdout,stderr}));
   });
-  return {child,done,output:()=>stdout};
+  return {child,done};
 }
 async function waitFor(predicate){
   for(let i=0;i<150;i++){if(predicate())return;await delay(40);}
@@ -147,6 +147,8 @@ test("LDE.3c strict calibration is read-only and owner scoped", {skip:skipUnless
       assert.equal(c.sql(`select has_function_privilege('${role}','lde.${sig}','execute')`,{db}),"f");
   }
   assert.equal(c.sql("select count(*) from lde.matcher_review_events",{db}),"0");
+  assert.match(c.sqlError("begin; set local lde.capacity_stop_mb='1'; "+approveSql+" commit;",{db}),/lde_capacity_stop/);
+  assert.equal(c.sql("select count(*) from lde.matcher_review_events",{db}),"0");
   const result=c.sql(approveSql,{db,json:true});
   const saved=load();
   assert.equal(saved.revision,result.revision);
@@ -168,7 +170,7 @@ test("LDE.3c strict calibration is read-only and owner scoped", {skip:skipUnless
   const forgedCurrent=directApprovalSql(pair.companionId,foreign,saved.revision,"foreign-attempt");
   assert.match(c.sqlError(forgedCurrent,{db}),/lde_matcher_invalid_pair/);
   const reversal={id:"db-r",action:"revoke",approvalId:"db-a"};
-  c.sql(appendReviewSql(snap,A,saved,reversal),{db,json:true});
+  c.sql("begin; set local lde.capacity_stop_mb='1'; "+appendReviewSql(snap,A,saved,reversal)+" commit;",{db,json:true});
   const persistedUndo=load();
   assert.deepEqual(persistedUndo.ledger.events,[approval,reversal]);
   assert.deepEqual(replayVaultReview(snap,A,persistedUndo.ledger),initial);
@@ -180,8 +182,8 @@ test("LDE.3c strict calibration is read-only and owner scoped", {skip:skipUnless
   const writerA=session(c,db,"lde-review-race-a");
   let writerB;
   try {
-    writerA.child.stdin.write("begin;\nset local statement_timeout='20s';\n"+sqlA+"\n\\echo REVIEW_LOCKED\n");
-    await waitFor(()=>writerA.output().includes("REVIEW_LOCKED"));
+    writerA.child.stdin.write("begin;\nset local statement_timeout='20s';\n"+sqlA+"\n");
+    await waitFor(()=>c.sql("select count(*) from pg_stat_activity where application_name='lde-review-race-a' and state='idle in transaction' and query like '%lde._matcher_review_append%'",{db})==="1");
     writerB=session(c,db,"lde-review-race-b");
     writerB.child.stdin.end("begin;\nset local statement_timeout='20s';\n"+sqlB+"\ncommit;\n");
     await waitFor(()=>c.sql("select count(*) from pg_stat_activity where application_name='lde-review-race-b' and wait_event_type='Lock' and lower(wait_event)='advisory'",{db})==="1");
