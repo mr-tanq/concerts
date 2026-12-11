@@ -185,6 +185,21 @@ puts them next to the listening record, as an *Encore* right before the ending:
 | All years: your record, live | Your top ten artists of all time, and how many times you've seen each live |
 | All years: on stage, by country | As above, over the whole archive |
 
+Added on 11 December 2026:
+
+| Story | Content |
+|---|---|
+| The route | The year's cities in the order you went, as stops on a dotted line (not to scale; no distances are claimed) |
+| The song you waited for | From a night's setlist, the song you played most that year: "one of 8 songs that night. You played it 212 times this year." When the setlist has at least 8 songs, it also names the most-played song of theirs that wasn't on the night |
+| From the stage | A song from a night's setlist whose first play on record came 1–60 days after the show (at least 5 plays since). Shown only when the vault was recording in the show's month and the two months before, so "first" can't be a gap |
+| Next on the bill | The current year (and *All years*) ends with your planned shows after today, how many in the next twelve months, and how many with a ticket in hand |
+| All years: your room | The venue of most nights: nights, first and last visit, artists on its stage, the years |
+
+Setlists are setlist.fm's, and only `matchType: "exact"` is used: a setlist
+from another night of the tour never stands in for yours. Song titles match
+after dropping "(Live …)" and " - Remastered"-style tails. The yearly *Nights
+out* also names the venue of most nights when there was more than one there.
+
 Rules (tested):
 
 - Only shows on or before today count. A planned show is not a night out.

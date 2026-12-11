@@ -934,7 +934,7 @@ function mountSelfWrapped(selfPanel) {
 // The Year in Record's encore: the concert archive and artist origins this
 // app already shows (public site data), read when a deck opens.
 function wrappedLiveData() {
-  return { concerts: archiveConcerts, origins: archiveViewData?.originsData?.artists || {} };
+  return { concerts: archiveConcerts, origins: archiveViewData?.originsData?.artists || {}, setlists, planned: plannedConcerts };
 }
 
 async function loadHistoryArtwork() {

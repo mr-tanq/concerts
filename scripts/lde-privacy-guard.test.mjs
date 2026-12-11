@@ -379,6 +379,6 @@ test("Wrapped reads only through the owner client, stores nothing, and shows onl
   assert.match(fn, /import\("\.\/artwork-lookup\.js"\)/);
   // The encore gets the concert archive and artist origins the app already shows (public site data), nothing else.
   const liveFn = app.slice(app.indexOf("function wrappedLiveData("), app.indexOf("async function loadHistoryArtwork("));
-  assert.match(liveFn, /return \{ concerts: archiveConcerts, origins: archiveViewData\?\.originsData\?\.artists \|\| \{\} \};/);
+  assert.match(liveFn, /return \{ concerts: archiveConcerts, origins: archiveViewData\?\.originsData\?\.artists \|\| \{\}, setlists, planned: plannedConcerts \};/);
   assert.doesNotMatch(liveFn, /fetch|listening|ldeClient|localStorage/);
 });
