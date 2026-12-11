@@ -52,3 +52,9 @@ test("all three sources produce public records with no personalization",async()=
   assert.equal(result.events.length,4);
   assert.ok(result.events.every(e=>!("matchedTracked" in e)&&!("score" in e)&&!("match" in e)));
 });
+
+test("neutral collector supports the configured 18-month horizon without network access",async()=>{
+  const r=await collectNeutralPodium({...opts,startDate:"2026-12-11",endDate:"2028-06-11",dayCacheEntries:{},maxDetailRequests:0,fetcher:async()=>assert.fail()});
+  assert.equal(r.stats.days,549);assert.equal(r.stats.missingDays,549);assert.equal(r.stats.requests,0);
+  await assert.rejects(collectNeutralPodium({...opts,startDate:"2026-12-11",endDate:"2030-12-11",fetcher:async()=>assert.fail()}),/invalid_window/);
+});
