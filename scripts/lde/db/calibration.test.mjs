@@ -101,13 +101,21 @@ test("LDE.3c strict calibration is read-only and owner scoped", {skip:skipUnless
   assert.deepEqual(c.sql(`select ${snapshotExpr};`,{db,json:true}),snap);
   assert.equal(c.sql(`select lde._matcher_review_hash(${snapshotExpr});`,{db}),bound.fingerprint);
   assert.match(c.sqlError(approveSql.replace(bound.fingerprint,"0".repeat(64)),{db}),/lde_matcher_stale_ledger/);
+  // Construct deliberately invalid calls directly. Do not mutate formatted
+  // SQL with substring replacements: a line break between IDs can silently
+  // leave the valid approval unchanged.
+  const directApprovalSql=(companionId,lastfmId,revision=first.revision,eventId="invalid-attempt")=>
+    `select lde._matcher_review_append(
+      ${lit(A)}::uuid,${lit(bound.fingerprint)},${snap.buildId}::bigint,
+      ${lit(snap.buildFingerprint)},${lit(empty.version)},${revision}::bigint,
+      ${lit(eventId)},'approve',${companionId}::bigint,${lastfmId}::bigint,null);`;
   // Check all JS candidate classifications against independent SQL rules.
   for(const candidate of initial.candidates){
     const checked=c.sql(`select lde._matcher_review_candidate(${snapshotExpr},${candidate.companionId}::bigint,${candidate.lastfmId}::bigint);`,{db});
     assert.equal(checked,candidate.category==="proposed_pair"?"t":"f");
     if(candidate.category!=="proposed_pair"){
-      const invalid=approveSql.replace(`${pair.companionId}::bigint,${pair.lastfmId}::bigint,null)`,
-        `${candidate.companionId}::bigint,${candidate.lastfmId}::bigint,null)`);
+      const invalid=directApprovalSql(candidate.companionId,candidate.lastfmId);
+      assert.notEqual(invalid,approveSql);
       assert.match(c.sqlError(invalid,{db}),/lde_matcher_invalid_candidate/);
     }
   }
@@ -134,9 +142,7 @@ test("LDE.3c strict calibration is read-only and owner scoped", {skip:skipUnless
   const foreign=c.sql(`select id from lde.observations where owner_id=${lit(B)}`,{db});
   // Database independently rejects a foreign observation, even if a trusted
   // SQL caller bypassed the local adapter.
-  const forged=approveSql.replace(`${pair.lastfmId}::bigint,null)`,`${foreign}::bigint,null)`).replace("'db-a'","'foreign-attempt'");
-  // Use the current revision rather than triggering the revision guard first.
-  const forgedCurrent=forged.replace(`'m1-reference-v3',0::bigint`,`'m1-reference-v3',${saved.revision}::bigint`);
+  const forgedCurrent=directApprovalSql(pair.companionId,foreign,saved.revision,"foreign-attempt");
   assert.match(c.sqlError(forgedCurrent,{db}),/lde_matcher_invalid_pair/);
   const reversal={id:"db-r",action:"revoke",approvalId:"db-a"};
   c.sql(appendReviewSql(snap,A,saved,reversal),{db,json:true});
