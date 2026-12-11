@@ -9,7 +9,7 @@ const safeURL = value => {
   } catch { return null; }
 };
 
-export function supportChoices(concerts, today, counts = {}) {
+export function supportChoices(concerts, today, counts = {}, countsComplete = true) {
   const limit = new Date(`${today}T12:00:00Z`);
   limit.setUTCDate(limit.getUTCDate() + 60);
   const until = limit.toISOString().slice(0,10);
@@ -31,11 +31,12 @@ export function supportChoices(concerts, today, counts = {}) {
           /^(support|support act|voorprogramma|tba|special guest|unknown)$/.test(k) ||
           k === key(c.artist) || seen.has(k)) continue;
       seen.add(k);
-      choices.push({concert:c, name, plays:Number(counts[k]) || 0});
+      const known = counts && Object.hasOwn(counts, k);
+      choices.push({concert:c, name, plays:known ? Number(counts[k]) || 0 : countsComplete && counts ? 0 : null});
     }
   }
   return choices.sort((a,b) =>
-    a.plays - b.plays || a.concert.date.localeCompare(b.concert.date));
+    (a.plays === null ? Infinity : a.plays) - (b.plays === null ? Infinity : b.plays) || a.concert.date.localeCompare(b.concert.date));
 }
 
 export function shareText(c, dateLabel) {
@@ -111,9 +112,9 @@ export function bundledArtistPhoto(artistKey) {
 }
 
 export function mountSupportDiscovery(host, {
-  concerts, today, counts, imageFor, openConcert
+  concerts, today, counts, countsComplete, imageFor, openConcert
 }) {
-  const choices = supportChoices(concerts, today, counts);
+  const choices = supportChoices(concerts, today, counts, countsComplete);
   const el = (tag, className, textValue) => {
     const n = document.createElement(tag);
     if (className) n.className = className;
