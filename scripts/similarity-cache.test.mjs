@@ -21,3 +21,9 @@ test("private index excludes expired, unknown seeds, invalid future and fabricat
  assert.equal(freshSimilarityIndex([{...base,edges:[{artist:"Fake",source:"manual",sourceArtistId:"2"}]}],index,now).size,0);
  assert.equal(freshSimilarityIndex([base,{...base,edges:[]}],index,now).size,0);
 });
+
+test("malformed responses cannot overwrite valid evidence",()=>{
+ const rows=updateSimilarityCache([],base,now);
+ assert.throws(()=>updateSimilarityCache(rows,{...base,fetchedAt:"2026-12-31T10:00:00Z",edges:[{artist:"Bad",source:"manual",sourceArtistId:"2"}]},now),/invalid_similarity_edge/);
+ assert.equal(rows[0].edges.length,1);
+});
