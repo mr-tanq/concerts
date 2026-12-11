@@ -101,7 +101,10 @@ test("reviewed release: actual auto rebuild, evidence, undo, new uploads, defaul
   // First unit starts a staged build; old public readers still serve.
   q("call lde.auto_tick(0);");
   assert.equal(active().build_id,baseBuild.build_id);
-  assert.deepEqual(a.call("lde_stats",lit("all")),before);
+  const stillServed=a.call("lde_stats",lit("all"));
+  assert.equal(stillServed.meta.projection_hash,before.meta.projection_hash);
+  assert.deepEqual(stillServed.rows,before.rows);
+  assert.equal(stillServed.meta.needs_rebuild,true);
   drain();
   const merged=active();
   assert.equal(merged.matcher,"m1-reviewed");
