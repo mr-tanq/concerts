@@ -181,12 +181,9 @@ export function renderHero(root, data) {
   return true;
 }
 
-// The same hero for the Listening Vault view (LDE.6 preview, behind the LDE
-// flag). Differences, all deliberate: listening time is MEASURED time only,
-// with the share of plays it covers (never the four-minutes-a-song
-// estimate); "this month" is the calendar month; the vault's quality notes
-// (stale projection, unreconciled sources, unmeasured plays, sections still
-// served by the snapshot) are shown under the figures.
+// The Listening Vault hero shows measured listening time, never an estimate.
+// Detailed quality and fallback diagnostics stay in Listening Vault settings.
+// "This month" refers to the calendar month.
 function renderVaultHero(root, data, status) {
   const { el, esc } = renderDeps;
   const songs = data.profile?.totalScrobbles || 0;
@@ -195,6 +192,7 @@ function renderVaultHero(root, data, status) {
   const ms = data.listening?.measuredMs;
   const share = data.listening?.shareMeasured;
   const days = Number.isFinite(ms) && ms > 0 ? Math.round(ms / 86_400_000) : null;
+  const dayLabel = days === null ? "—" : days === 0 ? "&lt;1" : withCommas(days);
   const top = data.topArtistsOverall?.[0] || null;
   const month = data.topArtistsMonth?.[0] || null;
   const yearsWord = years >= 2 ? `${titleCaseSmall(yearWord(years))} years.` : "";
@@ -209,15 +207,14 @@ function renderVaultHero(root, data, status) {
       </p>
       <dl class="opening-stats is-three">
         <div><dt>Songs</dt><dd>${withCommas(songs)}</dd></div>
-        <div><dt>Days measured</dt><dd title="${esc(measuredTitle)}">${days === null ? "—" : withCommas(days)}</dd></div>
+        <div><dt>Days measured</dt><dd title="${esc(measuredTitle)}">${dayLabel}</dd></div>
         <div><dt>Since</dt><dd>${sinceYear || "—"}</dd></div>
       </dl>
       <dl class="opening-signature">
         ${top ? `<div><dt>Most played</dt><dd><b>${esc(top.name)}</b><span>${withCommas(top.playcount)}×</span></dd></div>` : ""}
         ${month ? `<div><dt>This month</dt><dd><b>${esc(month.name)}</b><span>${withCommas(month.playcount)}×</span></dd></div>` : ""}
       </dl>
-      <p class="hero-footnote">Listening Vault (preview) · measured time only</p>
-      ${(data.qualityNotes || []).map((n) => `<p class="hero-footnote" role="note">${esc(n)}</p>`).join("")}
+      <p class="hero-footnote">Listening Vault</p>
       ${status ? `<p class="hero-footnote" role="status">${status}</p>` : ""}
     </div>
   `));
@@ -473,7 +470,7 @@ export function openArtistSheet(artistName) {
 
         <div class="sheet-section">
           <p class="whisper">${tracks.length ? "What you've been playing" : tracksTruncated ? "What you've been playing" : "Nothing recent"}</p>
-          ${!tracks.length ? `<p class="footnote">${tracksTruncated ? "This artist's songs are outside the vault preview's track list." : "No recent plays found."}</p>` : ""}
+          ${!tracks.length ? `<p class="footnote">${tracksTruncated ? "No songs available for this artist." : "No recent plays found."}</p>` : ""}
           <div id="artist-track-list"></div>
           <p class="status" id="artist-play-status"></p>
         </div>
