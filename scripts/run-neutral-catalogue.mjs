@@ -17,9 +17,11 @@ async function save(p,obj){
 function network(fetchImpl=fetch){
   const stats=Object.fromEntries(Object.keys(caps).map(k=>[k,{requests:0,failed:0,blocked:0,rateLimited:false}]));
   let last=0;
+  const deadline=Date.now()+120*60000;
+  const consecutive=Object.fromEntries(Object.keys(caps).map(k=>[k,0]));
   const make=source=>async raw=>{
     const s=stats[source];
-    if(s.requests>=caps[source]||s.rateLimited){s.blocked++;throw Error("source_budget");}
+    if(s.requests>=caps[source]||s.rateLimited||consecutive[source]>=5||Date.now()>=deadline){s.blocked++;throw Error("source_budget");}
     const u=new URL(raw);
     if(u.protocol!=="https:"||!hosts[source].includes(u.hostname)||u.username||u.password||u.port)throw Error("source_url");
     const wait=last+1200-Date.now();if(wait>0)await sleep(wait);
@@ -30,8 +32,9 @@ function network(fetchImpl=fetch){
       if(!res.ok||!/text\/html/i.test(res.headers.get("content-type")||"")){await res.body?.cancel();throw Error("source_http");}
       const chunks=[];let bytes=0;
       for await(const chunk of res.body){bytes+=chunk.byteLength;if(bytes>8000000)throw Error("source_size");chunks.push(Buffer.from(chunk));}
+      consecutive[source]=0;
       return Buffer.concat(chunks).toString("utf8");
-    }catch{ s.failed++;throw Error("source_unavailable");}
+    }catch{ s.failed++;consecutive[source]++;throw Error("source_unavailable");}
   };
   return {stats,podiumFetcher:make("podiuminfo"),festivalFetcher:make("festivalinfo"),officialFetcher:make("officialfestival")};
 }
@@ -55,7 +58,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   let previous={};
   try{previous=await read(CACHE);}catch(e){if(e.code!=="ENOENT")throw e;}
   const now=Date.now(),startDate=new Date(now).toISOString().slice(0,10),endDate=concertSearchEnd(startDate,config.discovery);
-  const countries=[...new Set([...config.location.searchCountries,...(config.location.highScoreSearchCountries||[])])];
+  const countries=[...new Set([...config.location.searchCountries,...(config.location.highScoreSearchCountries||[]),...(config.location.allowUnknownCountry?[null]:[])])];
   const fetchers=network();
   const r=await buildDailyCatalogue({entries:index.entries,previous,startDate,endDate,countries,now,fetchers});
   await save(CACHE,r.cache);await save(OUTPUT,r.catalogue);
