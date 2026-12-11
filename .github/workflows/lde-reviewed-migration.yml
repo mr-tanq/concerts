@@ -1,0 +1,36 @@
+name: LDE reviewed migration assembly
+# Generate a local migration filename through the official CLI; no DB
+# credentials, secrets, write permissions, or production access.
+on:
+  pull_request:
+    paths:
+      - "scripts/lde/reconciliation/reviewed-release-base.sql"
+      - "scripts/lde/reconciliation/generate-reviewed-release.mjs"
+      - "scripts/lde/reconciliation/create-reviewed-migration.mjs"
+      - "supabase/migrations/**"
+      - ".github/workflows/lde-reviewed-migration.yml"
+permissions:
+  contents: read
+jobs:
+  assemble:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Assemble migration and verify exact generator output
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! compgen -G 'supabase/migrations/*_lde3c_reviewed_matcher.sql' >/dev/null; then
+            # Pinned CLI in the ephemeral runner, not a project dependency.
+            cli="$RUNNER_TEMP/lde-supabase-cli"
+            printf '%s\n' '#!/bin/sh' 'exec npm exec --yes --package=supabase@2.79.0 -- supabase "$@"' > "$cli"
+            chmod +x "$cli"
+            export SUPABASE_CLI="$cli"
+          fi
+          node scripts/lde/reconciliation/create-reviewed-migration.mjs
+          sha256sum supabase/migrations/*_lde3c_reviewed_matcher.sql
+          cmp <(node scripts/lde/reconciliation/generate-reviewed-release.mjs) supabase/migrations/*_lde3c_reviewed_matcher.sql
