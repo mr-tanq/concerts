@@ -24,3 +24,17 @@ test("matches do not mutate public or private inputs",()=>{
  rankVaultCatalogue({catalogue,series,config,today});
  assert.equal(JSON.stringify({catalogue,series,config}),before);
 });
+
+test("optional similar preview uses fresh evidence and preserves direct priority",()=>{
+ const c={...config,discovery:{...config.discovery,includeSimilarArtists:true},scoring:{weights:{...config.scoring.weights,similarArtistMatch:18}}};
+ const g={...catalogue,events:[event("10",["Synthetic New"]),event("11",["Synthetic New","Synthetic Echo"]),event("12",["Synthetic New Tribute"]),event("13",["Synthetic New"],{stale:true})]};
+ const entries=[{seed:"Synthetic Echo",seedId:"1",source:"deezer",state:"ok",fetchedAt:"2026-12-31T10:00:00Z",edges:[{artist:"Synthetic New",source:"deezer",sourceArtistId:"2"}]}];
+ const r=rankVaultCatalogue({catalogue:g,series,config:c,today,similarityEntries:entries,now:Date.parse("2027-01-01T12:00:00Z")});
+ assert.deepEqual(r.events.map(e=>e.sourceId),["11","10"]);
+ assert.equal(r.events[0].match.matchedBy,"direct");
+ assert.equal(r.events[1].match.matchedBy,"similar");
+ assert.deepEqual(r.events[1].match.similarTo,["Synthetic Écho"]);
+ assert.deepEqual(r.events[1].match.similaritySources,["deezer"]);
+ assert.ok(r.events[1].match.score<40);
+ assert.deepEqual(rankVaultCatalogue({catalogue:g,series,config:c,today}).events.map(e=>e.sourceId),["11"]);
+});
