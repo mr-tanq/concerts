@@ -222,3 +222,33 @@ expansion cap (enforced in JS, not recomputed by the SQL pair check).
 No production use is authorized. No real-data export, canonical write,
 projection change or activation. The CLI and PostgreSQL are not available
 in the current editing environment; CI is required to verify these tests.
+
+## Phase B2d — scale and concurrent transaction rehearsal (proposed)
+
+The existing LDE.5 scale test now installs the isolated review-ledger
+prototype against the same 305,600 synthetic observations and current m0
+build. It checks full music-observation coverage, SQL/JS digest parity,
+zero automatic approvals, unchanged active build and successful isolated
+rollback before resuming the projection tests. It records counts, elapsed
+snapshot/hash/preview times and the empty ledger's storage overhead. SQL
+calls have a 60-second timeout in this privileged local rehearsal, not an
+8-second client API guarantee. No benchmark result is claimed until CI
+finishes.
+
+The calibration fixture also opens two independent PostgreSQL connections
+over the test cluster's private Unix socket. Writer A holds the transaction
+open; writer B must be observed waiting on the owner advisory lock in
+pg_stat_activity before A commits. B must then fail with a revision
+conflict, leaving exactly one new approval. Revocation restores the
+initial preview. New approvals use the existing Vault capacity gate;
+revocation is allowed under storage pressure. Both paths are tested with
+a synthetic stop threshold.
+
+The prototype remains outside the migration chain. No CLI-generated
+migration, full deployment-chain rehearsal or production activation is
+claimed. The editing environment has neither PostgreSQL server binaries
+nor Supabase CLI; the existing isolated PostgreSQL CI is the verification
+path. Remaining work includes migration generation, full deployment and
+backup/rollback gates, server-side global candidate expansion parity,
+append latency at scale, and durable identity/canonical/projection
+integration. No private listening data is used.
