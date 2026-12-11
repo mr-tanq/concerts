@@ -36,7 +36,7 @@ const ALLOWED = new Map([
 ]);
 
 // LDE.5 projection RPCs: private statistics, Wrapped and concert affinity.
-const PROJECTION_RPC = /\blde_(projection|stats|top|habits|discovery|coverage_report|wrapped|affinity|weekly|listening_history)\w*/i;
+const PROJECTION_RPC = /\blde_(projection|stats|top|habits|discovery|coverage_report|wrapped|affinity|weekly|listening_history|similarity)\w*/i;
 
 const DYNAMIC_PARENT = /(artists|weeks|overall|counts|counts\.\*|byArtist|byWeek|byMonth|byYear)$/i;
 
@@ -107,7 +107,7 @@ test("workflows never touch LDE history or the private database credentials", ()
 // LDE.6: the one reviewed module that may read projections in the browser,
 // as the signed-in owner, read-only.
 const OWNER_CLIENT = "js/lde/owner-client.js";
-const OWNER_CLIENT_RPCS = ["lde_coverage_report", "lde_listening_history", "lde_projection_status", "lde_stats", "lde_top", "lde_weekly_artist_series", "lde_wrapped"];
+const OWNER_CLIENT_RPCS = ["lde_coverage_report", "lde_listening_history", "lde_projection_status", "lde_similarity_cache", "lde_stats", "lde_top", "lde_weekly_artist_series", "lde_wrapped"];
 
 test("public site code never calls an LDE projection RPC (statistics, Wrapped, affinity), except the reviewed owner client", () => {
   const files = [...walkFiles(path.join(ROOT, "js"), (n) => /\.(m?js|html)$/.test(n)),
@@ -123,7 +123,7 @@ test("public site code never calls an LDE projection RPC (statistics, Wrapped, a
   const client = readFileSync(path.join(ROOT, OWNER_CLIENT), "utf8").replace(/^\s*\/\/.*$/gm, "");
   assert.deepEqual([...new Set(client.match(/\blde_[a-z_]+/g))].sort(), OWNER_CLIENT_RPCS);
   // ... and the guard recognises them.
-  for (const rpc of ["lde_projection_start", "lde_stats", "lde_top", "lde_habits", "lde_discovery", "lde_coverage_report", "lde_wrapped", "lde_affinity_projection", "lde_weekly_artist_series", "lde_listening_history"])
+  for (const rpc of ["lde_projection_start", "lde_stats", "lde_top", "lde_habits", "lde_discovery", "lde_coverage_report", "lde_wrapped", "lde_affinity_projection", "lde_weekly_artist_series", "lde_listening_history", "lde_similarity_cache"])
     assert.match(`rpc("${rpc}")`, PROJECTION_RPC, rpc);
 });
 
