@@ -1,0 +1,19 @@
+# Private concert discovery cutover (P4 / independence phase 2)
+
+## Phase 2a — candidate preview, not production activation
+
+The existing automatic crawler runs in public GitHub Actions and writes personalized matches, explanations and caches to the public repository. Do not give that runner the owner's private affinity or credentials. Existing privacy guards stay unchanged.
+
+Proposed no-new-service path: separate a neutral public source catalogue from private personalization in the owner's session. The existing Podiuminfo day cache includes *all* agenda candidates, not only matched artists; the concert detail cache is restricted by legacy matching. Festivalinfo monthly caches and official edition caches also need a neutral catalogue contract. Agenda titles are coarse evidence; they cannot be published as verified recommendations.
+
+This phase provides a pure preview over the actual Podiuminfo day-cache shape and the existing owner-only affinity response shape. It ranks candidates in memory, rejects malformed or unsafe links, preserves exact normalized artist matching, marks stale/missing days and truncated artist coverage, and requires authoritative verification for every candidate. Synthetic tests only. It does not import the owner client, call an RPC, persist or render private data, change any workflow, or replace recommendations.
+
+## Remaining activation gates
+
+1. Build a neutral catalogue with authoritative verified event pages, country and lineup evidence for Podiuminfo, Festivalinfo and official sites. Benchmark all-source coverage, request volume, cache size and existing eight-hour cadence. Do not use private taste to select public catalogue records or verification jobs.
+2. Review a narrowly scoped owner-session affinity read, with projection and session guards; reconcile the 500-artist RPC cap with the larger legacy library. No service credentials in the browser or GitHub Actions. No new public affinity data, logs, artifacts or recommendations.
+3. Private in-memory ranking and shadow comparison; retain exact-match rules, existing score priorities, dismissals/plans, deduplication, stale/cancelled events and manual search. Design private storage for newly personalized decisions before allowing any GitHub-backed writes. Signed-out behavior must not reveal private results.
+4. Owner review of coverage, latency, parity and on-device behavior. Verify complete real discovery runs; preserve the frozen legacy path until the owner approves cutover. Similar-artist replacement and snapshot removal remain separate.
+5. If a neutral catalogue cannot achieve acceptable coverage within existing free resources, return to the owner with a measured alternative private runner design; do not silently create services or weaken privacy.
+
+No schema change, production read, new credential, hosting change or paid dependency is approved by this preparatory PR. No claim that Phase 2 is live.
