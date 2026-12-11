@@ -1,26 +1,26 @@
 {
   "$schema": "Listening Mirror Recommendations Schema v2",
   "meta": {
-    "lastUpdated": "2026-12-11T07:32:05.129Z",
-    "discoveryFetchedAt": "2026-12-11T07:32:05.129Z",
+    "lastUpdated": "2026-12-11T20:59:57.628Z",
+    "discoveryFetchedAt": "2026-12-11T20:59:57.628Z",
     "listening": {
       "source": "snapshot",
       "fetchedAt": "2026-11-30T19:10:07.264Z",
       "recencyAvailable": false,
       "artistCountsComplete": false,
-      "providerFailure": "Last.fm error 33 (Pro required for API reads)",
+      "providerFailure": "Live listening provider retired; using frozen snapshot until private Vault affinity is available.",
       "similarComplete": false
     },
     "generatedBy": "discover-concerts.mjs",
     "runStatus": "DEGRADED",
     "crawl": {
       "daysTotal": 549,
-      "daysFresh": 1,
-      "daysCached": 548,
+      "daysFresh": 549,
+      "daysCached": 0,
       "daysStale": 0,
       "daysMissing": 0,
       "concertsFailed": 0,
-      "concertsOpened": 0,
+      "concertsOpened": 1,
       "rejectedByLineup": 0
     },
     "festivals": {
@@ -31,11 +31,11 @@
       "editionsStale": 0,
       "watchedUrls": 27,
       "watchedRecovered": 5,
-      "revisited": 0,
+      "revisited": 1,
       "official": {
         "sources": 2,
-        "verified": 0,
-        "reused": 2,
+        "verified": 2,
+        "reused": 0,
         "failed": 0,
         "published": 2,
         "merge": {
@@ -46,5 +46,136 @@
       }
     }
   },
-  "concerts": []
+  "concerts": [
+    {
+      "id": "rec-festivalinfo-37174",
+      "source": "festivalinfo",
+      "sourceId": "37174",
+      "artist": "Lowlands",
+      "festivalName": "Lowlands",
+      "endDate": "2027-08-22",
+      "lineup": [
+        "De Jeugd Van Tegenwoordig",
+        "Two Door Cinema Club",
+        "Noisia",
+        "Chase & Status",
+        "Robyn",
+        "Speedy J",
+        "Froukje",
+        "Joost",
+        "Sam Fender",
+        "Skepta",
+        "Royel Otis",
+        "Knocked Loose",
+        "Bicep",
+        "The Hu",
+        "Buiten Westen",
+        "Bleech 9:3",
+        "Ezra Collective",
+        "Florence Road",
+        "Westside Cowboy",
+        "Lola Young",
+        "Men I Trust",
+        "Yung Lean",
+        "Paris Paloma",
+        "Brutalismus 3000",
+        "Tinashe",
+        "Artemas",
+        "Avalon Emerson",
+        "Antony Szmierek",
+        "Isabèl Usher",
+        "Alex Wilcox",
+        "Haute & Freddy",
+        "300SkullsAndCounting",
+        "The Womack Sisters",
+        "Emma Ogier",
+        "Interplanetary Criminal",
+        "Ibibio Sound Machine",
+        "Fjaak",
+        "Philippa Pacho",
+        "Saint Levant",
+        "Jenny Sparks",
+        "Femtanyl"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Two Door Cinema Club",
+        "Chase & Status",
+        "Bicep"
+      ],
+      "date": "2027-08-20",
+      "time": null,
+      "venue": "Lowlands",
+      "city": "Biddinghuizen",
+      "country": "NL",
+      "isFestival": true,
+      "image": null,
+      "ticketUrl": "https://www.festivalinfo.nl/ticket/146553/df/Lowlands-2027-Easy-Camp-Belltent-4p-Easy/",
+      "sourceApis": [
+        "festivalinfo"
+      ],
+      "sourceUrl": "https://www.festivalinfo.nl/festival/37174/Lowlands/2027/",
+      "match": {
+        "score": 53,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Two Door Cinema Club · 3 tracked artists on this bill",
+        "matchedArtists": [
+          "Two Door Cinema Club",
+          "Bicep",
+          "Chase & Status"
+        ],
+        "similarVia": null
+      },
+      "festivalUpdate": {
+        "kind": "new-liked-artist",
+        "dismissedAt": "2026-12-08T22:28:34.302Z",
+        "newMatchingArtists": [
+          "Two Door Cinema Club"
+        ],
+        "previousLineupCount": 11,
+        "currentLineupCount": 41,
+        "detectedAt": "2026-12-11T20:59:57.628Z"
+      },
+      "discoveredAt": "2026-12-11T20:59:57.628Z",
+      "lastSeenAt": "2026-12-11T20:59:57.628Z"
+    },
+    {
+      "id": "rec-podiuminfo-507213",
+      "source": "podiuminfo",
+      "sourceId": "507213",
+      "artist": "Iseo & Dodosound",
+      "lineup": [
+        "Iseo & Dodosound"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Iseo & Dodosound"
+      ],
+      "date": "2027-11-03",
+      "time": null,
+      "venue": "Club Annie",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/15086/100_Editors_5.jpg",
+      "ticketUrl": null,
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/507213/Iseo-Dodosound/Club-Annie/",
+      "match": {
+        "score": 46,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Iseo & Dodosound",
+        "matchedArtists": [
+          "Iseo & Dodosound"
+        ],
+        "similarVia": null
+      },
+      "discoveredAt": "2026-12-11T20:59:57.628Z",
+      "lastSeenAt": "2026-12-11T20:59:57.628Z"
+    }
+  ]
 }
