@@ -355,3 +355,39 @@ materialization with the existing atomic swap, and owner-approved
 activation. No production query, credential, migration, paid dependency
 or activation was made here. Local PostgreSQL and Supabase CLI are absent;
 CI is the verification path for this change.
+
+## Consolidated analytics integration — transactional rehearsal
+
+`canonical-projection-rehearsal.sql` exercises the existing LDE.6d staged
+projection engine against real canonical candidate rows, using its current
+partition helpers, monthly/yearly/all-time calculations, rankings, Wrapped,
+weekly validation and concert affinity. It does not duplicate the analytics
+formulas. It creates a non-activatable, failed-status candidate build and
+a temporary staged projection run inside one transaction, preserves
+cross-source evidence and existing duplicate flags, checks observation
+conservation and aggregate parity, then removes only the candidate
+partitions/run and their audit records before returning an aggregate report.
+No active build or served projection pointer is swapped. Exceptions roll
+back the rehearsal. API roles cannot invoke the function.
+
+This is deliberately limited to 10,000 synthetic candidate listens, with
+existing and estimated capacity guards, fresh review revisions, no stale
+play approvals, no in-progress builds/projections, and disabled/idle
+automatic processing. It refuses to delete another unfinished run.
+Regression fixtures compare the unchanged baseline, approved pair
+consolidation, unchanged measured duration, weekly/Wrapped/affinity totals,
+deterministic replay, revocation restoring baseline, and changed artist
+and track rankings after reviewed recording mapping.
+
+This is **not production deployment or activation**. The rehearsal is
+single-transaction and not yet a resumable production build. No real data,
+database access or credentials were used. Remaining requirements include
+private calibration of actual overlaps, explicit Spotify policy and
+handling of stale play approvals, a generated migration, full deployment
+rehearsal, bounded resumable build and projection materialization,
+source-provenance reporting (primary-source day totals differ from
+multi-source evidence totals), capacity measurements on the full history,
+and an explicitly approved atomic swap. No browser flags were changed.
+The projection code still attributes daily source totals and album/time
+to the primary observation; cross-source corroboration is represented
+by evidence and source masks, not by extra plays.

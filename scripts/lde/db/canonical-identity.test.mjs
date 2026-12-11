@@ -32,6 +32,7 @@ test("canonical history: durable owner-reviewed recording identities, stale evid
     a.rebuild();b.rebuild();
     c.loadFile("scripts/lde/reconciliation/review-ledger-prototype.sql",db);
     c.loadFile("scripts/lde/reconciliation/canonical-review.sql",db);
+    c.loadFile("scripts/lde/reconciliation/canonical-projection-rehearsal.sql",db);
     const rec=(o,artist,track="Synthetic Song")=>q("select distinct recording_id from lde.source_tracks where owner_id="+lit(o)+
       " and artist_raw="+lit(artist)+" and track_raw="+lit(track));
     const from=rec(A,"Synthetic Alias"),to=rec(A,"Synthetic Main");
@@ -48,6 +49,8 @@ test("canonical history: durable owner-reviewed recording identities, stale evid
     const snap=()=>bindVaultSnapshot(q(vaultSnapshotSql(A),true),A);
     const summary=(revision="0")=>q("select lde._canonical_review_summary("+lit(A)+","+lit(snap().fingerprint)+",0,"+revision+");",true);
     const base=summary();
+    const analytics=(revision="0")=>q("select lde._canonical_projection_rehearsal("+lit(A)+","+lit(snap().fingerprint)+",0,"+revision+",'UTC');",true);
+    const baseAnalytics=analytics();
     assert.equal(base.plays,4);
     assert.equal(base.recordings,4);
     const approve=(revision,event,f,d,evidence,confirmation="REVIEW RECORDING IDENTITY")=>
@@ -63,6 +66,12 @@ test("canonical history: durable owner-reviewed recording identities, stale evid
     assert.equal(changed.evidence,base.evidence);
     assert.equal(changed.recordings,3);
     assert.notEqual(changed.digest,base.digest);
+    const changedAnalytics=analytics(event.revision);
+    assert.equal(changedAnalytics.totals.plays,baseAnalytics.totals.plays);
+    assert.equal(changedAnalytics.totals.artists,baseAnalytics.totals.artists-1);
+    assert.equal(changedAnalytics.totals.tracks,baseAnalytics.totals.tracks-1);
+    assert.equal(changedAnalytics.weekly_plays,changedAnalytics.wrapped_plays);
+    assert.notEqual(changedAnalytics.projection_hash,baseAnalytics.projection_hash);
     assert.match(err(approve("0","stale",from,to,h)),/lde_identity_revision_conflict/);
     assert.match(err(approve(event.revision,"cycle",to,from,hash(to,from))),/lde_identity_occupied/);
     assert.deepEqual(summary(event.revision),changed);
@@ -105,6 +114,7 @@ test("canonical history: durable owner-reviewed recording identities, stale evid
     assert.equal(q("select count(*) from lde.identity_review_events where owner_id="+lit(A)),"0");
     assert.equal(q("select count(*) from lde.observations where owner_id="+lit(A)),"0");
     assert.deepEqual(b.summary().active_build,beforeDeleteB.active_build);
+    q("drop function lde._canonical_projection_rehearsal(uuid,text,bigint,bigint,text);");
     c.loadFile("scripts/lde/reconciliation/canonical-review-rollback.sql",db);
     c.loadFile("scripts/lde/reconciliation/review-ledger-prototype-rollback.sql",db);
     assert.equal(q("select to_regclass('lde.identity_review_events') is null"),"t");
