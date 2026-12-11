@@ -145,6 +145,7 @@ let archiveViewData = null;
 // Normal personal listening views use the private Vault only.
 // Explicit legacy rollback/comparison remains available for diagnostics.
 let listeningData = null;
+let vaultStartFailed = false;
 const ldeMode = applyLdeModeFromHash();
 function selfData() {
   if (ldeMode === "lde") return vaultConcertData();
@@ -178,6 +179,8 @@ async function startListeningData() {
     // Personal views remain unavailable; only a code-free message is logged.
     console.warn("Listening Vault unavailable");
     listeningData = null;
+    vaultStartFailed = true;
+    if (archiveViewData) renderSelfPanel();
   }
 }
 let exploreFilter = { mode: "all", value: null };
@@ -860,7 +863,9 @@ function renderSelfPanel() {
 
   const heroRoot = el(`<div id="self-hero-root"></div>`);
   selfPanel.appendChild(heroRoot);
-  const hasIdentity = renderHero(heroRoot, identityData);
+  const loadingIdentity = ldeMode === "lde" && !vaultStartFailed && !identityData &&
+    (!listeningData || (listeningData.auth.isSignedIn() && listeningData.vaultState === "unknown"));
+  const hasIdentity = renderHero(heroRoot, identityData, { loading: loadingIdentity });
   // LDE.7: the owner's years in music, right under the hero.
   mountSelfWrapped(selfPanel);
 

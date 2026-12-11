@@ -127,7 +127,7 @@ const YEAR_WORDS = ["zero","one","two","three","four","five","six","seven","eigh
 function yearWord(n) { return YEAR_WORDS[n] || String(n); }
 function titleCaseSmall(s) { return s ? s[0].toUpperCase() + s.slice(1) : s; }
 
-export function renderHero(root, data) {
+export function renderHero(root, data, { loading = false } = {}) {
   const { el, esc } = renderDeps;
   currentData = data;
   root.innerHTML = "";
@@ -137,7 +137,7 @@ export function renderHero(root, data) {
     root.appendChild(el(`
       <div class="stage-empty">
                 <p class="lede">Who you are, according to what you play.</p>
-        <p class="footnote">Your listening stats aren’t ready yet.</p>
+        <p class="footnote" role="status">${loading ? "Loading listening stats…" : "Your listening stats aren’t ready yet."}</p>
         ${status ? `<p class="footnote" role="status">${status}</p>` : ""}
       </div>
     `));

@@ -76,11 +76,48 @@ export function sameProjection(responses, expect) {
   return responses.every((x) => !!x?.meta && keys.every((k) => expect[k] != null && String(x.meta[k] ?? "") === String(expect[k])));
 }
 
+function buildDataset(r, status) {
+  const identity = ldeToIdentity(r);
+  const quality = ldeQuality({ meta: r.meta, statsAll: r.statsAll, coverage: r.coverage, status });
+  if (!(identity.profile.totalScrobbles > 0)) return unusable("empty", { quality });
+  const capabilities = new Set(["hero", "rankings", "artistCounts", "artistTracks"]);
+  // Weekly series: complete, or not used at all (the snapshot serves
+  // stories, the timeline and Insights, with a note saying why).
+  let timeseries = null;
+  if (r.weekly.pages) {
+    try {
+      const w = weeklyToTimeseries(r.weekly.pages, { computedAt: r.meta?.computed_at || null });
+      timeseries = w.timeseries;
+      capabilities.add("weeklyArtistSeries");
+      quality.weekly = { state: "complete", ...w.info };
+      if (w.info.confirmedWeeks === 0)
+        quality.notes.push("No import declares its period complete, so no week is confirmed: stories that rest on silence (a return after a gap, a quiet period, “barely listened before” a show) are not told.");
+      else if (w.info.uncoveredWeeks > 0)
+        quality.notes.push(`${w.info.uncoveredWeeks} week${w.info.uncoveredWeeks === 1 ? " is" : "s are"} without declared complete coverage: shown as unknown, never as silence, and no story spans ${w.info.uncoveredWeeks === 1 ? "it" : "them"}.`);
+      if (w.info.unconfirmedWeeks > 0)
+        quality.notes.push(`${w.info.unconfirmedWeeks} week${w.info.unconfirmedWeeks === 1 ? " has" : "s have"} plays but no confirmed source coverage: artists without plays there are unknown, not silent.`);
+    } catch (e) {
+      quality.weekly = { state: e.code || "incomplete" };
+    }
+  } else {
+    quality.weekly = { state: r.weekly.state };
+  }
+  return {
+    source: "lde",
+    state: r.meta?.needs_rebuild ? "stale" : "ok",
+    identity,
+    timeseries,
+    capabilities,
+    quality,
+    years: (r.statsYear?.rows || []).map((y) => ({ year: Number(y.period), plays: Number(y.plays) || 0 })),
+  };
+}
+
 export function createLdeProvider({ client, isSignedIn }) {
   let lastHash = null;
   return {
     id: "lde",
-    async load({ now = new Date() } = {}) {
+    async load({ now = new Date(), onProgress } = {}) {
       if (!isSignedIn()) return unusable("signed_out");
       let status, r = null;
       for (let attempt = 0; attempt < 2 && !r; attempt++) {
@@ -117,56 +154,32 @@ export function createLdeProvider({ client, isSignedIn }) {
           const all = { statsAll, statsYear, topArtists, topArtistsMonth, topTracks, topAlbums, coverage };
           // Checked here as well as in the client: one projection, or nothing.
           if (!sameProjection(Object.values(all), expect)) throw mismatch();
-          // Weekly series (LDE.6b): every page, from the same projection.
+          // All basic reads have already passed the same-projection check.
+          // Let the owner see those figures before the larger paged series.
+          const basic = { ...all, meta: statsAll?.meta, monthKey, weekly: { state: "loading" } };
+          if (typeof onProgress === "function" && typeof client.weeklySeries === "function") {
+            const partial = buildDataset(basic, status);
+            if (partial.identity) onProgress(partial);
+          }
+          // No incomplete weekly data is ever published.
           const weekly = await readWeekly(client, o, expect);
-          r = { ...all, meta: statsAll?.meta, monthKey, weekly };
+          r = { ...basic, weekly };
         } catch (e) {
           // The projection changed between the status and the reads: drop
           // every cached read and try once more from a fresh status.
           if (e.code === "projection_mismatch" || e.code === "projection_not_ready") {
+            onProgress?.(null);
             client.invalidate?.();
             lastHash = null;
             if (attempt === 0) continue;
             return unusable(e.code === "projection_not_ready" ? "not_ready" : "projecting");
           }
+          onProgress?.(null);
           return unusable("error", { error: e.code || "error" });
         }
       }
 
-      const identity = ldeToIdentity(r);
-      const quality = ldeQuality({ meta: r.meta, statsAll: r.statsAll, coverage: r.coverage, status });
-      if (!(identity.profile.totalScrobbles > 0)) return unusable("empty", { quality });
-      const capabilities = new Set(["hero", "rankings", "artistCounts", "artistTracks"]);
-      // Weekly series: complete, or not used at all (the snapshot serves
-      // stories, the timeline and Insights, with a note saying why).
-      let timeseries = null;
-      if (r.weekly.pages) {
-        try {
-          const w = weeklyToTimeseries(r.weekly.pages, { computedAt: r.meta?.computed_at || null });
-          timeseries = w.timeseries;
-          capabilities.add("weeklyArtistSeries");
-          quality.weekly = { state: "complete", ...w.info };
-          if (w.info.confirmedWeeks === 0)
-            quality.notes.push("No import declares its period complete, so no week is confirmed: stories that rest on silence (a return after a gap, a quiet period, “barely listened before” a show) are not told.");
-          else if (w.info.uncoveredWeeks > 0)
-            quality.notes.push(`${w.info.uncoveredWeeks} week${w.info.uncoveredWeeks === 1 ? " is" : "s are"} without declared complete coverage: shown as unknown, never as silence, and no story spans ${w.info.uncoveredWeeks === 1 ? "it" : "them"}.`);
-          if (w.info.unconfirmedWeeks > 0)
-            quality.notes.push(`${w.info.unconfirmedWeeks} week${w.info.unconfirmedWeeks === 1 ? " has" : "s have"} plays but no confirmed source coverage: artists without plays there are unknown, not silent.`);
-        } catch (e) {
-          quality.weekly = { state: e.code || "incomplete" };
-        }
-      } else {
-        quality.weekly = { state: r.weekly.state };
-      }
-      return {
-        source: "lde",
-        state: r.meta?.needs_rebuild ? "stale" : "ok",
-        identity,
-        timeseries,
-        capabilities,
-        quality,
-        years: (r.statsYear?.rows || []).map((y) => ({ year: Number(y.period), plays: Number(y.plays) || 0 })),
-      };
+      return buildDataset(r, status);
     },
   };
 }

@@ -337,3 +337,49 @@ test("support recommendations do not invent zero plays for a truncated or unavai
   assert.deepEqual(ranked.map(x=>[x.name,x.plays]),[["Known",3],["Synthetic Unlisted",null]]);
   assert.deepEqual(supportChoices(shows,"2027-01-01",null,false).map(x=>[x.name,x.plays]),[["Synthetic Unlisted",null],["Known",null]]);
 });
+
+test("vault-only controller publishes basic statistics before weekly pages finish",async()=>{
+  const {identity,timeseries}=snapshotFixture();
+  const client=vaultClient();
+  let release,started;
+  const gate=new Promise(r=>{release=r;}),entered=new Promise(r=>{started=r;});
+  client.weeklySeries=async()=>{started();await gate;return {available:false,reason:"weekly_not_projected",meta:META()};};
+  const changes=[];
+  const ctl=createListeningDataController({mode:"lde",vaultOnly:true,provider:createLdeProvider({client,isSignedIn:signedIn}),onChange:v=>changes.push(v)});
+  ctl.setSnapshot(identity,timeseries);
+  const pending=ctl.refresh();await entered;
+  assert.equal(ctl.view.source,"lde");assert.equal(ctl.view.identity.profile.totalScrobbles,PLAYS.reduce((a,b)=>a+b,0));
+  assert.equal(ctl.view.timeseries,null);assert.equal(ctl.view.sections.timeline,"unavailable");
+  assert.ok(ctl.view.notes.includes("Loading the listening timeline."));
+  assert.equal(ctl.report,null);
+  release();await pending;
+  assert.equal(ctl.view.source,"lde");assert.equal(ctl.view.timeseries,null);
+  assert.ok(!ctl.view.notes.includes("Loading the listening timeline."));
+  assert.equal(changes.length,2);
+});
+test("progressive loading clears provisional views on sign-out and discards late results",async()=>{
+  const {identity,timeseries}=snapshotFixture();
+  let release,started;const gate=new Promise(r=>{release=r;}),entered=new Promise(r=>{started=r;});
+  const client=vaultClient();client.weeklySeries=async()=>{started();await gate;return {available:false,meta:META()};};
+  const ctl=createListeningDataController({mode:"lde",vaultOnly:true,provider:createLdeProvider({client,isSignedIn:signedIn})});
+  ctl.setSnapshot(identity,timeseries);const pending=ctl.refresh();await entered;
+  assert.equal(ctl.view.source,"lde");ctl.clear();assert.equal(ctl.view,null);
+  release();await pending;assert.equal(ctl.view,null);assert.equal(ctl.report,null);
+});
+test("weekly projection mismatch withdraws provisional figures before retry",async()=>{
+  const {identity,timeseries}=snapshotFixture();
+  const client=vaultClient();client.weeklySeries=async()=>({available:false,meta:META({projection_hash:"different"})});
+  const changes=[];
+  const ctl=createListeningDataController({mode:"lde",vaultOnly:true,provider:createLdeProvider({client,isSignedIn:signedIn}),onChange:v=>changes.push(v?.source??null)});
+  ctl.setSnapshot(identity,timeseries);await ctl.refresh();
+  assert.deepEqual(changes,["lde",null,"lde",null,"unavailable"]);
+  assert.equal(ctl.view.identity,null);
+});
+test("hero distinguishes loading from unavailable without showing old statistics",()=>{
+  initIdentity({el:h=>h,esc:String});
+  const root={innerHTML:"",appendChild(h){this.html=h;}};
+  assert.equal(renderHero(root,null,{loading:true}),false);
+  assert.match(root.html,/Loading listening stats/);
+  assert.equal(renderHero(root,null),false);
+  assert.match(root.html,/aren’t ready yet/);
+});
