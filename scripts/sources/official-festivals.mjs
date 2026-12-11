@@ -84,10 +84,11 @@ export function parseOfficialFestival(lineupHtml,datesHtml,edition) {
   };
 }
 export async function discoverOfficialFestivals({
-  trackedArtistNames,startDate,endDate,countries=['NL','BE'],
+  trackedArtistNames=[],neutralCatalogue=false,startDate,endDate,countries=['NL','BE'],
   editions=OFFICIAL_FESTIVAL_EDITIONS,cache={editions:{}},
   fetcher=fetchOfficialFestivalPage,now=Date.now(),pause=()=>new Promise(r=>setTimeout(r,1000))
 }) {
+  if(neutralCatalogue && trackedArtistNames.length)throw Error('Neutral catalogue cannot use personalized inputs');
   cache.editions ||= {};
   const tracked=new Set(trackedArtistNames.map(normalizeArtistName));
   const stats={sources:0,verified:0,reused:0,failed:0,published:0};
@@ -119,7 +120,7 @@ export async function discoverOfficialFestivals({
     }
     if(!event)continue;
     const matched=event.lineup.filter(n=>isTrackedName(n,tracked));
-    if(matched.length){events.push({...event,matchedTracked:matched});stats.published++;}
+    if(neutralCatalogue || matched.length){events.push(neutralCatalogue ? {...event,checkedAt:cache.editions[edition.id]?.checkedAt ?? null} : {...event,matchedTracked:matched});stats.published++;}
   }
   return {events,stats};
 }

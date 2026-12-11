@@ -17,3 +17,7 @@ This phase provides a pure preview over the actual Podiuminfo day-cache shape an
 5. If a neutral catalogue cannot achieve acceptable coverage within existing free resources, return to the owner with a measured alternative private runner design; do not silently create services or weaken privacy.
 
 No schema change, production read, new credential, hosting change or paid dependency is approved by this preparatory PR. No claim that Phase 2 is live.
+
+## Phase 2b — neutral catalogue pilot
+
+The standalone collector reads the complete public day-index cache, verifies a bounded number of individual Podiuminfo pages using the existing parser and country evidence, and keeps independent neutral detail caches. Festivalinfo and official sources now have explicit opt-in neutral modes without artist filters. Output event fields are allowlisted; no personalization. Synthetic tests exercise all three adapters. Existing production workflows and discovery remain unchanged. The collector reports missing/stale days, deferred/failed details and source-specific counters; no claim of full coverage. A measured real-source benchmark, independent cache lifecycle, cancellation handling, cross-source deduplication and public catalogue publication design remain required before activation. No new credentials or owner data are involved.

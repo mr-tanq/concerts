@@ -1,0 +1,54 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {collectNeutralPodium,collectNeutralCatalogue} from "./lib/neutral-concert-catalogue.mjs";
+import {discoverFestivals} from "./sources/festivalinfo.mjs";
+import {discoverOfficialFestivals} from "./sources/official-festivals.mjs";
+const now=Date.parse("2027-04-01T10:00:00Z");
+const url=id=>"https://www.podiuminfo.nl/concert/"+id+"/synthetic/";
+const row=id=>({concertId:id,href:url(id),rawTitle:"Synthetic "+id});
+const opts={startDate:"2027-04-15",endDate:"2027-04-16",now,
+  dayCacheEntries:{"2027-04-15":{checkedAt:new Date(now).toISOString(),candidates:[row("1"),row("2")]}}};
+const detail=n=>"<html><head><title>Concert Synthetic "+n+" in Venue, Utrecht op 15 april 2027</title></head></html>";
+test("neutral Podium collector verifies unfiltered candidates, caps requests and preserves missing-day coverage",async()=>{
+  const requested=[];
+  const first=await collectNeutralPodium({...opts,maxDetailRequests:1,fetcher:async u=>{requested.push(u);return detail("1");}});
+  assert.deepEqual(requested,[url("1")]);
+  assert.equal(first.events[0].country,"NL");
+  assert.deepEqual(first.events[0].lineup,["Synthetic 1"]);
+  assert.equal(first.stats.deferred,1);
+  assert.equal(first.stats.missingDays,1);
+  assert.equal(first.stats.requests,1);
+  assert.equal("match" in first.events[0],false);
+  const second=await collectNeutralPodium({...opts,details:first.details,maxDetailRequests:1,fetcher:async u=>{requested.push(u);return detail("2");}});
+  assert.deepEqual(requested,[url("1"),url("2")]);
+  assert.equal(second.events.length,2);
+  assert.equal(second.stats.reused,1);
+});
+test("unverified detail, wrong dates and non-neutral cache cannot create verified events",async()=>{
+  const legacy={date:"2027-04-15",url:url("1"),checkedAt:new Date(now).toISOString(),lineup:["Synthetic"]};
+  const skipped=await collectNeutralPodium({...opts,details:{"1":legacy},maxDetailRequests:0,fetcher:async()=>assert.fail()});
+  assert.equal(skipped.events.length,0);
+  const bad=await collectNeutralPodium({...opts,maxDetailRequests:2,fetcher:async()=>detail("1").replace("15 april","16 april")});
+  assert.equal(bad.events.length,0);
+  assert.equal(bad.stats.failed,2);
+});
+test("festival and official neutral modes reject personalized arguments",async()=>{
+  await assert.rejects(discoverFestivals({...opts,neutralCatalogue:true,trackedArtistNames:["Synthetic"]}));
+  await assert.rejects(discoverOfficialFestivals({...opts,neutralCatalogue:true,trackedArtistNames:["Synthetic"]}));
+});
+test("all three sources produce public records with no personalization",async()=>{
+  const festURL="https://www.festivalinfo.nl/festival/12345/Synthetic/2027/";
+  const festival={"@type":"Festival",url:festURL,name:"Synthetic Fest",startDate:"2027-04-15",endDate:"2027-04-16",
+    location:{name:"Synthetic venue",address:{addressLocality:"Tilburg",addressCountry:"NL"}},performer:[{name:"Synthetic unrelated"}]};
+  const html="<script type=\"application/ld+json\">"+JSON.stringify(festival)+"</script>";
+  const month=html+'<a href="/festivals/?type_select=maand&maand=05&jaar=2027">Next month</a>';
+  const result=await collectNeutralCatalogue({...opts,maxDetailRequests:2,
+    podiumFetcher:async u=>detail(u===url("1")?"1":"2"),
+    festivalFetcher:async u=>u===festURL?html:month,
+    officialFetcher:async u=>u.endsWith("/line-up/")?
+      Array.from({length:6},(_,i)=>'<a href="/band/synthetic-'+i+'/"><h3>Synthetic band '+i+'</h3></a>').join(""):
+      "<body>April 15-18, 2027</body>",pause:async()=>{}});
+  assert.deepEqual(new Set(result.events.map(e=>e.source)),new Set(["podiuminfo","festivalinfo","officialfestival"]));
+  assert.equal(result.events.length,4);
+  assert.ok(result.events.every(e=>!("matchedTracked" in e)&&!("score" in e)&&!("match" in e)));
+});
