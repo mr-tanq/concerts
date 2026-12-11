@@ -232,10 +232,21 @@ extra read is made.
   statistics change meanwhile (`projection_mismatch`), the view re-reads the
   list and the coverage once and retries from the new projection, so two
   projections are never mixed.
-- **Privacy-preserving artwork.** Only raster images bundled with this site
-  (`assets/`, same origin, no query) are used, shown in greyscale. Everything
-  else gets a generated riso portrait, derived from the name. Nothing is requested
-  from a third party, not even the snapshot's CDN covers.
+- **Artwork.** Artist photos are the raster images bundled with this site
+  (`assets/`, same origin, no query), printed as riso duotones.
+- **Album and song covers (owner's decision, 11 December 2026).** The owner
+  chose real covers over keeping their listening private from the catalogues.
+  For an album or song without a bundled image, the app looks the cover up
+  with its existing public lookup (`js/artwork-lookup.js`, the same one Mirror
+  uses): iTunes Search, then MusicBrainz and Cover Art Archive (queued at one
+  request a second). Results, misses included, are remembered on the device.
+  This sends the album, song and artist names to Apple or MusicBrainz, and
+  nothing else: no account, no counts. The view never calls them itself. It
+  gets an injected `coverFor()` and accepts only `https` images from
+  `isN-ssl.mzstatic.com` or `coverartarchive.org` (`isCoverURL`). The cover
+  replaces the generated portrait only once it has loaded, in its own colours.
+  Covers are looked up as soon as a deck opens, so they're ready when their
+  story comes. Without a cover, the riso portrait stays.
 - **Escaping.** Every name is escaped. Inline styles carry numbers only
   (tested).
 

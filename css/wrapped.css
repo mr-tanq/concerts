@@ -219,6 +219,9 @@ html.wr-open, html.wr-open body { overflow: hidden; overscroll-behavior: none; }
 /* ---- artwork: a two-ink riso portrait (or a bundled image, duotoned) ------------- */
 .wr-art { position: relative; display: inline-grid; place-items: center; flex: none; overflow: hidden; }
 .wr-art img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.2); mix-blend-mode: multiply; }
+/* Real album and song covers keep their own colours: pasted on, not printed. */
+.wr-art.is-cover img { filter: none; mix-blend-mode: normal; animation: wr-cover-in .45s var(--pop) both; }
+@keyframes wr-cover-in { from { opacity: 0; transform: scale(.94); } }
 .wr-stencil { width: 100%; height: 100%; display: block; overflow: visible; }
 .wr-st-dots { fill: var(--a); mix-blend-mode: var(--blend); }
 .wr-st-shapes { fill: var(--fg); transform: translate(1.2px, .8px); }
@@ -325,7 +328,8 @@ html.wr-open, html.wr-open body { overflow: hidden; overscroll-behavior: none; }
 .wr-setlist-head { display: flex; justify-content: space-between; margin: 0 0 12px; padding-bottom: 8px; border-bottom: 3px solid var(--k);
   font: 900 15px var(--sans); letter-spacing: .02em; text-transform: uppercase; }
 .wr-setlist ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-.wr-setlist li { display: grid; grid-template-columns: 24px 1fr auto; gap: 10px; align-items: baseline; }
+.wr-setlist li { display: grid; grid-template-columns: 24px 34px 1fr auto; gap: 10px; align-items: center; }
+.wr-setlist .wr-art-xs { border-radius: 3px; box-shadow: inset 0 0 0 2px var(--k); }
 .wr-setlist .wr-rank { font: 800 13px var(--mono); }
 .wr-setlist li:first-child .wr-rank { background: var(--i1); padding: 0 4px; }
 .wr-setlist .wr-who { display: flex; flex-direction: column; min-width: 0; }
@@ -334,6 +338,8 @@ html.wr-open, html.wr-open body { overflow: hidden; overscroll-behavior: none; }
 .wr-setlist em { font: normal 700 12px var(--mono); }
 
 /* ---- repeat: printed again and again ----------------------------------------------------- */
+.wr-repeat-cover { margin-bottom: 14px; }
+.wr-repeat-cover .wr-art { box-shadow: 6px 6px 0 var(--a); transform: rotate(-2deg); }
 .wr-echo { position: absolute; inset: 7% 0 auto -4%; display: flex; flex-direction: column; pointer-events: none; overflow: hidden; }
 .wr-echo span { font: 900 clamp(50px, 15vw, 92px)/.86 var(--sans); letter-spacing: -0.065em; text-transform: uppercase; white-space: nowrap;
   color: var(--a); mix-blend-mode: var(--blend); opacity: calc(1 - var(--i) * .14); transform: translateX(calc(var(--i) * 4%)); }
@@ -520,7 +526,7 @@ html.wr-open, html.wr-open body { overflow: hidden; overscroll-behavior: none; }
   .wr-story.is-in .wr-wall-year span:last-child, .wr-story.is-in .wr-tick i, .wr-story.is-in .wr-ratio span::after, .wr-story.is-in .wr-hand,
   .wr-story.is-in .wr-tally-g, .wr-story.is-in .wr-calendar li, .wr-story.is-in .wr-echo span, .wr-story.is-in .wr-plaque,
   .wr-story.is-in .wr-st-shapes, .wr-story.is-in .wr-yearbars i, .wr-story.is-in .wr-skyline i, .wr-story.is-in .wr-span i,
-  .wr-loader i, .wr-hint, .wr-top, .wr-bars, .wr-bg, .wr-btn {
+  .wr-loader i, .wr-hint, .wr-top, .wr-bars, .wr-bg, .wr-btn, .wr-art.is-cover img {
     animation: none !important; transition: none !important;
   }
   .wr-story { transform: none; }
