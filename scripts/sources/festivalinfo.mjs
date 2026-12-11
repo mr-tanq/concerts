@@ -123,6 +123,9 @@ export async function fetchFestivalPage(url) {
 export async function discoverFestivals({trackedArtistNames=[],neutralCatalogue=false,forceRefresh=false,festivalQuery='',acceptEvent=()=>true,deadline=Infinity,clock=Date.now,startDate,endDate,countries=['NL','BE'],cache={months:{},editions:{}},watchedUrls=[],fetcher=fetchFestivalPage,now=Date.now(),pause=()=>new Promise(r=>setTimeout(r,1000))}) {
   if(neutralCatalogue && (trackedArtistNames.length || festivalQuery || watchedUrls.length))throw Error('Neutral catalogue cannot use personalized inputs');
   cache.months ||= {};cache.editions ||= {};
+  // Independent public attempt order prevents a bounded neutral daily scan
+  // from reopening the same earliest editions while later ones starve.
+  if(neutralCatalogue)cache.neutralAttempts ||= {};
   const tracked=new Set(trackedArtistNames.map(normalizeArtistName)), candidates=new Map();
   const stats={monthsTotal:0,monthsMissing:0,monthsStale:0,editionsFailed:0,editionsStale:0,watchedUrls:0,watchedRecovered:0};
   const wanted=e=>!e.cancelled&&(e.endDate||e.date)>=startDate&&e.date<=endDate&&(!countries || countries.includes(e.country))&&acceptEvent(e);
@@ -167,19 +170,27 @@ export async function discoverFestivals({trackedArtistNames=[],neutralCatalogue=
     }
   }
   const events=[];
-  for(const candidate of candidates.values()) {
+  const ordered=[...candidates.values()];
+  if(neutralCatalogue)ordered.sort((a,b)=>
+    (cache.neutralAttempts[a.url]||0)-(cache.neutralAttempts[b.url]||0)||
+    String(a.date||"").localeCompare(String(b.date||""))||a.url.localeCompare(b.url));
+  for(const candidate of ordered) {
     const old=cache.editions[candidate.url];let event;
     if(!forceRefresh&&old?.version===VERSION&&old.event?.imageVersion===IMAGE_VERSION&&now-old.checkedAt<20*3600000)event=old.event;
     else try {
       if(clock()>deadline-70000)throw new Error('Festival search time limit');
       await pause();
       event=parseFestivalEvents(await fetcher(candidate.url),candidate.url,{includeCancelled:true})[0];
+      if(neutralCatalogue)cache.neutralAttempts[candidate.url]=now;
       if(!event)throw new Error('Unrecognised festival edition');
       cache.editions[candidate.url]={version:VERSION,checkedAt:now,event};
-    }catch{stats.editionsFailed++;if(old?.version===VERSION){event=old.event;stats.editionsStale++;}}
+    }catch(error){stats.editionsFailed++;
+      if(neutralCatalogue&&error?.message!=="source_budget")cache.neutralAttempts[candidate.url]=now;
+      if(old?.version===VERSION){event=old.event;stats.editionsStale++;}}
     if(event && wanted(event) && matches(event))events.push(neutralCatalogue ? {...event,checkedAt:cache.editions[candidate.url]?.checkedAt ?? null} : {...event,matchedTracked:event.lineup.filter(n=>isTrackedName(n,tracked))});
   }
   for(const [key,entry]of Object.entries(cache.months))if(key<startDate.slice(0,7)||key>endDate.slice(0,7))delete cache.months[key];
   for(const [key,entry]of Object.entries(cache.editions))if((entry.event.endDate||entry.event.date)<startDate||entry.event.date>endDate)delete cache.editions[key];
+  if(neutralCatalogue)for(const url of Object.keys(cache.neutralAttempts))if(!candidates.has(url))delete cache.neutralAttempts[url];
   return {events,stats};
 }
