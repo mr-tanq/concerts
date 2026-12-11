@@ -9,7 +9,7 @@ cassette, dog, gramophone and so on) are the deck's own illustrations, the same
 for everyone.
 
 The look is street stencil art on walls (in the spirit of Banksy, copying no
-work): whitewash, concrete, brick and the night, black and white with one red,
+work): whitewash, concrete, charcoal and the night, black and white with one red,
 cut stencil type, freehand spray sentences and drips.
 
 Viewport: Pixel 7 (412 × 915), headless Chromium, with "today" set to

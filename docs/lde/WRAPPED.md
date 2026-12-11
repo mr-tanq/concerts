@@ -26,7 +26,7 @@ artist's work). The result:
 - **Stencils on walls (third pass, 11 December 2026).** The owner asked for
   street stencil art "in the spirit of Banksy". This means the technique and
   the restraint, never a copy of any artist's work. Each story is sprayed on a
-  wall: whitewashed plaster, grey concrete, brick or the night. The palette is
+  wall: whitewashed plaster, grey concrete, charcoal or the night (no brick: the owner preferred plain walls). The palette is
   black and white with one red, used only where it matters. Headliners use a
   cut stencil face (Big Shoulders Stencil), human sentences a freehand spray
   marker (Permanent Marker), and facts a stencilled typewriter (Special Elite).
@@ -258,6 +258,15 @@ under a spotlight (nights out), a ticket (all years' nights out), a tour van
   anyone else.
 - Artist portraits are unchanged: a bundled photo, else the generated stencil.
   An illustration never stands for a real artist.
+
+## 3f. Listening time, only when it means something
+
+The time story shows measured listening time only. Imports such as Last.fm
+carry no durations, so in a year where only the Companion measured plays,
+"at least 6 hours" was 1% of the year and grew every day. The story is now
+shown only when at least half of the year's plays were measured
+(`TIME_MIN_SHARE`); otherwise the liner notes say how much was measured and
+that no total is shown.
 
 ## 3d. Time and place (December 2026)
 

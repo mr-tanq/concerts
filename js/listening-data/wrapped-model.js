@@ -129,6 +129,9 @@ export function hourLabel(h) {
   return h < 12 ? `${h} am` : `${h - 12} pm`;
 }
 
+/** Listening time is shown only when at least this share of plays has a measured duration. */
+const TIME_MIN_SHARE = 0.5;
+
 const top = (list) => (Array.isArray(list) ? list.slice(0, TOP_N) : []).map((x, i) => ({
   rank: i + 1, name: x.name || "Unknown", artist: x.artist || null, plays: Number(x.plays) || 0,
   firstDay: x.first_day || null, lastDay: x.last_day || null, activeDays: Number(x.active_days) || 0, msMeasured: Number(x.listening_ms_measured) || 0,
@@ -216,8 +219,12 @@ export function buildWrapped({ year, doc, coverage, years = [], today }) {
     scope: scopeWord,
   });
 
-  // ---- measured time (only when measured) ------------------------------
-  if (time.known) {
+  // ---- measured time (only when most plays were measured) -----------------
+  // With only a few plays measured (e.g. imports without durations, the
+  // Companion measuring since recently), "at least N hours" is a tiny floor
+  // that grows every day: it reads as a total, so it isn't shown.
+  const timeShown = time.known && (time.complete || (time.share ?? 0) >= TIME_MIN_SHARE);
+  if (timeShown) {
     const big = time.hours >= 2 ? { value: time.hours, unit: "hours" } : { value: time.minutes, unit: "minutes" };
     const fullDays = Math.floor(time.days);
     stories.push({
@@ -323,7 +330,8 @@ export function buildWrapped({ year, doc, coverage, years = [], today }) {
     lines: [
       mode === "companion" ? "Only the Companion recorded plays here. Your earlier listening isn't in the vault yet." : null,
       cov.partial && mode !== "companion" ? `Months without a mark aren't on record, so they count as unknown, not as silence.` : null,
-      time.known && !time.complete ? `Listening time is measured for ${Math.round((time.share ?? 0) * 100)}% of plays; the rest have no duration on record.` : null,
+      timeShown && !time.complete ? `Listening time is measured for ${Math.round((time.share ?? 0) * 100)}% of plays; the rest have no duration on record.` : null,
+      time.known && !timeShown ? `Listening time is measured for only ${Math.max(1, Math.round((time.share ?? 0) * 100))}% of plays, too few for a total, so it isn't shown.` : null,
       !time.known ? "No listening time was measured for these plays." : null,
       overlap.length ? overlapNote(overlap) : "Each play comes from one source; nothing here needed reconciling.",
       Number(doc.qualification?.indeterminate) > 0
