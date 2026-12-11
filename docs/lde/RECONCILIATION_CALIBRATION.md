@@ -222,3 +222,172 @@ expansion cap (enforced in JS, not recomputed by the SQL pair check).
 No production use is authorized. No real-data export, canonical write,
 projection change or activation. The CLI and PostgreSQL are not available
 in the current editing environment; CI is required to verify these tests.
+
+## Phase B2d — scale and concurrent transaction rehearsal (proposed)
+
+The existing LDE.5 scale test now installs the isolated review-ledger
+prototype against the same 305,600 synthetic observations and current m0
+build. It checks full music-observation coverage, SQL/JS digest parity,
+zero automatic approvals, unchanged active build and successful isolated
+rollback before resuming the projection tests. It records counts, elapsed
+snapshot/hash/preview times and the empty ledger's storage overhead. SQL
+calls have a 60-second timeout in this privileged local rehearsal, not an
+8-second client API guarantee. No benchmark result is claimed until CI
+finishes.
+
+The calibration fixture also opens two independent PostgreSQL connections
+over the test cluster's private Unix socket. Writer A holds the transaction
+open; writer B must be observed waiting on the owner advisory lock in
+pg_stat_activity before A commits. B must then fail with a revision
+conflict, leaving exactly one new approval. Revocation restores the
+initial preview. New approvals use the existing Vault capacity gate;
+revocation is allowed under storage pressure. Both paths are tested with
+a synthetic stop threshold.
+
+The prototype remains outside the migration chain. No CLI-generated
+migration, full deployment-chain rehearsal or production activation is
+claimed. The editing environment has neither PostgreSQL server binaries
+nor Supabase CLI; the existing isolated PostgreSQL CI is the verification
+path. Remaining work includes migration generation, full deployment and
+backup/rollback gates, server-side global candidate expansion parity,
+append latency at scale, and durable identity/canonical/projection
+integration. No private listening data is used.
+
+## Consolidated package 1 — private identity and three-source calibration report
+
+PR #129 also contains a local compare-only workflow, rather than a separate
+PR for each remaining calibration component. It reads a consistent current
+Vault snapshot and committed music source-track evidence in one SELECT. The
+identity review uses the existing strict recording and artist normalized
+keys, validated Spotify track IDs, Last.fm MusicBrainz IDs, and optional
+explicit owner aliases (exact normalized keys only). Conflicting MBIDs,
+different version/title keys, differing artist names and non-reciprocal
+candidates are kept for review; no identity is silently merged or rewritten.
+
+Spotify estimated starts are calibrated separately against Companion and
+Last.fm, using a broad 120-second window only for measurement. Absolute
+delta histograms, reciprocal uniqueness and ambiguity counts are reported;
+offline or unknown-offline Spotify records do not become eligible pairs.
+The existing Companion/Last.fm proposal categories are included. No
+Spotify threshold has been accepted and no automatic approval occurs.
+
+After CI passes and the owner approves a private read-only calibration,
+run locally using the existing private database connection and owner UUID:
+
+```sh
+set -o pipefail
+node scripts/lde/review-matcher.mjs --sql "$LDE_CALIBRATION_OWNER" |
+  psql "$LDE_DATABASE_URL" -X -w -qAt -v ON_ERROR_STOP=1 |
+  node scripts/lde/review-matcher.mjs --report "$LDE_CALIBRATION_OWNER"
+```
+
+The optional third argument to --report is a local private JSON file
+containing an array of exact alias objects {"from":"old key","to":"new key"}.
+Do not place that file or intermediate SQL JSON output in the repository.
+The report only prints aggregates; names, raw provider IDs, observation
+IDs and listening times do not appear in it. The SQL result itself is
+private. Use no real data in CI. The existing active m0 build must be fresh;
+the report refuses stale/oversized snapshots.
+
+This is useful calibration and identity proposal infrastructure, not
+identity persistence or a production matcher. Remaining gates are the
+private owner sample review (50 matches and 50 non-matches), actual Spotify
+calibration, durable identity decisions, migration generation and
+deployment-chain rehearsal, server-side canonical integration and
+projection activation. Existing m0 remains unchanged. No production query
+has been executed by this PR.
+
+## Consolidated package 2 — durable identity decisions and canonical rows
+
+The isolated `canonical-review.sql` installs after
+`review-ledger-prototype.sql` on a throwaway database. The private
+`identity_review_events` table records explicit directed recording
+approvals and append-only revocations. It is owner-scoped, RLS-enabled,
+has no API grants and cascades on recording/owner deletion. The privileged
+invoker uses the existing Vault owner lock, expected revision, explicit
+confirmation and capacity gate for approvals. It binds the direction to a
+server-generated evidence hash covering the committed source-track set,
+strict title keys, artist keys and provider evidence. Different title
+versions, conflicting MusicBrainz IDs, missing/foreign recordings, chains
+and overlapping mappings are refused. This is a conservative recording
+mapping, **not** a global artist alias or a general graph merge; at most
+1,000 active mappings. New plays of the same source track preserve the
+identity decision across rebuilds. Changes in source-track evidence
+require revocation/re-review; no hidden rebase.
+
+The private `_canonical_review_rows` function now derives real rows
+with the same qualification, flags, time fields and source masks as the
+existing m0 listens. It retains one primary observation and, only for a
+currently approved Companion/Last.fm pair, includes the other observation
+as corroborating evidence. It removes the corroborating row from the
+candidate history, ORs source masks, retains Companion measured duration,
+and refuses missing/duplicate/invalid evidence. Explicit approved identity
+mappings change the candidate recording ID, not event membership or raw
+source data. Identity mapping alone never removes a play. Excluded and
+unresolved observations absent from m0 remain outside this candidate
+dataset. Spotify observations remain independent pending calibration;
+no transitive grouping or new pair inferred from an identity mapping.
+Historical play approvals from a different snapshot are **not** reused
+and are counted in the summary as stale; before activation, an explicit
+re-review/rebase policy is required.
+
+`_canonical_review_summary` returns the candidate count, represented
+evidence count, reviewed pairs, qualification/exclusion counts, measured
+time, recording count and deterministic digest, plus the stale play
+approval count. Both the play-ledger and identity-ledger revisions must
+match. A stale snapshot or stale identity is rejected. No active build
+pointer, m0 rows, existing projection or source observations are changed.
+
+The synthetic DB fixtures exercise real approved pair consolidation
+(14 observations -> 13 candidate rows), evidence conservation, equal
+measured duration, exact undo, identity remap without play loss, per-artist
+count changes, new plays across rebuilds, stale evidence, conflict and
+cross-owner rejection, role grants and owner deletion. The rollback removes
+only these rehearsal objects and runs before the matcher-ledger rollback.
+No real history is read or copied into CI.
+
+This creates a usable **compare-only candidate history**, not a persisted
+new active build or deployable migration. The existing production engine
+still serves m0. Remaining gates: real private calibration/sample review,
+Spotify event policy, stale play decision re-review, migration generation
+and full-chain deployment rehearsal, bounded canonical build/projection
+materialization with the existing atomic swap, and owner-approved
+activation. No production query, credential, migration, paid dependency
+or activation was made here. Local PostgreSQL and Supabase CLI are absent;
+CI is the verification path for this change.
+
+## Consolidated analytics integration — transactional rehearsal
+
+`canonical-projection-rehearsal.sql` exercises the existing LDE.6d staged
+projection engine against real canonical candidate rows, using its current
+partition helpers, monthly/yearly/all-time calculations, rankings, Wrapped,
+weekly validation and concert affinity. It does not duplicate the analytics
+formulas. It creates a non-activatable, failed-status candidate build and
+a temporary staged projection run inside one transaction, preserves
+cross-source evidence and existing duplicate flags, checks observation
+conservation and aggregate parity, then removes only the candidate
+partitions/run and their audit records before returning an aggregate report.
+No active build or served projection pointer is swapped. Exceptions roll
+back the rehearsal. API roles cannot invoke the function.
+
+This is deliberately limited to 10,000 synthetic candidate listens, with
+existing and estimated capacity guards, fresh review revisions, no stale
+play approvals, no in-progress builds/projections, and disabled/idle
+automatic processing. It refuses to delete another unfinished run.
+Regression fixtures compare the unchanged baseline, approved pair
+consolidation, unchanged measured duration, weekly/Wrapped/affinity totals,
+deterministic replay, revocation restoring baseline, and changed artist
+and track rankings after reviewed recording mapping.
+
+This is **not production deployment or activation**. The rehearsal is
+single-transaction and not yet a resumable production build. No real data,
+database access or credentials were used. Remaining requirements include
+private calibration of actual overlaps, explicit Spotify policy and
+handling of stale play approvals, a generated migration, full deployment
+rehearsal, bounded resumable build and projection materialization,
+source-provenance reporting (primary-source day totals differ from
+multi-source evidence totals), capacity measurements on the full history,
+and an explicitly approved atomic swap. No browser flags were changed.
+The projection code still attributes daily source totals and album/time
+to the primary observation; cross-source corroboration is represented
+by evidence and source masks, not by extra plays.

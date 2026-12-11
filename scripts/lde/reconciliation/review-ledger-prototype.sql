@@ -161,7 +161,10 @@ begin
     and snapshot_hash=p_snapshot and event_id=p_event) then
     raise exception 'lde_matcher_duplicate_event';
   end if;
+  -- New approvals consume storage; reuse the Vault's stop/critical gate.
+  -- Revocations remain possible under pressure (small append-only event).
   if p_action='approve' then
+    perform lde._require_capacity();
     if p_approval is not null or p_companion is null or p_lastfm is null or not exists(
       select 1 from lde.observations c join lde.observations l on l.id=p_lastfm
       join lde.import_batches cb on cb.id=c.batch_id and cb.owner_id=p_owner and cb.status='committed'
