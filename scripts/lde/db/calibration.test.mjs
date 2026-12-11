@@ -5,6 +5,7 @@ import { Cluster, skipUnlessPostgres, lit } from "./pg-harness.mjs";
 import { owner, row } from "./vault-helpers.mjs";
 import { calibrationSql } from "../reconciliation/calibration.mjs";
 import { vaultSnapshotSql, bindVaultSnapshot, newReviewLedger, appendVaultReview, replayVaultReview } from "../reconciliation/vault-review.mjs";
+import { loadReviewSql, appendReviewSql } from "../reconciliation/review-ledger-sql.mjs";
 
 const A="00000000-0000-4000-8000-0000000003c1";
 const B="00000000-0000-4000-8000-0000000003c2";
@@ -22,7 +23,7 @@ test("LDE.3c strict calibration is read-only and owner scoped", {skip:skipUnless
   const db=c.createDb("calibration3c"); c.bootstrap(db);
   c.sql(`insert into auth.users(id) values (${lit(A)}),(${lit(B)});`,{db});
   const a=owner(c,db,A),b=owner(c,db,B);
-  a.importAll([
+  const lastfmBatch=a.importAll([
     lf("before",-600,"Boundary"),lf("match",1,"Match","SYNTHETIC ARTIST"),
     lf("repeat1",600,"Repeat"),lf("repeat2",601,"Repeat"),
     lf("conflict",1201,"Conflict"),lf("wide",1830,"Wide"),
@@ -87,9 +88,55 @@ test("LDE.3c strict calibration is read-only and owner scoped", {skip:skipUnless
   assert.deepEqual(replayVaultReview(snap,A,undone),initial);
   assert.deepEqual(snapshot(),snap);
   assert.equal(c.sql("select count(*) from lde.observations",{db}),before);
+  // B2b rehearsal: load the experimental schema only in this throwaway DB.
+  c.loadFile("scripts/lde/reconciliation/review-ledger-prototype.sql",db);
+  const load=()=>c.sql("begin read only; "+loadReviewSql(snap,A)+" commit;",{db,json:true});
+  const first=load();
+  assert.equal(first.revision,"0");
+  assert.deepEqual(first.ledger,empty);
+  const approval={id:"db-a",action:"approve",companionId:pair.companionId,lastfmId:pair.lastfmId};
+  const approveSql=appendReviewSql(snap,A,first,approval);
+  const result=c.sql(approveSql,{db,json:true});
+  const saved=load();
+  assert.equal(saved.revision,result.revision);
+  assert.deepEqual(saved.ledger.events,[approval]);
+  assert.equal(replayVaultReview(snap,A,saved.ledger).groupCount,13);
+  assert.match(c.sqlError(approveSql,{db}),/lde_matcher_revision_conflict/);
+  assert.throws(()=>appendReviewSql(snap,A,saved,approval),/lde_matcher_invalid_ledger/);
+  assert.throws(()=>appendReviewSql(snap,A,saved,{id:"' OR true",action:"revoke",approvalId:"db-a"}),/lde_matcher_invalid_persistence_input/);
+  // No API role gets access to the private table or the invoker function.
+  for(const role of ["anon","authenticated","service_role"]){
+    assert.equal(c.sql(`select has_table_privilege('${role}','lde.matcher_review_events','select')`,{db}),"f");
+    assert.equal(c.sql(`select has_function_privilege('${role}','lde._matcher_review_append(uuid,text,bigint,text,text,bigint,text,text,bigint,bigint,text)','execute')`,{db}),"f");
+  }
+  assert.equal(c.sql("select relrowsecurity from pg_class where oid='lde.matcher_review_events'::regclass",{db}),"t");
+  assert.match(c.asError("authenticated","select * from lde.matcher_review_events;",{db,sub:B}),/permission denied/);
+  const foreign=c.sql(`select id from lde.observations where owner_id=${lit(B)}`,{db});
+  // Database independently rejects a foreign observation, even if a trusted
+  // SQL caller bypassed the local adapter.
+  const forged=approveSql.replace(`${pair.lastfmId}::bigint,null)`,`${foreign}::bigint,null)`).replace("'db-a'","'foreign-attempt'");
+  // Use the current revision rather than triggering the revision guard first.
+  const forgedCurrent=forged.replace(`'m1-reference-v2',0::bigint`,`'m1-reference-v2',${saved.revision}::bigint`);
+  assert.match(c.sqlError(forgedCurrent,{db}),/lde_matcher_invalid_pair/);
+  const reversal={id:"db-r",action:"revoke",approvalId:"db-a"};
+  c.sql(appendReviewSql(snap,A,saved,reversal),{db,json:true});
+  const persistedUndo=load();
+  assert.deepEqual(persistedUndo.ledger.events,[approval,reversal]);
+  assert.deepEqual(replayVaultReview(snap,A,persistedUndo.ledger),initial);
+  const nextApproval={...approval,id:"db-a2"};
+  const pendingSql=appendReviewSql(snap,A,persistedUndo,nextApproval);
+  assert.deepEqual(snapshot(),snap);
+  assert.equal(c.sql("select count(*) from lde.observations",{db}),before);
   // A new committed batch makes the old m0 view stale until rebuilt.
-  a.importAll([lf("new-batch",5000,"New")],{source:"lastfm_export"});
+  const newer=a.importAll([lf("new-batch",5000,"New")],{source:"lastfm_export"});
+  assert.match(c.sqlError(pendingSql,{db}),/lde_matcher_stale_build/);
   assert.throws(()=>bindVaultSnapshot(snapshot(),A),/lde_matcher_snapshot_unavailable/);
   a.rebuild();
   assert.throws(()=>replayVaultReview(snapshot(),A,ledger),/lde_matcher_stale_ledger/);
+  assert.match(c.sqlError(pendingSql,{db}),/lde_matcher_stale_build/);
+  assert.equal(c.sql("select count(*) from lde.matcher_review_events",{db}),"2");
+  a.rollbackAll(newer);
+  a.rollbackAll(lastfmBatch);
+  assert.equal(c.sql("select count(*) from lde.matcher_review_events",{db}),"0");
+  assert.equal(c.sql(`select count(*) from lde.observations where owner_id=${lit(B)}`,{db}),"1");
 });
