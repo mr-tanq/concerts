@@ -124,12 +124,21 @@ test("LDE.3c strict calibration is read-only and owner scoped", {skip:skipUnless
   assert.equal(c.sql("select count(*) from lde.observations",{db}),before);
   // B2b rehearsal: load the experimental schema only in this throwaway DB.
   c.loadFile("scripts/lde/reconciliation/review-ledger-prototype.sql",db);
+  c.loadFile("scripts/lde/reconciliation/canonical-review.sql",db);
   const load=()=>c.sql("begin read only; "+loadReviewSql(snap,A)+" commit;",{db,json:true});
   const first=load();
   assert.equal(first.revision,"0");
   assert.deepEqual(first.ledger,empty);
   const approval={id:"db-a",action:"approve",companionId:pair.companionId,lastfmId:pair.lastfmId};
   const approveSql=appendReviewSql(snap,A,first,approval);
+  const canonical=(revision="0",identityRevision="0")=>c.sql(
+    `select lde._canonical_review_summary(${lit(A)}::uuid,${lit(bound.fingerprint)},${revision},${identityRevision});`,{db,json:true});
+  const canonicalBefore=canonical();
+  assert.equal(canonicalBefore.listens,14);
+  assert.equal(canonicalBefore.evidence,14);
+  assert.equal(canonicalBefore.reviewed_pairs,0);
+  assert.equal(canonicalBefore.activation,false);
+  const oldBuild=a.summary().active_build;
   // B2c: PostgreSQL independently reproduces the adapter's snapshot/hash.
   const snapshotExpr=`lde._matcher_review_snapshot(${lit(A)}::uuid)`;
   assert.deepEqual(c.sql(`select ${snapshotExpr};`,{db,json:true}),snap);
@@ -165,6 +174,22 @@ test("LDE.3c strict calibration is read-only and owner scoped", {skip:skipUnless
   assert.equal(saved.revision,result.revision);
   assert.deepEqual(saved.ledger.events,[approval]);
   assert.equal(replayVaultReview(snap,A,saved.ledger).groupCount,13);
+  const mergedCanonical=canonical(saved.revision);
+  assert.equal(mergedCanonical.listens,13);
+  assert.equal(mergedCanonical.evidence,14);
+  assert.equal(mergedCanonical.reviewed_pairs,1);
+  assert.equal(mergedCanonical.plays,canonicalBefore.plays-1);
+  assert.equal(mergedCanonical.measured_ms,canonicalBefore.measured_ms);
+  assert.notEqual(mergedCanonical.digest,canonicalBefore.digest);
+  assert.deepEqual(canonical(saved.revision),mergedCanonical);
+  const evidence=c.sql(`select jsonb_agg(x.evidence_ids) from lde._canonical_review_rows(
+    ${lit(A)}::uuid,${lit(bound.fingerprint)},${saved.revision},0) x where cardinality(x.evidence_ids)>1;`,{db,json:true});
+  assert.deepEqual(evidence,[[Number(pair.companionId),Number(pair.lastfmId)]]);
+  const allEvidence=c.sql(`select jsonb_build_array(count(*),count(distinct ev)) from lde._canonical_review_rows(
+    ${lit(A)}::uuid,${lit(bound.fingerprint)},${saved.revision},0) x cross join lateral unnest(x.evidence_ids) ev;`,{db,json:true});
+  assert.deepEqual(allEvidence,[14,14]);
+  assert.match(c.sqlError(`select lde._canonical_review_summary(${lit(A)}::uuid,${lit(bound.fingerprint)},0,0);`,{db}),/lde_canonical_revision_conflict/);
+  assert.deepEqual(a.summary().active_build,oldBuild);
   assert.match(c.sqlError(approveSql,{db}),/lde_matcher_revision_conflict/);
   assert.throws(()=>appendReviewSql(snap,A,saved,approval),/lde_matcher_invalid_ledger/);
   assert.throws(()=>appendReviewSql(snap,A,saved,{id:"' OR true",action:"revoke",approvalId:"db-a"}),/lde_matcher_invalid_persistence_input/);
@@ -185,6 +210,7 @@ test("LDE.3c strict calibration is read-only and owner scoped", {skip:skipUnless
   const persistedUndo=load();
   assert.deepEqual(persistedUndo.ledger.events,[approval,reversal]);
   assert.deepEqual(replayVaultReview(snap,A,persistedUndo.ledger),initial);
+  assert.deepEqual(canonical(persistedUndo.revision),canonicalBefore);
   // Both writers start from the same ledger revision. Keep writer A's
   // transaction open until PostgreSQL confirms writer B is actually waiting.
   const raceA={...approval,id:"race-a"},raceB={...approval,id:"race-b"};
@@ -231,6 +257,7 @@ test("LDE.3c strict calibration is read-only and owner scoped", {skip:skipUnless
   assert.equal(c.sql("select count(*) from lde.matcher_review_events",{db}),"0");
   assert.equal(c.sql(`select count(*) from lde.observations where owner_id=${lit(B)}`,{db}),"1");
   // Roll back only the rehearsal objects; the Vault and m0 remain usable.
+  c.loadFile("scripts/lde/reconciliation/canonical-review-rollback.sql",db);
   c.loadFile("scripts/lde/reconciliation/review-ledger-prototype-rollback.sql",db);
   assert.equal(c.sql("select to_regclass('lde.matcher_review_events') is null",{db}),"t");
   assert.equal(c.sql("select to_regprocedure('lde._matcher_review_snapshot(uuid)') is null",{db}),"t");
