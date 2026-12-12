@@ -51,6 +51,7 @@ export function createAppListeningData({ mode, onChange }) {
     auth,
     /** Companion history: pairing codes, paired phones, the ingestion switch (owner only). */
     devices: deviceAdmin(),
+    similarityEntries: () => client.similarityEntries(),
     /** Refresh when the page comes back, at most every five minutes. */
     maybeRefresh() {
       if (Date.now() - lastRefresh < MIN_REFRESH_MS) return;
