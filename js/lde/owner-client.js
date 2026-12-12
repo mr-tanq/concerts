@@ -3,7 +3,7 @@
 // LDE projection RPC (enforced by scripts/lde-privacy-guard.test.mjs).
 //
 // Rules, all deliberate:
-//   * read-only, closed allowlist: projection status, statistics, rankings,
+//   * read-only generic allowlist (plus a typed private suggestion visibility method): projection status, statistics, rankings,
 //     the coverage report, the weekly artist series (LDE.6b) and the
 //     owner's listening history (LDE.6c, read-only, never cached) and the
 //     yearly Wrapped document (LDE.7). No projection start or step, no affinity, no import, export,
@@ -31,7 +31,7 @@
 import { RELAY_URL, RELAY_ANON_KEY } from "../relay-config.js";
 import { ownerAuth } from "./owner-auth.js";
 
-export const READ_RPCS = Object.freeze(["lde_projection_status", "lde_stats", "lde_top", "lde_coverage_report", "lde_weekly_artist_series", "lde_listening_history", "lde_wrapped", "lde_similarity_read"]);
+export const READ_RPCS = Object.freeze(["lde_projection_status", "lde_stats", "lde_top", "lde_coverage_report", "lde_weekly_artist_series", "lde_listening_history", "lde_wrapped", "lde_similarity_read", "lde_similarity_hidden_read"]);
 const ALLOWED = new Set(READ_RPCS);
 
 export class OwnerClientError extends Error {
@@ -146,6 +146,19 @@ export function createOwnerClient({
       api.call("lde_wrapped", { p_year: year ?? null }, { fresh, projection }),
     /** Fresh owner-only derived similarity cache; no browser writes. */
     similarityEntries: () => api.call("lde_similarity_read", {}, { fresh: true }),
+    hiddenSuggestions: () => api.call("lde_similarity_hidden_read", {}, { fresh: true }),
+    // The only write here changes a private suggestion's visibility.
+    // Generic call() remains read-only. No history or projection mutations.
+    async hideSuggestion(eventId, endDate, hidden) {
+      const ownerId = auth.ownerId(), epoch = epochOf();
+      if (!ownerId) throw new OwnerClientError("signed_out");
+      if (typeof eventId !== "string" || !/^rec-(podiuminfo|festivalinfo|officialfestival)-[A-Za-z0-9._:-]{1,140}$/.test(eventId) ||
+          typeof endDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(endDate) || typeof hidden !== "boolean")
+        throw new OwnerClientError("bad_suggestion");
+      const value = await rpc("lde_similarity_hide", { p_event_id: eventId, p_end_date: endDate, p_hidden: hidden }, epoch);
+      if (epochOf() !== epoch || auth.ownerId() !== ownerId) throw new OwnerClientError("superseded");
+      return value;
+    },
     /** Drop every cached response (the projection changed, or the owner asked to refresh). */
     invalidate: drop,
     /** Number of cached responses (tests and diagnostics; never their content). */

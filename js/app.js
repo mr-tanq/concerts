@@ -168,6 +168,7 @@ function onVaultListeningChange() {
   if (support && !deckQueue.length) mountVaultSupport(support);
   // Remove private values from an already-open sheet on sign-out as well.
   for (const section of document.querySelectorAll(".night-warmup")) updateWarmupListening(section);
+  refreshPrivateDiscovery();
 }
 async function startListeningData() {
   if (ldeMode === "off" || listeningData || !archiveViewData) return;
@@ -2070,11 +2071,29 @@ function renderConcertsShell(view = "stage") {
   else renderAside(body);
 }
 
+function refreshPrivateDiscovery() {
+  const host=document.querySelector("#panel-concerts [data-private-discovery]");
+  if(!host)return;
+  host.replaceChildren();
+  if(ldeMode!=="lde"||!listeningData)return;
+  void listeningData.mountPrivateDiscovery(host,{
+    today:dutchToday(),formatDate:fullDate,
+    states:()=>({recommendations:deckQueue,planned:plannedConcerts,dismissed:dismissedConcerts,
+      archived:archiveConcerts,dismissedIds:legacyDismissedIds}),
+    addPublic:async record=>{
+      if(!getGithubConfig()){openSettings();throw Error("not_connected");}
+      await addSearchConcertRemote(record);
+      if(host.isConnected)renderConcertsShell("stage");
+    },
+  });
+}
 function renderStage(body) {
   body.innerHTML = "";
-  // Discovery diagnostics belong in the source metadata, not on the card deck.
-  if (deckQueue.length === 0) { body.appendChild(caughtUp()); return; }
-  body.appendChild(stageCard(deckQueue[0]));
+  if (deckQueue.length === 0) body.appendChild(caughtUp());
+  else body.appendChild(stageCard(deckQueue[0]));
+  const host=el('<section data-private-discovery class="private-discovery"></section>');
+  body.appendChild(host);
+  refreshPrivateDiscovery();
 }
 
 function stageCard(c) {
