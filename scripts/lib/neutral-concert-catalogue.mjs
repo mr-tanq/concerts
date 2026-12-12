@@ -93,7 +93,7 @@ export async function collectNeutralPodium({dayCacheEntries={},details={},attemp
   if(!Number.isSafeInteger(maxDetailRequests)||maxDetailRequests<0||maxDetailRequests>2000||
       typeof fetcher!=="function")throw Error("invalid_budget");
   const stats={days:0,missingDays:0,staleDays:0,candidates:0,requests:0,deferred:0,
-    failed:0,reused:0,conflicts:0,rejected:0,backoff:0,firstChecks:0,refreshes:0,dateChanged:0,cancelled:0,unverified:0};
+    failed:0,reused:0,conflicts:0,rejected:0,backoff:0,firstChecks:0,refreshes:0,dateChanged:0,cancelled:0,unverified:0,staleDetails:0,budgetDeferred:0};
   const pool=new Map(),conflicts=new Set(),updated={},nextAttempts={};
   for(let t=Date.parse(startDate);t<=Date.parse(endDate);t+=86400000) {
     stats.days++;
@@ -149,7 +149,8 @@ export async function collectNeutralPodium({dayCacheEntries={},details={},attemp
       state.event={...parsed,concertId:id,url,agendaTitle,checkedAt:new Date(now).toISOString(),
         country:parseConcertCountry(html,parsed),neutralVersion:1};
       delete nextAttempts[id];
-    }catch{
+    }catch(error){
+      if(error?.message==="source_budget"){stats.budgetDeferred++;stats.deferred++;stats.requests--;if(state.event)stats.refreshes--;else stats.firstChecks--;continue;}
       stats.failed++;
       nextAttempts[id]={date,url,agendaTitle,lastAttemptAt:now,failures:Math.min(6,(state.retry?.failures||0)+1)};
     }
@@ -157,6 +158,7 @@ export async function collectNeutralPodium({dayCacheEntries={},details={},attemp
   for(const [id,{event,ttl}] of work) {
     if(!event){stats.unverified++;continue;}
     updated[id]=event;
+    if(now-Date.parse(event.checkedAt)>=ttl)stats.staleDetails++;
     if(event.cancelled){stats.cancelled++;continue;}
     const publicEvent=normalizePublicEvent(event,"podiuminfo",countries,startDate,endDate,now,ttl);
     if(publicEvent)events.push(publicEvent);else stats.rejected++;
@@ -171,12 +173,14 @@ export async function collectNeutralCatalogue({dayCacheEntries,details,attempts,
     startDate,endDate,countries=["NL","BE"],now=Date.now(),maxDetailRequests=50,
     podiumFetcher,festivalFetcher,officialFetcher,pause,deadline,forceRefresh=false}) {
   validateWindow(startDate,endDate,now);
-  const podium=await collectNeutralPodium({dayCacheEntries,details,attempts,startDate,endDate,countries,now,
-    maxDetailRequests,fetcher:podiumFetcher});
+  // Reserve the first detail requests for the smaller independent sources;
+  // a large Podiuminfo backlog cannot consume their entire runtime budget.
   const festival=await discoverFestivals({neutralCatalogue:true,startDate,endDate,countries,
     cache:festivalCache,now,fetcher:festivalFetcher,pause,deadline,forceRefresh});
   const official=await discoverOfficialFestivals({neutralCatalogue:true,startDate,endDate,countries,
     cache:officialCache,now,fetcher:officialFetcher,pause,forceRefresh});
+  const podium=await collectNeutralPodium({dayCacheEntries,details,attempts,startDate,endDate,countries,now,
+    maxDetailRequests,fetcher:podiumFetcher});
   const festivals=festival.events.map(e=>normalizePublicEvent(e,"festivalinfo",countries,startDate,endDate,now,20*HOUR)).filter(Boolean);
   const officials=official.events.map(e=>normalizePublicEvent(e,"officialfestival",countries,startDate,endDate,now,18*HOUR)).filter(Boolean);
   const events=[...podium.events,...festivals,...officials].sort((a,b)=>a.date.localeCompare(b.date)||

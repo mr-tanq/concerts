@@ -129,7 +129,10 @@ test("daily full discovery runs once at 07:00 Netherlands time; both manual path
   assert.equal((full.match(/- cron:/g)||[]).length,1);
   assert.match(full,/- cron: "0 7 \* \* \*"\s+timezone: "Europe\/Amsterdam"/);
   assert.match(full,/workflow_dispatch:/);
-  assert.match(full,/FORCE_REFRESH_DAYS: "true"/);
+  assert.match(full,/neutral-catalogue:[\s\S]*?node scripts\/run-neutral-catalogue\.mjs/);
+  assert.match(full,/discover-refresh:\s*\n[\s\S]*?needs: neutral-catalogue/);
+  assert.doesNotMatch(full.slice(full.indexOf("  neutral-catalogue:"),full.indexOf("  discover-refresh:")),/LASTFM_USER|needs: discover-refresh/);
+  assert.doesNotMatch(full,/FORCE_REFRESH_DAYS: "true"/);
   const discovery=await read("scripts/discover-concerts.mjs");
   assert.match(discovery,/cache:FESTIVAL_CACHE,watchedUrls,forceRefresh:FORCE_REFRESH/);
   assert.match(discovery,/cache:OFFICIAL_FESTIVAL_CACHE,forceRefresh:FORCE_REFRESH/);
