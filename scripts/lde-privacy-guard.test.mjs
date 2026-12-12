@@ -36,7 +36,7 @@ const ALLOWED = new Map([
 ]);
 
 // LDE.5 projection RPCs: private statistics, Wrapped and concert affinity.
-const PROJECTION_RPC = /\blde_(projection|stats|top|habits|discovery|coverage_report|wrapped|affinity|weekly|listening_history)\w*/i;
+const PROJECTION_RPC = /\blde_(projection|stats|top|habits|discovery|coverage_report|wrapped|affinity|weekly|listening_history|similarity)\w*/i;
 
 const DYNAMIC_PARENT = /(artists|weeks|overall|counts|counts\.\*|byArtist|byWeek|byMonth|byYear)$/i;
 
@@ -107,7 +107,7 @@ test("workflows never touch LDE history or the private database credentials", ()
 // LDE.6: the one reviewed module that may read projections in the browser,
 // as the signed-in owner, read-only.
 const OWNER_CLIENT = "js/lde/owner-client.js";
-const OWNER_CLIENT_RPCS = ["lde_coverage_report", "lde_listening_history", "lde_projection_status", "lde_stats", "lde_top", "lde_weekly_artist_series", "lde_wrapped"];
+const OWNER_CLIENT_RPCS = ["lde_coverage_report", "lde_listening_history", "lde_projection_status", "lde_similarity_read", "lde_stats", "lde_top", "lde_weekly_artist_series", "lde_wrapped"];
 
 test("public site code never calls an LDE projection RPC (statistics, Wrapped, affinity), except the reviewed owner client", () => {
   const files = [...walkFiles(path.join(ROOT, "js"), (n) => /\.(m?js|html)$/.test(n)),
@@ -394,3 +394,8 @@ test("Wrapped reads only through the owner client, stores nothing, and shows onl
   assert.match(liveFn, /return \{ concerts: archiveConcerts, origins: archiveViewData\?\.originsData\?\.artists \|\| \{\}, setlists, planned: plannedConcerts \};/);
   assert.doesNotMatch(liveFn, /fetch|listening|ldeClient|localStorage/);
 });
+
+ test("similarity write is not callable by public site or workflows",()=>{
+  const files=walkFiles(path.join(ROOT,"js"),n=>/\.(m?js|html)$/.test(n));
+  for(const f of files)assert.doesNotMatch(readFileSync(f,"utf8"),/\blde_similarity_put\b/,f);
+ });
