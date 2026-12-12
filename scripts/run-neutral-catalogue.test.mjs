@@ -43,3 +43,16 @@ test("budget-deferred details are not false provider failures",async()=>{
  assert.equal(r.catalogue.coverage.podiuminfo.failed,0);assert.equal(r.catalogue.coverage.podiuminfo.budgetDeferred,1);
  assert.equal(r.catalogue.coverage.podiuminfo.unverified,1);assert.deepEqual(r.cache.attempts,{});
 });
+
+test("missing canonical is not a relative URL; explicit wrong-day canonical is rejected",async()=>{
+ const entries={"2027-01-03":{checkedAt:"2026-12-30T00:00:00Z",candidates:[]}};
+ const args={entries,startDate:"2027-01-03",endDate:"2027-01-03"};
+ const concert='<a href="/concert/1/new/" title="Concert Synthetic in Venue">Synthetic</a>';
+ for(const canonical of ["",'<link rel="canonical" href="">']){
+  const r=await refreshPodiumDayIndex({...args,fetcher:async()=>canonical+concert});
+  assert.equal(r.stats.fresh,1);
+ }
+ const wrong=await refreshPodiumDayIndex({...args,fetcher:async()=>'<link rel="canonical" href="/concertagenda/2027/01/04/">'+concert});
+ assert.equal(wrong.stats.fresh,0);assert.equal(wrong.stats.stale,1);
+ assert.deepEqual(wrong.entries,entries);
+});
