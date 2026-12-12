@@ -93,3 +93,7 @@ above).
 - No personal listening data passes through the repository, CI or any log.
 - No Paperworld configuration changed.
 - No paid dependency was added.
+
+### S6.1a — provider reliability diagnostics (prepared)
+
+First establish the actual cause of failed provider requests with bounded, private transport diagnostics (see [SIMILARITY_ENGINE.md](SIMILARITY_ENGINE.md), S6.1a). No production deployment or provider backoff change yet. Error-specific retry policy follows after diagnosis and separate review.
