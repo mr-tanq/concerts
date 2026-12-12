@@ -108,12 +108,20 @@ test('official-only editions can return to Deciding on new matched band',()=>{
   const fresh=festivalLineupRevisit(official,dismissed,new Map([['mono',{playcount:600}]]));
   assert.deepEqual(fresh.newMatchingArtists,['MONO']);
 });
-test('discovery workflow persists the official cache and the main pipeline merges before scoring',()=>{
-  const workflow=readFileSync(new URL('../.github/workflows/discover-concerts.yml',import.meta.url),'utf8');
-  const script=readFileSync(new URL('./discover-concerts.mjs',import.meta.url),'utf8');
-  assert.match(workflow,/data\/official-festival-cache\.json/);
-  assert.match(script,/mergeOfficialFestivalEvents\(events,official.events,FESTIVAL_CACHE\)/);
-  assert.match(script,/officialStats/);
+test('active discovery publishes the independent official cache and includes verified official editions',()=>{
+  const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+  const manual=read('.github/workflows/discover-concerts.yml');
+  const daily=read('.github/workflows/discover-concerts-full.yml');
+  const runner=read('scripts/run-neutral-catalogue.mjs');
+  const collector=read('scripts/lib/neutral-concert-catalogue.mjs');
+  assert.match(manual,/uses: \.\/\.github\/workflows\/discover-concerts-full\.yml/);
+  assert.match(daily,/git add data\/podiuminfo-day-cache\.json data\/neutral-catalogue-cache\.json data\/neutral-concert-catalogue\.json/);
+  assert.match(runner,/officialCache=previous\.official\|\|\{\}/);
+  assert.match(runner,/official:officialCache/);
+  assert.match(collector,/discoverOfficialFestivals\(\{neutralCatalogue:true/);
+  assert.match(collector,/official\.events\.map/);
+  assert.match(collector,/\[\.\.\.podium\.events,\.\.\.festivals,\.\.\.officials\]/);
+  assert.doesNotMatch(daily,/LASTFM_USER|node scripts\/discover-concerts\.mjs/);
 });
 
 test('daily full refresh bypasses a warm official cache',async()=>{
