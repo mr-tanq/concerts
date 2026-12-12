@@ -28,6 +28,49 @@ beyond row counts. Nothing was changed in production.
 | D-9 | Auth: leaked-password protection is disabled (advisor WARN) | Low | Relevant once owner sign-in exists (LDE.1b). Enable it in Dashboard → Auth when sessions go live |
 | D-10 | PostgREST exposed schemas cannot be read from SQL | Verify | **Deployment prerequisite:** confirm in Dashboard → API settings that `private` and `lde` are *not* exposed |
 | D-11 | *Found 2026-12-08:* the baseline gave `PUBLIC` EXECUTE on the five ambient RPCs; production grants EXECUTE only to `postgres`, `anon`, `authenticated` and `service_role` | Low (reconstruction) | Baseline corrected (explicit `revoke … from public`). Effective access for the API roles is unchanged; `supabase/ops/lde-deploy-verify.sql` checks it |
+| D-12 | *Found 2026-12-12:* production applied the similarity SQL (S3 cache, private HTTP transport, S4 refresh, S5 hidden suggestions) as four rows in `supabase_migrations.schema_migrations`, and `pg_cron` as one more, but the repository keeps these as `supabase/ops/` files, not in `supabase/migrations/` | Process | Kept in `ops/` on purpose: the DB test harness loads every file in `migrations/` at bootstrap, the `http` extension is not available there, and the similarity tests load these files themselves with a stubbed transport. The ledger below records every applied row and its file; `scripts/lde-production-ledger.test.mjs` pins their hashes |
+
+## Production migration ledger (checked 2026-12-12)
+
+Every LDE row in production's `supabase_migrations.schema_migrations`,
+the repository file that holds the same SQL, and the MD5 of that SQL.
+For each row, the hash of the production statement equals the hash of the file,
+so the repository holds exactly what production ran. A file listed here is
+**applied**: never edit it. Make a change as a new file, and add its row
+here after the owner applies it. `scripts/lde-production-ledger.test.mjs`
+fails if an applied file changes.
+
+| Production version | Name | Repository file | MD5 |
+|---|---|---|---|
+| 20261208180431 | lde1a_harden_ambient_control_rls | `supabase/migrations/20261206090000_lde1a_harden_ambient_control_rls.sql` | `809368485dd442841ab1383a405f9750` |
+| 20261208180438 | lde1a_legacy_trigger_search_path | `supabase/migrations/20261206090100_lde1a_legacy_trigger_search_path.sql` | `2c12227e6f3f81e9e8b6d222ad95d601` |
+| 20261208180629 | lde1b_listening_vault | `supabase/migrations/20261206100000_lde1b_listening_vault.sql` | `3898dae43bed2ffd0e6f594e171e5260` |
+| 20261208180642 | lde4b_device_history_ingest | `supabase/migrations/20261208090000_lde4b_device_history_ingest.sql` | `9f7bbdaad8a11bb03e2a539774294871` |
+| 20261208222704 | lde5_projections | `supabase/migrations/20261208120000_lde5_projections.sql` | `38ae130ea5281b2a71e4b2d7ac819462` |
+| 20261208222710 | lde5_coverage_report_plan | `supabase/migrations/20261208130000_lde5_coverage_report_plan.sql` | `dcccc1a4ae37281b27813bb414eb2533` |
+| 20261209010319 | lde6b_weekly_artist_series | `supabase/migrations/20261209090000_lde6b_weekly_artist_series.sql` | `a269923d839dcd78c7ddc1a42502f947` |
+| 20261210014957 | lde6c_listening_history | `supabase/migrations/20261210090000_lde6c_listening_history.sql` | `463367e4d37f1f3b41fedfc6847323ad` |
+| 20261210105450 | lde6d_auto_processing | `supabase/migrations/20261211090000_lde6d_auto_processing.sql` | `7ae95d17fad7e080eaf157182829f3e5` |
+| 20261210105840 | lde6d_enable_pg_cron | *(no file: one statement, `create extension if not exists pg_cron;`)* | — |
+| 20261211071406 | lde3c_reviewed_matcher | `supabase/migrations/20261211090001_lde3c_reviewed_matcher.sql` | `153bc209ac86b345708d4deb1c40ea38` |
+| 20261212002518 | lde_similarity_cache_s3 | `supabase/ops/similarity-cache-deploy.sql` | `044a989b68ce166ee0f31183d5af86df` |
+| 20261212004648 | lde_similarity_refresh_private_http | `supabase/ops/similarity-refresh-http.sql` | `7e8d8ed9c5c77b071c16c80bb08f7ef5` |
+| 20261212004658 | lde_similarity_refresh_core | `supabase/ops/similarity-refresh-core.sql` | `85ac6f511566b5e05110f37c258809c2` |
+| 20261212013426 | lde_similarity_hidden_s5 | `supabase/ops/similarity-hidden-deploy.sql` | `f88030a546cd99d8d58f731110105bb9` |
+
+**Operations applied outside the migration history** (not rows in
+`schema_migrations`; checked in `cron.job` and the owner tables):
+
+| Operation | File | State on 2026-12-12 |
+|---|---|---|
+| LDE.6d key 1: jobs `lde-auto-process` (every 5 min) and `lde-auto-trim` (daily 03:17 UTC) | `supabase/ops/lde-auto-schedule.sql` | Scheduled, active |
+| LDE.6d key 2: owner switch | `supabase/ops/lde-auto-owner.sql` / `lde_auto_configure` | Enabled |
+| Similarity refresh: owner config and job `lde-similarity-refresh` (every 3 min) | `supabase/ops/similarity-refresh-enable.sql` | Enabled, active |
+
+Not trimmed: `lde-auto-trim` deletes the run history of only its own two
+jobs. The run history of `lde-similarity-refresh` (about 480 runs a day)
+is never deleted. `supabase/ops/cron-trim-all-lde.sql` widens the trim to
+every `lde-*` job. It is prepared here and **not applied**; the owner applies it.
 
 ## Restore hazard found while testing (affects every Supabase restore)
 
