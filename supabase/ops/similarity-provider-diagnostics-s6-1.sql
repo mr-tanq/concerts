@@ -104,7 +104,7 @@ begin
  begin
    insert into lde.similarity_provider_diagnostics(host,stage,outcome,checked_at,http_status,category,elapsed_ms,retry_after_seconds)
    values(host_name,p_stage,outcome,clock_timestamp(),code,category,elapsed,retry_seconds)
-   on conflict(host,stage,outcome) do update set checked_at=excluded.checked_at,http_status=excluded.http_status,
+   on conflict on constraint similarity_provider_diagnostics_pkey do update set checked_at=excluded.checked_at,http_status=excluded.http_status,
      category=excluded.category,elapsed_ms=excluded.elapsed_ms,retry_after_seconds=excluded.retry_after_seconds;
  exception when others then
    -- A diagnostic write must not interrupt an otherwise usable response.
