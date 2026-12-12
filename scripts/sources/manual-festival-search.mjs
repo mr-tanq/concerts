@@ -3,12 +3,11 @@ import {normalizeArtistName,isTrackedName} from './podiuminfo.mjs';
 import {searchLocation,matchesLocation} from '../../js/concert-countries.js';
 import {sameSearchConcert,validateSearchRequest,isFestivalBrowse} from '../../js/concert-search-model.js';
 import {searchConcerts} from './manual-concert-search.mjs';
-import {searchByTaste,listeningCandidates} from './taste-concert-search.mjs';
 
-export async function searchFestivalConcerts(request,{festivalCache={},identity={},startDate,endDate,deadline=Date.now()+420000,festivalDiscover=discoverFestivals,...options}={}) {
+export async function searchFestivalConcerts(request,{festivalCache={},startDate,endDate,deadline=Date.now()+420000,festivalDiscover=discoverFestivals,...options}={}) {
   const {artist,place}=validateSearchRequest(request),scope=searchLocation(place);
-  const candidates=isFestivalBrowse(artist)?[]:artist?[{name:artist}]:listeningCandidates(identity);
-  const tracked=candidates.map(c=>c.name);
+  if(!artist)throw Error('Location-only personal search must run in the owner session');
+  const tracked=isFestivalBrowse(artist)?[]:[artist];
   const {events,stats}=await festivalDiscover({trackedArtistNames:tracked,festivalQuery:artist,startDate,endDate,countries:null,cache:festivalCache,deadline,acceptEvent:e=>matchesLocation(e,scope),...options});
   const concerts=events.map(e=>{
     const matched=e.lineup.filter(n=>tracked.some(a=>isTrackedName(n,new Set([normalizeArtistName(a)]))));
@@ -22,7 +21,8 @@ export async function searchFestivalConcerts(request,{festivalCache={},identity=
 // must not discard verified results from the other one.
 export async function searchIncludingFestivals(request,options={},adapters={}) {
   const deadline=options.deadline??Date.now()+420000;
-  const normal=adapters.concerts || (String(request.artist||'').trim()?searchConcerts:searchByTaste);
+  if(!String(request.artist||'').trim())throw Error('Location-only personal search must run in the owner session');
+  const normal=adapters.concerts || searchConcerts;
   const festival=adapters.festivals || searchFestivalConcerts;
   if(isFestivalBrowse(request.artist)) {
     const found=await festival(request,{...options,deadline});
