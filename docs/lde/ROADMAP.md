@@ -97,3 +97,7 @@ above).
 ### S6.1a — provider reliability diagnostics (prepared)
 
 First establish the actual cause of failed provider requests with bounded, private transport diagnostics (see [SIMILARITY_ENGINE.md](SIMILARITY_ENGINE.md), S6.1a). No production deployment or provider backoff change yet. Error-specific retry policy follows after diagnosis and separate review.
+
+### S6.1b — adaptive provider retry (prepared)
+
+Host-specific bounded exponential backoff honors longer Retry-After values and defers unavailable evidence. Existing provider pauses remain unchanged on deployment. See SIMILARITY_ENGINE.md. Pending CI, review and production verification.
