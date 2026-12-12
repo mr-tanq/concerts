@@ -29,6 +29,7 @@ beyond row counts. Nothing was changed in production.
 | D-10 | PostgREST exposed schemas cannot be read from SQL | Verify | **Deployment prerequisite:** confirm in Dashboard → API settings that `private` and `lde` are *not* exposed |
 | D-11 | *Found 2026-12-08:* the baseline gave `PUBLIC` EXECUTE on the five ambient RPCs; production grants EXECUTE only to `postgres`, `anon`, `authenticated` and `service_role` | Low (reconstruction) | Baseline corrected (explicit `revoke … from public`). Effective access for the API roles is unchanged; `supabase/ops/lde-deploy-verify.sql` checks it |
 | D-12 | *Found 2026-12-12:* production applied the similarity SQL (S3 cache, private HTTP transport, S4 refresh, S5 hidden suggestions) as four rows in `supabase_migrations.schema_migrations`, and `pg_cron` as one more, but the repository keeps these as `supabase/ops/` files, not in `supabase/migrations/` | Process | Kept in `ops/` on purpose: the DB test harness loads every file in `migrations/` at bootstrap, the `http` extension is not available there, and the similarity tests load these files themselves with a stubbed transport. The ledger below records every applied row and its file; `scripts/lde-production-ledger.test.mjs` pins their hashes |
+| D-13 | *Found 2026-12-12:* the Supabase security advisor warns that `lde.auto_tick` has a mutable `search_path` (`function_search_path_mutable`) | Accepted, no change | `lde.auto_tick` is a `SECURITY INVOKER` procedure that commits after every unit of work. PostgreSQL forbids `COMMIT` in a procedure with a `SET` clause ("invalid transaction termination"), so the advisor's fix would stop automatic processing. Instead the body pins `search_path` to `pg_catalog, pg_temp` with `set_config(..., true)` at the start and again at the top of each unit, after the previous commit, and every name it uses is schema-qualified. Execution is revoked from `public`, `anon`, `authenticated` and `service_role`; production showed `proacl = {postgres=X/postgres}`, `prosecdef = false`, `proconfig` empty. Tests: `scripts/lde/db/auto-tick-search-path.test.mjs` (a `SET` clause breaks `COMMIT`; the pins are in place) and `scripts/lde/db/auto-processing.test.mjs` (shape and role denials). Do not attach a `SET` clause to this procedure |
 
 ## Production migration ledger (checked 2026-12-12)
 
@@ -66,11 +67,17 @@ fails if an applied file changes.
 | LDE.6d key 1: jobs `lde-auto-process` (every 5 min) and `lde-auto-trim` (daily 03:17 UTC) | `supabase/ops/lde-auto-schedule.sql` | Scheduled, active |
 | LDE.6d key 2: owner switch | `supabase/ops/lde-auto-owner.sql` / `lde_auto_configure` | Enabled |
 | Similarity refresh: owner config and job `lde-similarity-refresh` (every 3 min) | `supabase/ops/similarity-refresh-enable.sql` | Enabled, active |
+| Cron history trim widened to every `lde-*` job | `supabase/ops/cron-trim-all-lde.sql` | Deployed and verified by the owner (12 Dec 2026). Do not apply again |
 
-Not trimmed: `lde-auto-trim` deletes the run history of only its own two
-jobs. The run history of `lde-similarity-refresh` (about 480 runs a day)
-is never deleted. `supabase/ops/cron-trim-all-lde.sql` widens the trim to
-every `lde-*` job. It is prepared here and **not applied**; the owner applies it.
+Before the trim was widened, `lde-auto-trim` deleted the run history of only
+its own two jobs, and the history of `lde-similarity-refresh` (about 480 runs
+a day) was never deleted.
+
+**Prepared, not applied** (not in the ledger until the owner applies them):
+similarity S6, `supabase/ops/similarity-identity-s6-http.sql` then
+`supabase/ops/similarity-identity-s6.sql`, rollback
+`supabase/ops/similarity-identity-s6-rollback.sql`
+([SIMILARITY_ENGINE.md](SIMILARITY_ENGINE.md), *S6*).
 
 ## Restore hazard found while testing (affects every Supabase restore)
 
