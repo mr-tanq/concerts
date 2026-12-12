@@ -399,3 +399,8 @@ test("Wrapped reads only through the owner client, stores nothing, and shows onl
   const files=walkFiles(path.join(ROOT,"js"),n=>/\.(m?js|html)$/.test(n));
   for(const f of files)assert.doesNotMatch(readFileSync(f,"utf8"),/\blde_similarity_put\b/,f);
  });
+
+ test("similarity refresh stays inside the private database",()=>{
+ const pattern=/\bsimilarity_refresh_tick\b|\b_similarity_fetch\b|\blde\.similarity_refresh_/;
+ for(const f of [...walkFiles(path.join(ROOT,"js"),n=>/\.js$/.test(n)),...walkFiles(path.join(ROOT,".github/workflows"),n=>/\.ya?ml$/.test(n))])assert.doesNotMatch(readFileSync(f,"utf8"),pattern,f);
+ });
