@@ -276,6 +276,39 @@ async function getDayCandidates(dateStr, dayCacheEntries, { forceRefresh = false
   }
 }
 
+// Public neutral day-index refresh, independent of the legacy taste crawler.
+// An empty response is accepted only with explicit evidence that this is the
+// requested agenda day; challenge/redirect pages must not erase a good cache.
+export async function refreshPodiumDayIndex({entries={},startDate,endDate,fetcher,clock=Date.now}){
+ const start=Date.parse(startDate),end=Date.parse(endDate);
+ if(!Number.isFinite(start)||!Number.isFinite(end)||start>end||end-start>1097*86400000||typeof fetcher!=="function")throw Error("invalid_index_window");
+ const next={},stats={days:0,fresh:0,stale:0,missing:0,deferred:0,failed:0};
+ for(let t=start;t<=end;t+=86400000){
+   const date=new Date(t).toISOString().slice(0,10),old=entries[date],url=buildDayUrl(date);
+   stats.days++;
+   try{
+     const html=await fetcher(url);
+     const $=cheerio.load(html),candidates=findCandidatesOnDayPage(html);
+     const canonical=$('link[rel="canonical"]').first().attr("href");
+     const pathOf=h=>{try{const u=new URL(h,url);return ["www.podiuminfo.nl","podiuminfo.nl"].includes(u.hostname)?u.pathname.replace(/\/$/,""):null;}catch{return null;}};
+     const expected=pathOf(url);
+     const previous=pathOf(buildDayUrl(new Date(t-86400000).toISOString().slice(0,10)));
+     const following=pathOf(buildDayUrl(new Date(t+86400000).toISOString().slice(0,10)));
+     const links=new Set($('a[href]').map((_,n)=>pathOf($(n).attr("href"))).get());
+     const canonicalPath=pathOf(canonical);
+     const dated=canonicalPath===expected||(links.has(previous)&&links.has(following));
+     if(canonicalPath?.startsWith("/concertagenda/")&&canonicalPath!==expected&&!dated)throw Error("wrong_agenda_day");
+     if(!candidates.size&&!dated)throw Error("unverified_empty_day");
+     next[date]={checkedAt:new Date(clock()).toISOString(),candidates:[...candidates].map(([concertId,v])=>({concertId,href:v.href,rawTitle:v.rawTitle}))};
+     stats.fresh++;
+   }catch(error){
+     if(error?.message==="source_budget")stats.deferred++;else stats.failed++;
+     if(Array.isArray(old?.candidates)){next[date]=old;stats.stale++;}else stats.missing++;
+   }
+ }
+ return {entries:next,stats};
+}
+
 // ---------- Individual concert pages (authoritative data) ----------
 
 // Expected <title>: "Concert {Artist(s)} in {Venue}, {City} op [weekday] {day} {month} {year}"
