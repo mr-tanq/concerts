@@ -107,7 +107,7 @@ test("workflows never touch LDE history or the private database credentials", ()
 // LDE.6: the one reviewed module that may read projections in the browser,
 // as the signed-in owner, read-only.
 const OWNER_CLIENT = "js/lde/owner-client.js";
-const OWNER_CLIENT_RPCS = ["lde_coverage_report", "lde_listening_history", "lde_projection_status", "lde_similarity_hide", "lde_similarity_hidden_read", "lde_similarity_read", "lde_stats", "lde_top", "lde_weekly_artist_series", "lde_wrapped"];
+const OWNER_CLIENT_RPCS = ["lde_coverage_report", "lde_listening_history", "lde_projection_status", "lde_similarity_hidden_read", "lde_similarity_hide", "lde_similarity_read", "lde_stats", "lde_top", "lde_weekly_artist_series", "lde_wrapped"];
 
 test("public site code never calls an LDE projection RPC (statistics, Wrapped, affinity), except the reviewed owner client", () => {
   const files = [...walkFiles(path.join(ROOT, "js"), (n) => /\.(m?js|html)$/.test(n)),
@@ -118,8 +118,8 @@ test("public site code never calls an LDE projection RPC (statistics, Wrapped, a
     if (path.relative(ROOT, f) === OWNER_CLIENT) continue;
     assert.doesNotMatch(readFileSync(f, "utf8"), PROJECTION_RPC, path.relative(ROOT, f));
   }
-  // The owner client names exactly its read-only allowlist: no projection
-  // start/step, no affinity, no habits or discovery (Wrapped since LDE.7).
+  // The owner client names exactly the reviewed reads and the typed private
+  // visibility write: no projection start/step, affinity or history mutations.
   const client = readFileSync(path.join(ROOT, OWNER_CLIENT), "utf8").replace(/^\s*\/\/.*$/gm, "");
   assert.deepEqual([...new Set(client.match(/\blde_[a-z_]+/g))].sort(), OWNER_CLIENT_RPCS);
   // ... and the guard recognises them.
