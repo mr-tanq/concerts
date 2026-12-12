@@ -127,7 +127,7 @@ export async function discoverFestivals({trackedArtistNames=[],neutralCatalogue=
   // from reopening the same earliest editions while later ones starve.
   if(neutralCatalogue)cache.neutralAttempts ||= {};
   const tracked=new Set(trackedArtistNames.map(normalizeArtistName)), candidates=new Map();
-  const stats={monthsTotal:0,monthsMissing:0,monthsStale:0,editionsFailed:0,editionsStale:0,watchedUrls:0,watchedRecovered:0};
+  const stats={monthsTotal:0,monthsMissing:0,monthsStale:0,editionsFailed:0,editionsStale:0,editionsDeferred:0,watchedUrls:0,watchedRecovered:0};
   const wanted=e=>!e.cancelled&&(e.endDate||e.date)>=startDate&&e.date<=endDate&&(!countries || countries.includes(e.country))&&acceptEvent(e);
   const festivalKey=(name,year)=>searchKey(name).replace(new RegExp('(?:^| )'+year+'$'),'').replace(/\bfestival\b/g,'').trim();
   const matches=e=>neutralCatalogue || isFestivalBrowse(festivalQuery) || e.lineup.some(n=>isTrackedName(n,tracked)) || (!!festivalQuery && !!festivalKey(festivalQuery,e.date.slice(0,4)) && festivalKey(festivalQuery,e.date.slice(0,4))===festivalKey(e.festivalName,e.date.slice(0,4)));
@@ -184,7 +184,7 @@ export async function discoverFestivals({trackedArtistNames=[],neutralCatalogue=
       if(neutralCatalogue)cache.neutralAttempts[candidate.url]=now;
       if(!event)throw new Error('Unrecognised festival edition');
       cache.editions[candidate.url]={version:VERSION,checkedAt:now,event};
-    }catch(error){stats.editionsFailed++;
+    }catch(error){if(neutralCatalogue&&error?.message==="source_budget")stats.editionsDeferred++;else stats.editionsFailed++;
       if(neutralCatalogue&&error?.message!=="source_budget")cache.neutralAttempts[candidate.url]=now;
       if(old?.version===VERSION){event=old.event;stats.editionsStale++;}}
     if(event && wanted(event) && matches(event))events.push(neutralCatalogue ? {...event,checkedAt:cache.editions[candidate.url]?.checkedAt ?? null} : {...event,matchedTracked:event.lineup.filter(n=>isTrackedName(n,tracked))});
