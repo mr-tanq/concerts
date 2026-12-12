@@ -3551,3 +3551,11 @@ details.season-overview .season-chart { border-top: 0; margin-top: 10px; padding
 }
 .play-note { gap: 12px; width: max-content; max-width: calc(100vw - 32px); }
 .play-note a { color: var(--bone); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+
+/* Owner-only discovery: text-first, no external artwork requests. */
+.private-discovery:empty { display: none; }
+.private-discovery { margin: 24px 0; }
+.private-discovery-card { padding: 14px 0; border-top: 1px solid rgba(128,128,128,.25); }
+.private-discovery-card h3 { margin: 0 0 5px; font-size: 1.05rem; }
+.private-discovery-card .act-row { padding: 0; flex-wrap: wrap; justify-content: flex-start; gap: 14px; }
+.private-discovery-card p:empty { display: none; }
