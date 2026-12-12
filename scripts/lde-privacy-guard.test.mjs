@@ -410,7 +410,10 @@ test("Wrapped reads only through the owner client, stores nothing, and shows onl
  const read=t.slice(t.indexOf("export const READ_RPCS"),t.indexOf("const ALLOWED"));
  assert.doesNotMatch(read, /"lde_similarity_hide"/);
  assert.match(t, /rpc\("lde_similarity_hide", \{ p_event_id: eventId, p_end_date: endDate, p_hidden: hidden \}, epoch\)/);
- const view=code("js/listening-data/private-concert-discovery.js");
- assert.match(view, /await addPublic\(record\)/);
- assert.doesNotMatch(view,/addPublic\(event\)|addPublic\(\{\s*\.\.\.event/);
+ const app=code("js/app.js");
+ assert.match(app,/const savedConcert=c\.privateDiscovery\?c\.publicRecord:c;/);
+ assert.match(app,/planConcertRemote\(savedConcert\)/);
+ assert.match(app,/data\.hideSuggestion\(c\.id,c\.endDate\|\|c\.date,true\)/);
+ assert.match(app,/recs=recs\.filter\(r=>!r\.privateDiscovery\)/);
+ assert.doesNotMatch(app,/data-private-discovery|mountPrivateDiscovery/);
  });

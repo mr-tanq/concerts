@@ -7,7 +7,7 @@ import { ownerClient } from "../lde/owner-client.js";
 import { deviceAdmin } from "../lde/device-admin.js";
 import { createLdeProvider } from "./lde-provider.js";
 import { createListeningDataController } from "./index.js";
-import { mountPrivateDiscovery } from "./private-concert-discovery.js";
+import { loadPrivateDiscovery, privateDeckState } from "./private-concert-discovery.js";
 
 import { mountListeningHistory as mountHistoryView } from "./listening-history.js";
 import { mountWrapped as mountWrappedView } from "./wrapped.js";
@@ -55,7 +55,8 @@ export function createAppListeningData({ mode, onChange }) {
     similarityEntries: () => client.similarityEntries(),
     hiddenSuggestions: () => client.hiddenSuggestions(),
     hideSuggestion: (id,date,hidden) => client.hideSuggestion(id,date,hidden),
-    mountPrivateDiscovery(host,options) { return mountPrivateDiscovery(host,{...options,data:this}); },
+    loadPrivateDiscovery(today) { return loadPrivateDiscovery(this,today); },
+    privateDeckState,
     /** Refresh when the page comes back, at most every five minutes. */
     maybeRefresh() {
       if (Date.now() - lastRefresh < MIN_REFRESH_MS) return;
