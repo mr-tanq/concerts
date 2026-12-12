@@ -164,7 +164,7 @@ begin
        -- only move the due time; new attempts remain unverified.
        deferred:=deferred+1;
        insert into lde.similarity_refresh_attempts(owner_id,artist_id,source,state,next_attempt_at,reason)
-       values(c.owner_id,t.id,t.source,'failed',greatest(now()+interval '2 minutes',retry_at),'evidence_unavailable')
+       values(c.owner_id,t.id,t.source,case when why='evidence_unavailable' then 'ambiguous' else 'failed' end,greatest(now()+interval '2 minutes',retry_at),case when why='evidence_unavailable' then why end)
        on conflict(owner_id,artist_id,source) do update set next_attempt_at=greatest(lde.similarity_refresh_attempts.next_attempt_at,excluded.next_attempt_at);
      else
        failed:=failed+1;
