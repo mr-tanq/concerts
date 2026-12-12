@@ -443,7 +443,7 @@
         "name": "DeWolff",
         "date": "2026-12-12"
       },
-      "status": "ok",
+      "status": "error",
       "availableTickets": 12,
       "lowestPriceCents": 3968,
       "currency": "EUR",
@@ -498,8 +498,8 @@
         ]
       },
       "checkedAt": "2026-11-26T22:26:30.488Z",
-      "lastAttemptAt": "2026-11-26T22:26:30.488Z",
-      "lastError": null,
+      "lastAttemptAt": "2026-12-12T09:30:44.824Z",
+      "lastError": "TicketSwap get_event_listings: HTTP 503",
       "marketHistory": [
         {
           "checkedAt": "2026-11-26T22:26:30.488Z",
@@ -511,7 +511,7 @@
           "missingPrices": false
         }
       ],
-      "requestId": "347c7ea9-c1c7-450b-bb5a-e33cdbc210c0"
+      "requestId": "f3a97718-fba5-43c1-89b2-cb35ffad5c66"
     },
     "planned-podiuminfo-489503": {
       "identity": "[\"Megadeth\",\"2027-03-24\",\"AFAS Live\",\"Amsterdam\",\"NL\"]",
@@ -686,5 +686,5 @@
       "requestId": "df3e2294-ef04-4f03-ab5e-10e683bb5364"
     }
   },
-  "updatedAt": "2026-12-03T20:36:42.006Z"
+  "updatedAt": "2026-12-12T09:30:53.323Z"
 }
