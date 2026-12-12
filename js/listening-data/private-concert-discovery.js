@@ -2,16 +2,18 @@
 // Only an explicit user-confirmed public event copy invokes the existing add flow.
 import {rankVaultCatalogue} from "./vault-concert-ranking.js";
 import {availablePrivateSuggestions} from "./private-concert-model.js";
+const mountTokens=new WeakMap();
 async function publicData(name){
  const response=await fetch(new URL("../../data/"+name,import.meta.url),{cache:"no-cache",credentials:"omit",signal:AbortSignal.timeout(20000)});
  if(!response.ok)throw Error("catalogue_unavailable");
  return response.json();
 }
 export async function mountPrivateDiscovery(host,{data,states,today,addPublic,formatDate}){
+ const token={};mountTokens.set(host,token);
  host.replaceChildren();
  const view=data.view,auth=data.auth,epoch=auth.epoch();
  if(data.mode!=="lde"||!auth.isSignedIn()||view?.sections?.timeline!=="lde")return;
- const current=()=>host.isConnected&&auth.isSignedIn()&&auth.epoch()===epoch&&data.view===view;
+ const current=()=>mountTokens.get(host)===token&&host.isConnected&&auth.isSignedIn()&&auth.epoch()===epoch&&data.view===view;
  const node=(tag,cls,txt)=>{const n=host.ownerDocument.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n;};
  const action=(txt,fn)=>{const b=node("button","plain-act",txt);b.type="button";b.addEventListener("click",fn);return b;};
  try{
@@ -24,7 +26,7 @@ export async function mountPrivateDiscovery(host,{data,states,today,addPublic,fo
   let showPassed=false,limit=8;
   let hiddenIds=[...hidden];
   const draw=()=>{
-   if(!current()){host.replaceChildren();return;}
+   if(!current())return;
    const {available,passed}=availablePrivateSuggestions(result.events,states(),hiddenIds);
    host.replaceChildren();
    if(!available.length&&!passed.length)return;
