@@ -2,12 +2,13 @@ name: Discover concerts (daily deep refresh)
 
 # Every morning in local Netherlands time, scan the full configured source
 # indexes. Unchanged concert details may still use the existing cache.
-# Neutral scan runs first, even if the old listening snapshot is unavailable.
+# The public catalogue is the only discovery source. Personal matching is owner-only.
 on:
   schedule:
     - cron: "0 7 * * *"
       timezone: "Europe/Amsterdam"
   workflow_dispatch: {}
+  workflow_call: {}
 
 permissions:
   contents: write
@@ -21,8 +22,6 @@ jobs:
     # Public index + detail refresh does not depend on any listening signal.
     runs-on: ubuntu-latest
     timeout-minutes: 150
-    outputs:
-      legacy_safe: ${{ steps.build.outputs.legacy_safe }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -39,7 +38,6 @@ jobs:
           set -o pipefail
           node scripts/run-neutral-catalogue.mjs | tee neutral-summary.txt
           cat neutral-summary.txt >> "$GITHUB_STEP_SUMMARY"
-          node --input-type=module -e 'import fs from "node:fs"; const d=JSON.parse(fs.readFileSync("data/neutral-concert-catalogue.json","utf8")); const ok=d.coverage.indexRefresh.stale===0 && d.coverage.indexRefresh.missing===0 && Object.values(d.coverage.network).every(s=>!s.rateLimited && s.failed===0); console.log("legacy_safe="+ok);' >> "$GITHUB_OUTPUT"
       - name: Publish neutral cache and catalogue only
         run: |
           git config user.name "listening-mirror-bot"
@@ -52,49 +50,5 @@ jobs:
             if git push origin HEAD:main; then exit 0; fi
             sleep 2
           done
-          exit 1
-
-  discover-refresh:
-    # Transitional fallback until neutral coverage and real UI parity are verified.
-    needs: neutral-catalogue
-    if: ${{ needs.neutral-catalogue.result == 'success' && needs.neutral-catalogue.outputs.legacy_safe == 'true' }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-          fetch-depth: 0
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
-      - run: npm install
-
-      - name: Validate festival discovery
-        run: node --test scripts/festival-discovery.test.mjs scripts/festival-images.test.mjs scripts/going-season.test.mjs scripts/festival-revisit.test.mjs scripts/official-festivals.test.mjs scripts/concert-image-quality.test.mjs
-
-      - name: Run transitional legacy recommendations (reuse fresh indexes)
-        env:
-          LASTFM_USER: ${{ secrets.LASTFM_USER }}
-        run: node scripts/discover-concerts.mjs
-
-      - name: Refresh saved festival images
-        run: node scripts/cache-festival-images.mjs
-
-      - name: Commit updated recommendations + caches
-        run: |
-          git config user.name "listening-mirror-bot"
-          git config user.email "actions@users.noreply.github.com"
-          git add data/recommendations.json data/podiuminfo-day-cache.json data/podiuminfo-cache.json data/festivalinfo-cache.json data/official-festival-cache.json data/festival-images.json
-          git diff --cached --quiet && echo "No changes" || git commit -m "chore: daily deep refresh of recommendations"
-          for attempt in 1 2 3; do
-            git pull --rebase --autostash origin main
-            if git push origin HEAD:main; then
-              exit 0
-            fi
-            sleep 2
-          done
-          echo "Could not publish after 3 attempts"
           exit 1
 
