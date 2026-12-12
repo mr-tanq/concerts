@@ -10,6 +10,60 @@ export function cleanTrackTitle(value) {
     .replace(/\s*[-–—]\s*(?:(?:\d{4}\s+)?remaster(?:ed)?(?:\s+\d{4})?|official\s+(?:audio|video|music video))\s*$/i,'')
     .replace(/\s*[([]\s*(?:(?:\d{4}\s+)?remaster(?:ed)?(?:\s+\d{4})?|official\s+(?:audio|video|music video))\s*[)\]]\s*$/i,'').trim();
 }
+// Matching is looser than the request: a featured artist, a radio edit or
+// a mono mix still has the song's words, so those labels are set aside when
+// comparing. Live, acoustic and remix versions stay distinct, and duration
+// still decides between versions.
+const FEAT=String.raw`(?:feat\.?|ft\.?|featuring)`;
+const SAME_WORDS=String.raw`(?:radio\s+edit|single\s+(?:version|edit)|album\s+version|edit|(?:mono|stereo)(?:\s+(?:version|mix))?|explicit(?:\s+version)?|clean(?:\s+version)?)`;
+export function coreTitle(value) {
+  let s=cleanTrackTitle(value),before;
+  do {
+    before=s;
+    s=s.replace(new RegExp(String.raw`\s*[([]\s*(?:${FEAT}|with)\s+[^)\]]*[)\]]`,'gi'),'')
+      .replace(new RegExp(String.raw`\s+[-–—]\s+${FEAT}\s+.*$`,'i'),'')
+      .replace(new RegExp(String.raw`\s+${FEAT}\s+.*$`,'i'),'')
+      .replace(new RegExp(String.raw`\s*[-–—]\s*${SAME_WORDS}\s*$`,'i'),'')
+      .replace(new RegExp(String.raw`\s*[([]\s*${SAME_WORDS}\s*[)\]]\s*$`,'i'),'')
+      .trim();
+    s=cleanTrackTitle(s);
+  } while(s&&s!==before);
+  return s||String(value||'').trim();
+}
+/** The first credited artist: "A feat. B", "A & B", "A, B", "A x B" give "A". */
+export function primaryArtist(value) {
+  const s=String(value||'').trim();
+  const first=s.split(new RegExp(String.raw`\s+(?:${FEAT}|x|vs\.?)\s+|\s*[&,;+]\s*`,'i'))[0].trim();
+  return first||s;
+}
+// Greek and Latin spellings of one name meet in one key (Ανώριμοι ↔ Anorimoi).
+const GREEK={α:'a',β:'v',γ:'g',δ:'d',ε:'e',ζ:'z',η:'i',θ:'th',ι:'i',κ:'k',λ:'l',μ:'m',ν:'n',ξ:'x',ο:'o',π:'p',ρ:'r',σ:'s',ς:'s',τ:'t',υ:'i',φ:'f',χ:'h',ψ:'ps',ω:'o'};
+export function looseKey(value) {
+  return normalize(value)
+    .replace(/μπ/g,'b').replace(/ντ/g,'d').replace(/γ[κγ]/g,'g').replace(/αυ/g,'av').replace(/ευ/g,'ev').replace(/ου/g,'u')
+    .replace(/[α-ω]/g,c=>GREEK[c]||c)
+    .replace(/&/g,' and ')
+    .replace(/ph/g,'f').replace(/[ck]h/g,'h').replace(/ou/g,'u').replace(/(?:oi|ei|ee)/g,'i').replace(/y/g,'i')
+    .replace(/mp/g,'b').replace(/nt/g,'d').replace(/ck/g,'k').replace(/c/g,'k').replace(/ks/g,'x').replace(/[bw]/g,'v')
+    .replace(/[^a-z0-9]/g,'').replace(/(.)\1+/g,'$1');
+}
+// The whole credit matches (in either alphabet), or only its first artist does.
+// "A feat. B", "A, B", "A x B" are A with guests: A alone is the same artist.
+// "A & B" or "A + B" may be one band's name, so that split stays lead-only.
+const withoutGuests=s=>String(s||'').split(new RegExp(String.raw`\s+(?:${FEAT}|x|vs\.?)\s+|\s*[,;]\s*`,'i'))[0].trim()||String(s||'');
+const fullArtist=(a,b)=>normalize(a)===normalize(b)||looseKey(a)===looseKey(b)||looseKey(withoutGuests(a))===looseKey(withoutGuests(b));
+const leadArtist=(a,b)=>looseKey(primaryArtist(a))===looseKey(primaryArtist(b));
+export function sameArtist(a,b) {
+  if(!normalize(a)||!normalize(b))return false;
+  return fullArtist(a,b)||leadArtist(a,b);
+}
+// Matched only by the first artist ("Simon & Garfunkel" ~ "Simon"): the
+// length must also agree closely before such a result is used.
+export const LEAD_ONLY_TOLERANCE_SEC=3;
+export function sameTitle(a,b) {
+  if(!normalize(a)||!normalize(b))return false;
+  return normalize(cleanTrackTitle(a))===normalize(cleanTrackTitle(b))||looseKey(coreTitle(a))===looseKey(coreTitle(b));
+}
 export function cacheKey(artist,track,album,durationSec) {
   const dur=Number.isFinite(durationSec)&&durationSec>0?String(Math.round(durationSec)):'nodur';
   return `${normalize(artist)}::${normalize(track)}::${normalize(album)}::${dur}`;
@@ -28,9 +82,10 @@ export function parseLrc(value) {
 }
 function candidates(results,{artist,track,durationSec}) {
   if(!Array.isArray(results))return [];
-  return results.filter(r=>r&&normalize(r.artistName)===normalize(artist)&&normalize(cleanTrackTitle(r.trackName))===normalize(cleanTrackTitle(track)))
+  return results.filter(r=>r&&sameArtist(r.artistName,artist)&&sameTitle(r.trackName,track))
     .map(r=>({r,delta:Number.isFinite(Number(r.duration))&&Number(r.duration)>0&&Number.isFinite(durationSec)&&durationSec>0?Math.abs(Number(r.duration)-durationSec):Infinity}))
     .filter(x=>!Number.isFinite(x.delta)||x.delta<=MAX_DURATION_DELTA_SEC)
+    .filter(x=>fullArtist(x.r.artistName,artist)||x.delta<=LEAD_ONLY_TOLERANCE_SEC)
     .sort((a,b)=>a.delta-b.delta).map(x=>x.r);
 }
 export function pickBestSyncedResult(results,signature) {
@@ -51,9 +106,9 @@ const empty=status=>({lines:null,plainLyrics:null,source:null,status,instrumenta
 export function pickLyricaResult(response,signature) {
   const data=response?.status==='success'?response.data:null;
   if(!data||data.hasTimestamps!==true||data.instrumental||
-    normalize(data.artist)!==normalize(signature.artist)||
-    normalize(cleanTrackTitle(data.title))!==normalize(cleanTrackTitle(signature.track)))return null;
+    !sameArtist(data.artist,signature.artist)||!sameTitle(data.title,signature.track))return null;
   const duration=Number(data.duration);
+  if(!fullArtist(data.artist,signature.artist)&&!(Number.isFinite(duration)&&Number.isFinite(signature.durationSec)&&Math.abs(duration-signature.durationSec)<=LEAD_ONLY_TOLERANCE_SEC))return null;
   if(Number.isFinite(duration)&&duration>0&&Number.isFinite(signature.durationSec)&&signature.durationSec>0&&Math.abs(duration-signature.durationSec)>3)return null;
   const raw=data.timed_lyrics;
   if(!Array.isArray(raw)||raw.length<2||raw.length>5000)return null;
@@ -85,17 +140,33 @@ async function lookup({artist,track,album,durationSec}) {
     }
   }
   // A failed exact lookup must not prevent the search endpoint or next source.
-  for(const title of [...new Set([track,cleanTrackTitle(track)])]) {
-    if(!title)continue;
-    const results=await attempt('https://lrclib.net/api/search?'+new URLSearchParams({track_name:title,artist_name:artist}));
+  const lead=primaryArtist(artist),core=coreTitle(track);
+  const search=async query=>{
+    const results=await attempt('https://lrclib.net/api/search?'+new URLSearchParams(query));
     found.push(...candidates(results,signature));
-    const synced=pickBestSyncedResult(found,signature);
+    return pickBestSyncedResult(found,signature);
+  };
+  // 1. The song as named. 2. Without featured artists or edit labels, asked together.
+  // 3. Free text, artist and title. 4. Free text, title alone (a name spelt in
+  // another alphabet still matches by looseKey; duration guards the version).
+  let synced=await search({track_name:track,artist_name:artist});
+  if(synced)return fromSynced(synced);
+  const pairs=[];
+  for(const title of [...new Set([cleanTrackTitle(track),core])])for(const name of [...new Set([artist,lead])])
+    if(title&&name&&!(title===track&&name===artist))pairs.push({track_name:title,artist_name:name});
+  if(pairs.length){
+    await Promise.all(pairs.map(search));
+    synced=pickBestSyncedResult(found,signature);
+    if(synced)return fromSynced(synced);
+  }
+  for(const q of [...new Set([`${lead} ${core}`,core])]) {
+    synced=await search({q});
     if(synced)return fromSynced(synced);
   }
   const instrumental=candidates(found,signature).find(r=>r.instrumental&&Number.isFinite(durationSec)&&Math.abs(Number(r.duration)-durationSec)<=DURATION_TOLERANCE_SEC);
   if(instrumental)return {...empty('instrumental'),instrumental:true,source:'LRCLIB'};
   try {
-    const params=new URLSearchParams({artist,song:cleanTrackTitle(track),timestamps:'true',pass:'true',sequence:'4,5,3,7',fast:'true'});
+    const params=new URLSearchParams({artist:withoutGuests(artist),song:core,timestamps:'true',pass:'true',sequence:'4,5,3,7',fast:'true'});
     const response=await fetchJson('https://test-0k.onrender.com/lyrics/?'+params,10000);
     const extra=pickLyricaResult(response,signature);
     if(extra)return extra;
@@ -105,8 +176,14 @@ async function lookup({artist,track,album,durationSec}) {
   if(bestPlain)return {...empty('plain'),plainLyrics:plain(bestPlain.plainLyrics),source:'LRCLIB'};
   // lyrics.ovh is an artist/title API returning plain text, not timed LRC.
   // Keep live/remix/acoustic labels in the request; clean only metadata noise.
-  const response=await attempt(`https://api.lyrics.ovh/v1/${encodeURIComponent(artist)}/${encodeURIComponent(cleanTrackTitle(track))}`);
-  const text=plain(response?.lyrics);
+  const asks=[[artist,cleanTrackTitle(track)]];
+  if(lead!==artist||core!==cleanTrackTitle(track))asks.push([lead,core]);
+  let text=null;
+  for(const [name,title] of asks) {
+    const response=await attempt(`https://api.lyrics.ovh/v1/${encodeURIComponent(name)}/${encodeURIComponent(title)}`);
+    text=plain(response?.lyrics);
+    if(text)break;
+  }
   return text?{...empty('plain'),plainLyrics:text,source:'lyrics.ovh'}:empty(failed?'unavailable':'not-found');
 }
 export async function getSyncedLyrics(signature,{force=false}={}) {
