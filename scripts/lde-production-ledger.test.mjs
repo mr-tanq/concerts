@@ -23,6 +23,8 @@ const APPLIED = {
   "supabase/ops/similarity-refresh-http.sql": "7e8d8ed9c5c77b071c16c80bb08f7ef5",
   "supabase/ops/similarity-refresh-core.sql": "85ac6f511566b5e05110f37c258809c2",
   "supabase/ops/similarity-hidden-deploy.sql": "f88030a546cd99d8d58f731110105bb9",
+  "supabase/ops/similarity-identity-s6-http.sql": "fc6c409c256a24f525bcd94ec1eaf840",
+  "supabase/ops/similarity-identity-s6.sql": "67c3bca746001d7d7d28cecd237984d8",
 };
 
 const md5 = (f) => createHash("md5").update(readFileSync(new URL("../" + f, import.meta.url))).digest("hex");

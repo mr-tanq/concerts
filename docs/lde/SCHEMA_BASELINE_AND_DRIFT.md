@@ -58,6 +58,8 @@ fails if an applied file changes.
 | 20261212004648 | lde_similarity_refresh_private_http | `supabase/ops/similarity-refresh-http.sql` | `7e8d8ed9c5c77b071c16c80bb08f7ef5` |
 | 20261212004658 | lde_similarity_refresh_core | `supabase/ops/similarity-refresh-core.sql` | `85ac6f511566b5e05110f37c258809c2` |
 | 20261212013426 | lde_similarity_hidden_s5 | `supabase/ops/similarity-hidden-deploy.sql` | `f88030a546cd99d8d58f731110105bb9` |
+| 20261212210758 | lde_similarity_identity_s6_http | `supabase/ops/similarity-identity-s6-http.sql` | `fc6c409c256a24f525bcd94ec1eaf840` |
+| 20261212210922 | lde_similarity_identity_s6 | `supabase/ops/similarity-identity-s6.sql` | `67c3bca746001d7d7d28cecd237984d8` |
 
 **Operations applied outside the migration history** (not rows in
 `schema_migrations`; checked in `cron.job` and the owner tables):
@@ -73,9 +75,11 @@ Before the trim was widened, `lde-auto-trim` deleted the run history of only
 its own two jobs, and the history of `lde-similarity-refresh` (about 480 runs
 a day) was never deleted.
 
-**Prepared, not applied** (not in the ledger until the owner applies them):
-similarity S6, `supabase/ops/similarity-identity-s6-http.sql` then
-`supabase/ops/similarity-identity-s6.sql`, rollback
+**Similarity S6, applied 12 December 2026** (owner approval, fresh verified
+backup): `similarity-identity-s6-http.sql` then `similarity-identity-s6.sql`
+(ledger rows above). The refresh was paused during the change and resumed
+after verification; its first S6 tick was set to start after the existing
+MusicBrainz/ListenBrainz pause ended (13 December, 00:52 UTC). Rollback:
 `supabase/ops/similarity-identity-s6-rollback.sql`
 ([SIMILARITY_ENGINE.md](SIMILARITY_ENGINE.md), *S6*).
 

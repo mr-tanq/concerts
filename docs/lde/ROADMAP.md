@@ -16,23 +16,22 @@ needs are read from the vault, not from this document.
 
 | Area | State |
 |---|---|
-| Schema | LDE.1a, 1b, 4b, 5, 6b, 6c, 6d, 3c (reviewed matcher) and similarity S3–S5 applied; `pg_cron` enabled |
+| Schema | LDE.1a, 1b, 4b, 5, 6b, 6c, 6d, 3c (reviewed matcher) and similarity S3–S6 applied; `pg_cron` enabled |
 | Last.fm history (LDE.3b) | **Imported** from the full export (2008 to December 2026), one committed batch |
 | Companion history sync (LDE.4b) | **Active**: regular uploads from the owner's phone, no rejections and no duplicates. Battery (COMPANION_BATTERY.md R1–R7) and the 7-day soak (G7, from 10 December) are **not yet validated** |
 | Reconciliation (LDE.3c) | Matcher `m1-reviewed` is active. Last.fm and Companion plays that overlap are merged into one listen |
 | Automatic processing (LDE.6d) | **Deployed, scheduled and enabled**. New uploads become a new build and projection on the server, then one swap. No failures in the 24 hours checked |
 | Similarity (S3–S5) | **Deployed and enabled**. Deezer and ListenBrainz refresh every 3 minutes, from the database only. Checked 12 December: Deezer 56 cached, 63 *ambiguous* (several Deezer artists share the exact name), 4 not found; ListenBrainz 2 cached, 2 failed. Coverage is low until the ambiguous names are resolved |
-| Similarity S6 (identity resolution) | **Prepared, not applied** (this PR). MusicBrainz-verified links decide between same-name Deezer artists; fan counts only support; otherwise the name stays ambiguous. Re-evaluates the ambiguous attempts once, keeps every existing cache row. [SIMILARITY_ENGINE.md](SIMILARITY_ENGINE.md), *S6* |
+| Similarity S6 (identity resolution) | **Deployed** 12 Dec 2026 (owner approval, fresh verified backup; verification passed: private functions, new columns, pre-S6 cache unchanged, listening data unchanged, automatic processing unaffected). First S6 ticks from 13 Dec 00:52 UTC, after the existing MusicBrainz pause. MusicBrainz-verified links decide between same-name Deezer artists; fan counts only support; otherwise the name stays ambiguous. Re-evaluates the ambiguous attempts once, keeps every existing cache row. [SIMILARITY_ENGINE.md](SIMILARITY_ENGINE.md), *S6* |
 | Spotify history (LDE.3a) | **Deferred indefinitely** by the owner (12 Dec 2026). Without it, most plays have no measured duration, so listening time is hidden in Wrapped below 50% coverage |
 | Cron history trim | **Deployed and verified** (12 Dec 2026): `lde-auto-trim` now trims every `lde-*` job, including `lde-similarity-refresh` |
 | Capacity | Well under the free plan's 500 MB |
 
 **Open items**
 
-1. Similarity S6: owner review, then deployment by the plan in
-   [SIMILARITY_ENGINE.md](SIMILARITY_ENGINE.md) (*S6*: backup, two files,
-   verification, rollback file ready). After it runs, check that the
-   *ambiguous* count falls and the Deciding deck shows more similar artists.
+1. Similarity S6 is deployed. Check that the *ambiguous* count falls and
+   the Deciding deck shows more similar artists. Rollback file ready
+   ([SIMILARITY_ENGINE.md](SIMILARITY_ENGINE.md), *S6*).
 2. ListenBrainz: 2 failed attempts retry after their one-day backoff; watch
    that they do not stay failed.
 3. Companion battery and 7-day soak validation.
@@ -83,7 +82,7 @@ above).
 | **LDE.6c** | Listening History in Self: read-only owner RPC `lde_listening_history` over raw observations (keyset pages, local days with whole-day totals labelled raw and provisional (unmeasured time never zero), date and source filters, latest sync time), each play labelled raw/*not yet reconciled* or canonical with its qualification; skipped and short plays kept distinct; artwork only when hosted on the site, otherwise monograms (no third-party requests); memory-only client; [SELF_INTEGRATION.md](SELF_INTEGRATION.md) §12 | **Deployed** (migration `lde6c_listening_history`); in use on the owner's phone | Owner approval, fresh backup, apply and verify at stage `lde6c` (PRODUCTION_DEPLOYMENT.md §12). Reported by the owner on 10 Dec 2026: Companion synchronisation, Listening History and installed-PWA sign-in work on the owner's phone |
 | **LDE.6d** | Automatic server-side processing after uploads: `lde.auto_tick` (pg_cron, every 5 min) runs the existing build and projection engines in bounded units with a commit per unit; staged blue/green build and staged projection, then ONE swap transaction, so the last consistent dataset is served until its replacement is complete; batching (quiet 15 min, at most hourly, max wait 4 h), resumable, one tick at a time, backoff and halt, capacity guard; owner status RPC; ops schedule/stop/status scripts; full-versus-incremental benchmark at 305,600 observations; [AUTO_PROCESSING.md](AUTO_PROCESSING.md) | **Deployed, scheduled and enabled** (`lde-auto-process` every 5 min, `lde-auto-trim` daily; owner switch on) | Owner approval, fresh backup, apply and verify at stage `lde6d` (PRODUCTION_DEPLOYMENT.md §13); then, separately approved, key 1 (schedule) and key 2 (owner switch) |
 | **LDE.7** | Listening Mirror Wrapped: full-screen story player per year in Self (flag-gated), top 5 artists, songs and albums, listening time, plays, discoveries, rhythm, biggest month; honest framing for incomplete years, unmeasured time, unreconciled sources and Companion-only data; owner-only, one projection, memory only, bundled artwork or generated auras; [WRAPPED.md](WRAPPED.md) | **In use** on the owner's phone with real data (client only; no migration) | Owner review on a real device with real data |
-| Similarity S3–S5 | Owner-only similar-artist cache, private database-only refresh from Deezer and ListenBrainz (seed names only), hidden suggestions; [SIMILARITY_ENGINE.md](SIMILARITY_ENGINE.md) | **Deployed and enabled** (four migrations, job `lde-similarity-refresh` every 3 min); low coverage. S6 identity resolution **prepared, not applied** | S6: owner approval, backup, apply two files, verify; rollback file ready |
+| Similarity S3–S5 | Owner-only similar-artist cache, private database-only refresh from Deezer and ListenBrainz (seed names only), hidden suggestions; [SIMILARITY_ENGINE.md](SIMILARITY_ENGINE.md) | **Deployed and enabled** (four migrations, job `lde-similarity-refresh` every 3 min); S6 identity resolution **deployed** 12 Dec 2026 (two more migrations) | S6 passed: backup, two files, verification; rollback file ready |
 | LDE.8 | Multi-user decision gate | — | — |
 | LDE.P | Public snapshot privacy (P0 done; P1–P5 in PUBLIC_SNAPSHOT_PRIVACY.md) | P0 done | Per stage |
 

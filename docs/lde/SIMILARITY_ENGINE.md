@@ -26,7 +26,7 @@ Real production aggregate verification (2026-12-12): 22 cache responses, 300 rel
 
 Replaces the separate For you section. A signed-in owner sees fresh private direct and similar suggestions inside the existing swipe deck, with existing Pass / Later / Interested. Ranking and explanation stay in memory; explicit Interested sends only the neutral public event record to the existing Going persistence, without score or seed. Pass and Bring back remain private and use existing S5 RPCs; private passes are displayed alongside existing Set aside records. No extra confirmation or intermediate Add to Deciding. Existing public decisions and cards retain priority, private duplicates are excluded, session changes clear private cards, and no external artwork is loaded for an unacted-on private suggestion. No SQL changes. Catalogue coverage and legacy crawler cutover remain separate.
 
-## S6 — identity resolution (prepared, not applied)
+## S6 — identity resolution (deployed 12 December 2026)
 
 **Why.** Checked read-only on 12 December 2026: most Deezer refresh attempts end
 as *ambiguous*, because a Deezer name search often returns several artists with

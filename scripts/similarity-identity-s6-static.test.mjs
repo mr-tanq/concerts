@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const read = (f) => readFileSync(new URL("../supabase/ops/" + f, import.meta.url), "utf8");
-const body = (sql) => sql.slice(sql.indexOf("lde._similarity_fetch("));
+const body = (sql) => sql.slice(sql.indexOf("lde._similarity_fetch(")).trimEnd();
 const s4 = read("similarity-refresh-http.sql"), s6 = read("similarity-identity-s6-http.sql");
 const core = read("similarity-identity-s6.sql"), rollback = read("similarity-identity-s6-rollback.sql");
 const UUID = "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$";
