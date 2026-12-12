@@ -34,7 +34,7 @@ import { getGithubConfig, saveGithubConfig, getFile, putFile, testConnection, is
 import { getReadSecret, saveReadSecret, clearReadSecret } from "./relay-config.js";
 import { getSpotifyConfig, saveSpotifyConfig, isSpotifyConnected, beginSpotifyLogin, disconnectSpotify } from "./spotify-auth.js";
 import { fetchRelayState } from "./relay-client.js";
-import { openConcertSearch } from "./concert-search.js?v=festival-browse-20261031";
+import { openConcertSearch } from "./concert-search.js?v=lde-location-20261212";
 import { concertSearchState, sameSearchConcert } from "./concert-search-model.js?v=festival-browse-20261031";
 import { overlayOpened, pageChanged, startPage, watchSheetRoot } from "./back-nav.js";
 import { initSheetGestures } from "./sheet-gestures.js";
@@ -166,6 +166,7 @@ function vaultConcertData() {
   };
 }
 function onVaultListeningChange() {
+  if(!privateSessionCurrent())document.querySelector("dialog.concert-search[data-private-search]")?.close();
   if (archiveViewData) renderSelfPanel();
   // Refresh only the caught-up support suggestions, not the concert deck.
   const support = document.querySelector("#panel-concerts .support-discovery");
@@ -525,7 +526,8 @@ function filterStaleRecommendations(concerts, historyData) {
   const dismissed = new Set(historyData?.dismissedIds || []);
   const planned = new Set(historyData?.plannedIds || []);
   const recent = new Set(Object.keys(loadRecentlyHandled()));
-  return concerts.filter(c=>!recent.has(c.id)&&!planned.has(c.id)
+  const today=dutchToday();
+  return concerts.filter(c=>(c.endDate||c.date)>=today&&!recent.has(c.id)&&!planned.has(c.id)
     &&(!dismissed.has(c.id)||canShowFestivalRevisit(c,historyData)));
 }
 
@@ -2750,6 +2752,10 @@ function renderUpcoming(body) {
     connect: openSettings,
     stateFor: c => concertSearchState(c, { recommendations: deckQueue, planned: plannedConcerts, dismissed: dismissedConcerts, archived: archiveConcerts, dismissedIds: legacyDismissedIds }),
     addConcert: addSearchConcertRemote,
+    privateSearch: (place)=>{
+      if(!privateSessionCurrent())throw Error("Sign in to the Listening Vault and let your listening statistics load first.");
+      return listeningData.searchPrivateLocation(place,dutchToday());
+    },
     showDeciding: () => renderConcertsShell("stage"),
   }));
   layout.querySelectorAll("[data-filter]").forEach((button) => button.addEventListener("click", () => {

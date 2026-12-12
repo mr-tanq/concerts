@@ -30,9 +30,9 @@ test('country, city, worldwide and wrong-country filters remain explicit',async(
   const be={...event,location:{name:'Roadburn',address:{addressLocality:'Antwerpen',addressCountry:'BE'}}};
   assert.equal((await run(req('Roadburn'),{fetcher:async u=>u===url?page(be):month(be)})).concerts.length,1);
 });
-test('location-only search uses saved listening and excludes unrelated lineups',async()=>{
-  assert.equal((await run(req('','Tilburg'),{identity:{artistCounts:{overall:{neurosis:25}}}})).concerts.length,1);
-  assert.equal((await run(req('','Tilburg'),{identity:{artistCounts:{overall:{Tool:25}}}})).concerts.length,0);
+test('server search rejects location-only personal requests even if an old profile is supplied',async()=>{
+  await assert.rejects(run(req('','Tilburg'),{identity:{artistCounts:{overall:{neurosis:25}}}}),/owner session/);
+  await assert.rejects(searchIncludingFestivals(req('','Tilburg'),options),/owner session/);
 });
 test('edition own page, cancellation and date changes override the index',async()=>{
   assert.equal((await run(req(),{fetcher:async u=>u===url?page({...event,eventStatus:'https://schema.org/EventCancelled'}):month(event)})).concerts.length,0);

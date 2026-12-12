@@ -130,10 +130,18 @@ test("daily full discovery runs once at 07:00 Netherlands time; both manual path
   assert.match(full,/- cron: "0 7 \* \* \*"\s+timezone: "Europe\/Amsterdam"/);
   assert.match(full,/workflow_dispatch:/);
   assert.match(full,/neutral-catalogue:[\s\S]*?node scripts\/run-neutral-catalogue\.mjs/);
-  assert.match(full,/discover-refresh:\s*\n[\s\S]*?needs: neutral-catalogue/);
-  assert.doesNotMatch(full.slice(full.indexOf("  neutral-catalogue:"),full.indexOf("  discover-refresh:")),/LASTFM_USER|needs: discover-refresh/);
+  assert.match(regular,/uses: \.\/\.github\/workflows\/discover-concerts-full\.yml/);
+  assert.match(full,/workflow_call:/);
+  assert.doesNotMatch(full,/LASTFM_USER|discover-refresh:|discover-concerts\.mjs|data\/recommendations\.json/);
   assert.doesNotMatch(full,/FORCE_REFRESH_DAYS: "true"/);
   const discovery=await read("scripts/discover-concerts.mjs");
   assert.match(discovery,/cache:FESTIVAL_CACHE,watchedUrls,forceRefresh:FORCE_REFRESH/);
   assert.match(discovery,/cache:OFFICIAL_FESTIVAL_CACHE,forceRefresh:FORCE_REFRESH/);
+});
+
+test("active discovery and explicit server searches never consume a frozen listening profile",async()=>{
+ for(const path of [".github/workflows/discover-concerts.yml",".github/workflows/discover-concerts-full.yml","scripts/run-neutral-catalogue.mjs","scripts/search-concerts.mjs","scripts/sources/manual-festival-search.mjs"]){
+  const s=await readFile(new URL("../"+path,import.meta.url),"utf8");
+  assert.doesNotMatch(s,/LASTFM_USER|LASTFM_API_KEY|data\/identity\.json|snapshotSignal\(|searchByTaste\(|listeningCandidates\(/,path);
+ }
 });
