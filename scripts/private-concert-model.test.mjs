@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {publicSuggestionRecord,availablePrivateSuggestions} from "../js/listening-data/private-concert-model.js";
+import {publicSuggestionRecord,availablePrivateSuggestions,mergePrivateDeck,privatePassedRecords} from "../js/listening-data/private-concert-model.js";
 const e={source:"podiuminfo",sourceId:"123",date:"2027-01-15",endDate:"2027-01-15",venue:"Venue",city:"City",country:"NL",lineup:["Public Headliner","Public Support"],artist:"PRIVATE_MATCH",match:{score:39,matchedBy:"similar",similarTo:["PRIVATE_SEED"],similaritySources:["deezer"]},sourceUrl:"https://example.invalid/event",checkedAt:"2026-12-11T00:00:00Z",stale:false};
 test("an explicit copy contains only neutral public event fields, not private reasons or matched artist",()=>{
  const r=publicSuggestionRecord(e,"2026-12-12T00:00:00Z");
@@ -19,4 +19,19 @@ test("existing decisions and same-event duplicates win; private passes remain re
  assert.equal(availablePrivateSuggestions([e],{dismissedIds:[r.id]}).available.length,0);
  const passed=availablePrivateSuggestions([e],{},[r.id]);assert.equal(passed.passed.length,1);assert.equal(passed.available.length,0);
  assert.equal(availablePrivateSuggestions([e],{},[]).available.length,1);
+});
+
+test("one deck, preserving Later order and legacy/manual cards; private match never in public record",()=>{
+ const legacy={...publicSuggestionRecord({...e,sourceId:"99"}),artist:"Other",lineup:["Other"],venue:"Other venue"};
+ const first=mergePrivateDeck([legacy],[e],{},[],[]).queue;
+ assert.equal(first.length,2);
+ assert.equal(first[0],legacy);
+ assert.equal(first[1].privateDiscovery,true);
+ assert.equal(first[1].match.similarTo[0],"PRIVATE_SEED");
+ assert.ok(!JSON.stringify(first[1].publicRecord).includes("PRIVATE"));
+ assert.deepEqual(mergePrivateDeck([first[1],legacy],[e],{},[],[]).queue.map(x=>x.id),[first[1].id,legacy.id]);
+ assert.deepEqual(mergePrivateDeck(first,[e],{},[first[1].id],[]).queue,[legacy]);
+ assert.deepEqual(mergePrivateDeck(first,[e],{},[],[first[1].id]).queue,[legacy]);
+ assert.equal(mergePrivateDeck([publicSuggestionRecord(e)],[e],{},[],[]).queue.length,1);
+ assert.equal(privatePassedRecords({events:[e]},[first[1].id],"2026-12-12")[0].privateDiscovery,true);
 });
