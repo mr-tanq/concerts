@@ -290,7 +290,7 @@ export async function refreshPodiumDayIndex({entries={},startDate,endDate,fetche
      const html=await fetcher(url);
      const $=cheerio.load(html),candidates=findCandidatesOnDayPage(html);
      const canonical=$('link[rel="canonical"]').first().attr("href");
-     const pathOf=h=>{try{const u=new URL(h,url);return ["www.podiuminfo.nl","podiuminfo.nl"].includes(u.hostname)?u.pathname.replace(/\/$/,""):null;}catch{return null;}};
+     const pathOf=h=>{if(typeof h!=="string"||!h.trim())return null;try{const u=new URL(h,url);return ["www.podiuminfo.nl","podiuminfo.nl"].includes(u.hostname)?u.pathname.replace(/\/$/,""):null;}catch{return null;}};
      const expected=pathOf(url);
      const previous=pathOf(buildDayUrl(new Date(t-86400000).toISOString().slice(0,10)));
      const following=pathOf(buildDayUrl(new Date(t+86400000).toISOString().slice(0,10)));
