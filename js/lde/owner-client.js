@@ -31,7 +31,7 @@
 import { RELAY_URL, RELAY_ANON_KEY } from "../relay-config.js";
 import { ownerAuth } from "./owner-auth.js";
 
-export const READ_RPCS = Object.freeze(["lde_projection_status", "lde_stats", "lde_top", "lde_coverage_report", "lde_weekly_artist_series", "lde_listening_history", "lde_wrapped"]);
+export const READ_RPCS = Object.freeze(["lde_projection_status", "lde_stats", "lde_top", "lde_coverage_report", "lde_weekly_artist_series", "lde_listening_history", "lde_wrapped", "lde_similarity_read"]);
 const ALLOWED = new Set(READ_RPCS);
 
 export class OwnerClientError extends Error {
@@ -144,6 +144,8 @@ export function createOwnerClient({
      */
     wrapped: (year = null, { fresh = false, projection = null } = {}) =>
       api.call("lde_wrapped", { p_year: year ?? null }, { fresh, projection }),
+    /** Fresh owner-only derived similarity cache; no browser writes. */
+    similarityEntries: () => api.call("lde_similarity_read", {}, { fresh: true }),
     /** Drop every cached response (the projection changed, or the owner asked to refresh). */
     invalidate: drop,
     /** Number of cached responses (tests and diagnostics; never their content). */
