@@ -9,15 +9,14 @@ const safeURL = value => {
   } catch { return null; }
 };
 
+// Every upcoming night in Going with a known opening act, soonest first
+// (no time limit: an act announced months ahead is shown too).
 export function supportChoices(concerts, today, counts = {}, countsComplete = true) {
-  const limit = new Date(`${today}T12:00:00Z`);
-  limit.setUTCDate(limit.getUTCDate() + 60);
-  const until = limit.toISOString().slice(0,10);
   const seen = new Set(), choices = [];
 
   for (const c of [...concerts].sort((a,b) =>
     String(a.date).localeCompare(String(b.date)))) {
-    if (!c.date || c.date < today || c.date > until) continue;
+    if (!c.date || c.date < today) continue;
     const schedule = c.schedule?.date === c.date ? c.schedule : null;
     if (schedule?.noSupport) continue;
 
@@ -35,8 +34,9 @@ export function supportChoices(concerts, today, counts = {}, countsComplete = tr
       choices.push({concert:c, name, plays:known ? Number(counts[k]) || 0 : countsComplete && counts ? 0 : null});
     }
   }
-  return choices.sort((a,b) =>
-    (a.plays === null ? Infinity : a.plays) - (b.plays === null ? Infinity : b.plays) || a.concert.date.localeCompare(b.concert.date));
+  // Soonest night first; on the same night, the act you know least first.
+  return choices.sort((a,b) => a.concert.date.localeCompare(b.concert.date) ||
+    (a.plays === null ? Infinity : a.plays) - (b.plays === null ? Infinity : b.plays));
 }
 
 export function shareText(c, dateLabel) {
