@@ -21,26 +21,36 @@ needs are read from the vault, not from this document.
 | Companion history sync (LDE.4b) | **Active**: regular uploads from the owner's phone, no rejections and no duplicates. Battery (COMPANION_BATTERY.md R1–R7) and the 7-day soak (G7, from 10 December) are **not yet validated** |
 | Reconciliation (LDE.3c) | Matcher `m1-reviewed` is active. Last.fm and Companion plays that overlap are merged into one listen |
 | Automatic processing (LDE.6d) | **Deployed, scheduled and enabled**. New uploads become a new build and projection on the server, then one swap. No failures in the 24 hours checked |
-| Similarity (S3–S5) | **Deployed and enabled**. Deezer and ListenBrainz refresh every 3 minutes, from the database only. Most Deezer identity lookups end as *ambiguous*, because several catalogue artists share the exact name. Coverage is low until that improves |
-| Spotify history (LDE.3a) | **Not imported**. Without it, most plays have no measured duration, so listening time is hidden in Wrapped below 50% coverage |
+| Similarity (S3–S5) | **Deployed and enabled**. Deezer and ListenBrainz refresh every 3 minutes, from the database only. Checked 12 December: Deezer 56 cached, 63 *ambiguous* (several Deezer artists share the exact name), 4 not found; ListenBrainz 2 cached, 2 failed. Coverage is low until the ambiguous names are resolved |
+| Similarity S6 (identity resolution) | **Prepared, not applied** (this PR). MusicBrainz-verified links decide between same-name Deezer artists; fan counts only support; otherwise the name stays ambiguous. Re-evaluates the ambiguous attempts once, keeps every existing cache row. [SIMILARITY_ENGINE.md](SIMILARITY_ENGINE.md), *S6* |
+| Spotify history (LDE.3a) | **Deferred indefinitely** by the owner (12 Dec 2026). Without it, most plays have no measured duration, so listening time is hidden in Wrapped below 50% coverage |
+| Cron history trim | **Deployed and verified** (12 Dec 2026): `lde-auto-trim` now trims every `lde-*` job, including `lde-similarity-refresh` |
 | Capacity | Well under the free plan's 500 MB |
 
 **Open items**
 
-1. Spotify Extended Streaming History: owner requests the export, then a
-   dry run and an import (LDE.3a gate).
-2. Listening away from the phone since the Last.fm export (10 December) is
-   not recorded. Decide on a source (Last.fm or Spotify recently played).
-3. Similarity: resolve *ambiguous* Deezer identities, for example by
-   preferring the exact-name artist with the most fans, or by confirming
-   through MusicBrainz.
-4. `lde.auto_tick` has a mutable `search_path` (advisor WARN). Fix it in a
-   new migration.
-5. `pg_cron` history of `lde-similarity-refresh` is never trimmed.
-   `supabase/ops/cron-trim-all-lde.sql` is prepared and not applied.
-6. Companion battery and 7-day soak validation.
-7. A paired Companion device that has never uploaded may be revoked from
+1. Similarity S6: owner review, then deployment by the plan in
+   [SIMILARITY_ENGINE.md](SIMILARITY_ENGINE.md) (*S6*: backup, two files,
+   verification, rollback file ready). After it runs, check that the
+   *ambiguous* count falls and the Deciding deck shows more similar artists.
+2. ListenBrainz: 2 failed attempts retry after their one-day backoff; watch
+   that they do not stay failed.
+3. Companion battery and 7-day soak validation.
+4. A paired Companion device that has never uploaded may be revoked from
    Settings.
+
+**Closed or deferred on 12 December 2026**
+
+- `lde.auto_tick` advisor warning (mutable `search_path`): investigated and
+  **accepted without change** (drift D-13). A `SET` clause would forbid the
+  procedure's commits; it pins `search_path` itself, and only `postgres` can
+  run it. Tests keep this true.
+- Cron history trim: **deployed and verified**. Do not apply again.
+- Spotify Extended Streaming History import (LDE.3a): **deferred
+  indefinitely** by the owner.
+- Off-device listening capture (listening away from the phone since the
+  Last.fm export): **deferred indefinitely** by the owner. No Last.fm
+  dependency is planned.
 
 ### History
 
@@ -63,7 +73,7 @@ above).
 | **LDE.1b** | `lde` schema (Listening Vault): observations, builds, listens, evidence, reviews, decisions, coverage, projections, audit. Owner-only RPCs, RLS, capacity guard, export and delete. Matcher m0 and qualifier q1. Synthetic benchmark: about 192–196 MB at the expected volume. Pre-merge hardening: partition-aware capacity projection, resumable builds, no temporary objects in definer functions, server-side minimisation, start uncertainty recorded as unknown | **Deployed** 8 Dec 2026 (empty) | Passed: `lde` not exposed by the Data API; 21 verification checks |
 | **LDE.2a** | Spotify Extended Streaming History parser (local-first), minimisation, dry-run report, chunked resumable import client and CLI | **Prepared** (PR 3, stacked on PR 2). Synthetic fixtures only; 200k-record parse about 11 s. Hardening: the server enforces the private-session and country choices and the field whitelist as well as the parser | Dry run on the real export on the owner's device: counts match the files; no network during the dry run |
 | LDE.4a | Companion local-only capture into an on-device outbox | Implemented, off by default; [COMPANION_RECORDER.md](COMPANION_RECORDER.md). Awaiting the 7-day soak | 7-day soak; relay unchanged |
-| LDE.3a | Spotify historical import into production, build without cross-source matching | **Not imported** (engine prepared as LDE.2a) | Idempotency (re-import gives 0 new rows); rollback rehearsal; ≤ 350 MB; backup after import |
+| LDE.3a | Spotify historical import into production, build without cross-source matching | **Deferred indefinitely** (engine prepared as LDE.2a) | Idempotency (re-import gives 0 new rows); rollback rehearsal; ≤ 350 MB; backup after import |
 | LDE.2b / 3b | Last.fm parser and import: streaming parser of the ghan.nl JSON export, exact text and MusicBrainz ids, now playing excluded, duplicates kept and flagged, capacity estimate, bounded resumable upload, local CLI; [LASTFM_IMPORT.md](LASTFM_IMPORT.md) | **Imported** to production (full Last.fm export, one committed batch) | Oracles at the snapshot dates: 144,235 total at 2026-11-30T19:10:07Z, per-artist counts, weekly `[from, to)` counts |
 | LDE.3c | Cross-source reconciliation (matcher v1), calibration of T | **Deployed**: matcher `m1-reviewed` active (migration `lde3c_reviewed_matcher`); Spotify history and global identity remapping deferred | Owner reviews available proposed matches and non-match examples; explicitly accepts limited sample when fewer than 50; Spotify calibration deferred; backup, capacity and invariants hold before activation |
 | LDE.4b | Companion upload: `history_write` pairing, idempotent batch ingestion with per-item acks, offline outbox, JobScheduler (6 h, battery not low, backoff), consent and status, durable delete | **Active** for the single owner: ingestion enabled, Companion uploading. Battery R1–R7 and the 7-day soak (G7) not yet validated | Gates G1–G6 (HISTORY_SYNC_ACTIVATION.md §1): real-device validation (no evidence yet), fresh backup, verified deployment, provider confirmation, approval, safe install; then the 7-day soak (G7) |
@@ -73,7 +83,7 @@ above).
 | **LDE.6c** | Listening History in Self: read-only owner RPC `lde_listening_history` over raw observations (keyset pages, local days with whole-day totals labelled raw and provisional (unmeasured time never zero), date and source filters, latest sync time), each play labelled raw/*not yet reconciled* or canonical with its qualification; skipped and short plays kept distinct; artwork only when hosted on the site, otherwise monograms (no third-party requests); memory-only client; [SELF_INTEGRATION.md](SELF_INTEGRATION.md) §12 | **Deployed** (migration `lde6c_listening_history`); in use on the owner's phone | Owner approval, fresh backup, apply and verify at stage `lde6c` (PRODUCTION_DEPLOYMENT.md §12). Reported by the owner on 10 Dec 2026: Companion synchronisation, Listening History and installed-PWA sign-in work on the owner's phone |
 | **LDE.6d** | Automatic server-side processing after uploads: `lde.auto_tick` (pg_cron, every 5 min) runs the existing build and projection engines in bounded units with a commit per unit; staged blue/green build and staged projection, then ONE swap transaction, so the last consistent dataset is served until its replacement is complete; batching (quiet 15 min, at most hourly, max wait 4 h), resumable, one tick at a time, backoff and halt, capacity guard; owner status RPC; ops schedule/stop/status scripts; full-versus-incremental benchmark at 305,600 observations; [AUTO_PROCESSING.md](AUTO_PROCESSING.md) | **Deployed, scheduled and enabled** (`lde-auto-process` every 5 min, `lde-auto-trim` daily; owner switch on) | Owner approval, fresh backup, apply and verify at stage `lde6d` (PRODUCTION_DEPLOYMENT.md §13); then, separately approved, key 1 (schedule) and key 2 (owner switch) |
 | **LDE.7** | Listening Mirror Wrapped: full-screen story player per year in Self (flag-gated), top 5 artists, songs and albums, listening time, plays, discoveries, rhythm, biggest month; honest framing for incomplete years, unmeasured time, unreconciled sources and Companion-only data; owner-only, one projection, memory only, bundled artwork or generated auras; [WRAPPED.md](WRAPPED.md) | **In use** on the owner's phone with real data (client only; no migration) | Owner review on a real device with real data |
-| Similarity S3–S5 | Owner-only similar-artist cache, private database-only refresh from Deezer and ListenBrainz (seed names only), hidden suggestions; [SIMILARITY_ENGINE.md](SIMILARITY_ENGINE.md) | **Deployed and enabled** (four migrations, job `lde-similarity-refresh` every 3 min); low coverage, see open item 3 | — |
+| Similarity S3–S5 | Owner-only similar-artist cache, private database-only refresh from Deezer and ListenBrainz (seed names only), hidden suggestions; [SIMILARITY_ENGINE.md](SIMILARITY_ENGINE.md) | **Deployed and enabled** (four migrations, job `lde-similarity-refresh` every 3 min); low coverage. S6 identity resolution **prepared, not applied** | S6: owner approval, backup, apply two files, verify; rollback file ready |
 | LDE.8 | Multi-user decision gate | — | — |
 | LDE.P | Public snapshot privacy (P0 done; P1–P5 in PUBLIC_SNAPSHOT_PRIVACY.md) | P0 done | Per stage |
 
