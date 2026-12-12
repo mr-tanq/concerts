@@ -21,6 +21,8 @@ jobs:
     # Public index + detail refresh does not depend on any listening signal.
     runs-on: ubuntu-latest
     timeout-minutes: 150
+    outputs:
+      legacy_safe: ${{ steps.build.outputs.legacy_safe }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,10 +34,12 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: node --test scripts/neutral-concert-catalogue.test.mjs scripts/run-neutral-catalogue.test.mjs
       - name: Build independent public catalogue
+        id: build
         run: |
           set -o pipefail
           node scripts/run-neutral-catalogue.mjs | tee neutral-summary.txt
           cat neutral-summary.txt >> "$GITHUB_STEP_SUMMARY"
+          node --input-type=module -e 'import fs from "node:fs"; const d=JSON.parse(fs.readFileSync("data/neutral-concert-catalogue.json","utf8")); const ok=d.coverage.indexRefresh.stale===0 && d.coverage.indexRefresh.missing===0 && Object.values(d.coverage.network).every(s=>!s.rateLimited && s.failed===0); console.log("legacy_safe="+ok);' >> "$GITHUB_OUTPUT"
       - name: Publish neutral cache and catalogue only
         run: |
           git config user.name "listening-mirror-bot"
@@ -53,7 +57,7 @@ jobs:
   discover-refresh:
     # Transitional fallback until neutral coverage and real UI parity are verified.
     needs: neutral-catalogue
-    if: ${{ always() && !cancelled() }}
+    if: ${{ needs.neutral-catalogue.result == 'success' && needs.neutral-catalogue.outputs.legacy_safe == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
