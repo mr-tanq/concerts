@@ -19,7 +19,7 @@ export async function readConcertSearch(config, id) {
 }
 const safeLink = value => { try { const u=new URL(value); return u.protocol === 'https:' && !u.username && !u.password ? u.href : null; } catch { return null; } };
 
-export function openConcertSearch({ button, stateFor, addConcert, showDeciding, connect, api = { submit:submitConcertSearch, read:readConcertSearch }, pollMs = 7000, timeoutMs = 600000 }) {
+export function openConcertSearch({ button, stateFor, addConcert, showDeciding, connect, privateSearch, api = { submit:submitConcertSearch, read:readConcertSearch }, pollMs = 7000, timeoutMs = 600000 }) {
   const config = getGithubConfig();
   if (!config) { connect(); return; }
   if (document.querySelector('dialog.concert-search')) return;
@@ -32,7 +32,7 @@ export function openConcertSearch({ button, stateFor, addConcert, showDeciding, 
     <form class="concert-search-form">
       <div class="field"><label for="concert-search-artist">Artist, band or festival (optional)</label><input id="concert-search-artist" name="artist" minlength="2" maxlength="100" placeholder="Groundation, Roadburn…" autocomplete="off"></div>
       <div class="field"><label for="concert-search-place">Country, venue or city (optional)</label><input id="concert-search-place" name="place" minlength="2" maxlength="120" placeholder="Worldwide (default), Greece…" autocomplete="off" aria-describedby="concert-search-scope"></div>
-      <p id="concert-search-scope" class="footnote">Artist or festival name: search worldwide. Type “festival” or “φεστιβάλ” to browse festivals in your chosen location. Location only: match your listening. For cities abroad, enter e.g. Athens, Greece.</p>
+      <p id="concert-search-scope" class="footnote">Artist or festival name: search worldwide. Type “festival” or “φεστιβάλ” to browse festivals in your chosen location. Location only: match your listening in the Netherlands and Belgium. For cities abroad, enter e.g. Athens, Greece.</p>
       <button type="submit" class="plain-act">Search</button>
     </form>
     <p class="concert-search-status footnote" role="status" aria-live="polite"></p>
@@ -41,7 +41,7 @@ export function openConcertSearch({ button, stateFor, addConcert, showDeciding, 
   document.body.appendChild(dialog);
   const form=dialog.querySelector('form'), artist=form.elements.artist, place=form.elements.place;
   const submit=form.querySelector('[type="submit"]'), status=dialog.querySelector('[role="status"]'), results=dialog.querySelector('.concert-search-results'), deciding=dialog.querySelector('.concert-search-deciding');
-  let generation=0, closed=false, busyAdding=false, wake=null, timer=null;
+  let generation=0, closed=false, busyAdding=false, wake=null, timer=null, privateCurrent=null;
   const stopPoll=()=>{generation++;clearTimeout(timer);wake?.();wake=null;};
   const pause=()=>new Promise(resolve=>{wake=resolve;timer=setTimeout(()=>{wake=null;resolve();},pollMs);});
   const remember = value=>{ try {localStorage.setItem(storageKey,JSON.stringify(value));} catch {} };
@@ -80,6 +80,7 @@ export function openConcertSearch({ button, stateFor, addConcert, showDeciding, 
       if (action.textContent==='In Set aside') row.appendChild(node('p','You can bring this back from Set aside.','footnote'));
       action.addEventListener('click',async()=>{
         if (busyAdding) return;
+        if(!request.artist&&!privateCurrent?.()){results.replaceChildren();say('Listening session changed. Search again.',true);return;}
         const current=stateFor(c);if(current){action.textContent=current;action.disabled=true;return;}
         busyAdding=true;submit.disabled=true;
         results.querySelectorAll('button').forEach(b=>b.disabled=true); action.textContent='Adding…';
@@ -117,6 +118,17 @@ export function openConcertSearch({ button, stateFor, addConcert, showDeciding, 
     try {validateSearchRequest(request);}catch(error){say(error.message,true);return;}
     submit.disabled=true;deciding.hidden=true;results.replaceChildren();say('Starting your search…');
     try {
+      privateCurrent=null;
+      delete dialog.dataset.privateSearch;
+      if(!request.artist){
+        dialog.dataset.privateSearch="true";
+        if(typeof privateSearch!=="function")throw Error("Sign in to the Listening Vault first.");
+        const personal=await privateSearch(request.place);
+        if(closed||generation!==token||!personal.isCurrent())return;
+        privateCurrent=personal.isCurrent;
+        showResults(personal.result,request);
+        return;
+      }
       await api.submit(config,request);remember(request);
       if(closed || generation!==token)return;
       submit.disabled=false;submit.textContent='Search again';await poll(request,token);
@@ -130,6 +142,6 @@ export function openConcertSearch({ button, stateFor, addConcert, showDeciding, 
   dialog.showModal();
   try {
     const previous=JSON.parse(localStorage.getItem(storageKey) || 'null');
-    if(previous){validateSearchRequest(previous);artist.value=previous.artist;place.value=previous.place;if(previous.result)showResults(previous.result,previous);else void poll(previous,generation);}
+    if(previous){validateSearchRequest(previous);artist.value=previous.artist;place.value=previous.place;if(previous.artist){if(previous.result)showResults(previous.result,previous);else void poll(previous,generation);}else{try{localStorage.removeItem(storageKey);}catch{}}}
   } catch {}
 }
