@@ -38,7 +38,7 @@ import { openConcertSearch } from "./concert-search.js?v=lde-location-20261212";
 import { concertSearchState, sameSearchConcert } from "./concert-search-model.js?v=festival-browse-20261031";
 import { overlayOpened, pageChanged, startPage, watchSheetRoot } from "./back-nav.js";
 import { initSheetGestures } from "./sheet-gestures.js";
-import { initMirror, renderMirror, stopPolling as stopMirrorPolling } from "./mirror.js?v=lyrica-20261101";
+import { initMirror, renderMirror, stopPolling as stopMirrorPolling } from "./mirror.js?v=lyrics-match-20261212";
 import { makePlayable, playSong } from "./spotify-play.js";
 import { initIdentity, renderHero, renderExplore as renderIdentityExplore, openArtistSheet } from "./identity.js";
 import { initRealm, renderRealm } from "./realm.js";

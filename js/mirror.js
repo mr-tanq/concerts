@@ -29,7 +29,7 @@ import {
 } from "./listening-source-provider.js";
 import { getReadSecret } from "./relay-config.js";
 import { identityKeyFor, isValidPlaybackNumber } from "./listening-state.js";
-import { getSyncedLyrics, currentLine } from "./lyrics.js?v=lyrica-20261101";
+import { getSyncedLyrics, currentLine } from "./lyrics.js?v=lyrics-match-20261212";
 import { mountAmbientControl, stopAmbientControl } from "./ambient-control.js";
 import { renderSourceIcon } from "./mirror-source-icon.js";
 import { findArtwork } from "./artwork-lookup.js";
