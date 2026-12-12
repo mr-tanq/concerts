@@ -171,3 +171,28 @@ The actual failure reason remains unknown until a diagnostic result is available
 Error-specific cooldown changes (including enforcing provider Retry-After and
 deferring rather than failing ambiguous candidates) are intentionally a separate,
 reviewable follow-up, not part of this diagnostics-only change.
+
+## S6.1b — adaptive provider backoff (prepared)
+
+After S6.1a, replace the blanket 24-hour provider pause for new transient
+failures with host-specific consecutive-failure tracking. Wait at least
+5, 10, 20, 40, then 60 minutes; always honor a longer valid Retry-After.
+401/403 retain a minimum 24-hour pause. No immediate retries, new endpoints,
+credentials, parallel requests or changes to the S6 request budget and
+spacing. Successful responses reset that host's streak. Existing shared
+MusicBrainz/ListenBrainz config pause remains an additional conservative gate.
+A provider outage defers an existing ambiguous attempt without replacing
+its state or reason; unavailable evidence never establishes identity.
+The normal tick can wake for future cooldowns without waiting 12 hours.
+
+Deploy only after S6.1a, green CI, verified backup and owner approval,
+under the existing global refresh lock. Apply
+`supabase/ops/similarity-provider-backoff-s6-1.sql`. Existing cache,
+attempts and configured pauses are not modified by the installation.
+Do not reset an existing provider pause merely to accelerate the queue.
+Verify private table and function permissions, unchanged cache and config,
+and subsequent normal ticks. The table holds at most three rows, one
+per allowlisted host. Rollback via
+`supabase/ops/similarity-provider-backoff-s6-1-rollback.sql` restores the
+S6 tick without deleting any listening data, cache, attempts or diagnostics.
+No claim of restored provider availability until a live response succeeds.
