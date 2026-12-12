@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { schedulePhase } from './enrich-concert-schedules.mjs';
+import { schedulePhase, periodicRun } from './enrich-concert-schedules.mjs';
 
 const now = Date.parse('2026-10-16T08:00:00Z');
 const concert = {
@@ -26,8 +26,9 @@ test('manual refresh works at any future distance', () => {
   }
 });
 
-test('automatic checks retain the one-week window and NEXT exception', () => {
-  assert.equal(schedulePhase(concert, 'next', now), null);
+test('automatic checks reach every night: within a week as before, slowly beyond', () => {
+  // Never checked and more than a week away: one initial check.
+  assert.equal(schedulePhase(concert, 'next', now), 'initial');
   assert.equal(schedulePhase(concert, concert.id, now), 'initial');
   assert.equal(schedulePhase({
     ...concert, date: '2026-10-20'
@@ -59,5 +60,28 @@ test('past concerts, invalid dates and expired requests are skipped', () => {
     ...requested(), date: 'invalid'
   }, 'next', now), null);
 
-  assert.equal(schedulePhase(requested(25 * 60), 'next', now), null);
+  // An expired request is no longer manual; the night falls back to the slow schedule.
+  assert.notEqual(schedulePhase(requested(25 * 60), 'next', now), 'manual');
+});
+
+const checked = (date, hoursAgo) => ({ ...concert, date,
+  schedule: { date, lastCheckedAt: new Date(now - hoursAgo * 3600000).toISOString(), lastAttemptAt: new Date(now - hoursAgo * 3600000).toISOString() } });
+const inDays = (d) => new Date(now + d * 86400000).toISOString().slice(0, 10);
+
+test('far nights: weekly beyond 30 days, daily within 30 days', () => {
+  assert.equal(schedulePhase(checked(inDays(90), 6 * 24), 'next', now), null);
+  assert.equal(schedulePhase(checked(inDays(90), 7 * 24), 'next', now), 'periodic');
+  assert.equal(schedulePhase(checked(inDays(20), 20), 'next', now), null);
+  assert.equal(schedulePhase(checked(inDays(20), 24), 'next', now), 'periodic');
+  // Never twice within 50 minutes, whatever the distance.
+  assert.equal(schedulePhase(checked(inDays(20), 0.5), 'next', now), null);
+  // Within a week the timed phases are unchanged: checked yesterday, 4 days out → wait.
+  assert.equal(schedulePhase(checked(inDays(4), 20), 'next', now), null);
+});
+
+test('far-ahead checks run in batches every two hours', () => {
+  assert.equal(periodicRun(Date.parse('2026-12-13T10:17:00Z')), true);
+  assert.equal(periodicRun(Date.parse('2026-12-13T10:38:00Z')), true);
+  assert.equal(periodicRun(Date.parse('2026-12-13T10:47:00Z')), false);
+  assert.equal(periodicRun(Date.parse('2026-12-13T11:17:00Z')), false);
 });

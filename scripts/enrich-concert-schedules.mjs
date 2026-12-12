@@ -33,15 +33,29 @@ export function checkPhase(concert, now = Date.now(), force = false) {
   return s?.lastCheckedAt ? null : "initial";
 }
 
+// Nights further than a week away are re-checked slowly, so opening acts
+// announced weeks or months ahead still appear: daily within 30 days,
+// weekly beyond. Within a week the timed phases above apply unchanged.
+const DAY = 86400000;
+// Far-ahead checks are batched into one run every two hours (the :17 run of
+// even UTC hours), at most five nights each, so planned.json is not
+// rewritten every half hour: up to 60 nights a day.
+export const PERIODIC_PER_RUN = 5;
+export function periodicRun(now = Date.now()) {
+  const d = new Date(now);
+  return d.getUTCHours() % 2 === 0 && d.getUTCMinutes() < 45; // a late-starting :17 run still counts
+}
+
 export function schedulePhase(concert, nextId, now = Date.now(), force = false) {
   const phase = checkPhase(concert, now, force);
-  if (!phase) return null;
-
-  // Explicit requests bypass only the automatic one-week discovery window.
-  if (phase !== "manual" && concert.id !== nextId
-    && Date.parse(`${concert.date}T12:00Z`) - now > 7 * 86400000) return null;
-
-  return phase;
+  if (phase === "manual" || concert.id === nextId) return phase;
+  const ahead = Date.parse(`${concert.date}T12:00Z`) - now;
+  if (!(ahead > 7 * DAY)) return phase;
+  if (!checkPhase(concert, now, true)) return null; // past, invalid, or checked in the last 50 minutes
+  const s = concert.schedule?.date === concert.date ? concert.schedule : null;
+  const last = Date.parse(s?.lastAttemptAt);
+  if (Number.isFinite(last) && now - last < (ahead > 30 * DAY ? 7 : 1) * DAY) return null;
+  return phase === "initial" ? "initial" : "periodic";
 }
 
 export async function fetchPage(url, hosts) {
@@ -150,8 +164,11 @@ async function main() {
   const now=Date.now(), stamp=new Date(now).toISOString(), today=localDate(now);
   const future=data.concerts.filter(c=>validDate(c.date) && c.date>=today).sort((a,b)=>a.date.localeCompare(b.date));
   const updates=[];
+  let periodic=periodicRun(now) || process.argv.includes("--force") ? 0 : PERIODIC_PER_RUN;
   for(const c of future) {
     const phase=schedulePhase(c,future[0]?.id,now,process.argv.includes("--force"));if(!phase) continue;
+    // Slow far-ahead checks: only in batch runs, a few per run, soonest first.
+    if((phase==="periodic" || phase==="initial") && Date.parse(`${c.date}T12:00Z`)-now>7*DAY && ++periodic>PERIODIC_PER_RUN) continue;
     const schedule=await enrichOne(c,stamp,phase);updates.push({id:c.id,date:c.date,artist:c.artist,venue:c.venue,schedule});
     console.log(`${c.artist} ${c.date}: ${phase}, ${schedule.lastError || `${schedule.sources.length} sources`}${schedule.fullTimetable ? ", full running order" : ""}; acts: ${(schedule.support || []).map(a => `${a.name} ${a.time || "TBA"}`).join(", ") || "none"}`);
   }
