@@ -25,3 +25,104 @@ Real production aggregate verification (2026-12-12): 22 cache responses, 300 rel
 ## S5.1 — unified Deciding deck (owner requested)
 
 Replaces the separate For you section. A signed-in owner sees fresh private direct and similar suggestions inside the existing swipe deck, with existing Pass / Later / Interested. Ranking and explanation stay in memory; explicit Interested sends only the neutral public event record to the existing Going persistence, without score or seed. Pass and Bring back remain private and use existing S5 RPCs; private passes are displayed alongside existing Set aside records. No extra confirmation or intermediate Add to Deciding. Existing public decisions and cards retain priority, private duplicates are excluded, session changes clear private cards, and no external artwork is loaded for an unacted-on private suggestion. No SQL changes. Catalogue coverage and legacy crawler cutover remain separate.
+
+## S6 — identity resolution (prepared, not applied)
+
+**Why.** Checked read-only on 12 December 2026: most Deezer refresh attempts end
+as *ambiguous*, because a Deezer name search often returns several artists with
+exactly the requested name, and S4 never chooses between them. Similar artists
+are therefore missing for many seeds.
+
+**Rules** (`supabase/ops/similarity-identity-s6.sql`, function
+`lde._similarity_resolve_deezer`). A Deezer search with one exact-name artist is
+accepted as before (`unique`). With several, S6 decides only with evidence:
+
+1. **MusicBrainz first.** If MusicBrainz knows exactly one artist with that exact
+   name, S6 reads that artist's URL relationships (one extra read-only request,
+   `musicbrainz.org/ws/2/artist/<id>?inc=url-rels`). If those verified links
+   name exactly one of the Deezer candidates, that candidate is used
+   (`musicbrainz`), even when it has fewer fans than the others.
+2. **Fans only as support.** If MusicBrainz has no artist with that name, or one
+   with no Deezer link at all, the most-followed candidate is used only when it
+   has at least 1,000 fans **and** at least 20 times the fans of the next
+   (`fan_dominance`). A missing fan count anywhere means no decision.
+3. **Otherwise ambiguity stays.** Several MusicBrainz artists share the name;
+   MusicBrainz links several candidates; or MusicBrainz links a Deezer artist
+   that is not among the candidates (a contradiction, which fan counts never
+   override). The attempt records why (`reason`) and waits the usual 30 days.
+
+If MusicBrainz cannot be reached or asks us to slow down, nothing is decided:
+the attempt is *failed* and retried after one day. A MusicBrainz pause (401,
+403, 429, 503) also pauses the ListenBrainz source for a day, because both use
+`musicbrainz.org`. Every cache row records how its identity was established
+(`identity_evidence`: `unique`, `musicbrainz` or `fan_dominance`; empty for rows
+written before S6).
+
+**Limits kept.** Six attempts per tick, 1.1 s between requests, 6 s timeout,
+provider pause on 401/403/429/503, 30-day cache and cooldowns, one-day backoff
+after a failure, 400 cached rows, the capacity guard and the single tick lock.
+New: at most 12 provider requests per tick, so one tick stays under about 15
+seconds of network time. Only artist names and public provider IDs leave the
+database, and the transport still has no credentials and the same three hosts.
+
+**Re-evaluation.** Applying S6 makes every *ambiguous* Deezer attempt due again
+(`reason = 's6_reevaluate'`). The normal tick works through them within the caps
+above (about three names per tick, so roughly an hour for the backlog). Those
+that stay ambiguous get a 30-day cooldown again. Cache rows that already exist
+are never modified or re-fetched early; *not found* and *failed* attempts keep
+their schedule.
+
+**Direct matches never depend on similarity.** Before S6, the private Deciding
+deck loaded similar artists together with everything else, so a failed
+similarity read hid the direct matches too. The client now treats similar
+artists as optional (`similarity: "unavailable"`) and still ranks direct matches
+(`js/listening-data/private-concert-discovery.js`). Hidden suggestions still
+fail closed, so a pass is never forgotten.
+
+**Tests.** `scripts/lde/db/similarity-identity.test.mjs` (PostgreSQL, stubbed
+transport, synthetic names): a less popular artist chosen by its MusicBrainz
+link, a popular wrong match refused, an ambiguous MusicBrainz name, too-close
+fan counts, unknown fans, provider failures and pauses, the request budget, the
+untouched pre-S6 cache row, the re-evaluated attempt, privileges and the
+rollback. `scripts/similarity-identity-s6-static.test.mjs` pins the transport
+change to the one new stage. `scripts/private-discovery-resilience.test.mjs`
+covers direct matches when similarity fails.
+
+### Deployment (owner approval required)
+
+1. Fresh encrypted backup (PRODUCTION_DEPLOYMENT.md). Optional: pause the
+   refresh first with `similarity-refresh-pause.sql`.
+2. Apply `supabase/ops/similarity-identity-s6-http.sql`, then
+   `supabase/ops/similarity-identity-s6.sql`, each as one transaction, in this
+   order.
+3. Verify, read-only:
+
+```sql
+-- New functions exist, are private and keep a fixed search_path.
+select p.proname, p.prosecdef, p.proconfig, p.proacl
+from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'lde' and p.proname in
+  ('_similarity_fetch','_similarity_deezer_links','_similarity_resolve_deezer','similarity_refresh_tick');
+-- Expect: prosecdef false, proconfig search_path=…, proacl {postgres=X/postgres}.
+select has_function_privilege(r, 'lde.similarity_refresh_tick(integer)', 'execute')
+from unnest(array['anon','authenticated','service_role']) r;   -- all false
+-- New columns, existing cache rows unchanged (identity_evidence empty).
+select identity_evidence, count(*) from lde.similarity_cache group by 1;
+-- Ambiguous Deezer attempts are due again.
+select state, reason, count(*) from lde.similarity_refresh_attempts group by 1, 2;
+```
+
+4. After the next ticks, check `cron.job_run_details` for
+   `lde-similarity-refresh` (succeeded), the tick result (`requests` ≤ 12),
+   and the counts above: `musicbrainz` and `fan_dominance` rows appear, and the
+   *ambiguous* count falls. Then check the Deciding deck on the owner's phone.
+
+### Rollback
+
+`supabase/ops/similarity-identity-s6-rollback.sql`, one transaction: removes
+only the cache rows S6 added (`musicbrainz`, `fan_dominance`), restores the S4
+tick and the S4 transport exactly, drops the two new functions and the two new
+columns. Earlier cache rows, hidden suggestions and listening data are not
+touched. Attempts re-evaluated by S6 keep their schedule and are retried by
+the S4 rules. To stop all refresh immediately instead, use
+`similarity-refresh-pause.sql`.

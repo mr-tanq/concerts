@@ -11,13 +11,19 @@ export async function loadPrivateDiscovery(data,today){
  const view=data.view,auth=data.auth,epoch=auth.epoch();
  if(data.mode!=="lde"||!auth.isSignedIn()||view?.sections?.timeline!=="lde")return null;
  const current=()=>auth.isSignedIn()&&auth.epoch()===epoch&&data.view===view;
+ // Similar artists are optional: if their cache cannot be read (or is
+ // malformed), direct matches are still ranked and shown, without them.
  const [catalogue,config,entries,hidden]=await Promise.all([
-   publicData("neutral-concert-catalogue.json"),publicData("config.json"),data.similarityEntries(),data.hiddenSuggestions()]);
+   publicData("neutral-concert-catalogue.json"),publicData("config.json"),
+   Promise.resolve().then(()=>data.similarityEntries()).catch(()=>null),data.hiddenSuggestions()]);
  if(!current())return null;
- if(!Array.isArray(entries)||!Array.isArray(hidden))throw Error("private_discovery_unavailable");
+ if(!Array.isArray(hidden))throw Error("private_discovery_unavailable");
  if(Date.now()-Date.parse(catalogue.generatedAt)>48*3600000)throw Error("catalogue_outdated");
- const result=rankVaultCatalogue({catalogue,config,today,series:view.timeseries,similarityEntries:entries});
- return {events:result.events,hidden, catalogue,epoch,today};
+ let similarity=Array.isArray(entries)?"ok":"unavailable",result;
+ const rank=similarityEntries=>rankVaultCatalogue({catalogue,config,today,series:view.timeseries,similarityEntries});
+ try{result=rank(similarity==="ok"?entries:[]);}
+ catch(e){if(similarity!=="ok")throw e;similarity="unavailable";result=rank([]);}
+ return {events:result.events,hidden, catalogue,epoch,today,similarity};
 }
 export function privateDeckState(snapshot,queue,states,hidden,pending){
  const merged=mergePrivateDeck(queue,snapshot.events,states,hidden,pending);
