@@ -35,3 +35,19 @@ test("one deck, preserving Later order and legacy/manual cards; private match ne
  assert.equal(mergePrivateDeck([publicSuggestionRecord(e)],[e],{},[],[]).queue.length,1);
  assert.equal(privatePassedRecords({events:[e]},[first[1].id],"2026-12-12")[0].privateDiscovery,true);
 });
+
+import {privateLocationResults} from "../js/listening-data/private-concert-discovery.js";
+test("location-only search stays local, respects the requested country and sanitizes results",()=>{
+ const now=Date.parse("2026-12-12T00:00:00Z");
+ const event={...e,lineup:["Private Listening Seed"],country:"BE",city:"Antwerpen",venue:"Venue"};
+ const catalogue={version:1,startDate:"2026-12-12",endDate:"2027-12-12",generatedAt:new Date(now).toISOString(),complete:false,events:[event]};
+ const series={meta:{source:"lde",artistsComplete:true,backfillComplete:true},artists:{a:{name:"Private Listening Seed",weeks:{"2026-12-07":20}}}};
+ const config={discovery:{minScoreToShow:30,minPlaycountToTrack:5,lookbackDays:180},location:{homeCountry:"NL",searchCountries:["NL"],highScoreSearchCountries:["NL","BE"],highScoreThreshold:70},scoring:{weights:{directArtistMatch:40,listeningFrequency:25,listeningRecency:20,distanceBonus:5}}};
+ const args={catalogue,config,series,entries:[],today:"2026-12-12",now};
+ const result=privateLocationResults({...args,place:"Belgium"});
+ assert.equal(result.concerts.length,1);assert.equal(result.concerts[0].match.score,0);
+ assert.equal(result.concerts[0].match.matchedBy,"manual");assert.equal(result.concerts[0].match.matchedArtists,undefined);
+ assert.ok(result.warnings.length);
+ assert.equal(privateLocationResults({...args,place:"Netherlands"}).concerts.length,0);
+ assert.throws(()=>privateLocationResults({...args,place:"Greece"}),/worldwide search/);
+});
