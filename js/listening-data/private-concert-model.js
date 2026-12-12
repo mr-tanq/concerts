@@ -1,7 +1,7 @@
 // Pure model: the ranked event and explanation never become a public write.
 // The user can explicitly copy the underlying public source event into
 // the existing manual Deciding flow. Only fields from the neutral record.
-import {concertSearchState} from "../concert-search-model.js";
+import {concertSearchState,sameSearchConcert} from "../concert-search-model.js";
 export function publicSuggestionRecord(e,now=new Date().toISOString()){
  const id=String(e?.sourceId||"");
  if(!["podiuminfo","festivalinfo","officialfestival"].includes(e?.source)||!/^[A-Za-z0-9._:-]{1,140}$/.test(id)||
@@ -27,4 +27,39 @@ export function availablePrivateSuggestions(events,states,hiddenIds=[]){
    (hidden.has(record.id)?passed:available).push({event,record});
  }
  return {available,passed};
+}
+
+// Private ranked cards are display-only. Their publicRecord is an explicit
+// allowlist, not a spread of the private match or the selected seed.
+export function privateDeckCard(event,record=publicSuggestionRecord(event)){
+ if(!record)return null;
+ const {manualSearch,match,...display}=record;
+ return {...display,endDate:event.endDate,checkedAt:event.checkedAt,privateDiscovery:true,publicRecord:record,
+   match:{...event.match},matchedArtists:[...(event.match?.matchedArtists||[])]};
+}
+export function mergePrivateDeck(queue,events,states,hiddenIds=[],pendingIds=[]){
+ const hidden=new Set([...hiddenIds,...pendingIds]);
+ const publicQueue=queue.filter(c=>!c.privateDiscovery);
+ const suppressed=publicQueue.filter(c=>hidden.has(c.id));
+ const existing=publicQueue.filter(c=>!hidden.has(c.id));
+ const {available}=availablePrivateSuggestions(events,{...states,recommendations:existing},[...hidden]);
+ const next=available.map(({event,record})=>privateDeckCard(event,record));
+ const ordered=[];
+ for(const c of queue){
+   if(hidden.has(c.id))continue;
+   if(!c.privateDiscovery){ordered.push(c);continue;}
+   const i=next.findIndex(n=>n.id===c.id);
+   if(i>=0)ordered.push(next.splice(i,1)[0]);
+ }
+ for(const c of next)if(!ordered.some(x=>sameSearchConcert(x,c)))ordered.push(c);
+ return {queue:ordered,suppressed};
+}
+export function privatePassedRecords(catalogue,hiddenIds,today){
+ const hidden=new Set(hiddenIds),seen=new Set(),rows=[];
+ for(const e of catalogue.events||[]){
+   const r=publicSuggestionRecord(e);
+   if(!r||!hidden.has(r.id)||seen.has(r.id)||e.endDate<today)continue;
+   seen.add(r.id);rows.push({...r,endDate:e.endDate,privateDiscovery:true});
+ }
+ return rows.sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id));
 }
