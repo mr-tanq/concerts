@@ -1,0 +1,28 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {Cluster,skipUnlessPostgres,lit} from "./pg-harness.mjs";
+const A="00000000-0000-4000-8000-00000000000a",B="00000000-0000-4000-8000-00000000000b";
+test("private passed concert decisions are owner scoped and reversible",{skip:skipUnlessPostgres()},t=>{
+ const c=new Cluster();t.after(()=>c.stop());const db=c.createDb("simhidden");c.bootstrap(db);
+ c.sql("insert into auth.users(id) values ("+lit(A)+"),("+lit(B)+");insert into lde.owner_state(owner_id) values ("+lit(A)+"),("+lit(B)+");",{db});
+ c.loadFile("supabase/ops/similarity-hidden-deploy.sql",db);
+ const read="select public.lde_similarity_hidden_read();";
+ const id="rec-podiuminfo-123";
+ const put=(hidden)=>"select public.lde_similarity_hide("+lit(id)+",current_date+10,"+hidden+");";
+ const as=(sub,q)=>c.as("authenticated",q,{db,sub,json:true});
+ assert.deepEqual(as(A,read),[]);
+ assert.match(c.asError("anon",read,{db})||"",/permission denied/);
+ assert.match(c.asError("authenticated",read,{db})||"",/lde_not_authenticated/);
+ assert.match(c.asError("authenticated","select * from lde.similarity_hidden;",{db,sub:A})||"",/permission denied/);
+ assert.deepEqual(as(A,put(true)),{hidden:true});
+ assert.deepEqual(as(A,put(true)),{hidden:true});
+ assert.deepEqual(as(A,read),[id]);
+ assert.deepEqual(as(B,read),[]);
+ assert.deepEqual(as(B,put(false)),{hidden:false});
+ assert.deepEqual(as(A,read),[id]);
+ assert.match(c.asError("authenticated","select public.lde_similarity_hide('invalid',current_date,true);",{db,sub:A})||"",/lde_invalid_similarity_decision/);
+ assert.deepEqual(as(A,put(false)),{hidden:false});
+ assert.deepEqual(as(A,read),[]);
+ as(A,put(true));c.sql("delete from lde.owner_state where owner_id="+lit(A)+";",{db});
+ assert.deepEqual(as(A,read),[]);
+});
