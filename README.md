@@ -82,3 +82,7 @@ npm ci
 node --test scripts/*.test.mjs      # full test suite
 python3 -m http.server              # then open http://localhost:8000
 ```
+
+### Discovery cutover (December 2026)
+
+The 07:00 Europe/Amsterdam daily and manual discovery runs now refresh the neutral public concert catalogue only. New recommendations are ranked inside the authenticated Listening Vault session using LDE and its private similarity cache. Existing saved decisions remain intact. Location-only personalised search uses verified Netherlands/Belgium catalogue coverage; explicit artist/festival searches remain available for other locations. Historical Last.fm snapshot files and legacy code are retained only for diagnostics/rollback, not active discovery.
