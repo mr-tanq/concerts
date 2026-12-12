@@ -64,9 +64,10 @@ async function main() {
   let result;
   try {
     const cache = await readJSON('data/podiuminfo-day-cache.json').catch(()=>({entries:{}}));
-    const festivalCache=await readJSON('data/festivalinfo-cache.json').catch(()=>({months:{},editions:{}}));
-    const identity=String(request.artist || '').trim()?{}:await readJSON('data/identity.json');
-    const found=await searchIncludingFestivals(request,{dayCacheEntries:cache.entries || {},festivalCache,identity,startDate,endDate});
+    const neutralCache=await readJSON('data/neutral-catalogue-cache.json').catch(()=>null);
+    const festivalCache=neutralCache?.festivals || await readJSON('data/festivalinfo-cache.json').catch(()=>({months:{},editions:{}}));
+    if(!String(request.artist || '').trim())throw new Error('Location-only personalised search is available in the signed-in app');
+    const found=await searchIncludingFestivals(request,{dayCacheEntries:cache.entries || {},festivalCache,startDate,endDate});
     result = {requestId:request.id,artist:request.artist,place:request.place,status:'complete',checkedAt:new Date().toISOString(),...found};
   } catch (error) {
     console.error('Search failed:',error.message);
