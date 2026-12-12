@@ -126,3 +126,48 @@ columns. Earlier cache rows, hidden suggestions and listening data are not
 touched. Attempts re-evaluated by S6 keep their schedule and are retried by
 the S4 rules. To stop all refresh immediately instead, use
 `similarity-refresh-pause.sql`.
+
+## S6.1a — provider diagnostics (prepared, not applied)
+
+S6 currently collapses transport errors into a generic failure and loses HTTP
+status. This narrowly scoped first step records the latest response for each
+allowlisted host, stage and outcome in the private
+`lde.similarity_provider_diagnostics` table (at most 15 rows). Actual host
+identification distinguishes MusicBrainz identity lookups from ListenBrainz
+related lookups. Diagnostics contain only timestamp, status, a fixed error
+category, elapsed milliseconds and a parsed Retry-After interval when present.
+No artist names, IDs, response bodies, raw URLs, raw headers, owner IDs or raw
+exception text are retained. The existing transport return contract, provider
+allowlist, request cap, spacing and cooldown rules are preserved. No cron,
+cache, scoring, listening-data or credential changes.
+
+**Deployment:** after successful CI and owner approval, take a fresh verified
+encrypted backup, pause similarity refresh, apply
+`supabase/ops/similarity-provider-diagnostics-s6-1.sql` as one transaction, verify
+permissions and that the table is empty, then resume while preserving all existing
+pause and next-tick values. Do not clear a provider pause to test. Normal eligible
+ticks will populate diagnostics; if needed, a single public test artist can be
+used after the relevant provider cooldown expires, under the usual tick lock.
+Do not retry in a loop. A failed diagnostic write must not interrupt refresh.
+
+Read-only operator check:
+
+```sql
+select host,stage,outcome,http_status,category,elapsed_ms,retry_after_seconds,checked_at
+from lde.similarity_provider_diagnostics
+order by checked_at desc;
+select count(*) <= 15 from lde.similarity_provider_diagnostics;
+select has_table_privilege(r,'lde.similarity_provider_diagnostics','select'),
+       has_function_privilege(r,'lde._similarity_fetch(text,text,text)','execute')
+from unnest(array['anon','authenticated','service_role']) r;
+```
+
+All API privileges must be false. Rollback: pause refresh and apply
+`supabase/ops/similarity-provider-diagnostics-s6-1-rollback.sql`; it restores the
+exact S6 transport and drops only the diagnostic table. Resume with existing
+cooldowns preserved. Update the production migration ledger only after verified
+application. Tests use synthetic HTTP stubs and do not contact providers.
+The actual failure reason remains unknown until a diagnostic result is available.
+Error-specific cooldown changes (including enforcing provider Retry-After and
+deferring rather than failing ambiguous candidates) are intentionally a separate,
+reviewable follow-up, not part of this diagnostics-only change.
