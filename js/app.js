@@ -95,6 +95,10 @@ const TABS = ["mirror", "realm", "concerts", "identity", "archive"];
 // three sequential API round-trips made the deck feel broken. If a commit
 // fails we surface it and push the card back onto the deck.
 let deckQueue = [];
+let privateDiscoverySnapshot=null,privateDiscoveryLoad=null,privateDiscoveryAt=0;
+let privateHidden=[],privatePassed=[],privateSuppressed=[];
+const privatePending=new Set();
+let privateDecisionRevision=0;
 let discoveryMeta = null;
 let plannedConcerts = [];
 function loadGoingLayout() {
@@ -168,7 +172,7 @@ function onVaultListeningChange() {
   if (support && !deckQueue.length) mountVaultSupport(support);
   // Remove private values from an already-open sheet on sign-out as well.
   for (const section of document.querySelectorAll(".night-warmup")) updateWarmupListening(section);
-  refreshPrivateDiscovery();
+  refreshPrivateDiscovery(true);
 }
 async function startListeningData() {
   if (ldeMode === "off" || listeningData || !archiveViewData) return;
@@ -599,6 +603,8 @@ async function addSearchConcertRemote(concert) {
     }, `chore: add ${concert.id} to Deciding (app)`));
     clearRecentlyHandled([concert.id]);
     deckQueue = filterStaleRecommendations(saved[RECS].concerts, saved[HIST]);
+    privateSuppressed=[];
+    applyPrivateDeck();
     document.querySelector('#panel-concerts [data-v="stage"] i')?.replaceChildren(String(deckQueue.length));
   } finally { pendingWrites--; renderSaving(); }
 }
@@ -2046,7 +2052,7 @@ function renderConcertsShell(view = "stage") {
   const root = document.getElementById("panel-concerts");
   root.innerHTML = "";
 
-  const aside = dismissedConcerts.length + legacyDismissedIds.length;
+  const aside = dismissedConcerts.length + legacyDismissedIds.length + privatePassed.length;
   const bar = el(`
     <div class="switch">
       <button data-v="stage" class="${view === "stage" ? "on" : ""}">Deciding${deckQueue.length ? `<i class="switch-new">${deckQueue.length}</i>` : ""}</button>
@@ -2071,29 +2077,56 @@ function renderConcertsShell(view = "stage") {
   else renderAside(body);
 }
 
-function refreshPrivateDiscovery() {
-  const host=document.querySelector("#panel-concerts [data-private-discovery]");
-  if(!host)return;
-  host.replaceChildren();
-  if(ldeMode!=="lde"||!listeningData)return;
-  void listeningData.mountPrivateDiscovery(host,{
-    today:dutchToday(),formatDate:fullDate,
-    states:()=>({recommendations:deckQueue,planned:plannedConcerts,dismissed:dismissedConcerts,
-      archived:archiveConcerts,dismissedIds:legacyDismissedIds}),
-    addPublic:async record=>{
-      if(!getGithubConfig()){openSettings();throw Error("not_connected");}
-      await addSearchConcertRemote(record);
-      if(host.isConnected)renderConcertsShell("stage");
-    },
-  });
+function privateSessionCurrent() {
+  return ldeMode==="lde"&&listeningData?.auth.isSignedIn()&&
+    listeningData.view?.sections?.timeline==="lde";
+}
+function activeConcertView(){return document.querySelector("#panel-concerts .switch .on")?.dataset.v;}
+function applyPrivateDeck() {
+  if(!privateSessionCurrent()||!privateDiscoverySnapshot||
+      privateDiscoverySnapshot.epoch!==listeningData.auth.epoch())return;
+  const state=listeningData.privateDeckState(privateDiscoverySnapshot,[...deckQueue,...privateSuppressed],{
+    planned:plannedConcerts,dismissed:dismissedConcerts,archived:archiveConcerts,dismissedIds:legacyDismissedIds,
+  },privateHidden,[...privatePending]);
+  deckQueue=state.queue;privateSuppressed=state.suppressed;privatePassed=state.passed;
+}
+function clearPrivateDeck() {
+  privateDiscoverySnapshot=null;privateDiscoveryLoad=null;privateDiscoveryAt=0;
+  privateHidden=[];privatePassed=[];privatePending.clear();privateDecisionRevision++;
+  deckQueue=[...deckQueue.filter(c=>!c.privateDiscovery),...privateSuppressed];privateSuppressed=[];
+}
+function refreshPrivateDiscovery(force=false) {
+  const view=activeConcertView();
+  if(!privateSessionCurrent()||(privateDiscoverySnapshot&&privateDiscoverySnapshot.epoch!==listeningData.auth.epoch())){
+    const hadPrivate=!!privateDiscoverySnapshot||deckQueue.some(c=>c.privateDiscovery);
+    clearPrivateDeck();
+    if(hadPrivate&&(view==="stage"||view==="aside"))renderConcertsShell(view);
+    if(!privateSessionCurrent())return;
+  }
+  if(privateDiscoveryLoad||(!force&&Date.now()-privateDiscoveryAt<5*60_000))return;
+  const data=listeningData,epoch=data.auth.epoch(),revision=privateDecisionRevision;
+  const token={};privateDiscoveryLoad=token;privateDiscoveryAt=Date.now();
+  void data.loadPrivateDiscovery(dutchToday()).then(snapshot=>{
+    if(privateDiscoveryLoad!==token||!snapshot||!privateSessionCurrent()||
+      epoch!==data.auth.epoch()||revision!==privateDecisionRevision)return;
+    const oldHead=deckQueue[0]?.id,oldCount=deckQueue.length,oldPassed=privatePassed.length;
+    privateDiscoverySnapshot=snapshot;privateHidden=[...snapshot.hidden];
+    applyPrivateDeck();
+    const active=activeConcertView();
+    if(active==="stage"&&(oldHead!==deckQueue[0]?.id||oldCount!==deckQueue.length||oldPassed!==privatePassed.length))
+      renderConcertsShell("stage");
+    else if(active==="aside"&&oldPassed!==privatePassed.length)renderConcertsShell("aside");
+  }).catch(()=>{}).finally(()=>{if(privateDiscoveryLoad===token)privateDiscoveryLoad=null;});
 }
 function renderStage(body) {
   body.innerHTML = "";
   if (deckQueue.length === 0) body.appendChild(caughtUp());
   else body.appendChild(stageCard(deckQueue[0]));
-  const host=el('<section data-private-discovery class="private-discovery"></section>');
-  body.appendChild(host);
   refreshPrivateDiscovery();
+}
+function privateCardImage(c) {
+  // Avoid even an incidental external image request for an unacted-on match.
+  try {const url=new URL(imageFor(c),document.baseURI);return url.origin===location.origin?url.href:null;}catch{return null;}
 }
 
 function stageCard(c) {
@@ -2131,10 +2164,11 @@ function stageCard(c) {
       </div>
     </div>
   `);
-  setPhoto(stage.querySelector(".stage-photo"), imageFor(c), c);
+  setPhoto(stage.querySelector(".stage-photo"), c.privateDiscovery ? privateCardImage(c) : imageFor(c), c.privateDiscovery ? null : c);
   const ticketsLink = stage.querySelector(".stage-tickets-link");
   if (ticketsLink) {
     ticketsLink.href = c.ticketUrl;
+    if(c.privateDiscovery)ticketsLink.rel="noopener noreferrer";
     ticketsLink.addEventListener("pointerdown", (e) => e.stopPropagation());
   }
 
@@ -2184,8 +2218,39 @@ function stageCard(c) {
 
   // Optimistic: advance immediately, persist in the background.
   function commit(action) {
+    if(!stage.isConnected||deckQueue[0]!==c||stage.dataset.committed)return;
+    if(c.privateDiscovery&&!privateSessionCurrent())return;
+    if(c.privateDiscovery&&action==="dismiss"){
+      stage.dataset.committed="true";
+      stage.style.transform="translateX(-700px) rotate(-17deg)";stage.style.opacity="0";
+      const data=listeningData,epoch=data.auth.epoch();
+      privateDecisionRevision++;privatePending.add(c.id);
+      deckQueue.shift();
+      pendingWrites++;renderSaving();
+      void data.hideSuggestion(c.id,c.endDate||c.date,true).then(value=>{
+        if(!privateSessionCurrent()||epoch!==data.auth.epoch())return;
+        if(value?.hidden!==true)throw Error("not_saved");
+        privateHidden=[...new Set([...privateHidden,c.id])];
+      }).catch(()=>{
+        if(privateSessionCurrent()&&epoch===data.auth.epoch()){
+          syncError="Couldn't save your decision";
+          if(!deckQueue.some(x=>x.id===c.id))deckQueue.unshift(c);
+        }
+      }).finally(()=>{
+        if(privateSessionCurrent()&&epoch===data.auth.epoch()){
+          privatePending.delete(c.id);privateDecisionRevision++;applyPrivateDeck();
+          const active=activeConcertView();
+          if(active==="stage"||active==="aside")renderConcertsShell(active);
+        }
+        pendingWrites--;renderSaving();
+      });
+      setTimeout(()=>{if(activeConcertView()==="stage")renderConcertsShell("stage");},240);
+      return;
+    }
+    const savedConcert=c.privateDiscovery?c.publicRecord:c;
     if (!getGithubConfig()) { stage.style.transform = ""; hint(0); openSettings(); return; }
 
+    stage.dataset.committed="true";
     const fly = action === "plan" ? 700 : -700;
     stage.style.transform = `translateX(${fly}px) rotate(${fly / 40}deg)`;
     stage.style.opacity = "0";
@@ -2194,7 +2259,7 @@ function stageCard(c) {
     markRecentlyHandled(c.id);
     const oldAside=dismissedConcerts.find(d=>d.id===c.id);
     if (action === "plan") {
-      plannedConcerts.push(plannedRecordFrom(c));
+      plannedConcerts.push(plannedRecordFrom(savedConcert));
       watchForNewArtistPhotos();
       dismissedConcerts=dismissedConcerts.filter(d=>d.id!==c.id);
     } else {
@@ -2205,13 +2270,13 @@ function stageCard(c) {
 
     pendingWrites++; renderSaving();
 
-    enqueue(() => (action === "plan" ? planConcertRemote(c) : dismissConcertRemote(c)))
+    enqueue(() => (action === "plan" ? planConcertRemote(savedConcert) : dismissConcertRemote(savedConcert)))
       .catch((err) => {
         console.error(err);
         syncError = `Couldn't save ${c.artist}`;
         // Undo the optimistic change so the UI can't drift from the repo.
         clearRecentlyHandled([c.id]);
-        deckQueue.push(c);
+        if(!c.privateDiscovery||privateSessionCurrent())deckQueue.push(c);
         if (action === "plan") {
           const i = plannedConcerts.findIndex((p) => p.recommendationId === c.id);
           if (i !== -1) plannedConcerts.splice(i, 1);
@@ -2261,6 +2326,7 @@ function stageReason(c) {
   if (c.manualSearch) return "Added by you";
   const m = c.match || {};
   const matched = (c.matchedArtists || m.matchedArtists || []).filter(Boolean);
+  if(c.privateDiscovery&&m.matchedBy==="similar"&&m.similarTo?.length)return `Because you listen to ${m.similarTo.join(", ")}`;
   if (m.matchedBy === "similar" && m.similarVia) return `Because you play ${m.similarVia}`;
   if (m.matchedBy === "similar") return m.reason || "Close to what you play";
   if (c.isFestival && matched.length && normalizeKey(matched[0]) !== normalizeKey(c.festivalName || c.artist)) {
@@ -2289,7 +2355,7 @@ function caughtUp() {
   wrap.appendChild(discovery);
   mountVaultSupport(discovery);
 
-  const aside = dismissedConcerts.length + legacyDismissedIds.length;
+  const aside = dismissedConcerts.length + legacyDismissedIds.length + privatePassed.length;
   if (aside) {
     const row = el(`<div class="act-row"><button class="plain-act">Revisit ${aside} set aside</button></div>`);
     row.querySelector("button").addEventListener("click", () =>
@@ -2796,7 +2862,8 @@ function renderUpcoming(body) {
 
 function renderAside(body) {
   body.innerHTML = "";
-  const total = dismissedConcerts.length + legacyDismissedIds.length;
+  const total = dismissedConcerts.length + legacyDismissedIds.length + privatePassed.length;
+  refreshPrivateDiscovery();
   if (!total) {
     body.appendChild(el(`<p class="void">Nothing set aside.</p>`));
     return;
@@ -2814,12 +2881,12 @@ function renderAside(body) {
   const restoreAll = head.querySelector("#restore-all");
   armConfirm(restoreAll, `Tap again to bring back ${total}`, async () => {
     restoreAll.disabled = true; restoreAll.textContent = "Restoring";
-    await doRestore([...dismissedConcerts], [...legacyDismissedIds]);
+    await doRestore([...dismissedConcerts,...privatePassed], [...legacyDismissedIds]);
   });
   body.appendChild(head);
 
   const list = el(`<div style="margin-top:34px"></div>`);
-  for (const rec of dismissedConcerts) {
+  for (const rec of [...dismissedConcerts,...privatePassed]) {
     const row = el(`
       <div class="aside-row">
         <div class="entry-photo"></div>
@@ -2830,7 +2897,7 @@ function renderAside(body) {
         <button class="plain-act">Back</button>
       </div>
     `);
-    setPhoto(row.querySelector(".entry-photo"), imageFor(rec), rec);
+    setPhoto(row.querySelector(".entry-photo"), rec.privateDiscovery?privateCardImage(rec):imageFor(rec), rec.privateDiscovery?null:rec);
     const btn = row.querySelector("button");
     btn.addEventListener("click", async () => {
       btn.disabled = true; btn.textContent = "…";
@@ -2914,7 +2981,21 @@ function armConfirm(button, confirmLabel, action, ms = 4000) {
 async function doRestore(recs, legacyIds) {
   pendingWrites++; renderSaving();
   try {
-    await enqueue(() => restoreConcertsRemote(recs, legacyIds));
+    const privateRows=recs.filter(r=>r.privateDiscovery);
+    recs=recs.filter(r=>!r.privateDiscovery);
+    if(privateRows.length){
+      const data=listeningData,epoch=data?.auth.epoch();
+      for(const row of privateRows){
+        if(!privateSessionCurrent()||epoch!==data.auth.epoch())throw Error("Sign in to restore suggestions");
+        privateDecisionRevision++;
+        const result=await data.hideSuggestion(row.id,row.endDate||row.date,false);
+        if(!privateSessionCurrent()||epoch!==data.auth.epoch())return;
+        if(result?.hidden!==false)throw Error("Could not restore suggestion");
+        privateHidden=privateHidden.filter(id=>id!==row.id);privateDecisionRevision++;
+        applyPrivateDeck();
+      }
+    }
+    if(recs.length||legacyIds.length)await enqueue(() => restoreConcertsRemote(recs, legacyIds));
     const ids = new Set([...recs.map((r) => r.id), ...legacyIds]);
     dismissedConcerts = dismissedConcerts.filter((d) => !ids.has(d.id));
     legacyDismissedIds = legacyDismissedIds.filter((id) => !ids.has(id));
@@ -3788,7 +3869,7 @@ async function init() {
 
   document.addEventListener("visibilitychange", () => {
     syncScheduleClock();
-    if (!document.hidden) listeningData?.maybeRefresh();
+    if (!document.hidden) {listeningData?.maybeRefresh();refreshPrivateDiscovery();}
     if (!document.hidden && concertsReady) askWorkArrangements();
     if(!document.hidden&&concertsReady&&hasPendingPlannedPhoto()){
       watchForNewArtistPhotos();
