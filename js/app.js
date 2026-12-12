@@ -2126,7 +2126,7 @@ function renderStage(body) {
 }
 function privateCardImage(c) {
   // Avoid even an incidental external image request for an unacted-on match.
-  try {const url=new URL(imageFor(c),document.baseURI);return url.origin===location.origin?url.href:null;}catch{return null;}
+  try {const image=imageFor(c);if(!image)return null;const url=new URL(image,document.baseURI);return url.origin===location.origin?url.href:null;}catch{return null;}
 }
 
 function stageCard(c) {
@@ -2218,7 +2218,7 @@ function stageCard(c) {
 
   // Optimistic: advance immediately, persist in the background.
   function commit(action) {
-    if(!stage.isConnected||deckQueue[0]!==c||stage.dataset.committed)return;
+    if(!stage.isConnected||deckQueue[0]?.id!==c.id||stage.dataset.committed)return;
     if(c.privateDiscovery&&!privateSessionCurrent())return;
     if(c.privateDiscovery&&action==="dismiss"){
       stage.dataset.committed="true";
