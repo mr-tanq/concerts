@@ -37,7 +37,7 @@ function network(fetchImpl=fetch){
       for await(const chunk of res.body){bytes+=chunk.byteLength;if(bytes>8000000)throw Error("source_size");chunks.push(Buffer.from(chunk));}
       consecutive[source]=0;
       return Buffer.concat(chunks).toString("utf8");
-    }catch{ s.failed++;consecutive[source]++;throw Error("source_unavailable");}
+    }catch{ s.failed++;consecutive[source]++;if(consecutive[source]>=5)blockedHosts.add(hostGroup);throw Error("source_unavailable");}
   };
   return {stats,indexFetcher:make("podiumindex"),podiumFetcher:make("podiuminfo"),festivalFetcher:make("festivalinfo"),officialFetcher:make("officialfestival")};
 }
@@ -67,6 +67,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const now=Date.now();
   const r=await buildDailyCatalogue({entries:refreshed.entries,previous,startDate,endDate,countries,now,fetchers});
   r.catalogue.coverage.indexRefresh=refreshed.stats;
+  r.catalogue.coverage.network=fetchers.stats;
   await save("data/podiuminfo-day-cache.json",{...index,entries:refreshed.entries});
   await save(CACHE,r.cache);await save(OUTPUT,r.catalogue);
   console.log("NEUTRAL_DAILY "+JSON.stringify({window:{startDate,endDate},complete:false,
