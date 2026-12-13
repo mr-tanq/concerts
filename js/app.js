@@ -1,3 +1,4 @@
+import { takeConcertDayLink, findConcertDayTarget } from "./concert-day-link.js";
 import { clearWatchConnection, readWatchConnection, saveWatchConnection } from './ticket-watch-store.js';
 import { renderTicketWatchList } from './ticket-watch-panel.js';
 import { warmupArtists } from "./warmup-setlist-model.js?v=festival-discovery-20261031";
@@ -3904,6 +3905,22 @@ async function init() {
 
   let concertsReady = false;
   let historyData = null;
+  // A notification may start a fresh page or navigate an existing PWA.
+  // Wait for the actual Going records; never substitute a similarly named event.
+  function openConcertDayLink() {
+    if (!concertsReady) return;
+    const link = takeConcertDayLink();
+    if (!link) return;
+    setActiveTab("concerts", { record: true });
+    if (activeConcertView() !== "going") {
+      pageChanged({ tab: "concerts", view: "going" });
+      renderConcertsShell("going");
+    }
+    const target = findConcertDayTarget(link, plannedConcerts);
+    if (target) openSheet(target);
+    else showVaultNotice("This concert is no longer in Going.", "bad", 6000);
+  }
+  window.addEventListener("hashchange", openConcertDayLink);
   try {
     const [recsResult, plannedResult, historyResult, cacheResult, imagesResult, festivalImagesResult] =
       await Promise.allSettled([
@@ -3948,6 +3965,7 @@ async function init() {
         historyData = historyResult.value;
         renderConcerts(recsResult.value, plannedResult.value, historyData);
         concertsReady = true;
+        if (!vaultCallback && firstTab === "concerts") openConcertDayLink();
       } catch (err) { console.error(err); }
     } else {
       for (const result of concertResults) {
@@ -4010,7 +4028,8 @@ async function init() {
       renderConcertsShell("stage");
     }
 
-    if (concertsReady && archiveReady && getGithubConfig()) {
+    if (concertsReady && archiveReady && getGithubConfig() &&
+        !document.getElementById("settings-modal-root").childElementCount) {
       askAboutPast(pastPlannedConcerts(historyData));
     }
     if (archiveReady) void startListeningData();
