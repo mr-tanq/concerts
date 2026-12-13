@@ -64,3 +64,39 @@ test("the service worker stays alive until an offline page is cached", async () 
   handlers.get("fetch")(event);
   assert.deepEqual(await result, { body: "offline shell" });
 });
+
+test("other pages on the site never replace the cached app shell", async () => {
+  const location = new URL("https://example.invalid/concerts/sw.js");
+  const handlers = new Map();
+  const puts = [];
+  runInNewContext(readFileSync(new URL("../sw.js", import.meta.url), "utf8"), {
+    URL, Request,
+    self: { location, addEventListener: (type, handler) => handlers.set(type, handler) },
+    fetch: async () => ({ ok: true, type: "basic", clone: () => ({}) }),
+    caches: { open: async () => ({ put: async (key) => { puts.push(key); } }), match: async () => undefined },
+  });
+  for (const url of [
+    "https://example.invalid/concerts/design/ink-strata/",
+    "https://example.invalid/concerts/mirror-android-debug.html",
+  ]) {
+    let answered = false;
+    handlers.get("fetch")({
+      request: { url, method: "GET", mode: "navigate" },
+      respondWith: () => { answered = true; },
+      waitUntil: () => {},
+    });
+    assert.equal(answered, false, `${url} is left to the network`);
+  }
+  for (const url of ["https://example.invalid/concerts/", "https://example.invalid/concerts/index.html"]) {
+    let result;
+    const lifetime = [];
+    handlers.get("fetch")({
+      request: { url, method: "GET", mode: "navigate" },
+      respondWith: (p) => { result = p; },
+      waitUntil: (p) => lifetime.push(p),
+    });
+    await result;
+    await Promise.all(lifetime);
+  }
+  assert.deepEqual(puts, ["https://example.invalid/concerts/", "https://example.invalid/concerts/"]);
+});

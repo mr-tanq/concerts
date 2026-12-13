@@ -43,6 +43,11 @@ self.addEventListener("fetch", (event) => {
   }
 
   const isPage = req.mode === "navigate";
+  // Only the app itself is the offline shell. Other pages on the site (the
+  // design reference, the Android debug page) pass straight through, so
+  // opening one never replaces the cached app.
+  const shellPath = new URL("./", self.location).pathname;
+  if (isPage && url.pathname !== shellPath && url.pathname !== `${shellPath}index.html`) return;
   const isVaultCallback = isPage && (url.searchParams.has("lm_vault_auth")
     || (!url.searchParams.has("state") && (url.searchParams.has("code") || url.searchParams.has("error_code"))));
   // Keep the offline shell under a query-free key. Vault callbacks can use
