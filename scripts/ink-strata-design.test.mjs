@@ -131,6 +131,7 @@ test("gallery: compares the three accents and the font candidates, Greek include
   for (const k of ["mirror", "proposal", "tuned"]) assert.match(gallery, new RegExp(`data-accent="${k}"`));
   for (const k of ["caslon", "instrument", "garamond", "noto", "didot"]) assert.match(gallery, new RegExp(`data-serif="${k}"`));
   for (const k of ["shoulders", "fira", "roboto"]) assert.match(gallery, new RegExp(`data-poster="${k}"`));
+  for (const k of ["instrument", "caslon", "garamond"]) assert.match(gallery, new RegExp(`data-lyric="${k}"`));
   assert.match(gallery, /Μωρά Στη Φωτιά/);
   assert.match(gallery, /Χατ Τρικ/);
   for (const name of ["Ólafur Arnalds", "Sigur Rós", "Sólstafir", "Hermanos Gutiérrez", "Hamferð", "F.K.Ü.", "Hällas"]) {
@@ -148,6 +149,14 @@ test("gallery: honest wording and samples marked", () => {
   assert.doesNotMatch(gallery, /last\.?fm/i, "no Last.fm in the UI");
   // The sample player only ticks while playing and visible.
   assert.match(gallery, /if \(document\.hidden\) return;/);
+});
+
+test("type: initial choice with a Greek-capable face right after each", () => {
+  const stack = (name) => css.match(new RegExp(`${name}:\\s*([^;]+);`))[1];
+  assert.match(stack("--serif"), /^"Libre Caslon Display", "EB Garamond"/);
+  assert.match(stack("--lyric"), /^"Instrument Serif", "EB Garamond"/);
+  assert.match(stack("--poster"), /^"Big Shoulders Display", "Fira Sans Extra Condensed"/);
+  assert.match(css, /\.ix-quote \{[^}]*var\(--lyric\)/);
 });
 
 test("motion respects reduced-motion", () => {
