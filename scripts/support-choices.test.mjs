@@ -28,3 +28,24 @@ test("on the same night the least-played act comes first; repeats appear once", 
   const r = supportChoices(concerts, "2026-12-13", { "known act": 40 }, true);
   assert.deepEqual(r.map((c) => [c.name, c.plays]), [["New Act", 0], ["Known Act", 40]]);
 });
+
+
+test("real-world billing patterns are separated, corrected and deduplicated without rewriting plans", () => {
+  const concerts = [
+    night("nbt", "2027-01-15", "Nothing But Thieves", ["Gang Of Youths","Tom A. Smith"], {schedule:{date:"2027-01-15", support:[{name:"Gang of Youths en Opener Tom A Smith",time:"20:00"}]}}),
+    night("oh1","2027-03-15","Oh Hiroshima",["TÖRZS"]),
+    night("oh2","2027-03-16","Oh Hiroshima",["Törz"]),
+    night("tribute","2027-03-26","Bob Dylan",["Band Undercoversessie"]),
+    night("ig","2027-04-02","Igorrr",["Secret Chief 3","Fange"]),
+  ];
+  const before=structuredClone(concerts);
+  assert.deepEqual(supportChoices(concerts,"2026-12-13").map(x=>x.name),
+    ["Gang of Youths","Tom A. Smith","TÖRZS","Secret Chiefs 3","Fange"]);
+  assert.deepEqual(concerts,before);
+});
+
+test("do not split real names or apply unverified spelling aliases to unrelated bills",()=>{
+  const concerts=[night("a","2027-01-01","Another Band",["Simon & Garfunkel","AC/DC","Törz","Secret Chief 3","Sons of the Town Hall"])];
+  assert.deepEqual(supportChoices(concerts,"2026-12-13").map(x=>x.name),
+    ["Simon & Garfunkel","AC/DC","Törz","Secret Chief 3","Sons of Town Hall"]);
+});
