@@ -132,3 +132,46 @@ test('shared confirmation requires compatible city, room, title and safe URL', (
     { url: 'https://ticketswap.com:8080/event/example' }
   ]) assert.equal(canConfirmTicketSwap(concert, { ...candidate, ...change }), false);
 });
+
+
+test('503 cooldown persists across workers, preserves credits and honors longer Retry-After', async () => {
+  let time = date;
+  let ledger = emptyLedger();
+  const generous = { initial: 100, daily: 20, monthly: 40, reserve: 10 };
+  let saved, calls = 0, fail = true, status = 503, retryAfterMs = 0;
+  const worker = () => createBudgetedRequest({
+    ledger, policy: generous, now: () => time,
+    persist: async value => { saved = structuredClone(value); },
+    transport: async (_endpoint, _params, feedback) => {
+      calls++;
+      feedback({status, retryAfterMs});
+      if (fail) throw new Error('provider unavailable');
+      return {ok: true};
+    }
+  });
+  const first = worker();
+  await assert.rejects(first('get_event_listings', {}), /provider unavailable/);
+  assert.equal(saved.blockedUntil, date + 300000);
+  assert.equal(saved.failures.get_event_listings, 1);
+  assert.equal(saved.remaining, 99);
+  ledger = structuredClone(saved);
+  const second = worker();
+  await assert.rejects(second('search_events', {}), /temporarily paused/);
+  assert.equal(calls, 1);
+  assert.equal(ledger.remaining, 99);
+  time += 300000;
+  retryAfterMs = 7200000;
+  await assert.rejects(second('get_event_listings', {}), /provider unavailable/);
+  assert.equal(saved.blockedUntil, time + 7200000);
+  assert.equal(saved.failures.get_event_listings, 2);
+  assert.equal(saved.remaining, 98);
+  time += 7200000;
+  fail = false; status = 200; retryAfterMs = 0;
+  await second('get_event_listings', {});
+  assert.equal(saved.failures.get_event_listings, undefined);
+  assert.equal(saved.remaining, 97);
+  time += 300001;
+  fail = true; status = 403;
+  await assert.rejects(second('get_event_listings', {}), /provider unavailable/);
+  assert.equal(saved.blockedUntil, time + 86400000);
+});
