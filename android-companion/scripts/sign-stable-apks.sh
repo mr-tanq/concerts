@@ -11,13 +11,19 @@ scratch="$(mktemp -d)"
 trap 'rm -rf "$scratch"' EXIT
 printf '%s' "$COMPANION_SIGNING_KEY_B64" | base64 --decode > "$scratch/companion.p12"
 unset COMPANION_SIGNING_KEY_B64
-tools="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)"
-signer="${tools}apksigner"
+# Pin the verifier version: newer SDK releases change the human-readable
+# signer report (including per-signature-scheme headings).
+signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+[[ -x "$signer" ]] || { echo "::error::Android build-tools 35.0.0 required"; exit 1; }
+keytool -exportcert -alias companion -keystore "$scratch/companion.p12" \
+  -storepass:env COMPANION_SIGNING_PASSWORD -file "$scratch/cert.der"
+key_fingerprint="$(sha256sum "$scratch/cert.der" | cut -d' ' -f1)"
+[[ "$key_fingerprint" == "$expected" ]] || { echo "::error::Keystore certificate does not match pin"; exit 1; }
 verify_cert() {
   local report fingerprint
   report="$("$signer" verify --print-certs "$1")"
-  fingerprint="$(printf '%s\n' "$report" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr '[:upper:]' '[:lower:]')"
-  [[ "$fingerprint" == "$expected" ]] || { echo "::error::APK signing certificate mismatch"; return 1; }
+  fingerprint="$(printf '%s\n' "$report" | sed -n 's/^Signer #1 certificate SHA-256 digest:[[:space:]]*//p' | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')"
+  [[ "$fingerprint" == "$expected" ]] || { echo "::error::APK signing certificate mismatch"; printf 'Public certificate pin: %s\nVerifier report:\n%s\n' "$expected" "$report"; return 1; }
   [[ "$(printf '%s\n' "$report" | grep -cE '^Signer #[0-9]+ certificate SHA-256 digest:')" == 1 ]] || { echo "::error::Unexpected APK signer count"; return 1; }
 }
 apks=(app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/historySync/app-historySync.apk)
