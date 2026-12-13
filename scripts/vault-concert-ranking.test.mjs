@@ -38,3 +38,10 @@ test("optional similar preview uses fresh evidence and preserves direct priority
  assert.ok(r.events[1].match.score<40);
  assert.deepEqual(rankVaultCatalogue({catalogue:g,series,config:c,today}).events.map(e=>e.sourceId),["11"]);
 });
+
+
+test("tribute billing cannot masquerade as an original tracked artist in a cached catalogue",()=>{
+ const g={...catalogue,events:[event("21",["Band 649","Band Undercoversessie"]),event("22",["Band 649"]),event("23",["Band 649","Band Undercoversessie"],{isFestival:true,festivalName:"Synthetic Festival"})]};
+ const r=rankVaultCatalogue({catalogue:g,series,config,today});
+ assert.deepEqual(new Set(r.events.map(e=>e.sourceId)),new Set(["22","23"]));
+});
