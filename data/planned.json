@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-12-12T23:17:06.929Z",
+    "lastUpdated": "2026-12-13T00:01:15.835Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -677,127 +677,6 @@
       "planning": {
         "plannedAt": "2026-08-03T16:34:00.784Z",
         "originalScore": 48
-      }
-    },
-    {
-      "id": "planned-podiuminfo-457138",
-      "source": "podiuminfo",
-      "sourceId": "457138",
-      "artist": "DeWolff",
-      "lineup": [
-        "DeWolff"
-      ],
-      "supportingArtists": [],
-      "date": "2026-12-12",
-      "time": null,
-      "venue": "TivoliVredenburg",
-      "city": "Utrecht",
-      "country": "NL",
-      "isFestival": false,
-      "image": "https://www.festivalinfo.nl/img/artist/38730/100_DeWolff_2.jpg",
-      "ticketUrl": "https://www.podiuminfo.nl/ticket/139625/cd/DeWolff/TivoliVredenburg/",
-      "sourceUrl": "https://www.podiuminfo.nl/concert/457138/DeWolff-Full-Moon-Ritual/TivoliVredenburg/",
-      "recommendationId": "rec-podiuminfo-457138",
-      "planning": {
-        "plannedAt": "2026-08-03T16:34:57.531Z",
-        "originalScore": 45
-      },
-      "schedule": {
-        "version": 1,
-        "date": "2026-12-12",
-        "timeZone": "Europe/Amsterdam",
-        "doors": {
-          "name": "DOORS",
-          "time": "19:15",
-          "dayOffset": 0,
-          "status": "confirmed",
-          "sourceUrl": "https://www.tivolivredenburg.nl/agenda/89286088/dewolff-12-12-2026",
-          "sourceKind": "official",
-          "checkedAt": "2026-12-12T18:10:58.356Z",
-          "evidence": "Deuren open 19:15",
-          "at": "2026-12-12T18:15:00.000Z"
-        },
-        "start": {
-          "name": "PROGRAMME START",
-          "time": null
-        },
-        "support": [],
-        "main": {
-          "name": "DeWolff",
-          "time": "20:15",
-          "dayOffset": 0,
-          "status": "confirmed",
-          "sourceUrl": "https://www.tivolivredenburg.nl/agenda/89286088/dewolff-12-12-2026",
-          "sourceKind": "official",
-          "checkedAt": "2026-12-12T18:10:58.356Z",
-          "evidence": "Aanvang 20:15",
-          "at": "2026-12-12T19:15:00.000Z"
-        },
-        "end": {
-          "name": "END",
-          "time": "22:15",
-          "dayOffset": 0,
-          "status": "confirmed",
-          "sourceUrl": "https://www.tivolivredenburg.nl/agenda/89286088/dewolff-12-12-2026",
-          "sourceKind": "official",
-          "checkedAt": "2026-12-12T18:10:58.356Z",
-          "evidence": "endDate: 2026-12-12T22:15",
-          "at": "2026-12-12T21:15:00.000Z"
-        },
-        "sources": [
-          {
-            "url": "https://www.podiuminfo.nl/concert/457138/DeWolff-Full-Moon-Ritual/TivoliVredenburg/",
-            "kind": "secondary",
-            "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-12T18:10:58.356Z"
-          },
-          {
-            "url": "https://www.tivolivredenburg.nl/agenda/89286088/dewolff-12-12-2026",
-            "kind": "official",
-            "label": "tivolivredenburg.nl",
-            "checkedAt": "2026-12-12T18:10:58.356Z"
-          }
-        ],
-        "lastCheckedAt": "2026-12-12T18:10:58.356Z",
-        "lastAttemptAt": "2026-12-12T18:10:58.356Z",
-        "checks": {
-          "initial": "2026-12-05T16:36:43.576Z",
-          "before48h": "2026-12-10T18:58:02.367Z",
-          "before24h": "2026-12-11T22:50:28.856Z",
-          "sameDay": "2026-12-12T18:10:58.356Z"
-        },
-        "lastError": null,
-        "noSupport": {
-          "url": "https://www.tivolivredenburg.nl/agenda/89286088/dewolff-12-12-2026",
-          "kind": "official",
-          "label": "tivolivredenburg.nl",
-          "checkedAt": "2026-12-12T18:10:58.356Z"
-        },
-        "refreshRequestedAt": null,
-        "lastOfficialCheckedAt": "2026-12-12T18:10:58.356Z",
-        "checkStatus": "official",
-        "discovery": {
-          "version": 2,
-          "attempts": [
-            {
-              "url": "https://www.podiuminfo.nl/concert/457138/DeWolff-Full-Moon-Ritual/TivoliVredenburg/",
-              "status": "fetched"
-            },
-            {
-              "url": "https://www.tivolivredenburg.nl/agenda/89286088/dewolff-12-12-2026",
-              "status": "fetched"
-            },
-            {
-              "url": "https://www.tivolivredenburg.nl/agenda/89286088/dewolff-12-12-2026",
-              "status": "verified"
-            }
-          ],
-          "configured": [
-            "tivolivredenburg.nl"
-          ],
-          "requests": 2
-        },
-        "availability": "published"
       }
     },
     {
