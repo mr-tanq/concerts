@@ -1,0 +1,312 @@
+/* Ink & Strata — Listening Mirror 2.0 design foundation (Phase 0, PR 1).
+ *
+ * Charcoal · Ivory Ink · Ice Blue.
+ *
+ * Everything is scoped to `.ink-strata` and every component class starts
+ * with `ix-`, so loading this file changes nothing in the current app. The
+ * current app does not load it yet; the design reference in
+ * design/ink-strata/ is its only user until a later PR adopts a screen.
+ *
+ * Token names are neutral (`--accent`, never a hue name) so the palette can
+ * change without renaming anything.
+ */
+
+.ink-strata {
+  /* Colour ----------------------------------------------------------- */
+  --charcoal-0: #1d1c1a;   /* app base, navigation, Mirror */
+  --charcoal-1: #262523;   /* surfaces and plates */
+  --charcoal-2: #2f2d2a;   /* raised: mini-player, pressed states */
+  --ink:        #e6dacb;   /* ivory ink: text and engraved lines */
+  --ink-dim:    #b8ab9b;   /* secondary text */
+  --ink-faint:  #a39787;   /* small labels: >= 4.5:1 on every charcoal */
+  --accent:      #7cc2d2;  /* ice blue: Mirror's hue (190°), calmer for warm charcoal */
+  --accent-deep: #467f91;  /* fills, strata bands, large marks only (3.4:1) */
+  --accent-soft: #a7d5e0;  /* highlights, quotes on dark */
+  --accent-wash: rgb(124 194 210 / .10);
+  --paper:      #e7dcc6;   /* tickets, torn paper, the Morning After */
+  --paper-ink:  #24221f;
+  --paper-dim:  #5f574b;
+  --hair:        rgb(230 218 203 / .16);
+  --hair-strong: rgb(230 218 203 / .28);
+
+  /* Type ------------------------------------------------------------- */
+  /* Serif and poster faces are chosen in the Phase 0 comparison; the
+     design reference switches these three variables. */
+  --serif:  "Libre Caslon Display", "Libre Caslon Text", "EB Garamond", "Times New Roman", serif;
+  --serif-text: "Libre Caslon Text", "EB Garamond", "Times New Roman", serif;
+  --poster: "Big Shoulders Display", "Fira Sans Extra Condensed", "Arial Narrow", sans-serif;
+  --sans:   "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:   "JetBrains Mono", ui-monospace, monospace;
+
+  --fs-label: 11px;
+  --fs-meta: 13px;
+  --fs-body: 15px;
+  --fs-lede: 18px;
+  --fs-heading: 22px;
+  --fs-title: 30px;
+  --fs-display: 44px;
+  --fs-hero: 64px;
+  --track-label: .28em;
+
+  /* Space and shape -------------------------------------------------- */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px;
+  --gutter: 22px;
+  --r-plate: 14px;
+  --r-ticket: 12px;
+  --r-art: 6px;
+  --r-pill: 999px;
+  --touch: 44px;
+
+  /* Motion ----------------------------------------------------------- */
+  --ease: cubic-bezier(.16, 1, .3, 1);
+  --t-fast: 180ms;
+  --t-mid: 320ms;
+  --t-slow: 600ms;
+
+  /* Procedural textures (SVG noise rendered once as a tile, never as a
+     live filter on content). */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .92 0 0 0 0 .87 0 0 0 0 .8 0 0 0 .075 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.65' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .25 0 0 0 0 .18 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E");
+  --torn-a: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 100' preserveAspectRatio='none'%3E%3Cpath d='M0 4 L9 2 L21 5 L34 1 L47 4 L61 2 L73 6 L88 2 L102 4 L117 1 L129 5 L144 3 L158 6 L171 2 L186 4 L199 1 L213 5 L227 2 L240 4 L254 1 L268 5 L281 3 L295 6 L309 2 L322 4 L337 1 L350 5 L364 2 L378 4 L391 2 L400 4 L400 96 L389 98 L376 95 L362 99 L349 96 L335 98 L321 94 L307 98 L293 96 L280 99 L266 95 L252 97 L238 94 L225 98 L211 96 L197 99 L183 95 L170 97 L156 94 L142 98 L128 96 L115 99 L101 95 L87 98 L74 94 L60 97 L46 95 L33 99 L19 96 L8 98 L0 95Z'/%3E%3C/svg%3E");
+  --torn-b: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 100' preserveAspectRatio='none'%3E%3Cpath d='M0 2 L14 5 L26 2 L41 4 L53 1 L68 5 L82 3 L95 6 L109 2 L124 4 L138 1 L151 4 L166 2 L179 6 L193 3 L208 5 L221 1 L235 4 L249 2 L262 6 L277 3 L290 5 L304 1 L318 4 L331 2 L346 5 L359 1 L373 4 L387 2 L400 5 L400 97 L386 95 L373 99 L359 96 L344 98 L331 95 L317 99 L303 96 L289 98 L276 94 L262 97 L248 95 L234 99 L221 96 L206 98 L193 94 L179 97 L165 95 L151 99 L138 96 L124 98 L110 94 L96 97 L82 95 L69 99 L55 96 L41 98 L27 94 L13 97 L0 96Z'/%3E%3C/svg%3E");
+
+  color: var(--ink);
+  background: var(--grain) repeat, var(--charcoal-1);
+  font: 400 var(--fs-body)/1.55 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.ink-strata *, .ink-strata *::before, .ink-strata *::after { box-sizing: border-box; }
+.ink-strata ::selection { background: var(--accent-deep); color: var(--ink); }
+/* :where keeps plain links weaker than any ix- component that is a link. */
+:where(.ink-strata) a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.ink-strata :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Icons: one sprite, stroke follows the text colour. */
+.ix-icon { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.ix-icon--sm { width: 18px; height: 18px; }
+.ix-icon--fill { fill: currentColor; stroke: none; }
+
+/* Masthead and titles -------------------------------------------------- */
+.ix-masthead { display: flex; align-items: center; gap: var(--s-3); min-height: var(--touch); color: var(--ink); }
+.ix-masthead .ix-icon { width: 34px; height: 20px; stroke-width: 1.1; }
+.ix-masthead__name { font: 500 var(--fs-meta)/1 var(--sans); letter-spacing: .34em; text-transform: uppercase; }
+.ix-masthead__more { margin-left: auto; }
+
+.ix-title { margin: 0; font: 400 var(--fs-display)/1.05 var(--serif); letter-spacing: -.005em; color: var(--ink); }
+.ix-title--hero { font-size: var(--fs-hero); }
+.ix-subtitle { margin: var(--s-1) 0 0; font: italic 400 var(--fs-lede)/1.35 var(--serif-text); color: var(--ink-dim); }
+.ix-name { margin: 0; font: 400 clamp(34px, 9vw, 52px)/1 var(--serif); letter-spacing: .01em; }
+.ix-poster { margin: 0; font: 800 clamp(40px, 13vw, 72px)/.9 var(--poster); letter-spacing: .01em; text-transform: uppercase; }
+
+/* Section label: tracked capitals with a short accent rule. */
+.ix-label { display: block; margin: 0; font: 500 var(--fs-label)/1.3 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ink-dim); }
+.ix-label::after { content: ""; display: block; width: 18px; height: 1px; margin-top: 8px; background: var(--accent); }
+.ix-label--bare::after { display: none; }
+
+.ix-kicker { font: 500 var(--fs-label)/1.3 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--accent); }
+.ix-lede { margin: 0; font: italic 400 var(--fs-heading)/1.3 var(--serif-text); color: var(--ink); }
+.ix-body { margin: 0; max-width: 62ch; color: var(--ink-dim); }
+.ix-meta { font: 400 var(--fs-meta)/1.4 var(--sans); color: var(--ink-faint); }
+.ix-faint { color: var(--ink-faint); font-style: italic; }
+
+/* Lyric or remembered line. */
+.ix-quote { margin: 0; padding-left: var(--s-4); border-left: 1px solid var(--accent); font: italic 400 var(--fs-heading)/1.35 var(--serif-text); color: var(--ink); }
+.ix-quote__next { display: block; color: var(--ink-faint); }
+
+/* Plate: a frame for engraved artwork plus real text. Art and UI are
+   separate layers; the art never carries text or numbers. */
+.ix-plate { position: relative; overflow: hidden; isolation: isolate; padding: var(--s-5); border: 1px solid var(--hair); border-radius: var(--r-plate); }
+.ix-plate__art { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.ix-plate__art--mask { background: var(--ink); -webkit-mask: var(--art) center bottom / cover no-repeat; mask: var(--art) center bottom / cover no-repeat; }
+.ix-plate__art svg { position: absolute; inset: auto 0 0 0; width: 100%; height: 75%; }
+.ix-plate > :not(.ix-plate__art) { position: relative; }
+.ix-plate--tall { min-height: 260px; display: flex; flex-direction: column; }
+
+/* Editorial layouts ---------------------------------------------------- */
+.ix-edition { display: grid; gap: var(--s-5); }
+.ix-edition__date { font: italic 400 var(--fs-lede)/1.3 var(--serif-text); color: var(--ink-dim); }
+.ix-spread { display: grid; gap: var(--s-5); }
+@media (min-width: 720px) { .ix-spread { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
+.ix-rule { height: 1px; border: 0; margin: 0; background: var(--hair); }
+
+/* Lineup poster: type size encodes a tier, stated by a legend. */
+.ix-lineup { display: grid; gap: var(--s-2); text-align: center; text-transform: uppercase; }
+.ix-lineup__t1 { font: 800 clamp(36px, 11vw, 60px)/.95 var(--poster); color: var(--ink); }
+.ix-lineup__t2 { font: 700 clamp(22px, 6vw, 32px)/1.05 var(--poster); color: var(--ink); }
+.ix-lineup__t3 { font: 600 clamp(15px, 4vw, 19px)/1.25 var(--poster); color: var(--ink-dim); letter-spacing: .04em; }
+.ix-lineup__dot { color: var(--accent); padding: 0 .35em; }
+
+/* Buttons and controls ------------------------------------------------- */
+.ix-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2);
+  min-height: var(--touch); padding: 0 var(--s-5);
+  border: 1px solid var(--hair-strong); border-radius: var(--r-pill);
+  background: transparent; color: var(--ink);
+  font: 500 12px/1 var(--sans); letter-spacing: .22em; text-transform: uppercase;
+  cursor: pointer; transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
+  -webkit-tap-highlight-color: transparent;
+}
+.ix-btn--accent { border-color: var(--accent); color: var(--accent); }
+.ix-btn--solid { border-color: var(--accent); background: var(--accent); color: var(--charcoal-0); }
+.ix-btn--quiet { border-color: transparent; padding: 0 var(--s-2); color: var(--ink-dim); }
+.ix-btn--plate { border-radius: 10px; }
+@media (hover: hover) {
+  .ix-btn:hover, .ix-btn.is-hover { border-color: var(--ink-dim); background: var(--accent-wash); }
+  .ix-btn--quiet:hover, .ix-btn--quiet.is-hover { background: transparent; border-color: transparent; color: var(--ink); text-decoration: underline 1px var(--accent); text-underline-offset: 4px; }
+  .ix-btn--solid:hover, .ix-btn--solid.is-hover { background: var(--accent-soft); border-color: var(--accent-soft); }
+}
+.ix-btn:focus-visible, .ix-btn.is-focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ix-btn:active, .ix-btn.is-active { transform: translateY(1px); background: var(--charcoal-2); }
+.ix-btn--solid:active, .ix-btn--solid.is-active { background: var(--accent-deep); border-color: var(--accent-deep); color: var(--ink); }
+.ix-btn:disabled, .ix-btn[aria-disabled="true"] { opacity: .45; cursor: default; transform: none; background: transparent; }
+
+.ix-icon-btn {
+  display: inline-grid; place-items: center; width: var(--touch); height: var(--touch); padding: 0;
+  border: 0; border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer;
+  transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
+  -webkit-tap-highlight-color: transparent;
+}
+.ix-icon-btn--solid { background: var(--accent); color: var(--charcoal-0); }
+.ix-icon-btn--ring { box-shadow: inset 0 0 0 1px var(--ink); }
+@media (hover: hover) { .ix-icon-btn:hover, .ix-icon-btn.is-hover { background: var(--accent-wash); } .ix-icon-btn--solid:hover { background: var(--accent-soft); } }
+.ix-icon-btn:active, .ix-icon-btn.is-active { transform: scale(.94); }
+.ix-icon-btn:focus-visible, .ix-icon-btn.is-focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ix-icon-btn[aria-pressed="true"] { color: var(--accent); }
+
+/* Chips: choices and reasons. */
+.ix-chip {
+  display: inline-flex; align-items: center; gap: var(--s-2); min-height: 36px; padding: 0 var(--s-4);
+  border: 1px solid var(--hair-strong); border-radius: var(--r-pill); background: transparent; color: var(--ink-dim);
+  font: 500 var(--fs-meta)/1 var(--sans); cursor: pointer;
+}
+.ix-chip[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: var(--accent-wash); }
+.ix-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ix-chips { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+
+/* Rating: optional, five quiet marks. */
+.ix-rating { display: inline-flex; gap: 2px; }
+.ix-rating button { color: var(--ink-faint); }
+.ix-rating button[aria-pressed="true"] { color: var(--accent); }
+.ix-rating button[aria-pressed="true"] .ix-icon { fill: currentColor; }
+
+/* Seek line, as Mirror's: a hairline with an accent fill and thumb. */
+.ix-seek { position: relative; height: var(--touch); display: grid; align-items: center; cursor: pointer; touch-action: none; }
+.ix-seek__line { height: 2px; border-radius: 2px; background: var(--hair-strong); overflow: hidden; }
+.ix-seek__fill { display: block; height: 100%; width: var(--p, 0%); background: var(--accent); }
+.ix-seek__thumb { position: absolute; left: var(--p, 0%); top: 50%; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); transform: translate(-50%, -50%); }
+.ix-seek__times { display: flex; justify-content: space-between; font: 400 12px/1 var(--sans); font-variant-numeric: tabular-nums; color: var(--ink-faint); }
+
+/* Tickets -------------------------------------------------------------- */
+/* Dark ticket: hairline frame, two notches on the perforation, a stub. */
+.ix-ticket {
+  --notch: 10px; --stub: 92px; --ix-bg: var(--charcoal-1);
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) var(--stub);
+  border: 1px solid var(--hair-strong); border-radius: var(--r-ticket); color: var(--ink);
+  text-decoration: none; overflow: hidden; isolation: isolate;
+}
+.ix-ticket::before, .ix-ticket::after {
+  content: ""; position: absolute; right: calc(var(--stub) - var(--notch)); width: calc(var(--notch) * 2); height: calc(var(--notch) * 2);
+  border: 1px solid var(--hair-strong); border-radius: 50%; background: var(--ix-bg); z-index: 2;
+}
+.ix-ticket::before { top: calc(var(--notch) * -1 - 1px); }
+.ix-ticket::after { bottom: calc(var(--notch) * -1 - 1px); }
+.ix-ticket__main { position: relative; padding: var(--s-4) var(--s-5); min-width: 0; }
+.ix-ticket__stub { display: grid; place-content: center; justify-items: center; gap: var(--s-2); padding: var(--s-3); border-left: 1px dashed var(--hair-strong); text-align: center; }
+.ix-ticket__stub .ix-label { font-size: 10px; letter-spacing: .24em; }
+.ix-ticket__stub .ix-icon { color: var(--accent); }
+.ix-ticket__art { position: absolute; inset: auto var(--stub) 0 38%; height: 60%; z-index: -1; pointer-events: none; }
+.ix-ticket__art svg { width: 100%; height: 100%; display: block; }
+.ix-ticket__name { margin: var(--s-2) 0 0; font: 400 clamp(28px, 8vw, 40px)/1 var(--serif); }
+.ix-ticket__place { margin: 2px 0 0; font: italic 400 var(--fs-lede)/1.3 var(--serif-text); color: var(--ink-dim); }
+@media (hover: hover) { a.ix-ticket:hover { border-color: var(--ink-dim); } }
+
+/* Compact ticket for lists of nights (Live appearances). */
+.ix-tickets { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(150px, 46%); gap: var(--s-3); overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: var(--s-2); }
+.ix-tickets > * { scroll-snap-align: start; }
+.ix-ticket--compact { --stub: 34px; --notch: 7px; }
+.ix-ticket--compact .ix-ticket__main { padding: var(--s-3) var(--s-4); }
+.ix-ticket--compact .ix-ticket__venue { display: block; font: 400 var(--fs-lede)/1.15 var(--serif); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ix-ticket--compact .ix-ticket__city { display: block; font: italic 400 var(--fs-meta)/1.3 var(--serif-text); color: var(--ink-dim); }
+.ix-ticket--compact .ix-ticket__date { display: block; margin-top: var(--s-2); font: 400 var(--fs-meta)/1.2 var(--sans); color: var(--ink-dim); }
+.ix-flag { position: absolute; top: -1px; right: calc(var(--stub) - 18px); z-index: 3; padding: 3px 8px; background: var(--accent); color: var(--charcoal-0); font: 600 9px/1.2 var(--sans); letter-spacing: .18em; text-transform: uppercase; clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%); }
+
+/* Paper ticket: stamp-perforated edges, paper grain, dark ink. */
+.ix-ticket--paper {
+  --ix-bg: var(--paper); grid-template-columns: 64px minmax(0, 1fr) 96px;
+  border: 0; border-radius: 3px; color: var(--paper-ink);
+  background: var(--paper-grain), var(--paper);
+  -webkit-mask: radial-gradient(circle at 0 50%, #0000 3.2px, #000 3.7px) 0 0 / 51% 10px repeat-y, radial-gradient(circle at 100% 50%, #0000 3.2px, #000 3.7px) 100% 0 / 51% 10px repeat-y;
+          mask: radial-gradient(circle at 0 50%, #0000 3.2px, #000 3.7px) 0 0 / 51% 10px repeat-y, radial-gradient(circle at 100% 50%, #0000 3.2px, #000 3.7px) 100% 0 / 51% 10px repeat-y;
+}
+.ix-ticket--paper::before, .ix-ticket--paper::after { display: none; }
+.ix-ticket__date-block { display: grid; place-content: center; text-align: center; border-right: 1px solid rgb(36 34 31 / .35); font: 600 11px/1.2 var(--sans); letter-spacing: .14em; text-transform: uppercase; }
+.ix-ticket__date-block b { display: block; font: 400 30px/1 var(--serif); letter-spacing: 0; margin: 2px 0; }
+.ix-ticket--paper .ix-ticket__main { padding: var(--s-3) var(--s-4); }
+.ix-ticket--paper .ix-ticket__name { margin: 0; font: italic 700 clamp(24px, 7vw, 32px)/1.05 var(--serif-text); }
+.ix-ticket--paper .ix-ticket__place { margin: 2px 0 var(--s-2); font: 600 11px/1.3 var(--sans); font-style: normal; letter-spacing: .16em; text-transform: uppercase; color: var(--paper-dim); }
+.ix-ticket--paper .ix-ticket__art { position: relative; inset: auto; height: auto; z-index: 0; border-left: 1px dashed rgb(36 34 31 / .35); background: var(--paper-ink); }
+.ix-reasons { display: flex; flex-wrap: wrap; gap: 4px var(--s-4); margin: 0; padding: 0; list-style: none; font: italic 400 var(--fs-meta)/1.35 var(--serif-text); color: var(--paper-ink); }
+.ix-reasons li { display: inline-flex; align-items: center; gap: 6px; }
+.ix-reasons .ix-icon { width: 15px; height: 15px; color: var(--accent-deep); }
+.ix-badge { position: absolute; top: var(--s-2); right: var(--s-2); padding: 3px 8px; background: var(--accent-deep); color: var(--ink); font: 600 9px/1.2 var(--sans); letter-spacing: .18em; text-transform: uppercase; }
+
+/* Torn paper strip (the Setlist You Lived, editorial calls to action). */
+.ix-strip {
+  display: flex; align-items: center; gap: var(--s-4); min-height: 72px; padding: var(--s-4) var(--s-5);
+  background: var(--paper-grain), var(--paper); color: var(--paper-ink); text-decoration: none;
+  -webkit-mask: var(--torn-a) 0 0 / 100% 100% no-repeat; mask: var(--torn-a) 0 0 / 100% 100% no-repeat;
+}
+.ix-strip--b { -webkit-mask-image: var(--torn-b); mask-image: var(--torn-b); }
+.ix-strip__title { display: block; font: 600 12px/1.2 var(--sans); letter-spacing: .24em; text-transform: uppercase; }
+.ix-strip__detail { display: block; margin-top: 4px; font: italic 400 var(--fs-body)/1.35 var(--serif-text); }
+.ix-strip .ix-icon { color: var(--paper-ink); }
+.ix-strip--cta { justify-content: center; font: 500 13px/1 var(--sans); letter-spacing: .3em; text-transform: uppercase; }
+
+/* Running order: the sheet taped to the stage. */
+.ix-run { margin: 0; display: grid; }
+.ix-run__row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: var(--s-3); min-height: 48px; border-bottom: 1px solid var(--hair); }
+.ix-run__row:last-child { border-bottom: 0; }
+.ix-run__row dt { font: italic 400 var(--fs-lede)/1.2 var(--serif-text); color: var(--ink); }
+.ix-run__row dd { margin: 0; font: 400 var(--fs-lede)/1 var(--sans); font-variant-numeric: tabular-nums; color: var(--ink); }
+.ix-run__row--head dt { font: italic 400 var(--fs-heading)/1.1 var(--serif); }
+.ix-run__row .ix-icon { color: var(--ink-dim); }
+.ix-run__row dd.is-unknown { font: italic 400 var(--fs-meta)/1.2 var(--serif-text); color: var(--ink-faint); }
+
+/* Navigation ----------------------------------------------------------- */
+.ix-nav { display: grid; grid-template-columns: repeat(var(--tabs, 3), minmax(0, 1fr)); background: var(--charcoal-0); border-top: 1px solid var(--hair); padding-bottom: env(safe-area-inset-bottom, 0px); }
+.ix-nav__tab {
+  position: relative; display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 64px; padding: var(--s-2) 0;
+  border: 0; background: transparent; color: var(--ink-dim); cursor: pointer;
+  font: 500 10px/1 var(--sans); letter-spacing: .24em; text-transform: uppercase; -webkit-tap-highlight-color: transparent;
+}
+.ix-nav__tab .ix-icon { width: 26px; height: 26px; stroke-width: 1.3; }
+.ix-nav__tab[aria-current="page"] { color: var(--accent); }
+.ix-nav__tab[aria-current="page"]::after { content: ""; position: absolute; bottom: 6px; width: 28px; height: 2px; border-radius: 2px; background: var(--accent); }
+.ix-nav__tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+@media (hover: hover) { .ix-nav__tab:hover { color: var(--ink); } .ix-nav__tab[aria-current="page"]:hover { color: var(--accent); } }
+
+/* Mini-player: always present, so Mirror is always one tap away. */
+.ix-mini {
+  position: relative; display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: var(--s-3);
+  min-height: 68px; padding: var(--s-2) var(--s-3) var(--s-2) var(--s-2);
+  border: 1px solid var(--hair); border-radius: var(--r-plate); background: var(--charcoal-2); color: var(--ink);
+  overflow: hidden;
+}
+.ix-mini__open { position: absolute; inset: 0; border: 0; background: transparent; cursor: pointer; border-radius: inherit; }
+.ix-mini__open:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ix-mini__art { width: 52px; height: 52px; border-radius: var(--r-art); overflow: hidden; background: var(--charcoal-1); box-shadow: inset 0 0 0 1px var(--hair); display: grid; place-items: center; color: var(--ink-dim); }
+.ix-mini__art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ix-mini__text { min-width: 0; pointer-events: none; }
+.ix-mini__title { display: block; font: 400 var(--fs-lede)/1.2 var(--serif); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ix-mini__artist { display: block; margin-top: 3px; font: 500 10px/1.2 var(--sans); letter-spacing: .24em; text-transform: uppercase; color: var(--ink-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ix-mini__controls { position: relative; display: flex; align-items: center; gap: 2px; }
+.ix-mini__progress { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--hair); }
+.ix-mini__progress span { display: block; height: 100%; width: var(--p, 0%); background: var(--accent); }
+.ix-mini--idle .ix-mini__title { font-style: italic; color: var(--ink-dim); }
+
+/* Reduced motion: transitions become instant. */
+@media (prefers-reduced-motion: reduce) {
+  .ink-strata *, .ink-strata *::before, .ink-strata *::after { transition-duration: 1ms !important; animation-duration: 1ms !important; scroll-behavior: auto !important; }
+}

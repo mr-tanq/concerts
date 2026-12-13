@@ -1,0 +1,702 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#1d1c1a" />
+  <meta name="robots" content="noindex" />
+  <title>Ink &amp; Strata — Design reference</title>
+  <meta name="claude:search" content="Listening Mirror 2.0 Ink and Strata design reference: palette, typography comparison, buttons, tickets, editorial layouts, navigation and mini-player prototypes." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Display&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Instrument+Serif:ital@0;1&family=EB+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=Noto+Serif+Display:ital,wght@0,400;0,600;1,400&family=GFS+Didot&family=Big+Shoulders+Display:wght@600;700;800&family=Fira+Sans+Extra+Condensed:wght@600;700;800&family=Roboto+Condensed:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" />
+
+  <link rel="stylesheet" href="../../css/ink-strata.css?v=ink-strata-20261213" />
+
+  <style>
+    /* Page chrome for this reference only (g- prefix). */
+    html, body { margin: 0; background: #1d1c1a; }
+    body { min-height: 100vh; }
+    .g-wrap { max-width: 560px; margin: 0 auto; padding: max(18px, env(safe-area-inset-top)) var(--gutter) 120px; }
+    .g-section { padding: var(--s-7) 0 var(--s-5); border-top: 1px solid var(--hair); display: grid; gap: var(--s-5); }
+    .g-section > h2 { margin: 0; font: 400 var(--fs-title)/1.1 var(--serif); }
+    .g-num { display: block; font: 500 var(--fs-label)/1 var(--sans); letter-spacing: var(--track-label); color: var(--accent); margin-bottom: 10px; }
+    .g-note { margin: 0; font: 400 var(--fs-meta)/1.5 var(--sans); color: var(--ink-faint); }
+    .g-note b { color: var(--ink-dim); font-weight: 500; }
+    .g-sample { display: inline-block; padding: 2px 7px; border: 1px dashed var(--hair-strong); border-radius: 4px; font: 500 9px/1.4 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--ink-faint); vertical-align: middle; }
+    .g-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
+    .g-state { display: grid; grid-template-columns: 76px minmax(0, 1fr); align-items: center; gap: var(--s-3); }
+    .g-state > span { font: 500 10px/1.2 var(--sans); letter-spacing: .18em; text-transform: uppercase; color: var(--ink-faint); }
+    .g-card { padding: var(--s-4); border: 1px solid var(--hair); border-radius: var(--r-plate); background: var(--charcoal-0); }
+    .g-card--1 { background: var(--charcoal-1); }
+    .g-controls { position: sticky; top: 0; z-index: 20; margin: 0 calc(var(--gutter) * -1); padding: 10px var(--gutter); background: rgb(29 28 26 / .94); border-bottom: 1px solid var(--hair); display: grid; gap: 8px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+    .g-controls__row { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; align-items: center; }
+    .g-controls__row::-webkit-scrollbar { display: none; }
+    .g-controls__row > b { flex: none; width: 54px; font: 500 9px/1.2 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--ink-faint); }
+    .g-controls .ix-chip { flex: none; min-height: 32px; padding: 0 12px; font-size: 12px; white-space: nowrap; }
+
+    .g-swatches { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); }
+    .g-swatch { border: 1px solid var(--hair); border-radius: 10px; overflow: hidden; background: var(--charcoal-0); }
+    .g-swatch__chip { height: 58px; display: flex; align-items: flex-end; padding: 6px 8px; font: 500 11px/1 var(--sans); }
+    .g-swatch__meta { padding: 8px; display: grid; gap: 2px; font: 400 11px/1.35 var(--sans); color: var(--ink-dim); }
+    .g-swatch__meta b { font: 500 12px/1.3 var(--mono, monospace); color: var(--ink); }
+    .g-swatch__meta .bad { color: #e0a090; }
+    .g-accent-compare { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); }
+    .g-accent-compare > div { padding: var(--s-3); border-radius: 10px; background: var(--charcoal-1); border: 1px solid var(--hair); display: grid; gap: 8px; }
+    .g-accent-compare .bar { height: 2px; background: var(--hair-strong); }
+    .g-accent-compare .bar i { display: block; height: 100%; width: 62%; }
+    .g-accent-compare small { font: 500 10px/1.3 var(--sans); letter-spacing: .1em; color: var(--ink-faint); }
+    .g-accent-compare q { font: italic 400 15px/1.3 var(--serif-text); quotes: none; }
+
+    .g-specimen { display: grid; gap: 6px; padding: var(--s-4) 0; border-bottom: 1px solid var(--hair); }
+    .g-specimen:last-child { border-bottom: 0; }
+    .g-specimen__head { display: flex; justify-content: space-between; gap: var(--s-3); font: 500 10px/1.3 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--ink-faint); }
+    .g-specimen__head .warn { color: var(--accent); letter-spacing: .08em; text-transform: none; font-size: 11px; }
+    .g-specimen__big { font-size: 40px; line-height: 1.05; }
+    .g-specimen__mid { font-size: 22px; line-height: 1.25; }
+    .g-specimen__it { font-size: 17px; font-style: italic; color: var(--ink-dim); }
+    .g-poster-big { font-weight: 800; font-size: 46px; line-height: .92; text-transform: uppercase; }
+    .g-poster-mid { font-weight: 700; font-size: 22px; line-height: 1.1; text-transform: uppercase; color: var(--ink-dim); }
+
+    .g-phone { position: relative; height: 620px; border: 1px solid var(--hair-strong); border-radius: 28px; overflow: hidden; background: var(--grain) repeat, var(--charcoal-1); display: grid; grid-template-rows: minmax(0, 1fr) auto auto; }
+    .g-phone__screen { overflow: hidden; padding: 18px 18px 10px; view-transition-name: ix-screen; }
+    .g-phone__mini { padding: 0 10px 8px; }
+    .g-phone [hidden] { display: none !important; }
+    .g-panel { display: grid; gap: var(--s-4); align-content: start; height: 100%; }
+    ::view-transition-old(ix-screen) { animation: 180ms var(--ease, ease) both g-out; }
+    ::view-transition-new(ix-screen) { animation: 320ms var(--ease, ease) both g-in; }
+    @keyframes g-out { to { opacity: 0; transform: translateY(-6px); } }
+    @keyframes g-in { from { opacity: 0; transform: translateY(8px); } }
+
+    .g-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: var(--s-2); }
+    .g-icons figure { margin: 0; display: grid; justify-items: center; gap: 6px; padding: 12px 4px; border: 1px solid var(--hair); border-radius: 10px; }
+    .g-icons figcaption { font: 400 10px/1.2 var(--sans); color: var(--ink-faint); }
+    .g-texture { height: 110px; border-radius: 10px; border: 1px solid var(--hair); display: grid; place-items: end start; padding: 8px; font: 500 10px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; }
+    .g-strata { position: relative; height: 150px; border-radius: 10px; border: 1px solid var(--hair); overflow: hidden; background: var(--charcoal-0); }
+    .g-strata svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .g-motion { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); }
+    .g-motion button { min-height: 92px; border-radius: 12px; border: 1px solid var(--hair); background: var(--charcoal-0); color: var(--ink-dim); font: 500 10px/1.3 var(--sans); letter-spacing: .14em; text-transform: uppercase; cursor: pointer; display: grid; place-items: center; gap: 6px; padding: 8px; }
+    .g-motion .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); transition: transform var(--t-mid) var(--ease); }
+    .g-motion button.is-on .dot { transform: translateX(26px); }
+    .g-motion button.is-on.slow .dot { transition-duration: var(--t-slow); }
+    .g-motion button.is-on.fast .dot { transition-duration: var(--t-fast); }
+    .g-footer { padding-top: var(--s-6); border-top: 1px solid var(--hair); }
+  </style>
+</head>
+
+<body class="ink-strata">
+  <div class="g-wrap">
+
+    <header class="ix-edition" style="padding-bottom: var(--s-5)">
+      <div class="ix-masthead">
+        <svg class="ix-icon" aria-hidden="true"><use href="../../assets/ink/icons.svg#ix-mark"/></svg>
+        <span class="ix-masthead__name">Listening Mirror</span>
+      </div>
+      <div>
+        <span class="ix-kicker">Phase 0 · Design foundation</span>
+        <h1 class="ix-title ix-title--hero">Ink &amp; Strata</h1>
+        <p class="ix-subtitle">Charcoal · Ivory Ink · Ice Blue</p>
+      </div>
+      <p class="g-note">A design reference, not the app. Artist, venue and date names come from your real archive. Anything that only <em>looks</em> like data (counts, reasons, lyrics, progress) is invented to show the layout and is marked <span class="g-sample">sample</span> once per block. Engraved artwork here is a procedural stand-in until the real plates arrive.</p>
+    </header>
+
+    <nav class="g-controls" aria-label="Compare options">
+      <div class="g-controls__row" role="group" aria-label="Accent colour">
+        <b>Accent</b>
+        <button class="ix-chip" type="button" data-accent="mirror">Mirror today</button>
+        <button class="ix-chip" type="button" data-accent="proposal">Your proposal</button>
+        <button class="ix-chip" type="button" data-accent="tuned">Tuned</button>
+      </div>
+      <div class="g-controls__row" role="group" aria-label="Serif typeface">
+        <b>Serif</b>
+        <button class="ix-chip" type="button" data-serif="caslon">Libre Caslon</button>
+        <button class="ix-chip" type="button" data-serif="instrument">Instrument Serif</button>
+        <button class="ix-chip" type="button" data-serif="garamond">EB Garamond</button>
+        <button class="ix-chip" type="button" data-serif="noto">Noto Serif Display</button>
+        <button class="ix-chip" type="button" data-serif="didot">GFS Didot</button>
+      </div>
+      <div class="g-controls__row" role="group" aria-label="Poster typeface">
+        <b>Poster</b>
+        <button class="ix-chip" type="button" data-poster="shoulders">Big Shoulders</button>
+        <button class="ix-chip" type="button" data-poster="fira">Fira Extra Condensed</button>
+        <button class="ix-chip" type="button" data-poster="roboto">Roboto Condensed</button>
+      </div>
+    </nav>
+
+    <!-- 1 · Palette ------------------------------------------------------ -->
+    <section class="g-section" id="palette">
+      <h2><span class="g-num">01 · Tokens</span>Palette</h2>
+      <p class="g-note">Contrast is computed live against the surfaces each colour sits on. <b>AA body text needs 4.5:1</b>; large marks and fills need 3:1. Token names are neutral: <code>--accent</code>, never a colour name.</p>
+      <div class="g-swatches" id="swatches"></div>
+
+      <span class="ix-label">Accent against the Mirror</span>
+      <p class="g-note">Mirror today uses <b>#6FD6EA</b> at full strength on its thin progress line and at 70% opacity for lyric quotes, where it reads about <b>#5098A7</b> on black. On warm charcoal the full-strength value looks electric. <b>Tuned</b> (#7CC2D2) keeps the Mirror's exact hue, 190°, with less saturation. It is the default here. The bar at the top switches the whole page between the three.</p>
+      <div class="g-accent-compare">
+        <div><small>Mirror today<br/>#6FD6EA</small><div class="bar"><i style="background:#6fd6ea"></i></div><q style="color:#6fd6ea">Sólstafir</q></div>
+        <div><small>Your proposal<br/>#79B8C9</small><div class="bar"><i style="background:#79b8c9"></i></div><q style="color:#79b8c9">Sólstafir</q></div>
+        <div><small>Tuned<br/>#7CC2D2</small><div class="bar"><i style="background:#7cc2d2"></i></div><q style="color:#7cc2d2">Sólstafir</q></div>
+      </div>
+    </section>
+
+    <!-- 2 · Typography --------------------------------------------------- -->
+    <section class="g-section" id="type">
+      <h2><span class="g-num">02 · Type</span>Typography</h2>
+      <p class="g-note">The same real names in every candidate, Greek included. Where a face has no Greek letters, the Greek falls back to the face named in the warning; that is what you would see in the app. The switches at the top apply your choice to the whole page.</p>
+
+      <span class="ix-label">Serif: names, titles, places</span>
+      <div id="serif-specimens"></div>
+
+      <span class="ix-label">Poster: lineups, big dates</span>
+      <div id="poster-specimens"></div>
+
+      <span class="ix-label">Labels and body: Inter</span>
+      <div class="g-card g-card--1" style="display:grid; gap: 10px">
+        <span class="ix-label ix-label--bare">Live appearances</span>
+        <span class="ix-label ix-label--bare" lang="el">Ζωντανές εμφανίσεις</span>
+        <p class="ix-body">Hermanos Gutiérrez, Hamferð, F.K.Ü., Amaezing Snäke, múm, Ølyp, Ruïna Neida, Hällas. Η Silvia Pérez Cruz και οι Μωρά Στη Φωτιά.</p>
+        <p class="ix-meta">Sun 13 Dec · Paradiso, Amsterdam · Doors 19:00</p>
+      </div>
+      <p class="g-note">Greek labels carry <code>lang="el"</code>, so capitals drop their accents the Greek way (ΖΩΝΤΑΝΕΣ, not ΖΩΝΤΑΝΈΣ).</p>
+    </section>
+
+    <!-- 3 · Buttons ------------------------------------------------------ -->
+    <section class="g-section" id="buttons">
+      <h2><span class="g-num">03 · Controls</span>Buttons and states</h2>
+      <p class="g-note">Every state shown side by side. All targets are at least 44 px. Hover only exists on devices with a pointer; on the phone the pressed state is what you feel.</p>
+
+      <div class="g-card g-card--1" style="display:grid; gap: 14px">
+        <div class="g-state"><span>Default</span><div class="g-row"><button class="ix-btn" type="button">View timeline</button><button class="ix-btn ix-btn--accent" type="button">Open in Live</button></div></div>
+        <div class="g-state"><span>Hover</span><div class="g-row"><button class="ix-btn is-hover" type="button" tabindex="-1">View timeline</button><button class="ix-btn ix-btn--accent is-hover" type="button" tabindex="-1">Open in Live</button></div></div>
+        <div class="g-state"><span>Focus</span><div class="g-row"><button class="ix-btn is-focus" type="button" tabindex="-1">View timeline</button><button class="ix-btn ix-btn--accent is-focus" type="button" tabindex="-1">Open in Live</button></div></div>
+        <div class="g-state"><span>Pressed</span><div class="g-row"><button class="ix-btn is-active" type="button" tabindex="-1">View timeline</button><button class="ix-btn ix-btn--accent is-active" type="button" tabindex="-1">Open in Live</button></div></div>
+        <div class="g-state"><span>Disabled</span><div class="g-row"><button class="ix-btn" type="button" disabled>View timeline</button><button class="ix-btn ix-btn--accent" type="button" disabled>Open in Live</button></div></div>
+      </div>
+
+      <div class="g-card g-card--1" style="display:grid; gap: 14px">
+        <div class="g-state"><span>Primary</span><div class="g-row"><button class="ix-btn ix-btn--solid" type="button">I'm going</button><button class="ix-btn ix-btn--solid is-active" type="button" tabindex="-1">Pressed</button></div></div>
+        <div class="g-state"><span>Quiet</span><div class="g-row"><button class="ix-btn ix-btn--quiet" type="button">Show all 9 nights</button><button class="ix-btn ix-btn--quiet is-hover" type="button" tabindex="-1">Hover</button></div></div>
+        <div class="g-state"><span>Icon</span><div class="g-row">
+          <button class="ix-icon-btn" type="button" aria-label="Previous"><svg class="ix-icon"><use href="../../assets/ink/icons.svg#ix-prev"/></svg></button>
+          <button class="ix-icon-btn ix-icon-btn--solid" type="button" aria-label="Play"><svg class="ix-icon ix-icon--fill"><use href="../../assets/ink/icons.svg#ix-play"/></svg></button>
+          <button class="ix-icon-btn" type="button" aria-label="Next"><svg class="ix-icon"><use href="../../assets/ink/icons.svg#ix-next"/></svg></button>
+          <button class="ix-icon-btn" type="button" aria-label="Keep this song" aria-pressed="false" data-toggle><svg class="ix-icon"><use href="../../assets/ink/icons.svg#ix-heart"/></svg></button>
+          <button class="ix-icon-btn is-focus" type="button" tabindex="-1" aria-label="Focus state"><svg class="ix-icon"><use href="../../assets/ink/icons.svg#ix-more"/></svg></button>
+        </div></div>
+        <div class="g-state"><span>Chips</span><div class="ix-chips">
+          <button class="ix-chip" type="button" aria-pressed="true" data-toggle>Going</button>
+          <button class="ix-chip" type="button" aria-pressed="false" data-toggle>Deciding</button>
+          <button class="ix-chip" type="button" aria-pressed="false" data-toggle>Skipping</button>
+        </div></div>
+        <div class="g-state"><span>Rating</span><div class="ix-rating" role="group" aria-label="Rate the night" id="rating"></div></div>
+      </div>
+
+      <div class="g-card">
+        <span class="ix-label ix-label--bare" style="margin-bottom:4px">Seek <span class="g-sample">sample</span></span>
+        <div class="ix-seek" id="seek" style="--p: 38%" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0" aria-valuemax="100" aria-valuenow="38">
+          <div class="ix-seek__line"><span class="ix-seek__fill"></span></div>
+          <span class="ix-seek__thumb"></span>
+        </div>
+        <div class="ix-seek__times"><span id="seek-now">1:59</span><span>5:13</span></div>
+      </div>
+    </section>
+
+    <!-- 4 · Editorial ---------------------------------------------------- -->
+    <section class="g-section" id="editorial">
+      <h2><span class="g-num">04 · Editorial</span>Layouts</h2>
+      <p class="g-note">Today reads like the front page of one day. Text is real HTML set over the artwork, never baked into it, so it stays sharp, translatable and readable by screen readers.</p>
+
+      <article class="ix-plate ix-plate--tall" style="background: var(--charcoal-0); gap: var(--s-4)">
+        <div class="ix-plate__art"><svg data-ridges="7" data-seed="13" data-sun="1" viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></div>
+        <div class="ix-masthead">
+          <svg class="ix-icon" aria-hidden="true"><use href="../../assets/ink/icons.svg#ix-mark"/></svg>
+          <span class="ix-masthead__name">Listening Mirror</span>
+          <button class="ix-icon-btn ix-masthead__more" type="button" aria-label="More"><svg class="ix-icon"><use href="../../assets/ink/icons.svg#ix-more"/></svg></button>
+        </div>
+        <div>
+          <span class="ix-edition__date">Sunday, 13 December</span>
+          <h3 class="ix-title" style="margin-top: 6px">Tonight</h3>
+        </div>
+        <div style="margin-top:auto; display:grid; gap: var(--s-3)">
+          <p class="ix-lede">Hermanos Gutiérrez at Paradiso. Doors at seven.</p>
+          <span class="g-sample" style="justify-self:start">procedural placeholder art</span>
+        </div>
+      </article>
+
+      <div class="ix-spread">
+        <div style="display:grid; gap: var(--s-4)">
+          <span class="ix-label">This week <span class="g-sample">sample</span></span>
+          <blockquote class="ix-quote">The room went quiet before the last song.<span class="ix-quote__next">Nobody moved until the lights came up.</span></blockquote>
+          <p class="ix-body">Mono have been in the room with you nine times since An Club in 2007. Utrecht has hosted more of your nights than anywhere outside Athens.</p>
+          <a href="#editorial" class="ix-btn ix-btn--quiet" style="justify-self:start; padding-left:0">Read the story <svg class="ix-icon ix-icon--sm"><use href="../../assets/ink/icons.svg#ix-arrow"/></svg></a>
+        </div>
+        <div class="g-card" style="display:grid; gap: var(--s-4); text-align:center">
+          <span class="ix-label ix-label--bare">Your lineup, 2026 <span class="g-sample">sample tiers</span></span>
+          <div class="ix-lineup">
+            <span class="ix-lineup__t1">Mogwai</span>
+            <span class="ix-lineup__t2">Sólstafir <span class="ix-lineup__dot">·</span> Sigur Rós</span>
+            <span class="ix-lineup__t3">Ólafur Arnalds · Χατ Τρικ · Hamferð · múm · Hällas · Μωρά Στη Φωτιά</span>
+          </div>
+          <span class="ix-meta">Size = how often you played them this year</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 · Tickets ------------------------------------------------------ -->
+    <section class="g-section" id="tickets">
+      <h2><span class="g-num">05 · Tickets</span>Ticket styles</h2>
+      <p class="g-note">Three families. <b>Dark</b>: a night you are going to or went to. <b>Paper</b>: a night you are still deciding about. <b>Torn strip</b>: the after-the-show summary. Notches and perforations are CSS, so they scale with no image.</p>
+
+      <span class="ix-label">Going</span>
+      <a class="ix-ticket" href="#tickets" style="min-height: 168px">
+        <div class="ix-ticket__art"><svg data-ridges="4" data-seed="5" viewBox="0 0 300 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></div>
+        <div class="ix-ticket__main">
+          <span class="ix-kicker">Tonight</span>
+          <h3 class="ix-ticket__name">Hermanos Gutiérrez</h3>
+          <p class="ix-ticket__place">Paradiso, Amsterdam</p>
+          <p class="ix-meta" style="margin: 14px 0 0">Sun 13 Dec 2026</p>
+        </div>
+        <div class="ix-ticket__stub">
+          <svg class="ix-icon" aria-hidden="true"><use href="../../assets/ink/icons.svg#ix-doors"/></svg>
+          <span class="ix-label ix-label--bare">Doors</span>
+          <span style="font: 400 22px/1 var(--sans); font-variant-numeric: tabular-nums">19:00</span>
+        </div>
+      </a>
+
+      <span class="ix-label">Live appearances · Mono</span>
+      <div class="ix-tickets" id="mono-nights" aria-label="Nights with Mono"></div>
+      <p class="g-note" style="margin-top:-12px">All nine real nights. Swipe sideways.</p>
+
+      <span class="ix-label">Deciding <span class="g-sample">sample reasons</span></span>
+      <div class="ix-ticket ix-ticket--paper" style="min-height: 132px">
+        <div class="ix-ticket__date-block">Wed<b>16</b>Dec</div>
+        <div class="ix-ticket__main">
+          <h3 class="ix-ticket__name">Árstíðir</h3>
+          <p class="ix-ticket__place">TivoliVredenburg · Utrecht</p>
+          <ul class="ix-reasons" lang="el">
+            <li><svg class="ix-icon"><use href="../../assets/ink/icons.svg#ix-headphones"/></svg>Τους άκουσες αυτό τον μήνα</li>
+            <li><svg class="ix-icon"><use href="../../assets/ink/icons.svg#ix-pin"/></svg>Η πιο συχνή σου αίθουσα</li>
+            <li><svg class="ix-icon"><use href="../../assets/ink/icons.svg#ix-calendar"/></svg>Ρεπό εκείνη τη μέρα</li>
+          </ul>
+        </div>
+        <div class="ix-ticket__art"><svg data-ridges="3" data-seed="21" data-ink="#e7dcc6" viewBox="0 0 100 140" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></div>
+        <span class="ix-badge">Deciding</span>
+      </div>
+
+      <span class="ix-label">After the show <span class="g-sample">sample counts</span></span>
+      <a class="ix-strip" href="#tickets">
+        <svg class="ix-icon" aria-hidden="true"><use href="../../assets/ink/icons.svg#ix-setlist"/></svg>
+        <span style="min-width:0; flex:1">
+          <span class="ix-strip__title">The setlist you lived</span>
+          <span class="ix-strip__detail">14 songs · you knew 11 · 3 with no earlier plays recorded</span>
+        </span>
+        <svg class="ix-icon" aria-hidden="true"><use href="../../assets/ink/icons.svg#ix-chevron"/></svg>
+      </a>
+      <a class="ix-strip ix-strip--b ix-strip--cta" href="#tickets">Write the morning after</a>
+      <p class="g-note">"No earlier plays recorded" means nothing in your <b>whole</b> history before the night, not just recent weeks.</p>
+    </section>
+
+    <!-- 6 · Running order ------------------------------------------------ -->
+    <section class="g-section" id="running-order">
+      <h2><span class="g-num">06 · Concert day</span>Running order</h2>
+      <p class="g-note">Real times for tonight from your plans. A time that has not been announced says so; nothing is guessed. A row with nothing behind it (no support act tonight) is left out.</p>
+      <div class="ix-plate" style="background: var(--charcoal-0)">
+        <span class="ix-label" style="margin-bottom: var(--s-3)">Running order · Paradiso</span>
+        <dl class="ix-run">
+          <div class="ix-run__row"><svg class="ix-icon"><use href="../../assets/ink/icons.svg#ix-doors"/></svg><dt>Doors</dt><dd>19:00</dd></div>
+          <div class="ix-run__row"><svg class="ix-icon"><use href="../../assets/ink/icons.svg#ix-clock"/></svg><dt>Show starts</dt><dd class="is-unknown">time not announced</dd></div>
+          <div class="ix-run__row ix-run__row--head"><svg class="ix-icon" style="color: var(--accent)"><use href="../../assets/ink/icons.svg#ix-stage"/></svg><dt>Hermanos Gutiérrez</dt><dd>20:30</dd></div>
+          <div class="ix-run__row"><svg class="ix-icon"><use href="../../assets/ink/icons.svg#ix-moon"/></svg><dt>Ends</dt><dd>21:30</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <!-- 7 · Navigation + mini-player prototype -------------------------- -->
+    <section class="g-section" id="navigation">
+      <h2><span class="g-num">07 · Prototype</span>Navigation</h2>
+      <p class="g-note">Three places, <b>Today · Live · Story</b>, with the mini-player always above them, so the Mirror is always one tap away. Tap the tabs: the screen changes with a short, calm transition (instant if your phone asks for reduced motion).</p>
+      <div class="g-phone">
+        <div class="g-phone__screen" id="proto-screen">
+          <div class="g-panel" data-panel="today">
+            <div class="ix-masthead"><svg class="ix-icon" aria-hidden="true"><use href="../../assets/ink/icons.svg#ix-mark"/></svg><span class="ix-masthead__name">Today</span></div>
+            <div class="ix-plate" style="min-height: 210px; background: var(--charcoal-0); display:flex; flex-direction:column; justify-content:flex-end; gap: 6px">
+              <div class="ix-plate__art"><svg data-ridges="6" data-seed="2" data-sun="1" viewBox="0 0 300 210" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></div>
+              <span class="ix-kicker">Tonight</span>
+              <h3 class="ix-name" style="font-size: 34px">Hermanos Gutiérrez</h3>
+              <span class="ix-meta" style="color: var(--ink-dim)">Paradiso · Doors 19:00</span>
+            </div>
+            <a class="ix-strip" href="#navigation" style="min-height:60px"><svg class="ix-icon"><use href="../../assets/ink/icons.svg#ix-ticket"/></svg><span><span class="ix-strip__title">Also tonight</span><span class="ix-strip__detail">Green Lung · 013, Tilburg</span></span></a>
+          </div>
+          <div class="g-panel" data-panel="live" hidden>
+            <div class="ix-masthead"><svg class="ix-icon" aria-hidden="true"><use href="../../assets/ink/icons.svg#ix-mark"/></svg><span class="ix-masthead__name">Live</span></div>
+            <span class="ix-label">Coming up</span>
+            <div class="ix-run" id="proto-upcoming"></div>
+          </div>
+          <div class="g-panel" data-panel="story" hidden>
+            <div class="ix-masthead"><svg class="ix-icon" aria-hidden="true"><use href="../../assets/ink/icons.svg#ix-mark"/></svg><span class="ix-masthead__name">Story</span></div>
+            <h3 class="ix-title" style="font-size: 38px">Twenty-five years of nights</h3>
+            <p class="ix-lede" style="font-size: 18px">From 2001 to tonight. Athens first, then Utrecht and Amsterdam.</p>
+            <div class="g-strata" style="height: 170px"><svg data-ridges="9" data-seed="8" data-bands="1" viewBox="0 0 300 170" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+          </div>
+        </div>
+        <div class="g-phone__mini">
+          <div class="ix-mini" id="proto-mini">
+            <button class="ix-mini__open" type="button" aria-label="Open the Mirror"></button>
+            <div class="ix-mini__art"><img src="../../assets/history-artwork/31e30b6a044a56c196f182480661e752.webp" alt="" width="52" height="52" /></div>
+            <div class="ix-mini__text"><span class="ix-mini__title">Oath</span><span class="ix-mini__artist">MONO</span></div>
+            <div class="ix-mini__controls">
+              <button class="ix-icon-btn" type="button" aria-label="Play" data-play><svg class="ix-icon ix-icon--fill"><use href="../../assets/ink/icons.svg#ix-play"/></svg></button>
+              <button class="ix-icon-btn" type="button" aria-label="Next"><svg class="ix-icon"><use href="../../assets/ink/icons.svg#ix-next"/></svg></button>
+            </div>
+            <div class="ix-mini__progress"><span></span></div>
+          </div>
+        </div>
+        <nav class="ix-nav" aria-label="Prototype navigation">
+          <button class="ix-nav__tab" type="button" data-tab="today" aria-current="page"><svg class="ix-icon"><use href="../../assets/ink/icons.svg#ix-today"/></svg>Today</button>
+          <button class="ix-nav__tab" type="button" data-tab="live"><svg class="ix-icon"><use href="../../assets/ink/icons.svg#ix-live"/></svg>Live</button>
+          <button class="ix-nav__tab" type="button" data-tab="story"><svg class="ix-icon"><use href="../../assets/ink/icons.svg#ix-story"/></svg>Story</button>
+        </nav>
+      </div>
+      <p class="g-note">The tab names and order are the approved direction; what moves under each tab is decided screen by screen in later PRs. Mirror keeps every function it has today.</p>
+    </section>
+
+    <!-- 8 · Mini-player states ------------------------------------------ -->
+    <section class="g-section" id="mini-player">
+      <h2><span class="g-num">08 · Prototype</span>Mini-player</h2>
+      <p class="g-note">The real MONO "Oath" cover from your history artwork, shown untouched: album covers and photos are never recoloured. Play runs a sample timer so you can see progress.</p>
+      <span class="ix-label">Idle</span>
+      <div class="ix-mini ix-mini--idle">
+        <button class="ix-mini__open" type="button" aria-label="Open the Mirror"></button>
+        <div class="ix-mini__art"><svg class="ix-icon"><use href="../../assets/ink/icons.svg#ix-mark"/></svg></div>
+        <div class="ix-mini__text"><span class="ix-mini__title">Nothing playing</span><span class="ix-mini__artist">Open the Mirror</span></div>
+        <div class="ix-mini__controls"><button class="ix-icon-btn" type="button" aria-label="Play"><svg class="ix-icon ix-icon--fill"><use href="../../assets/ink/icons.svg#ix-play"/></svg></button></div>
+      </div>
+      <span class="ix-label">Playing <span class="g-sample">sample progress</span></span>
+      <div class="ix-mini" id="demo-mini" style="--p: 38%">
+        <button class="ix-mini__open" type="button" aria-label="Open the Mirror"></button>
+        <div class="ix-mini__art"><img src="../../assets/history-artwork/31e30b6a044a56c196f182480661e752.webp" alt="" width="52" height="52" /></div>
+        <div class="ix-mini__text"><span class="ix-mini__title">Oath</span><span class="ix-mini__artist">MONO</span></div>
+        <div class="ix-mini__controls">
+          <button class="ix-icon-btn" type="button" aria-label="Keep this song" aria-pressed="true" data-toggle><svg class="ix-icon"><use href="../../assets/ink/icons.svg#ix-heart"/></svg></button>
+          <button class="ix-icon-btn ix-icon-btn--ring" type="button" aria-label="Pause" data-play data-playing><svg class="ix-icon"><use href="../../assets/ink/icons.svg#ix-pause"/></svg></button>
+        </div>
+        <div class="ix-mini__progress"><span></span></div>
+      </div>
+    </section>
+
+    <!-- 9 · Icons, textures, motion ------------------------------------- -->
+    <section class="g-section" id="icons">
+      <h2><span class="g-num">09 · Marks</span>Icons</h2>
+      <p class="g-note">One set: 24 px grid, 1.5 px line, round ends. They take the text colour, so they follow the palette.</p>
+      <div class="g-icons" id="icon-grid"></div>
+    </section>
+
+    <section class="g-section" id="textures">
+      <h2><span class="g-num">10 · Surface</span>Textures</h2>
+      <p class="g-note">Grain and paper are tiny generated tiles (no image files, no live filters while scrolling). The strata are drawn from code here; the real engraved plates replace them.</p>
+      <div class="g-swatches">
+        <div class="g-texture" style="background: var(--grain) repeat, var(--charcoal-1); color: var(--ink-faint)">Charcoal grain</div>
+        <div class="g-texture" style="background: var(--paper-grain), var(--paper); color: var(--paper-dim)">Paper</div>
+      </div>
+      <div class="ix-strip" style="justify-content:center; min-height: 54px"><span class="ix-strip__title">Torn edge A</span></div>
+      <div class="ix-strip ix-strip--b" style="justify-content:center; min-height: 54px"><span class="ix-strip__title">Torn edge B</span></div>
+      <div class="g-strata"><svg data-ridges="9" data-seed="34" data-bands="1" viewBox="0 0 400 150" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+    </section>
+
+    <section class="g-section" id="motion">
+      <h2><span class="g-num">11 · Motion</span>Motion</h2>
+      <p class="g-note">Three durations, one easing curve that settles softly. Nothing loops, bounces or glows. Tap each.</p>
+      <div class="g-motion">
+        <button type="button" class="fast"><span class="dot"></span>Fast · 180 ms<br/>presses</button>
+        <button type="button"><span class="dot"></span>Mid · 320 ms<br/>screens</button>
+        <button type="button" class="slow"><span class="dot"></span>Slow · 600 ms<br/>reveals</button>
+      </div>
+    </section>
+
+    <footer class="g-footer">
+      <p class="g-note">Ink &amp; Strata · Phase 0 · PR 1. Loads only <code>css/ink-strata.css</code> and one icon sprite; the current app does not load either yet.</p>
+    </footer>
+  </div>
+
+  <script type="module">
+    const SPRITE = "../../assets/ink/icons.svg";
+    const root = document.body;
+    const store = {
+      get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+      set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
+    };
+    const icon = (id, cls = "ix-icon") => `<svg class="${cls}" aria-hidden="true"><use href="${SPRITE}#${id}"/></svg>`;
+
+    // Options compared in Phase 0 --------------------------------------
+    const ACCENTS = {
+      mirror:   { "--accent": "#6fd6ea", "--accent-wash": "rgb(111 214 234 / .10)" },
+      proposal: { "--accent": "#79b8c9", "--accent-wash": "rgb(121 184 201 / .10)" },
+      tuned:    { "--accent": "#7cc2d2", "--accent-wash": "rgb(124 194 210 / .10)" },
+    };
+    const SERIFS = {
+      caslon:     { name: "Libre Caslon", display: '"Libre Caslon Display"', text: '"Libre Caslon Text"', greek: false },
+      instrument: { name: "Instrument Serif", display: '"Instrument Serif"', text: '"Instrument Serif"', greek: false },
+      garamond:   { name: "EB Garamond", display: '"EB Garamond"', text: '"EB Garamond"', greek: true },
+      noto:       { name: "Noto Serif Display", display: '"Noto Serif Display"', text: '"Noto Serif Display"', greek: true },
+      didot:      { name: "GFS Didot", display: '"GFS Didot"', text: '"GFS Didot"', greek: true, note: "regular weight only; italics are slanted by the browser" },
+    };
+    const SERIF_FALLBACK = '"EB Garamond", "Times New Roman", serif';
+    const POSTERS = {
+      shoulders: { name: "Big Shoulders Display", family: '"Big Shoulders Display"', greek: false },
+      fira:      { name: "Fira Sans Extra Condensed", family: '"Fira Sans Extra Condensed"', greek: true },
+      roboto:    { name: "Roboto Condensed", family: '"Roboto Condensed"', greek: true },
+    };
+    const POSTER_FALLBACK = '"Fira Sans Extra Condensed", "Arial Narrow", sans-serif';
+
+    function choose(group, key) {
+      for (const b of document.querySelectorAll(`[data-${group}]`)) b.setAttribute("aria-pressed", String(b.dataset[group] === key));
+    }
+    function applyAccent(key) {
+      const a = ACCENTS[key] || ACCENTS.tuned;
+      for (const [p, v] of Object.entries(a)) root.style.setProperty(p, v);
+      choose("accent", key in ACCENTS ? key : "tuned");
+      store.set("ix_gallery_accent", key);
+      renderSwatches();
+    }
+    function applySerif(key) {
+      const s = SERIFS[key] || SERIFS.caslon;
+      root.style.setProperty("--serif", `${s.display}, ${SERIF_FALLBACK}`);
+      root.style.setProperty("--serif-text", `${s.text}, ${SERIF_FALLBACK}`);
+      choose("serif", key in SERIFS ? key : "caslon");
+      store.set("ix_gallery_serif", key);
+    }
+    function applyPoster(key) {
+      const p = POSTERS[key] || POSTERS.shoulders;
+      root.style.setProperty("--poster", `${p.family}, ${POSTER_FALLBACK}`);
+      choose("poster", key in POSTERS ? key : "shoulders");
+      store.set("ix_gallery_poster", key);
+    }
+    document.querySelector(".g-controls").addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      if (b.dataset.accent) applyAccent(b.dataset.accent);
+      if (b.dataset.serif) applySerif(b.dataset.serif);
+      if (b.dataset.poster) applyPoster(b.dataset.poster);
+    });
+
+    // Contrast ----------------------------------------------------------
+    function rgb(hex) { const h = hex.replace("#", ""); return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255); }
+    function lum(hex) { const [r, g, b] = rgb(hex).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; }
+    function ratio(a, b) { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); }
+    const css = (name) => getComputedStyle(root).getPropertyValue(name).trim();
+
+    const SWATCHES = [
+      { token: "--charcoal-0", use: "Base, navigation" },
+      { token: "--charcoal-1", use: "Surfaces, plates" },
+      { token: "--charcoal-2", use: "Raised, mini-player" },
+      { token: "--ink", use: "Text, engraved lines", on: ["--charcoal-1", "--charcoal-2"], min: 4.5 },
+      { token: "--ink-dim", use: "Secondary text", on: ["--charcoal-1", "--charcoal-2"], min: 4.5 },
+      { token: "--ink-faint", use: "Small labels", on: ["--charcoal-0", "--charcoal-2"], min: 4.5 },
+      { token: "--accent", use: "Active, links, progress", on: ["--charcoal-1", "--charcoal-2"], min: 4.5 },
+      { token: "--accent-deep", use: "Fills, strata, big marks", on: ["--charcoal-1"], min: 3 },
+      { token: "--accent-soft", use: "Highlights, quotes", on: ["--charcoal-1"], min: 4.5 },
+      { token: "--paper", use: "Tickets, torn paper" },
+      { token: "--paper-ink", use: "Text on paper", on: ["--paper"], min: 4.5 },
+      { token: "--paper-dim", use: "Small text on paper", on: ["--paper"], min: 4.5 },
+    ];
+    function renderSwatches() {
+      const host = document.getElementById("swatches");
+      host.innerHTML = SWATCHES.map((s) => {
+        const hex = css(s.token);
+        const dark = lum(hex) < 0.2;
+        const lines = (s.on || []).map((bg) => {
+          const r = ratio(hex, css(bg));
+          return `<span class="${r < s.min ? "bad" : ""}">${r.toFixed(2)}:1 on ${bg.replace("--", "")}${r < s.min ? " · below " + s.min : ""}</span>`;
+        }).join("");
+        return `<div class="g-swatch"><div class="g-swatch__chip" style="background:${hex};color:${dark ? "var(--ink)" : "var(--paper-ink)"}">${s.token}</div><div class="g-swatch__meta"><b>${hex.toUpperCase()}</b><span>${s.use}</span>${lines}</div></div>`;
+      }).join("");
+    }
+
+    // Type specimens -----------------------------------------------------
+    function serifSpecimen(key, s) {
+      const stack = (f) => `${f}, ${SERIF_FALLBACK}`.replaceAll('"', "'");
+      const warn = s.greek ? (s.note ? `<span class="warn">${s.note}</span>` : "") : `<span class="warn">no Greek · Greek shown in EB Garamond</span>`;
+      return `<div class="g-specimen">
+        <div class="g-specimen__head"><span>${s.name}</span>${warn}</div>
+        <div class="g-specimen__big" style="font-family:${stack(s.display)}">Sigur Rós</div>
+        <div class="g-specimen__big" lang="el" style="font-family:${stack(s.display)}">Μωρά Στη Φωτιά</div>
+        <div class="g-specimen__mid" style="font-family:${stack(s.display)}">Ólafur Arnalds · Sólstafir · Hällas · Χατ Τρικ</div>
+        <div class="g-specimen__it" style="font-family:${stack(s.text)}">Royal Theatre Carré, Amsterdam · Θέατρο Λυκαβηττού</div>
+      </div>`;
+    }
+    function posterSpecimen(key, p) {
+      const stack = `${p.family}, ${POSTER_FALLBACK}`.replaceAll('"', "'");
+      const warn = p.greek ? "" : `<span class="warn">no Greek · Greek shown in Fira Extra Condensed</span>`;
+      return `<div class="g-specimen">
+        <div class="g-specimen__head"><span>${p.name}</span>${warn}</div>
+        <div class="g-poster-big" style="font-family:${stack}">Hermanos Gutiérrez</div>
+        <div class="g-poster-big" lang="el" style="font-family:${stack}">Χατ Τρικ</div>
+        <div class="g-poster-mid" style="font-family:${stack}">Sólstafir · Hamferð · F.K.Ü. · Amaezing Snäke · 13.12</div>
+      </div>`;
+    }
+    document.getElementById("serif-specimens").innerHTML = Object.entries(SERIFS).map(([k, s]) => serifSpecimen(k, s)).join("");
+    document.getElementById("poster-specimens").innerHTML = Object.entries(POSTERS).map(([k, p]) => posterSpecimen(k, p)).join("");
+
+    // Real nights (archive) ----------------------------------------------
+    const MONO = [
+      ["An Club", "Athens", "2007-12-06", true],
+      ["Fuzz", "Athens", "2009-04-10"],
+      ["Myga", "Athens", "2010-02-27"],
+      ["Kyttaro", "Athens", "2013-03-08"],
+      ["Doornroosje", "Nijmegen", "2019-12-10"],
+      ["Neushoorn", "Leeuwarden", "2022-08-27"],
+      ["TivoliVredenburg", "Utrecht", "2023-05-27"],
+      ["TivoliVredenburg", "Utrecht", "2024-10-27"],
+      ["Melkweg", "Amsterdam", "2025-11-12"],
+    ];
+    const fmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    document.getElementById("mono-nights").innerHTML = MONO.map(([venue, city, date, first]) => `
+      <a class="ix-ticket ix-ticket--compact" href="#tickets">
+        ${first ? '<span class="ix-flag">First time</span>' : ""}
+        <div class="ix-ticket__main">
+          <span class="ix-ticket__venue">${venue}</span>
+          <span class="ix-ticket__city">${city}</span>
+          <span class="ix-ticket__date">${fmt.format(new Date(date + "T12:00:00"))}</span>
+        </div>
+        <div class="ix-ticket__stub">${icon("ix-ticket", "ix-icon ix-icon--sm")}</div>
+      </a>`).join("");
+
+    const UPCOMING = [
+      ["Hermanos Gutiérrez", "Paradiso, Amsterdam", "13 Dec"],
+      ["Hermanos Gutiérrez", "Paradiso, Amsterdam", "14 Dec"],
+      ["Árstíðir", "TivoliVredenburg, Utrecht", "16 Dec"],
+      ["Greenleaf", "Vera, Groningen", "17 Dec"],
+      ["Morrissey", "013, Tilburg", "28 Dec"],
+    ];
+    document.getElementById("proto-upcoming").innerHTML = UPCOMING.map(([a, v, d]) => `
+      <div class="ix-run__row" style="grid-template-columns: 54px minmax(0,1fr) 24px">
+        <span class="ix-meta" style="color: var(--ink-dim)">${d}</span>
+        <span style="min-width:0"><span style="display:block; font: 400 19px/1.15 var(--serif); white-space:nowrap; overflow:hidden; text-overflow:ellipsis">${a}</span><span class="ix-faint" style="font-size:13px">${v}</span></span>
+        ${icon("ix-chevron", "ix-icon ix-icon--sm")}
+      </div>`).join("");
+
+    // Icons ----------------------------------------------------------------
+    const ICONS = ["mark", "today", "live", "story", "play", "pause", "prev", "next", "more", "heart", "star", "ticket", "calendar", "pin", "clock", "doors", "mic", "stage", "note", "setlist", "headphones", "echo", "people", "pen", "check", "close", "plus", "search", "arrow", "chevron", "sun", "moon", "spark", "route"];
+    document.getElementById("icon-grid").innerHTML = ICONS.map((n) => `<figure>${icon("ix-" + n)}<figcaption>${n}</figcaption></figure>`).join("");
+
+    // Rating ----------------------------------------------------------------
+    const rating = document.getElementById("rating");
+    rating.innerHTML = [1, 2, 3, 4, 5].map((n) => `<button class="ix-icon-btn" type="button" aria-label="${n} of 5" aria-pressed="${n <= 4}" data-n="${n}">${icon("ix-star")}</button>`).join("");
+    rating.addEventListener("click", (e) => {
+      const b = e.target.closest("button"); if (!b) return;
+      const n = Number(b.dataset.n);
+      for (const x of rating.children) x.setAttribute("aria-pressed", String(Number(x.dataset.n) <= n));
+    });
+
+    // Toggles ---------------------------------------------------------------
+    document.addEventListener("click", (e) => {
+      const t = e.target.closest("[data-toggle]");
+      if (t) t.setAttribute("aria-pressed", String(t.getAttribute("aria-pressed") !== "true"));
+      const m = e.target.closest(".g-motion button");
+      if (m) m.classList.toggle("is-on");
+    });
+
+    // Seek --------------------------------------------------------------------
+    const seek = document.getElementById("seek");
+    const LEN = 313;
+    function setSeek(p) {
+      p = Math.max(0, Math.min(100, p));
+      seek.style.setProperty("--p", p + "%");
+      seek.setAttribute("aria-valuenow", String(Math.round(p)));
+      const s = Math.round((LEN * p) / 100);
+      document.getElementById("seek-now").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    }
+    function seekFrom(e) { const r = seek.getBoundingClientRect(); setSeek(((e.clientX - r.left) / r.width) * 100); }
+    seek.addEventListener("pointerdown", (e) => { seek.setPointerCapture(e.pointerId); seekFrom(e); });
+    seek.addEventListener("pointermove", (e) => { if (seek.hasPointerCapture(e.pointerId)) seekFrom(e); });
+    seek.addEventListener("keydown", (e) => {
+      const now = Number(seek.getAttribute("aria-valuenow"));
+      if (e.key === "ArrowRight") { setSeek(now + 5); e.preventDefault(); }
+      if (e.key === "ArrowLeft") { setSeek(now - 5); e.preventDefault(); }
+    });
+
+    // Mini-players: a sample timer that runs only while "playing" and only
+    // while the page is visible. ----------------------------------------------
+    function wirePlayer(mini) {
+      const btn = mini.querySelector("[data-play]");
+      let p = parseFloat(getComputedStyle(mini).getPropertyValue("--p")) || 0;
+      let timer = null;
+      const draw = () => {
+        const playing = timer !== null;
+        btn.setAttribute("aria-label", playing ? "Pause" : "Play");
+        btn.innerHTML = playing ? icon("ix-pause") : icon("ix-play", "ix-icon ix-icon--fill");
+        mini.style.setProperty("--p", p + "%");
+      };
+      const tick = () => { if (document.hidden) return; p = (p + 100 / LEN) % 100; mini.style.setProperty("--p", p + "%"); };
+      const start = () => { if (timer === null) timer = setInterval(tick, 1000); draw(); };
+      const stop = () => { clearInterval(timer); timer = null; draw(); };
+      btn.addEventListener("click", () => (timer === null ? start() : stop()));
+      if (btn.hasAttribute("data-playing")) start(); else draw();
+    }
+    wirePlayer(document.getElementById("demo-mini"));
+    wirePlayer(document.getElementById("proto-mini"));
+
+    // Prototype navigation ------------------------------------------------------
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+    const tabs = document.querySelectorAll(".ix-nav__tab");
+    function show(name) {
+      const swap = () => {
+        for (const t of tabs) {
+          if (t.dataset.tab === name) t.setAttribute("aria-current", "page");
+          else t.removeAttribute("aria-current");
+        }
+        for (const p of document.querySelectorAll("[data-panel]")) p.hidden = p.dataset.panel !== name;
+      };
+      if (document.startViewTransition && !reduce.matches) document.startViewTransition(swap);
+      else swap();
+    }
+    for (const t of tabs) t.addEventListener("click", () => show(t.dataset.tab));
+
+    // Procedural strata (stand-in for the engraved plates) ---------------------
+    function rand(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+    function drawRidges(svg) {
+      const [, , w, h] = svg.getAttribute("viewBox").split(/\s+/).map(Number);
+      const layers = Number(svg.dataset.ridges) || 5;
+      const r = rand(Number(svg.dataset.seed) || 1);
+      const ink = svg.dataset.ink || "var(--ink)";
+      const bands = svg.hasAttribute("data-bands");
+      const NS = "http://www.w3.org/2000/svg";
+      const out = [];
+      if (svg.dataset.sun) {
+        const cx = w * (0.62 + r() * 0.2), cy = h * 0.3, rad = Math.min(w, h) * 0.08;
+        out.push(`<circle cx="${cx}" cy="${cy}" r="${rad}" fill="none" stroke="var(--accent)" stroke-width="1"/>`);
+        for (let i = 1; i <= 3; i++) out.push(`<circle cx="${cx}" cy="${cy}" r="${rad + i * 6}" fill="none" stroke="var(--accent)" stroke-opacity="${0.35 - i * 0.09}" stroke-width=".6"/>`);
+      }
+      for (let i = 0; i < layers; i++) {
+        const base = h * (0.42 + (i / layers) * 0.5);
+        const amp = h * (0.16 - (i / layers) * 0.1) * (0.7 + r() * 0.6);
+        const steps = 14;
+        const pts = [];
+        let phase = r() * 6.28, f = 1.2 + r() * 1.8;
+        for (let k = 0; k <= steps; k++) {
+          const x = (k / steps) * w;
+          const y = base - Math.abs(Math.sin(phase + (k / steps) * f * 3.14)) * amp - r() * amp * 0.25;
+          pts.push([x, y]);
+        }
+        const d = "M" + pts.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join(" L") + ` L${w} ${h} L0 ${h}Z`;
+        const accentLayer = bands ? i % 3 === 1 : i === layers - 3;
+        const fill = bands ? (accentLayer ? "var(--accent-deep)" : `rgb(29 28 26 / ${0.6 + i * 0.04})`) : "var(--charcoal-0)";
+        out.push(`<path d="${d}" fill="${fill}" fill-opacity="${bands && accentLayer ? 0.55 : 1}" stroke="${accentLayer ? "var(--accent)" : ink}" stroke-opacity="${accentLayer ? 0.9 : 0.55}" stroke-width="${accentLayer ? 1.1 : 0.7}"/>`);
+        // hatching under the crest: short engraved lines
+        if (!bands) for (let k = 1; k < steps; k += 1) {
+          const [x, y] = pts[k];
+          out.push(`<path d="M${x.toFixed(1)} ${(y + 3).toFixed(1)} l${(-4 + r() * 2).toFixed(1)} ${(6 + r() * 6).toFixed(1)}" stroke="${ink}" stroke-opacity=".28" stroke-width=".5"/>`);
+        }
+      }
+      svg.innerHTML = out.join("");
+      svg.setAttribute("xmlns", NS);
+    }
+    document.querySelectorAll("svg[data-ridges]").forEach(drawRidges);
+
+    // Restore choices -----------------------------------------------------------
+    applySerif(store.get("ix_gallery_serif") || "caslon");
+    applyPoster(store.get("ix_gallery_poster") || "shoulders");
+    applyAccent(store.get("ix_gallery_accent") || "tuned");
+  </script>
+</body>
+</html>
