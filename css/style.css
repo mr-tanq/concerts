@@ -3552,3 +3552,6 @@ details.season-overview .season-chart { border-top: 0; margin-top: 10px; padding
 .play-note { gap: 12px; width: max-content; max-width: calc(100vw - 32px); }
 .play-note a { color: var(--bone); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
 
+.setlist-spotify { display:inline-flex; align-items:center; }
+.setlist-spotify-status:empty { display:none; }
+.setlist-spotify-status { margin-top:6px; }

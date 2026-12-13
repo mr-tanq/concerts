@@ -15,7 +15,19 @@ export function playlistTrackNames(guide,artist) {
   return names;
 }
 
-export async function createSetlistPlaylist(names,artist,fetchImpl=fetch) {
+// Songs of a played setlist in the order they were played (all sets and
+// encores), each song once.
+export function setlistTrackNames(sets) {
+  const seen=new Set(),names=[];
+  for(const set of Array.isArray(sets)?sets:[]) for(const song of Array.isArray(set?.songs)?set.songs:[]) {
+    const name=String(song??'').trim().replace(/\s+/g,' '),key=name.toLowerCase();
+    if(!name||seen.has(key))continue;
+    seen.add(key);names.push(name);
+  }
+  return names;
+}
+
+export async function createSetlistPlaylist(names,artist,fetchImpl=fetch,{name,description}={}) {
   if(!names.length)throw new Error('No songs to add.');
   if(!isSpotifyConnected())throw new Error('Connect Spotify in the Mirror tab first.');
   const token=await getValidAccessToken();
@@ -30,7 +42,7 @@ export async function createSetlistPlaylist(names,artist,fetchImpl=fetch) {
     if(uri&&!uris.includes(uri))uris.push(uri);
   }
   if(!uris.length)throw new Error('No songs found on Spotify.');
-  const created=await fetchImpl('https://api.spotify.com/v1/me/playlists',{method:'POST',headers,body:JSON.stringify({name:artist+' – probable setlist',description:'Songs from recent '+artist+' setlists.',public:false})});
+  const created=await fetchImpl('https://api.spotify.com/v1/me/playlists',{method:'POST',headers,body:JSON.stringify({name:name||artist+' – probable setlist',description:description||'Songs from recent '+artist+' setlists.',public:false})});
   if(created.status===403)throw new Error('Reconnect Spotify in the Mirror tab to allow playlist creation.');
   if(!created.ok)throw new Error('Could not create playlist (HTTP '+created.status+').');
   const playlist=await created.json();

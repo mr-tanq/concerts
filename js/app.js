@@ -5,6 +5,7 @@ import {canShowFestivalRevisit,hasVisitedFestival} from "./festival-revisit-mode
 import {festivalArtworkMatchesEdition} from "./festival-artwork.js?v=festival-images-20261111";
 import {usableConcertImage} from "./concert-image-quality.js?v=source-logo-20261111";
 import { mountWarmupSetlist } from "./warmup-setlists.js?v=play-20261211";
+import { setlistTrackNames, createSetlistPlaylist } from "./warmup-spotify-playlist.js";
 import { removeArchiveRecord, mountArchiveRemoval } from "./archive-remove.js?v=archive-remove-20261025";
 import { mutateJSONFiles } from "./github-transaction.js?v=atomic-concerts-20261016";
 import { isTributeBilling, normalizeSupportNames } from "./artist-lineup.js";
@@ -2019,10 +2020,39 @@ function renderSetlist(host, c) {
         window.open(sourceURL, "_blank", "noopener,noreferrer"));
       actions.appendChild(link);
     }
-    wrap.appendChild(actions);
+    // One tap: this exact setlist as a private Spotify playlist.
+    const names = setlistTrackNames(result.sets);
+    if (names.length) {
+      const status = el(`<p class="whisper setlist-spotify-status" role="status" aria-live="polite"></p>`);
+      const btn = el(`<button type="button" class="plain-act warmup-spotify setlist-spotify" aria-label="Create a Spotify playlist from this setlist">${SPOTIFY_MARK} <span>Spotify playlist</span></button>`);
+      btn.addEventListener("click", async (event) => {
+        event.stopPropagation();
+        btn.disabled = true;
+        status.textContent = "Creating Spotify playlist…";
+        try {
+          const place = [c.venue, c.city].filter(Boolean).join(", ");
+          const day = c.date ? fullDate(c.date) : "";
+          const r = await createSetlistPlaylist(names, result.artist, fetch, {
+            name: `${result.artist} – ${[place, day].filter(Boolean).join(" · ")}`.slice(0, 100),
+            description: `${reference ? "Likely setlist" : "Setlist"} of ${result.artist}${place ? " at " + place : ""}${day ? ", " + day : ""}.`.slice(0, 300),
+          });
+          status.textContent = `Playlist created with ${r.added} of ${names.length} songs.`;
+          if (r.url) window.open(r.url, "_blank", "noopener");
+        } catch (e) {
+          status.textContent = e.message;
+        } finally {
+          btn.disabled = false;
+        }
+      });
+      actions.appendChild(btn);
+      wrap.appendChild(actions);
+      wrap.appendChild(status);
+    } else wrap.appendChild(actions);
     host.appendChild(wrap);
   }
 }
+
+const SPOTIFY_MARK = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#1db954"/><path d="M5.5 9.2c4.2-1.2 9-.9 13 1.4M6.2 12.6c3.5-1 7.3-.7 10.5 1.2M7 15.8c2.8-.8 5.6-.5 8.2.9" fill="none" stroke="#000" stroke-width="1.6" stroke-linecap="round"/></svg>';
 
 // ==========================================================================
 // TONIGHT — stage, upcoming, set aside
