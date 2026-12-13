@@ -116,6 +116,12 @@
         <button class="ix-chip" type="button" data-serif="noto">Noto Serif Display</button>
         <button class="ix-chip" type="button" data-serif="didot">GFS Didot</button>
       </div>
+      <div class="g-controls__row" role="group" aria-label="Lyric typeface">
+        <b>Lyric</b>
+        <button class="ix-chip" type="button" data-lyric="instrument">Instrument Serif</button>
+        <button class="ix-chip" type="button" data-lyric="caslon">Libre Caslon Text</button>
+        <button class="ix-chip" type="button" data-lyric="garamond">EB Garamond</button>
+      </div>
       <div class="g-controls__row" role="group" aria-label="Poster typeface">
         <b>Poster</b>
         <button class="ix-chip" type="button" data-poster="shoulders">Big Shoulders</button>
@@ -146,6 +152,13 @@
 
       <span class="ix-label">Serif: names, titles, places</span>
       <div id="serif-specimens"></div>
+
+      <span class="ix-label">Lyric: remembered lines</span>
+      <div class="g-card g-card--1" style="display:grid; gap: 12px">
+        <blockquote class="ix-quote">The room went quiet before the last song.</blockquote>
+        <blockquote class="ix-quote" lang="el">Το δωμάτιο σώπασε πριν από το τελευταίο τραγούδι.</blockquote>
+        <p class="g-note">Sample lines. Instrument Serif has no Greek, so the Greek line is set in EB Garamond.</p>
+      </div>
 
       <span class="ix-label">Poster: lineups, big dates</span>
       <div id="poster-specimens"></div>
@@ -446,6 +459,11 @@
       fira:      { name: "Fira Sans Extra Condensed", family: '"Fira Sans Extra Condensed"', greek: true },
       roboto:    { name: "Roboto Condensed", family: '"Roboto Condensed"', greek: true },
     };
+    const LYRICS = {
+      instrument: '"Instrument Serif"',
+      caslon: '"Libre Caslon Text"',
+      garamond: '"EB Garamond"',
+    };
     const POSTER_FALLBACK = '"Fira Sans Extra Condensed", "Arial Narrow", sans-serif';
 
     function choose(group, key) {
@@ -471,12 +489,19 @@
       choose("poster", key in POSTERS ? key : "shoulders");
       store.set("ix_gallery_poster", key);
     }
+    function applyLyric(key) {
+      const k = key in LYRICS ? key : "instrument";
+      root.style.setProperty("--lyric", `${LYRICS[k]}, ${SERIF_FALLBACK}`);
+      choose("lyric", k);
+      store.set("ix_gallery_lyric", k);
+    }
     document.querySelector(".g-controls").addEventListener("click", (e) => {
       const b = e.target.closest("button");
       if (!b) return;
       if (b.dataset.accent) applyAccent(b.dataset.accent);
       if (b.dataset.serif) applySerif(b.dataset.serif);
       if (b.dataset.poster) applyPoster(b.dataset.poster);
+      if (b.dataset.lyric) applyLyric(b.dataset.lyric);
     });
 
     // Contrast ----------------------------------------------------------
@@ -696,6 +721,7 @@
     // Restore choices -----------------------------------------------------------
     applySerif(store.get("ix_gallery_serif") || "caslon");
     applyPoster(store.get("ix_gallery_poster") || "shoulders");
+    applyLyric(store.get("ix_gallery_lyric") || "instrument");
     applyAccent(store.get("ix_gallery_accent") || "tuned");
   </script>
 </body>

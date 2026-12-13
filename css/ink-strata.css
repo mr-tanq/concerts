@@ -30,10 +30,15 @@
   --hair-strong: rgb(230 218 203 / .28);
 
   /* Type ------------------------------------------------------------- */
-  /* Serif and poster faces are chosen in the Phase 0 comparison; the
-     design reference switches these three variables. */
-  --serif:  "Libre Caslon Display", "Libre Caslon Text", "EB Garamond", "Times New Roman", serif;
+  /* Initial choice (final after review of the design reference):
+     Libre Caslon Display for large titles, Instrument Serif for lyrics,
+     Big Shoulders Display for posters. None of the three has Greek, so
+     each stack names a Greek-capable face next: EB Garamond for the
+     serifs, Fira Sans Extra Condensed for the poster face. The browser
+     takes Greek letters from it and Latin from the first face. */
+  --serif:  "Libre Caslon Display", "EB Garamond", "Times New Roman", serif;
   --serif-text: "Libre Caslon Text", "EB Garamond", "Times New Roman", serif;
+  --lyric:  "Instrument Serif", "EB Garamond", "Times New Roman", serif;
   --poster: "Big Shoulders Display", "Fira Sans Extra Condensed", "Arial Narrow", sans-serif;
   --sans:   "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono:   "JetBrains Mono", ui-monospace, monospace;
@@ -112,7 +117,7 @@
 .ix-faint { color: var(--ink-faint); font-style: italic; }
 
 /* Lyric or remembered line. */
-.ix-quote { margin: 0; padding-left: var(--s-4); border-left: 1px solid var(--accent); font: italic 400 var(--fs-heading)/1.35 var(--serif-text); color: var(--ink); }
+.ix-quote { margin: 0; padding-left: var(--s-4); border-left: 1px solid var(--accent); font: italic 400 calc(var(--fs-heading) + 2px)/1.3 var(--lyric); color: var(--ink); }
 .ix-quote__next { display: block; color: var(--ink-faint); }
 
 /* Plate: a frame for engraved artwork plus real text. Art and UI are
