@@ -262,6 +262,31 @@ function confirmedBy(spans) {
   };
 }
 
+// The names of the bits set in a week's source mask (bit i = source_bits[i]).
+function sourceNames(bits, mask) {
+  if (!Array.isArray(bits) || !mask) return [];
+  return bits.filter((name, i) => typeof name === "string" && (mask & (1 << i)));
+}
+
+/**
+ * The complete periods declared by the owner, merged PER SOURCE, as ISO
+ * instants: lets a reader check that two windows are covered by one and
+ * the same source (Master Spec §5, the Echo).
+ */
+function sourceSpans(periods) {
+  const bySource = new Map();
+  for (const p of Array.isArray(periods) ? periods : []) {
+    if (typeof p?.source !== "string") continue;
+    if (!bySource.has(p.source)) bySource.set(p.source, []);
+    bySource.get(p.source).push(p);
+  }
+  const out = [];
+  for (const [source, list] of [...bySource.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+    for (const [lo, hi] of completeCoverage(list).spans) out.push({ source, from: new Date(lo).toISOString(), to: new Date(hi).toISOString() });
+  }
+  return out;
+}
+
 /**
  * Build the timeseries view from every page of the weekly series.
  * Confirmed coverage comes only from the pages' own `coverage` (the run's
@@ -285,26 +310,35 @@ export function weeklyToTimeseries(pages, { computedAt = null } = {}) {
     for (const a of p.artists) {
       const weeks = {};
       let sum = 0;
+      // The source(s) of the artist's first week with plays, for "First
+      // recorded week" (shown only in details, Master Spec §5).
+      let firstWeek = null, firstMask = 0;
       for (const [wy, wk, plays, srcs] of a.weeks || []) {
         const base = p.week_years?.[String(wy)];
         if (!base || !Array.isArray(wk) || wk.length !== plays?.length) throw new WeeklySeriesError("inconsistent");
         wk.forEach((i, j) => {
           const n = Number(plays[j]) || 0;
-          weeks[addWeeks(base, i)] = n;
+          const week = addWeeks(base, i);
+          weeks[week] = n;
           sum += n; pairs++;
           const m = Number(srcs?.[j]) || 0;
           if (m & (m - 1)) multiSourceWeeks++;
+          if (n > 0 && (firstWeek === null || week < firstWeek)) { firstWeek = week; firstMask = m; }
+          else if (n > 0 && week === firstWeek) firstMask |= m;
         });
       }
       if (sum !== Number(a.plays)) throw new WeeklySeriesError("inconsistent");
       const key = normalizeArtistKey(a.name);
       if (!key) continue;
+      const sources = sourceNames(p.source_bits, firstMask);
       const prev = artists[key];
-      if (!prev) { artists[key] = { name: a.name, weeks, plays: sum }; continue; }
+      if (!prev) { artists[key] = { name: a.name, weeks, plays: sum, firstWeek, sources }; continue; }
       // Two vault artists with the same display key (as identity.js sums counts): add their weeks.
       for (const [w, n] of Object.entries(weeks)) prev.weeks[w] = (prev.weeks[w] || 0) + n;
       if (sum > prev.plays) prev.name = a.name;
       prev.plays += sum;
+      if (firstWeek && (!prev.firstWeek || firstWeek < prev.firstWeek)) { prev.firstWeek = firstWeek; prev.sources = sources; }
+      else if (firstWeek && firstWeek === prev.firstWeek) prev.sources = [...new Set([...prev.sources, ...sources])];
     }
   }
 
@@ -341,9 +375,9 @@ export function weeklyToTimeseries(pages, { computedAt = null } = {}) {
       meta: {
         source: "lde", lastUpdated: computedAt, weekStarts, backfillComplete: true,
         weekBasis: pages[0].week_basis || null, artistsComplete: true, uncoveredWeeks, unconfirmedWeekStarts,
-        confirmedWeeks, declaredCoverage: declared.counts,
+        confirmedWeeks, declaredCoverage: declared.counts, sourceSpans: sourceSpans(pages[0].coverage),
       },
-      artists: Object.fromEntries(Object.entries(artists).map(([k, a]) => [k, { name: a.name, weeks: a.weeks }])),
+      artists: Object.fromEntries(Object.entries(artists).map(([k, a]) => [k, { name: a.name, weeks: a.weeks, ...(a.sources.length ? { firstSources: a.sources } : {}) }])),
     },
     info: { artists: total, pairs, weeks: weekStarts.length, confirmedWeeks, uncoveredWeeks, unconfirmedWeeks: unconfirmedWeekStarts.length,
       declaredCoverage: declared.counts, multiSourceWeeks },
