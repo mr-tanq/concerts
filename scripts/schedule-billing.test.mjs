@@ -109,7 +109,8 @@ test('Mojo compound support label cannot assign programme start to a combined ar
     {name:'Gang of Youths en Opener Tom A Smith',time:'20:00',sourceUrl:u,sourceKind:'official'},
     {name:'Gang Of Youths',time:null},{name:'Tom A. Smith',time:null}
   ]}};
-  const s=mergeSchedule(old,r?[r]:[],now,'manual');
+  assert.ok(r);
+  const s=mergeSchedule(old,[r],now,'manual');
   assert.deepEqual(s.support.map(a=>[a.name,a.time]),[['Gang of Youths',null],['Tom A. Smith',null]]);
   const read=cleanSchedule(old.schedule);
   assert.deepEqual(read.support.map(a=>[a.name,a.time]),[['Gang of Youths',null],['Tom A. Smith',null]]);
