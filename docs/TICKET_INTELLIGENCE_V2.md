@@ -152,3 +152,29 @@ Provider adapters read the following, where published:
 - Ziggo Dome: categories and on-sale state from its public data.
 
 Successful checks add to a per-concert price `history`. The dashboard shows seller, category, base price and fees separately. Advertised prices form their own chart series. "Official tickets" links only to a verified destination. All-in totals remain unverified, so savings comparisons are unchanged. Live results, blocked sources and limitations: [Direct official ticket audit](DIRECT_TICKET_AUDIT.md).
+
+
+### Provider failure handling
+
+TicketSwap data is fetched through Parse.bot, not Supabase. The worker preserves
+the previous observation on a failed check, and the saved error includes the
+HTTP status and sanitized upstream metadata when the provider supplies it.
+An HTTP 503 alone does not establish whether Parse.bot or TicketSwap caused
+the outage.
+
+The serialized worker persists a conservative credit debit before each API
+call. A provider failure now records a per-endpoint consecutive failure count
+in the existing credit ledger (optional field, compatible with older ledgers).
+Transient failures wait 5, 10, 20, 40, then at most 60 minutes by default.
+429 uses a separate 1-minute initial exponential delay, capped at 60 minutes.
+401/402/403 wait at least 24 hours; 402 also sets remaining credits to zero.
+Both delta-seconds and HTTP-date Retry-After are supported, and a valid longer
+provider delay is never shortened to the default cap. The shared cooldown
+prevents spending on any endpoint during that interval. Successful requests
+reset the streak of their own endpoint. Existing credit accounting, caps,
+reserve, matching rules and previous results are unchanged.
+
+No new automatic retries, schedules or paid calls are introduced. A check
+during cooldown is rejected before the debit or network request. Tests use
+mock transports only. Actual provider availability must be verified separately
+through an authorized live check after cooldown.
