@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-12-13T00:01:26.688Z",
+    "lastUpdated": "2026-12-13T00:01:42.523Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -602,6 +602,107 @@
         "kind": "freeDay",
         "status": "yes",
         "askedOn": "2026-12-12"
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2026-12-28",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": "19:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.013.nl/programma/128536/morrissey",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-13T00:01:34.872Z",
+          "evidence": "19:00 Zaal open",
+          "at": "2026-12-28T18:00:00.000Z"
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": "20:20",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.013.nl/programma/128536/morrissey",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-13T00:01:34.872Z",
+          "evidence": "20:20 Aanvang",
+          "at": "2026-12-28T19:20:00.000Z"
+        },
+        "support": [],
+        "main": {
+          "name": "Morrissey",
+          "time": "20:20",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.013.nl/programma/128536/morrissey",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-13T00:01:34.872Z",
+          "evidence": "20:20 Aanvang",
+          "at": "2026-12-28T19:20:00.000Z",
+          "derivedFrom": "programme-start"
+        },
+        "end": {
+          "name": "END",
+          "time": "23:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.013.nl/programma/128536/morrissey",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-13T00:01:34.872Z",
+          "evidence": "23:00 Einde",
+          "at": "2026-12-28T22:00:00.000Z"
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/461633/Morrissey/013/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-13T00:01:34.872Z"
+          },
+          {
+            "url": "https://www.013.nl/programma/128536/morrissey",
+            "kind": "official",
+            "label": "013.nl",
+            "checkedAt": "2026-12-13T00:01:34.872Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-13T00:01:34.872Z",
+        "lastAttemptAt": "2026-12-13T00:01:34.872Z",
+        "checks": {
+          "initial": "2026-12-13T00:01:34.872Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-13T00:01:34.872Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/461633/Morrissey/013/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://013.nl/programma",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.013.nl/programma/128536/morrissey",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.013.nl/programma/128536/morrissey",
+              "status": "verified"
+            }
+          ],
+          "configured": [
+            "013.nl"
+          ],
+          "requests": 3
+        },
+        "availability": "published"
       }
     },
     {
@@ -1842,6 +1943,125 @@
       "planning": {
         "plannedAt": "2026-10-01T17:11:49.122Z",
         "originalScore": 38
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-01-15",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": "20:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.mojo.nl/concerten/nothing-but-thieves",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-13T00:01:34.872Z",
+          "evidence": "Aanvang: 20:00",
+          "at": "2027-01-15T19:00:00.000Z"
+        },
+        "support": [
+          {
+            "name": "Gang of Youths en Opener Tom A Smith",
+            "time": "20:00",
+            "dayOffset": 0,
+            "status": "confirmed",
+            "sourceUrl": "https://www.mojo.nl/concerten/nothing-but-thieves",
+            "sourceKind": "official",
+            "checkedAt": "2026-12-13T00:01:34.872Z",
+            "evidence": "Support act Gang of Youths en Opener Tom A Smith De Passage 100, 1101 AX Amsterdam \n                                            Aanvang: 20:00",
+            "at": "2027-01-15T19:00:00.000Z"
+          },
+          {
+            "name": "Gang Of Youths",
+            "time": null
+          },
+          {
+            "name": "Tom A. Smith",
+            "time": null
+          }
+        ],
+        "main": {
+          "name": "Nothing But Thieves",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/474111/Nothing-But-Thieves/Ziggo-Dome/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-13T00:01:34.872Z"
+          },
+          {
+            "url": "https://www.ziggodome.nl/events/eabea2f5-b7a4-492d-a008-acf4b9289b0a/",
+            "kind": "official",
+            "label": "ziggodome.nl",
+            "checkedAt": "2026-12-13T00:01:34.872Z",
+            "adapter": "ziggo-public-programme"
+          },
+          {
+            "url": "https://www.mojo.nl/concerten/nothing-but-thieves",
+            "kind": "official",
+            "label": "mojo.nl",
+            "checkedAt": "2026-12-13T00:01:34.872Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-13T00:01:34.872Z",
+        "lastAttemptAt": "2026-12-13T00:01:34.872Z",
+        "checks": {
+          "initial": "2026-12-13T00:01:34.872Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-13T00:01:34.872Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/474111/Nothing-But-Thieves/Ziggo-Dome/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.ziggodome.nl/api/search/Nothing%20But%20Thieves",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.ziggodome.nl/api/agenda/events/eabea2f5-b7a4-492d-a008-acf4b9289b0a",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.ziggodome.nl/events/eabea2f5-b7a4-492d-a008-acf4b9289b0a/",
+              "status": "verified"
+            },
+            {
+              "url": "https://mojo.nl/agenda?query=Nothing+But+Thieves",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.mojo.nl/concerten/nothing-but-thieves",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.mojo.nl/concerten/nothing-but-thieves",
+              "status": "verified"
+            }
+          ],
+          "configured": [
+            "ziggodome.nl",
+            "mojo.nl"
+          ],
+          "requests": 5
+        },
+        "availability": "published"
       }
     },
     {
@@ -2021,6 +2241,121 @@
       "planning": {
         "plannedAt": "2026-10-03T14:56:13.873Z",
         "originalScore": 39
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-01-16",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": "20:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.mojo.nl/concerten/nothing-but-thieves",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-13T00:01:34.872Z",
+          "evidence": "Aanvang: 20:00",
+          "at": "2027-01-16T19:00:00.000Z"
+        },
+        "support": [
+          {
+            "name": "Gang of Youths en Opener Tom A Smith",
+            "time": "20:00",
+            "dayOffset": 0,
+            "status": "confirmed",
+            "sourceUrl": "https://www.mojo.nl/concerten/nothing-but-thieves",
+            "sourceKind": "official",
+            "checkedAt": "2026-12-13T00:01:34.872Z",
+            "evidence": "Support act Gang of Youths en Opener Tom A Smith De Passage 100, 1101 AX Amsterdam \n                                            Aanvang: 20:00",
+            "at": "2027-01-16T19:00:00.000Z"
+          },
+          {
+            "name": "Gang Of Youths",
+            "time": null
+          },
+          {
+            "name": "Tom A. Smith",
+            "time": null
+          }
+        ],
+        "main": {
+          "name": "Nothing But Thieves",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/474112/Nothing-But-Thieves/Ziggo-Dome/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-13T00:01:34.872Z"
+          },
+          {
+            "url": "https://www.ziggodome.nl/events/9a1ecf64-aaa6-43ab-8dbe-6e1b5f608d97/",
+            "kind": "official",
+            "label": "ziggodome.nl",
+            "checkedAt": "2026-12-13T00:01:34.872Z",
+            "adapter": "ziggo-public-programme"
+          },
+          {
+            "url": "https://www.mojo.nl/concerten/nothing-but-thieves",
+            "kind": "official",
+            "label": "mojo.nl",
+            "checkedAt": "2026-12-13T00:01:34.872Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-13T00:01:34.872Z",
+        "lastAttemptAt": "2026-12-13T00:01:34.872Z",
+        "checks": {
+          "initial": "2026-12-13T00:01:34.872Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-13T00:01:34.872Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/474112/Nothing-But-Thieves/Ziggo-Dome/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.ziggodome.nl/api/search/Nothing%20But%20Thieves",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.ziggodome.nl/api/agenda/events/9a1ecf64-aaa6-43ab-8dbe-6e1b5f608d97",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.ziggodome.nl/events/9a1ecf64-aaa6-43ab-8dbe-6e1b5f608d97/",
+              "status": "verified"
+            },
+            {
+              "url": "https://www.mojo.nl/concerten/nothing-but-thieves",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.mojo.nl/concerten/nothing-but-thieves",
+              "status": "verified"
+            }
+          ],
+          "configured": [
+            "ziggodome.nl",
+            "mojo.nl"
+          ],
+          "requests": 4
+        },
+        "availability": "published"
       }
     },
     {
@@ -3454,6 +3789,44 @@
       "planning": {
         "plannedAt": "2026-11-01T16:37:47.485Z",
         "originalScore": 30
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-01-13",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [],
+        "main": {
+          "name": "Eurosonic Noorderslag (ESNS)",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [],
+        "lastCheckedAt": null,
+        "lastAttemptAt": "2026-12-13T00:01:34.872Z",
+        "checks": {},
+        "lastError": "No matching source could be checked",
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": null,
+        "checkStatus": "failed",
+        "discovery": {
+          "version": 2,
+          "attempts": [],
+          "configured": [],
+          "requests": 0
+        },
+        "availability": "unsupported-venue"
       }
     },
     {
@@ -3531,6 +3904,44 @@
       "planning": {
         "plannedAt": "2026-11-02T21:09:26.895Z",
         "originalScore": 38
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-01-16",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [],
+        "main": {
+          "name": "Midjonno Prog",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [],
+        "lastCheckedAt": null,
+        "lastAttemptAt": "2026-12-13T00:01:34.872Z",
+        "checks": {},
+        "lastError": "No matching source could be checked",
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": null,
+        "checkStatus": "failed",
+        "discovery": {
+          "version": 2,
+          "attempts": [],
+          "configured": [],
+          "requests": 0
+        },
+        "availability": "unsupported-venue"
       }
     },
     {
