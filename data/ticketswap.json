@@ -197,7 +197,7 @@
         "name": "Hermanos Gutiérrez",
         "date": "2026-12-13"
       },
-      "status": "ok",
+      "status": "error",
       "availableTickets": 0,
       "lowestPriceCents": null,
       "currency": "EUR",
@@ -217,8 +217,8 @@
         "categories": []
       },
       "checkedAt": "2026-12-03T19:30:11.866Z",
-      "lastAttemptAt": "2026-12-03T19:30:11.866Z",
-      "lastError": null,
+      "lastAttemptAt": "2026-12-13T00:03:23.259Z",
+      "lastError": "TicketSwap get_event_listings: HTTP 503",
       "marketHistory": [
         {
           "checkedAt": "2026-11-26T18:06:45.769Z",
@@ -248,7 +248,7 @@
           "missingPrices": false
         }
       ],
-      "requestId": "b798a7f6-8fbc-43e0-bbe2-cef01205c54f"
+      "requestId": "06cbad15-21b6-482e-9468-e9e3b5b7f64d"
     },
     "planned-mogwai-tivolivredenburg-2026-11-10": {
       "identity": "[\"Mogwai\",\"2026-11-10\",\"TivoliVredenburg\",\"Utrecht\",\"NL\"]",
@@ -686,5 +686,5 @@
       "requestId": "df3e2294-ef04-4f03-ab5e-10e683bb5364"
     }
   },
-  "updatedAt": "2026-12-12T09:30:53.323Z"
+  "updatedAt": "2026-12-13T00:03:31.554Z"
 }
