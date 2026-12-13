@@ -1,3 +1,4 @@
+import { canonicalSupportName, splitSupportLabel, billingKey } from "./artist-lineup.js";
 import { attachScheduleRefresh } from "./schedule-refresh.js?v=20261013";
 
 // A venue writing "Support act: Geen" (Dutch for none) means there is no
@@ -8,7 +9,27 @@ export function isNoSupportPlaceholder(name) {
   return /^(geen(?: voorprogramma| support(?: act)?)?|no support(?: act)?|none)$/i.test(String(name || "").trim());
 }
 export function cleanSchedule(s) {
-  if (!s?.support?.some(f => isNoSupportPlaceholder(f?.name))) return s;
+  if (!Array.isArray(s?.support)) return s;
+  const context={artist:s.main?.name};
+  // Old multi-act rows are not individual timing evidence. Keep names only;
+  // independently published per-act rows retain their own times.
+  const byName=new Map();
+  let changed=false;
+  for(const field of s.support){
+    const parts=splitSupportLabel(field?.name);
+    if(!parts.length){changed=true;continue;}
+    for(const piece of parts){
+      const name=canonicalSupportName(piece,context), k=billingKey(name);
+      const next=parts.length>1 ? {name,time:null} : {...field,name};
+      if(parts.length>1 || name!==field.name)changed=true;
+      const prior=byName.get(k);
+      if(prior)changed=true;
+      if(!prior || (!prior.time && next.time))byName.set(k,next);
+      else if(prior.time && next.time && (prior.time!==next.time || (prior.dayOffset||0)!==(next.dayOffset||0)))byName.set(k,{name,time:null});
+    }
+  }
+  if(changed)s={...s,support:[...byName.values()]};
+  if (!s.support.some(f => isNoSupportPlaceholder(f?.name))) return s;
   const placeholder = s.support.find(f => isNoSupportPlaceholder(f?.name));
   const support = s.support.filter(f => !isNoSupportPlaceholder(f?.name));
   const main = !support.length && s.main && !s.main.time && placeholder?.time
