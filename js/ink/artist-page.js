@@ -116,8 +116,11 @@ export function renderArtistPage(id, ctx, nav) {
     nights.forEach((c, i) => {
       const role = roleIn(c, keys);
       const t = node(doc, nightTicket(c, { first: i === 0, label: role === "support" ? "support" : "" }));
-      t.setAttribute("role", "listitem");
-      list.append(t);
+      const li = doc.createElement("div");
+      li.setAttribute("role", "listitem");
+      li.className = "ink-tickets__item";
+      li.append(t);
+      list.append(li);
     });
     body.append(s);
   }

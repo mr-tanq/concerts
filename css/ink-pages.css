@@ -104,6 +104,8 @@ html.ink-open, html.ink-open body { overflow: hidden; }
 
 /* Tickets, tracks, doors -------------------------------------------- */
 .ink-tickets { grid-auto-columns: minmax(170px, 62%); }
+.ink-tickets__item { display: grid; }
+.ink-tickets__item > .ix-ticket { height: 100%; }
 .ink-ticket { text-decoration: none; }
 .ink-tracks { margin: 0; padding: 0; list-style: none; counter-reset: t; display: grid; }
 .ink-track { counter-increment: t; display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: var(--s-3); min-height: 48px; border-bottom: 1px solid var(--hair); cursor: pointer; }

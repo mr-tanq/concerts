@@ -362,12 +362,14 @@ function echoSection(doc, ctx, c, ts, listening, today) {
   if (!ts) { s.append(node(doc, `<p class="ix-faint ink-note">${esc(listeningNote(listening.state))}</p>`)); return s; }
   let any = false;
   const pending = [];
+  const quiet = [], unknown = [];
   for (const name of seen) {
     const role = !c.isFestival && artistKeys(c.artist).some((k) => artistKeys(name).includes(k)) ? "headliner"
       : (c.supportingArtists || []).some((n) => artistKeys(n).some((k) => artistKeys(name).includes(k))) ? "support" : "festival";
     const e = echoFor(ts, seriesFor(ts, name), c.date, { today, role });
     if (e.state === "pending") { pending.push(e); continue; }
-    if (e.state !== "ready" || e.quiet) continue;
+    if (e.state === "ready" && e.quiet) { quiet.push(artistLabel(name)); continue; }
+    if (e.state !== "ready") { unknown.push(artistLabel(name)); continue; }
     any = true;
     const item = node(doc, `<div class="ink-echo-item"><p class="ink-echo-item__head"><a href="#/artist/${encodeURIComponent(artistKeys(name)[0])}" data-artist="${esc(artistKeys(name)[0])}">${esc(artistLabel(name))}</a>
       <span class="ix-chip ink-echo-item__cat">${esc(ECHO_LABEL[e.category])}${e.provisional ? " · so far" : ""}</span></p></div>`);
@@ -376,8 +378,14 @@ function echoSection(doc, ctx, c, ts, listening, today) {
     s.append(item);
   }
   if (any) s.append(node(doc, `<p class="ink-legend">${esc(ECHO_LEGEND)}</p>`));
+  if (any && quiet.length) s.append(node(doc, `<p class="ix-faint ink-note">No Echo for ${esc(quiet.join(", "))}: no plays in the weeks around the night.</p>`));
+  if (any && unknown.length) s.append(node(doc, `<p class="ix-faint ink-note">No Echo for ${esc(unknown.join(", "))}: your listening record around the night is incomplete.</p>`));
   if (!any) {
-    if (pending.length) s.append(node(doc, `<p class="ix-faint">The Echo appears from ${esc(dayMonthYear(pending[0].readyFrom))}, two weeks after the night, comparing the same number of weeks before and after.</p>`));
+    if (quiet.length || unknown.length) {
+      if (quiet.length) s.append(node(doc, `<p class="ix-faint ink-note">No Echo for ${esc(quiet.join(", "))}: no plays in the weeks around the night.</p>`));
+      if (unknown.length) s.append(node(doc, `<p class="ix-faint ink-note">No Echo for ${esc(unknown.join(", "))}: your listening record around the night is incomplete.</p>`));
+      if (pending.length) s.append(node(doc, `<p class="ix-faint">The Echo appears from ${esc(dayMonthYear(pending[0].readyFrom))}, two weeks after the night, comparing the same number of weeks before and after.</p>`));
+    } else if (pending.length) s.append(node(doc, `<p class="ix-faint">The Echo appears from ${esc(dayMonthYear(pending[0].readyFrom))}, two weeks after the night, comparing the same number of weeks before and after.</p>`));
     else return null;
   }
   return s;
