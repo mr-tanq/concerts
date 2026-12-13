@@ -35,7 +35,7 @@ function render(filter,concerts=shows) {
   const host=el('');
   vm.runInNewContext(code+'\nrenderSpine();',{
     el,esc,buildArchiveView,filterConcerts,searchArchiveConcerts,
-    archiveConcerts:concerts,exploreFilter:filter,archiveExploreQuery:"",
+    archiveConcerts:concerts,exploreFilter:filter,archiveExploreQuery:"",archiveLayout:"list",ARCHIVE_LAYOUT_KEY:"lm_archive_layout",
     document:{getElementById:()=>host},
     fullDate:date=>date,yearOf:date=>date.slice(0,4),
     archiveEntry:c=>el(`<article>${esc(c.id)}</article>`)
