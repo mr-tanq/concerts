@@ -196,7 +196,19 @@ let exploreFilter = { mode: "all", value: null };
 let archiveExploreQuery = "";
 // Archive layout: the timeline ("list") or a photo grid. Remembered on this device.
 const ARCHIVE_LAYOUT_KEY = "lm_archive_layout";
-let archiveLayout = (() => { try { return localStorage.getItem(ARCHIVE_LAYOUT_KEY) === "grid" ? "grid" : "list"; } catch { return "list"; } })();
+// "grid" keeps its stored name from the first version: it is the large tiles.
+const ARCHIVE_LAYOUTS = [
+  { id: "list", label: "Timeline", hint: "Photos along the thread",
+    icon: `<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>` },
+  { id: "grid", label: "Large tiles", hint: "Two per row, with room and city",
+    icon: `<rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"/>` },
+  { id: "grid-small", label: "Small tiles", hint: "Three per row, artist and date",
+    icon: `<rect x="3.5" y="3.5" width="4.5" height="4.5" rx="1"/><rect x="9.75" y="3.5" width="4.5" height="4.5" rx="1"/><rect x="16" y="3.5" width="4.5" height="4.5" rx="1"/><rect x="3.5" y="9.75" width="4.5" height="4.5" rx="1"/><rect x="9.75" y="9.75" width="4.5" height="4.5" rx="1"/><rect x="16" y="9.75" width="4.5" height="4.5" rx="1"/><rect x="3.5" y="16" width="4.5" height="4.5" rx="1"/><rect x="9.75" y="16" width="4.5" height="4.5" rx="1"/><rect x="16" y="16" width="4.5" height="4.5" rx="1"/>` },
+  { id: "wall", label: "Photo wall", hint: "Four per row, photos first",
+    icon: `<path d="M3.5 3.5h17v17h-17zM3.5 7.75h17M3.5 12h17M3.5 16.25h17M7.75 3.5v17M12 3.5v17M16.25 3.5v17"/>` },
+];
+const archiveLayoutInfo = (id) => ARCHIVE_LAYOUTS.find((l) => l.id === id) || ARCHIVE_LAYOUTS[0];
+let archiveLayout = (() => { try { return archiveLayoutInfo(localStorage.getItem(ARCHIVE_LAYOUT_KEY)).id; } catch { return "list"; } })();
 let dismissedConcerts = [];
 let legacyDismissedIds = [];
 let pendingWrites = 0;
@@ -1142,17 +1154,36 @@ function renderExplore() {
   trigger.addEventListener("click", () => openArchivePalette());
   const row = el(`<div class="archive-search-row"></div>`);
   row.appendChild(trigger);
-  const grid = archiveLayout === "grid";
-  const layout = el(`<button type="button" class="archive-layout-toggle" aria-pressed="${grid}" aria-label="${grid ? "Show as timeline" : "Show as grid"}" title="${grid ? "Timeline" : "Grid"}">
-    ${grid
-      ? `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg>`
-      : `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"/></svg>`}
-  </button>`);
+  const current = archiveLayoutInfo(archiveLayout);
+  const layoutIcon = (l, size) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">${l.icon}</svg>`;
+  const layout = el(`<button type="button" class="archive-layout-toggle" aria-haspopup="menu" aria-expanded="false" aria-label="Layout: ${current.label}" title="Layout">${layoutIcon(current, 18)}</button>`);
+  const menu = el(`<div class="archive-layout-menu" role="menu" aria-label="Archive layout" hidden>
+    ${ARCHIVE_LAYOUTS.map((l) => `<button type="button" role="menuitemradio" aria-checked="${l.id === current.id}" data-layout="${l.id}">
+      ${layoutIcon(l, 20)}<span><b>${l.label}</b><small>${l.hint}</small></span></button>`).join("")}
+  </div>`);
+  const closeMenu = () => {
+    menu.hidden = true;
+    layout.setAttribute("aria-expanded", "false");
+    document.removeEventListener("pointerdown", outside, true);
+    document.removeEventListener("keydown", onKey, true);
+  };
+  const outside = (e) => { if (!menu.contains(e.target) && !layout.contains(e.target)) closeMenu(); };
+  const onKey = (e) => { if (e.key === "Escape") { closeMenu(); layout.focus(); } };
   layout.addEventListener("click", () => {
-    archiveLayout = archiveLayout === "grid" ? "list" : "grid";
+    if (!menu.hidden) { closeMenu(); return; }
+    menu.hidden = false;
+    layout.setAttribute("aria-expanded", "true");
+    document.addEventListener("pointerdown", outside, true);
+    document.addEventListener("keydown", onKey, true);
+    menu.querySelector('[aria-checked="true"]')?.focus();
+  });
+  menu.querySelectorAll("[data-layout]").forEach((item) => item.addEventListener("click", () => {
+    closeMenu();
+    archiveLayout = archiveLayoutInfo(item.dataset.layout).id;
     try { localStorage.setItem(ARCHIVE_LAYOUT_KEY, archiveLayout); } catch {}
     renderExplore();
-  });
+  }));
+  row.appendChild(menu);
   row.appendChild(layout);
   bar.appendChild(row);
 
@@ -1294,7 +1325,8 @@ function renderSpine() {
     return;
   }
 
-  const spine = el(`<div class="spine${archiveLayout === "grid" ? " is-grid" : ""}"></div>`);
+  const gridClass = { grid: " is-grid", "grid-small": " is-grid is-grid-small", wall: " is-grid is-wall" }[archiveLayout] || "";
+  const spine = el(`<div class="spine${gridClass}"></div>`);
 
   // Group by year so the spine reads as chapters. Newest first: the archive
   // is something you walk backwards into.
