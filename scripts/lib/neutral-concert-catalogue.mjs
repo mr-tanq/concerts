@@ -2,6 +2,7 @@
 // writes. The public day index supplies candidates; each own page verifies
 // its event. A bounded request budget is intentionally reported as incomplete.
 import * as cheerio from "cheerio";
+import { isTributeBilling } from "../../js/artist-lineup.js";
 import { parseConcertPageTitle, parseConcertCountry } from "../sources/podiuminfo.mjs";
 import { discoverFestivals } from "../sources/festivalinfo.mjs";
 import { discoverOfficialFestivals } from "../sources/official-festivals.mjs";
@@ -73,7 +74,7 @@ function validateWindow(startDate,endDate,now) {
 }
 function normalizePublicEvent(e,source,countries,startDate,endDate,now,ttl) {
   const end=e.endDate||e.date;
-  if(e.cancelled || !day(e.date)||!day(end)||end<e.date||end<startDate||e.date>endDate||
+  if(e.cancelled || isTributeBilling(e) || !day(e.date)||!day(end)||end<e.date||end<startDate||e.date>endDate||
       !countries.includes(e.country)||!Array.isArray(e.lineup)||!e.lineup.length||
       e.lineup.some(n=>typeof n!=="string"||!n.trim())||!e.venue||!e.city||
       !e.concertId||!safeHTTPS(e.url))return null;
