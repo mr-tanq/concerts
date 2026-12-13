@@ -72,6 +72,9 @@ jobs:
             echo "$APK: required permissions present"
           done
 
+      - name: Install pinned APK signing tools
+        run: sdkmanager "build-tools;35.0.0"
+
       - name: Test stable signing with a disposable CI key
         run: bash scripts/test-stable-signing.sh
 
