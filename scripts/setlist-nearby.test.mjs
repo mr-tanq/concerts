@@ -57,6 +57,14 @@ test('closest eligible show wins; wrong artists, future and distant dates fail',
     api([show('far','01-10-2023')]),now),null);
 });
 
+test('a show up to 30 days away counts as nearby; 31 days does not',async()=>{
+  const r=await resolveSetlist(c,'Band',api([show('month','02-10-2023')]),now);
+  assert.equal(r.setlistFmId,'month');
+  assert.equal(r.tourEvidence.maxDistanceDays,30);
+  assert.equal(await resolveSetlist(c,'Band',
+    api([show('far','01-10-2023')]),now),null);
+});
+
 test('exact day remains first choice and avoids nearby searches',async()=>{
   const exact=show('exact','01-11-2023');
   exact.venue.city.country.code='NL';
