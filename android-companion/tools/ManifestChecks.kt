@@ -80,6 +80,15 @@ object ManifestChecks {
         check("manifest(13): ambient foregroundServiceType is microphone",
             m.contains("android:foregroundServiceType=\"microphone\""))
 
+        val concertJobBlock = m.substringAfter(".android.ConcertDayJobService", "").substringBefore("/>", "")
+        check("concert day: independent non-exported JobService", concertJobBlock.contains("android:exported=\"false\"") &&
+            concertJobBlock.contains("android.permission.BIND_JOB_SERVICE"))
+        val concertJob = locate("src/main/java/com/listeningmirror/companion/android/ConcertDayJobService.kt")
+            ?: locate("app/src/main/java/com/listeningmirror/companion/android/ConcertDayJobService.kt")
+        check("concert day: persisted job with network constraint", concertJob?.readText()?.let {
+            it.contains("setPersisted(true)") && it.contains("setRequiredNetworkType") && it.contains("ConcertReminder.nextCheck")
+        } == true)
+
         val activity = locate("src/main/java/com/listeningmirror/companion/android/DebugActivity.kt")
             ?: locate("app/src/main/java/com/listeningmirror/companion/android/DebugActivity.kt")
         if (activity != null) {
