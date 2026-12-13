@@ -1,13 +1,14 @@
 // Pure model: the ranked event and explanation never become a public write.
 // The user can explicitly copy the underlying public source event into
 // the existing manual Deciding flow. Only fields from the neutral record.
+import {isTributeBilling} from "../artist-lineup.js";
 import {concertSearchState,sameSearchConcert} from "../concert-search-model.js";
 export function publicSuggestionRecord(e,now=new Date().toISOString()){
  const id=String(e?.sourceId||"");
  if(!["podiuminfo","festivalinfo","officialfestival"].includes(e?.source)||!/^[A-Za-z0-9._:-]{1,140}$/.test(id)||
   !Array.isArray(e.lineup)||!e.lineup.length||!e.lineup.every(n=>typeof n==="string"&&n.trim())||
   typeof e.venue!=="string"||!e.venue||typeof e.city!=="string"||!e.city||
-  !/^\d{4}-\d{2}-\d{2}$/.test(e.date)||!(/^\d{4}-\d{2}-\d{2}$/.test(e.endDate))||e.endDate<e.date||e.stale!==false||e.cancelled)return null;
+  !/^\d{4}-\d{2}-\d{2}$/.test(e.date)||!(/^\d{4}-\d{2}-\d{2}$/.test(e.endDate))||e.endDate<e.date||e.stale!==false||e.cancelled||isTributeBilling(e))return null;
  const safe=v=>{try{const u=new URL(v);return u.protocol==="https:"&&!u.username&&!u.password&&!u.port?u.href:null;}catch{return null;}};
  const url=safe(e.sourceUrl);if(!url)return null;
  const artist=e.isFestival&&typeof e.festivalName==="string"&&e.festivalName?e.festivalName:e.lineup[0];

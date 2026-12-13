@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {parseSchedule,mergeSchedule} from './sources/concert-schedule.mjs';
-import {scheduleMarkup} from '../js/concert-schedule.js';
+import {scheduleMarkup,cleanSchedule} from '../js/concert-schedule.js';
 
 const now='2026-10-28T21:00:00Z';
 const c={
@@ -95,4 +95,23 @@ test('fresh evidence removes an old derived combined main time and renders the h
   const main=html.match(/data-schedule-kind="main"[\s\S]*?<\/div>/)?.[0];
   assert.ok(main.includes('Example Headliner'));
   assert.ok(!main.includes('Guest One'));
+});
+
+
+test('Mojo compound support label cannot assign programme start to a combined artist',()=>{
+  const concert={...c,artist:'Nothing But Thieves',date:'2027-01-15',venue:'Ziggo Dome'};
+  const u='https://www.mojo.nl/concerten/nothing-but-thieves';
+  const html=`<main><h1>Nothing But Thieves</h1><time datetime="2027-01-15"></time>
+    <p>Support act Gang of Youths en Opener Tom A Smith: 20:00</p>
+    <p>Aanvang: 20:00</p></main>`;
+  const r=parseSchedule(html,concert,u,'official',now);
+  const old={...concert,schedule:{date:concert.date,main:{name:concert.artist,time:null},support:[
+    {name:'Gang of Youths en Opener Tom A Smith',time:'20:00',sourceUrl:u,sourceKind:'official'},
+    {name:'Gang Of Youths',time:null},{name:'Tom A. Smith',time:null}
+  ]}};
+  assert.ok(r);
+  const s=mergeSchedule(old,[r],now,'manual');
+  assert.deepEqual(s.support.map(a=>[a.name,a.time]),[['Gang of Youths',null],['Tom A. Smith',null]]);
+  const read=cleanSchedule(old.schedule);
+  assert.deepEqual(read.support.map(a=>[a.name,a.time]),[['Gang of Youths',null],['Tom A. Smith',null]]);
 });
