@@ -7,18 +7,36 @@ name: LDE tests
 #
 # Unlike tests.yml it runs for pull requests into any branch, so stacked
 # LDE pull requests are tested too.
+#
+# It runs only when a file the LDE tests read changes: the paths below are
+# every file the scripts/lde tests import or read,
+# directly or through other modules. Other pull requests get the full
+# regression suite from tests.yml (the privacy guard included), in seconds
+# instead of minutes. A weekly run catches anything these paths miss.
 
 on:
   pull_request:
     paths:
-      - "js/**"
-      - "scripts/**"
+      - "js/lde/**"
+      - "js/listening-data/**"
+      - "js/self-timeline.js"
+      - "js/insights.js"
+      # imported by the modules above
+      - "js/identity.js"
+      - "js/artist-photo.js"
+      - "js/archive-stats.js"
+      - "js/concert-countries.js"
+      - "js/spotify-play.js"
+      - "js/spotify-auth.js"
+      - "js/relay-config.js"
+      - "css/wrapped.css"
+      - "docs/lde/SCHEMA_BASELINE_AND_DRIFT.md"
+      - "scripts/lde/**"
+      - "scripts/lde-*.mjs"
       - "supabase/**"
-      - "data/**"
-      - ".gitignore"
       - "package.json"
       - "package-lock.json"
-      - ".github/workflows/**"
+      - ".github/workflows/lde-tests.yml"
   push:
     branches: [main]
     paths:
@@ -27,6 +45,8 @@ on:
       - "scripts/lde-*.mjs"
       - "supabase/**"
       - ".github/workflows/lde-tests.yml"
+  schedule:
+    - cron: "23 3 * * 1"   # Mondays 03:23 UTC
   workflow_dispatch:
 
 permissions:

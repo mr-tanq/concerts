@@ -41,6 +41,11 @@ the PostgreSQL server binaries (`initdb`, `pg_ctl`, `psql`, `pg_dump`,
 non-root user. They skip when binaries are missing, unless `LDE_REQUIRE_PG=1`
 is set, as it is in CI by `.github/workflows/lde-tests.yml`.
 
+That workflow runs on pull requests that change a file the LDE tests import or
+read (the list is in the workflow), on pushes to `main` that touch LDE code,
+and weekly. When a LDE test starts reading a new file outside those paths, add
+the file to the workflow's `pull_request` paths.
+
 ## Layout
 
 | Path | What |
