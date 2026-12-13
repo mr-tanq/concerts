@@ -1,11 +1,12 @@
 import * as cheerio from "cheerio";
+import { canonicalSupportName, splitSupportLabel, billingKey } from "../../js/artist-lineup.js";
 import { extraVenue } from "./schedule-providers.mjs";
 import { countryCode, countryZone } from "../../js/concert-countries.js";
 import { localDate, validDate, venueInstant } from "../../js/concert-schedule.js";
 
 export const normalize = s => String(s || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 // Confirmed spelling variants; never drop articles from arbitrary artist names.
-const supportName = name => normalize(name) === "sons of the town hall" ? "Sons of Town Hall" : name;
+const supportName = name => canonicalSupportName(name, null);
 // Only venue-owned hosts may outrank secondary listings. Unknown venues stay TBA.
 const VENUES = [
   ["Hall Of Fame", "hall-fame.nl", "/programma"], ["Paard", "paard.nl", "/agenda/"],
@@ -169,12 +170,18 @@ export function parseSchedule(html, concert, url, kind = "official", checkedAt =
   };
   const consume = (label, clock, evidence, namedTimetable = false) => {
     const ts = times(clock); if (!ts.length) return;
-    label = supportName(label);
+    // A role-labelled compound line is a bill, not an individual performance time.
+    const split = splitSupportLabel(label);
+    if (split.length > 1) {
+      supportNames.push(...split.map(name => canonicalSupportName(name,concert)));
+      return;
+    }
+    label = canonicalSupportName(label,concert);
     const namedSupport=label.match(/^(?:support act|voorprogramma|support)\s+(?:[:|–-]\s*)?(.+)$/i)?.[1]?.trim();
     if(namedSupport && normalize(namedSupport)!=="act"
       && /^[\p{L}\p{N} '&+.-]{2,70}$/u.test(namedSupport)
       && !matchName(namedSupport,concert.artist)) {
-      label=supportName(namedSupport); supportNames.push(label);
+      label=canonicalSupportName(namedSupport,concert); supportNames.push(label);
     }
     const n = normalize(label);
     // Venue hospitality/opening rows are not performers. In particular, a café
@@ -402,7 +409,7 @@ export function parseSchedule(html, concert, url, kind = "official", checkedAt =
   if (dbstudio && values.has("start")) values.get("start").unassigned = true;
   // An unknown support does not identify when the headliner starts.
   if (unknownSupport && values.has("start")) values.get("start").unassigned = true;
-  return { source, noSupport, fullTimetable, mainName, values: Object.fromEntries(values), supportNames: [...new Set(supportNames)], conflicts: [...conflicts] };
+  return { source, noSupport, fullTimetable, mainName, values: Object.fromEntries(values), supportNames: [...new Map(supportNames.flatMap(splitSupportLabel).map(name=>[billingKey(canonicalSupportName(name,concert)),canonicalSupportName(name,concert)])).values()], conflicts: [...conflicts] };
 }
 
 export function mergeSchedule(concert, results, now, phase) {
@@ -411,8 +418,8 @@ export function mergeSchedule(concert, results, now, phase) {
   // Successful sources replace their own old fields, including removed/unconfirmed times.
   // A failed fetch retains its last evidence. A secondary source cannot replace official evidence.
   const fields = [old.doors, old.start, old.main, old.end, ...(old.support || [])].filter(f => f?.time && f.derivedFrom !== "programme-start" && f.sourceUrl && !byURL.has(f.sourceUrl));
-  const candidates = fields.map(f => ({ key: f === old.doors ? "doors" : f === old.start ? "start" : f === old.main ? "main" : f === old.end ? "end" : `support:${normalize(supportName(f.name))}`, f }));
-  for (const r of results) for (const [key,f] of Object.entries(r.values)) candidates.push({key:key.startsWith("support:") ? `support:${normalize(supportName(f.name))}` : key,f});
+  const candidates = fields.filter(f=>!old.support?.includes(f) || splitSupportLabel(f.name).length===1).map(f => ({ key: f === old.doors ? "doors" : f === old.start ? "start" : f === old.main ? "main" : f === old.end ? "end" : `support:${normalize(canonicalSupportName(f.name,concert))}`, f }));
+  for (const r of results) for (const [key,f] of Object.entries(r.values)) if (!key.startsWith("support:") || splitSupportLabel(f.name).length===1) candidates.push({key:key.startsWith("support:") ? `support:${normalize(canonicalSupportName(f.name,concert))}` : key,f});
   const selected = new Map(), disputed = new Map();
   for (const {key,f} of candidates) {
     const prior = selected.get(key);
@@ -436,7 +443,7 @@ export function mergeSchedule(concert, results, now, phase) {
     ...(old.support || []).map(f=>f.name),
     ...results.flatMap(r=>r.supportNames),
     ...[...selected].filter(([k])=>k.startsWith("support:")).map(([,f])=>f.name)
-  ].map(name => [normalize(name), supportName(name)])).values()];
+  ].flatMap(splitSupportLabel).map(name => { const canonical=canonicalSupportName(name,concert); return [normalize(canonical),canonical]; })).values()];
   // A venue's own full running order outranks an older aggregator lineup:
   // acts it doesn't list (cancelled, replaced) are not shown as "TBA".
   const fullTimetable = results.some(r => r.source.kind === "official" && r.fullTimetable);
@@ -463,7 +470,7 @@ export function mergeSchedule(concert, results, now, phase) {
   const target = s.support.length === 1 ? s.support[0]
     : s.support.length === 0 ? s.main : null;
   const targetKey = target === s.main ? "main"
-    : target ? `support:${normalize(supportName(target.name))}` : null;
+    : target ? `support:${normalize(canonicalSupportName(target.name,concert))}` : null;
   const conflicted = targetKey && (disputed.has(targetKey)
     || results.some(r => (r.conflicts || []).includes(targetKey)));
 
