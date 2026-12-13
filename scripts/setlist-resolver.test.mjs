@@ -253,3 +253,55 @@ test('fetch job preserves similar-show provenance on API failure',async()=>{
   assert.equal(r.matchType,'similar-show');
   assert.ok(r.lastError);
 });
+
+// Incomplete exact setlists (only a few songs noted for the night).
+const FULL=['One','Two','Three','Four','Five','Six','Seven'];
+test('a partial exact setlist is replaced by a fuller same-tour setlist, keeping the partial',async()=>{
+  const r=await resolveSetlist(c,'MONO',
+    api(item('exact','10-10-2026',['One','Two']),[item('other','08-10-2026',FULL)]),now);
+  assert.equal(r.matchType,'tour-reference');
+  assert.equal(r.setlistFmId,'other');
+  assert.equal(r.songCount,7);
+  assert.deepEqual(r.exactPartial.sets.flatMap(s=>s.songs),['One','Two']);
+  assert.equal(r.exactPartial.songCount,2);
+  assert.equal(r.exactPartial.setlistFmId,'exact');
+});
+
+test('a complete reference wins over a closer partial one',async()=>{
+  const r=await resolveSetlist(c,'MONO',api(item('exact','10-10-2026',['One']),
+    [item('close','09-10-2026',['One','Two','Three']),item('farther','05-10-2026',FULL)]),now);
+  assert.equal(r.setlistFmId,'farther');
+});
+
+test('without a fuller reference, the partial exact setlist stays',async()=>{
+  const r=await resolveSetlist(c,'MONO',
+    api(item('exact','10-10-2026',['One','Two']),[item('other','08-10-2026',['One'])]),now);
+  assert.equal(r.matchType,'exact');
+  assert.equal(r.exactPartial,undefined);
+});
+
+test('a complete exact setlist never looks for references',async()=>{
+  const urls=[];
+  const get=api(item('exact','10-10-2026',FULL.slice(0,5)),[item('other','08-10-2026',FULL)]);
+  const r=await resolveSetlist(c,'MONO',async u=>{urls.push(u);return get(u);},now);
+  assert.equal(r.matchType,'exact');
+  assert.ok(urls.every(u=>!new URL(u).searchParams.has('tourName')));
+});
+
+test('partial exact results are re-checked; complete ones are final',()=>{
+  const previous={matchingVersion:5,targetIdentity:targetIdentity(c,'MONO'),matchType:'exact',
+    sets:[{songs:['One','Two']}],songCount:2,lastExactCheckAt:'2026-10-01T12:00Z'};
+  assert.ok(shouldCheckSetlist(previous,c,'MONO',now));
+  assert.equal(shouldCheckSetlist({...previous,lastExactCheckAt:'2026-10-16T11:00Z'},c,'MONO',now),false);
+  assert.equal(shouldCheckSetlist({...previous,songCount:12},c,'MONO',now),false);
+});
+
+test('the sheet says the night was only partly noted and lists those songs',async()=>{
+  const r=await resolveSetlist(c,'MONO',
+    api(item('exact','10-10-2026',['One','Two']),[item('other','08-10-2026',FULL)]),now);
+  const html=render(r);
+  assert.match(html,/Fuller setlist · your night has only 2 songs noted/);
+  assert.match(html,/Noted for your night: One, Two\./);
+  assert.match(html,/≈ Likely setlist/);
+  assert.doesNotMatch(html,/What MONO played/);
+});
