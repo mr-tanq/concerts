@@ -99,6 +99,12 @@
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 
+        <!-- Concert Day is independent of playback and persists across reboot. -->
+        <service
+            android:name=".android.ConcertDayJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <service
             android:name=".android.PlaybackRelayForegroundService"
             android:exported="false"

@@ -2,6 +2,7 @@ package com.listeningmirror.companion.logic
 
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZonedDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -28,8 +29,8 @@ class ConcertReminderTests {
     private val day = LocalDate.parse("2026-12-02")
 
     @Test
-    fun remindsOnTheDayFromNineWithDoorsHeadlinerAndRoom() {
-        val due = ConcertReminder.due(listOf(terror), day, LocalTime.of(9, 5), emptySet())
+    fun remindsOnTheDayFromFifteenWithDoorsHeadlinerAndRoom() {
+        val due = ConcertReminder.due(listOf(terror), day, LocalTime.of(15, 5), emptySet())
         assertEquals(1, due.size)
         assertEquals("Terror tonight", due[0].title)
         assertEquals("Doors 18:30 · Terror 21:40 · Patronaat, Haarlem", due[0].text)
@@ -40,17 +41,17 @@ class ConcertReminderTests {
     }
 
     @Test
-    fun nothingBeforeNineNothingTwiceNothingOnOtherDays() {
-        assertTrue(ConcertReminder.due(listOf(terror), day, LocalTime.of(8, 59), emptySet()).isEmpty())
-        val first = ConcertReminder.due(listOf(terror), day, LocalTime.of(10, 0), emptySet())
-        assertTrue(ConcertReminder.due(listOf(terror), day, LocalTime.of(11, 0), setOf(first[0].key)).isEmpty())
-        assertTrue(ConcertReminder.due(listOf(terror), day.minusDays(1), LocalTime.NOON, emptySet()).isEmpty())
+    fun nothingBeforeFifteenNothingTwiceNothingOnOtherDays() {
+        assertTrue(ConcertReminder.due(listOf(terror), day, LocalTime.of(14, 59), emptySet()).isEmpty())
+        val first = ConcertReminder.due(listOf(terror), day, LocalTime.of(15, 0), emptySet())
+        assertTrue(ConcertReminder.due(listOf(terror), day, LocalTime.of(16, 0), setOf(first[0].key)).isEmpty())
+        assertTrue(ConcertReminder.due(listOf(terror), day.minusDays(1), LocalTime.of(15, 0), emptySet()).isEmpty())
     }
 
     @Test
     fun onlyConcertsWithATicket() {
         val maybe = terror.copy(ticketBought = false)
-        assertTrue(ConcertReminder.due(listOf(maybe), day, LocalTime.NOON, emptySet()).isEmpty())
+        assertTrue(ConcertReminder.due(listOf(maybe), day, LocalTime.of(15, 0), emptySet()).isEmpty())
     }
 
     @Test
@@ -63,11 +64,11 @@ class ConcertReminderTests {
         assertFalse(ConcertReminder.isOn(fest, LocalDate.parse("2027-06-23")))
         assertTrue(ConcertReminder.isOn(fest, LocalDate.parse("2027-06-25")))
         val keys = listOf("2027-06-24", "2027-06-25").map {
-            ConcertReminder.due(listOf(fest), LocalDate.parse(it), LocalTime.NOON, emptySet()).single().key
+            ConcertReminder.due(listOf(fest), LocalDate.parse(it), LocalTime.of(15, 0), emptySet()).single().key
         }
         assertEquals(2, keys.toSet().size)
         assertEquals("Jera On Air today",
-            ConcertReminder.due(listOf(fest), LocalDate.parse("2027-06-24"), LocalTime.NOON, emptySet()).single().title)
+            ConcertReminder.due(listOf(fest), LocalDate.parse("2027-06-24"), LocalTime.of(15, 0), emptySet()).single().title)
     }
 
     @Test
@@ -78,5 +79,17 @@ class ConcertReminderTests {
         assertEquals("Patronaat, Haarlem", r.text)
         assertEquals("TBA    Terror\nPatronaat, Haarlem", r.details)
         assertEquals("09:30", ConcertReminder.clock("9.30"))
+    }
+    @Test
+    fun schedulingUsesAmsterdamWallClockAndRecoversAfterDst() {
+        val before = ZonedDateTime.parse("2027-03-27T14:59:00+01:00[Europe/Amsterdam]")
+        assertEquals("2027-03-27T15:00+01:00[Europe/Amsterdam]", ConcertReminder.nextCheck(before).toString())
+        val after = before.plusMinutes(2)
+        assertEquals("2027-03-28T15:00+02:00[Europe/Amsterdam]", ConcertReminder.nextCheck(after).toString())
+        assertEquals(after, ConcertReminder.nextCheck(after, initial = true))
+        assertEquals(after.plusMinutes(30), ConcertReminder.nextCheck(after, retry = true))
+        val late = ZonedDateTime.parse("2027-03-27T22:45:00+01:00[Europe/Amsterdam]")
+        assertEquals("2027-03-28T15:00+02:00[Europe/Amsterdam]", ConcertReminder.nextCheck(late, retry = true).toString())
+        assertTrue(ConcertReminder.due(listOf(terror), day, LocalTime.of(23, 0), emptySet()).isEmpty())
     }
 }

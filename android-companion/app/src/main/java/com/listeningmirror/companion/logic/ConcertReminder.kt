@@ -2,6 +2,8 @@ package com.listeningmirror.companion.logic
 
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZonedDateTime
+import java.time.ZoneId
 
 /**
  * Concert-day reminders: which of your concerts happen today, and what the
@@ -44,7 +46,22 @@ data class Reminder(
 object ConcertReminder {
 
     /** Reminders go out from this time of day (local), not at midnight. */
-    val SEND_FROM: LocalTime = LocalTime.of(9, 0)
+    val SEND_FROM: LocalTime = LocalTime.of(15, 0)
+    val ZONE: ZoneId = ZoneId.of("Europe/Amsterdam")
+    val STOP_FROM: LocalTime = LocalTime.of(23, 0)
+
+    /** Daily wall-clock target, DST-safe. Retry only within today's window. */
+    fun nextCheck(now: ZonedDateTime, retry: Boolean = false, initial: Boolean = false): ZonedDateTime {
+        val local = now.withZoneSameInstant(ZONE)
+        val day = local.toLocalDate()
+        val target = day.atTime(SEND_FROM).atZone(ZONE)
+        val cutoff = day.atTime(STOP_FROM).atZone(ZONE)
+        if (local.isBefore(target)) return target
+        if (initial && local.isBefore(cutoff)) return local
+        val later = local.plusMinutes(30)
+        if (retry && later.isBefore(cutoff)) return later
+        return day.plusDays(1).atTime(SEND_FROM).atZone(ZONE)
+    }
 
     private val NO_SUPPORT = Regex(
         "^(geen(?: voorprogramma| support(?: act)?)?|no support(?: act)?|none)$",
@@ -59,7 +76,7 @@ object ConcertReminder {
         now: LocalTime,
         alreadySent: Set<String>,
     ): List<Reminder> {
-        if (now.isBefore(SEND_FROM)) return emptyList()
+        if (now.isBefore(SEND_FROM) || !now.isBefore(STOP_FROM)) return emptyList()
         return concerts
             .filter { it.ticketBought && isOn(it, today) }
             .sortedBy { startClock(it) ?: "99:99" }

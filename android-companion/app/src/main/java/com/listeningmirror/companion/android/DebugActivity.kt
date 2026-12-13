@@ -101,8 +101,8 @@ class DebugActivity : AppCompatActivity() {
 
         column.addView(heading("CONCERT DAY"))
         column.addView(body(
-            "On the day of a concert you have a ticket for, a reminder comes at 09:00 " +
-                "with doors, set times and the room. Runs while playback detection is active."
+            "On the day of a concert you have a ticket for, a reminder is scheduled for 15:00 (Amsterdam time) " +
+                "with doors, set times and the room. Works independently of playback. Android may delay delivery."
         ))
         val reminderStatus = body("")
         column.addView(Button(this).apply {
@@ -134,6 +134,7 @@ class DebugActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        ConcertDayJobService.ensureScheduled(this)
         // Re-checked on every resume specifically so returning from the
         // system settings screen immediately reflects a fresh grant,
         // without needing the app to be restarted.
