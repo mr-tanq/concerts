@@ -270,15 +270,74 @@
         "identity": "[\"Árstíðir\",\"2026-12-16\",\"TivoliVredenburg\",\"Utrecht\",\"NL\"]",
         "ticketUrl": "https://www.podiuminfo.nl/ticket/130147/cd/Arstidir/TivoliVredenburg/",
         "ticketLink": "intermediary",
-        "checkedAt": "2026-11-27T05:35:44.367Z",
+        "checkedAt": "2026-12-13T00:22:11.664Z",
         "intermediary": {
           "provider": "podiuminfo",
           "url": "https://www.podiuminfo.nl/ticket/130147/cd/Arstidir/TivoliVredenburg/",
           "traversed": false,
           "reason": "robots-disallowed (Disallow: /ticket/*)"
         },
-        "status": "unresolved",
-        "reason": "No official event page found"
+        "status": "resolved",
+        "method": "venue-event-page",
+        "provider": "tivolivredenburg-tickets",
+        "seller": "TivoliVredenburg",
+        "purchaseUrl": "https://ticket.tivolivredenburg.nl/nl/buyingflow/tickets/54655/114803",
+        "eventPageUrl": "https://www.tivolivredenburg.nl/agenda/22804567/arstidir-16-12-2026",
+        "buttonState": null,
+        "buttonPriceCents": null,
+        "evidence": "Linked from the verified tivolivredenburg.nl event page"
+      },
+      "providerChecks": {
+        "https://www.tivolivredenburg.nl/agenda/22804567/arstidir-16-12-2026": {
+          "attemptedAt": "2026-12-13T00:22:11.660Z",
+          "status": "verified",
+          "offers": [
+            {
+              "seller": "tivolivredenburg.nl",
+              "category": "Category not stated",
+              "sourceUrl": "https://www.tivolivredenburg.nl/agenda/22804567/arstidir-16-12-2026",
+              "purchaseUrl": "https://ticket.tivolivredenburg.nl/nl/buyingflow/tickets/54655/114803",
+              "provider": "venue-jsonld",
+              "offerKey": null,
+              "verifiedAt": "2026-12-13T00:22:14.148Z",
+              "evidence": "Official event page · structured offer data",
+              "quantity": 1,
+              "availability": "available",
+              "currency": "EUR",
+              "faceCents": null,
+              "baseCents": null,
+              "feesCents": null,
+              "finalCents": null,
+              "listedCents": 2600,
+              "feeInclusive": false,
+              "resaleEventId": null,
+              "resaleTypeId": null,
+              "equivalenceEvidence": null
+            }
+          ]
+        }
+      },
+      "history": [
+        {
+          "at": "2026-12-13T00:22:14.148Z",
+          "seller": "tivolivredenburg.nl",
+          "category": "Category not stated",
+          "currency": "EUR",
+          "listedCents": 2600,
+          "baseCents": null,
+          "feesCents": null,
+          "finalCents": null,
+          "feeInclusive": false,
+          "serviceFeesIncluded": false,
+          "availability": "available",
+          "sourceUrl": "https://www.tivolivredenburg.nl/agenda/22804567/arstidir-16-12-2026"
+        }
+      ],
+      "lastCheck": {
+        "identity": "[\"Árstíðir\",\"2026-12-16\",\"TivoliVredenburg\",\"Utrecht\",\"NL\"]",
+        "requestId": "5f6faa77-5f90-4679-910a-41f841af3d2c",
+        "lastAttemptAt": "2026-12-13T00:22:11.660Z",
+        "status": "verified"
       }
     },
     "planned-tindersticks-tivolivredenburg-2027-04-21": {
@@ -3755,9 +3814,6 @@
       }
     }
   },
-  "providerBackoff": {
-    "tivolivredenburg.nl": 1795760840869,
-    "ticketmaster.nl": 1795760876347
-  },
-  "updatedAt": "2026-12-03T19:32:20.970Z"
+  "providerBackoff": {},
+  "updatedAt": "2026-12-13T00:22:14.172Z"
 }
