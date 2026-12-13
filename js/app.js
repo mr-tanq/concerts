@@ -7,6 +7,7 @@ import {usableConcertImage} from "./concert-image-quality.js?v=source-logo-20261
 import { mountWarmupSetlist } from "./warmup-setlists.js?v=play-20261211";
 import { removeArchiveRecord, mountArchiveRemoval } from "./archive-remove.js?v=archive-remove-20261025";
 import { mutateJSONFiles } from "./github-transaction.js?v=atomic-concerts-20261016";
+import { isTributeBilling, normalizeSupportNames } from "./artist-lineup.js";
 import { bundledArtistPhoto, mountSupportDiscovery } from "./concert-discovery.js?v=support-all-20261213";
 import { shareConcertImage } from "./concert-share.js?v=share-photos-20261028";
 import { mountTicketSwap } from "./concert-ticketswap.js?v=premium-ticket-intelligence";
@@ -527,7 +528,7 @@ function filterStaleRecommendations(concerts, historyData) {
   const planned = new Set(historyData?.plannedIds || []);
   const recent = new Set(Object.keys(loadRecentlyHandled()));
   const today=dutchToday();
-  return concerts.filter(c=>(c.endDate||c.date)>=today&&!recent.has(c.id)&&!planned.has(c.id)
+  return concerts.filter(c=>!isTributeBilling(c)&&(c.endDate||c.date)>=today&&!recent.has(c.id)&&!planned.has(c.id)
     &&(!dismissed.has(c.id)||canShowFestivalRevisit(c,historyData)));
 }
 
@@ -1498,6 +1499,7 @@ function openSheet(c) {
             ${planned ? `<br>${workDayBadge(c)}` : ""}
           </div>
           <p class="lede sheet-memory-line">${planned ? countdownWord(c.date) : timesSeenStatement(c)}</p>
+          ${planned && isTributeBilling(c) ? `<p class="footnote" role="note">Tribute billing — original artist not confirmed. Check the event before booking.</p>` : ""}
         </div>
 
         ${!planned && room && room !== venueKey({ venue: c.venue }) ? `<dl class="facts">
@@ -2408,13 +2410,13 @@ async function saveConcertPractical(c,changes) {
 }
 
 function upcomingHero(c, withSchedule = false) {
-  const support = (c.supportingArtists || []).filter(Boolean);
+  const support = c.isFestival ? (c.supportingArtists || []).filter(Boolean) : normalizeSupportNames(c.supportingArtists,c);
   const node = el(`
     <div class="upcoming-hero${withSchedule ? " has-schedule" : ""}">
       <div class="upcoming-photo"></div>
       <div class="countdown">${withSchedule && c.date < dutchToday() ? "Tonight" : countdownWord(c.date)}</div>
       <h3 class="entry-artist">${esc(displayPlannedArtist(c.artist, c))}${ticketMark(c)}</h3>
-      ${support.length ? `<div class="entry-with">with ${esc(support.slice(0, 3).join(", "))}</div>` : ""}
+      ${isTributeBilling(c) ? `<div class="entry-with" role="note">Tribute billing — original artist not confirmed. Check the event before booking.</div>` : support.length ? `<div class="entry-with">with ${esc(support.slice(0, 3).join(", "))}</div>` : ""}
       <div class="entry-place"><span class="event-venue">${esc(c.venue)} · ${esc(c.city)}</span><span class="event-date">${fullDate(c.date)}</span></div>
       <div>${workDayBadge(c)}</div>
       ${withSchedule ? `<div class="schedule-host" data-concert-id="${esc(c.id)}"></div><div class="practical-host"></div>` : ""}
