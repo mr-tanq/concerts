@@ -50,8 +50,9 @@ export function normalizeSupportNames(names,concert) {
 // unrelated real performers. Never delete or rewrite a user's saved plans.
 export function isTributeBilling(c) {
   if(c?.isFestival)return false;
-  const labels=[c?.artist,c?.eventName,...(c?.lineup || []),...(c?.supportingArtists || [])];
-  return labels.some(raw=>{
+  const labels=[c?.artist,c?.eventName,c?.lineup?.[0]];
+  const marker=[...(c?.lineup || []).slice(1),...(c?.supportingArtists || [])].some(n=>billingKey(n)==='band undercoversessie');
+  return marker || labels.some(raw=>{
     const k=billingKey(raw);
     return /(?:^|\s)undercoversessie$/.test(k)
       || /(?:^|\s)(?:a tribute to|tribute to|ode aan)\s+\S/.test(k);
