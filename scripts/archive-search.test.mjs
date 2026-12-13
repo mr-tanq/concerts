@@ -71,6 +71,9 @@ test('empty queries restore everything without changing the archive',()=>{
 
 const app=await readFile(new URL('../js/app.js',import.meta.url),'utf8');
 const code=app.slice(
+  app.indexOf('const ARCHIVE_LAYOUTS = ['),
+  app.indexOf('let archiveLayout = ')
+)+app.slice(
   app.indexOf('function renderExplore()'),
   app.indexOf('function archiveEntry(')
 );
@@ -84,7 +87,9 @@ function setup() {
       html,children:[],events:{},
       appendChild(child){this.children.push(child);},
       addEventListener(name,fn){this.events[name]=fn;},
-      querySelector(){return this.modes;}
+      querySelector(){return this.modes;},
+      querySelectorAll(){return [];},
+      setAttribute(){}
     };
     Object.defineProperty(node,'innerHTML',{
       set(value){this.html=value;this.children=[];}
