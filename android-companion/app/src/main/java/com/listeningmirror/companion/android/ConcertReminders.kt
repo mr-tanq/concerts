@@ -122,7 +122,7 @@ object ConcertReminders {
 
     /** planned.json → the fields a reminder needs. Unknown shapes are skipped. */
     fun parse(text: String): List<ReminderConcert> {
-        val list = JSONObject(text).optJSONArray("concerts") ?: return emptyList()
+        val list = JSONObject(text).optJSONArray("concerts") ?: throw IllegalArgumentException("Invalid concert feed")
         val out = ArrayList<ReminderConcert>(list.length())
         for (i in 0 until list.length()) {
             val o = list.optJSONObject(i) ?: continue
