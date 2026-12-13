@@ -78,6 +78,8 @@ history code stays separate from the relay.
 
 ## 3. Install safety (G6)
 
+**Current upgrade path:** see [Permanent Companion APK signing](../COMPANION_SIGNING.md). Once the owner provisions the key, all main builds use the pinned certificate. The historical instructions below describe the previous ephemeral debug signing workflow and are retained as history; do not follow the uninstall guidance without the new migration checks.
+
 Neither APK has a signing configuration in this repository. Each CI run
 therefore signs both APKs with that runner's own throwaway debug key. Android
 refuses to update an app with an APK signed by a different key.
