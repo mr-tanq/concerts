@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Display&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Instrument+Serif:ital@0;1&family=EB+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=Noto+Serif+Display:ital,wght@0,400;0,600;1,400&family=GFS+Didot&family=Big+Shoulders+Display:wght@600;700;800&family=Fira+Sans+Extra+Condensed:wght@600;700;800&family=Roboto+Condensed:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" />
 
-  <link rel="stylesheet" href="../../css/ink-strata.css?v=ink-strata-20261213" />
+  <link rel="stylesheet" href="../../css/ink-strata.css?v=ink-strata-art-20261213" />
 
   <style>
     /* Page chrome for this reference only (g- prefix). */
@@ -81,6 +81,7 @@
     .g-motion button.is-on .dot { transform: translateX(26px); }
     .g-motion button.is-on.slow .dot { transition-duration: var(--t-slow); }
     .g-motion button.is-on.fast .dot { transition-duration: var(--t-fast); }
+    .g-depth .ix-art__layer { translate: 0 calc(var(--t, 0) * var(--drift, 0px)); }
     .g-footer { padding-top: var(--s-6); border-top: 1px solid var(--hair); }
   </style>
 </head>
@@ -98,7 +99,7 @@
         <h1 class="ix-title ix-title--hero">Ink &amp; Strata</h1>
         <p class="ix-subtitle">Charcoal · Ivory Ink · Ice Blue</p>
       </div>
-      <p class="g-note">A design reference, not the app. Artist, venue and date names come from your real archive. Anything that only <em>looks</em> like data (counts, reasons, lyrics, progress) is invented to show the layout and is marked <span class="g-sample">sample</span> once per block. Engraved artwork here is a procedural stand-in until the real plates arrive.</p>
+      <p class="g-note">A design reference, not the app. Artist, venue and date names come from your real archive. Anything that only <em>looks</em> like data (counts, reasons, lyrics, progress) is invented to show the layout and is marked <span class="g-sample">sample</span> once per block. The engraved plates are the real artwork from Asset Pack 01. The strata in the Story panel and under Textures are still drawn from code, on purpose: in the app they will be drawn from your listening data.</p>
     </header>
 
     <nav class="g-controls" aria-label="Compare options">
@@ -219,8 +220,8 @@
       <h2><span class="g-num">04 · Editorial</span>Layouts</h2>
       <p class="g-note">Today reads like the front page of one day. Text is real HTML set over the artwork, never baked into it, so it stays sharp, translatable and readable by screen readers.</p>
 
-      <article class="ix-plate ix-plate--tall" style="background: var(--charcoal-0); gap: var(--s-4)">
-        <div class="ix-plate__art"><svg data-ridges="7" data-seed="13" data-sun="1" viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></div>
+      <article class="ix-plate ix-plate--tall" style="background: var(--charcoal-0); gap: var(--s-4); min-height: 440px">
+        <div class="ix-plate__art ix-art ix-art--behind ix-art--parallax" aria-hidden="true"><span class="ix-art__layer ix-art__layer--accent ix-l-sky"></span><span class="ix-art__layer ix-art__layer--occlusion ix-l-occ-far"></span><span class="ix-art__layer ix-art__layer--ink ix-l-far"></span><span class="ix-art__layer ix-art__layer--occlusion ix-l-occ-mid"></span><span class="ix-art__layer ix-art__layer--ink ix-l-mid"></span><span class="ix-art__layer ix-art__layer--occlusion ix-l-occ-fg"></span><span class="ix-art__layer ix-art__layer--ink ix-l-fg"></span><span class="ix-art__layer ix-art__layer--accent ix-l-accent"></span></div>
         <div class="ix-masthead">
           <svg class="ix-icon" aria-hidden="true"><use href="../../assets/ink/icons.svg#ix-mark"/></svg>
           <span class="ix-masthead__name">Listening Mirror</span>
@@ -230,10 +231,7 @@
           <span class="ix-edition__date">Sunday, 13 December</span>
           <h3 class="ix-title" style="margin-top: 6px">Tonight</h3>
         </div>
-        <div style="margin-top:auto; display:grid; gap: var(--s-3)">
-          <p class="ix-lede">Hermanos Gutiérrez at Paradiso. Doors at seven.</p>
-          <span class="g-sample" style="justify-self:start">procedural placeholder art</span>
-        </div>
+        <p class="ix-lede" style="max-width: 15em">Hermanos Gutiérrez at Paradiso. Doors at seven.</p>
       </article>
 
       <div class="ix-spread">
@@ -262,7 +260,7 @@
 
       <span class="ix-label">Going</span>
       <a class="ix-ticket" href="#tickets" style="min-height: 168px">
-        <div class="ix-ticket__art"><svg data-ridges="4" data-seed="5" viewBox="0 0 300 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></div>
+        <div class="ix-ticket__art"><div class="ix-art ix-art--behind ix-art--header" style="--art-bg: var(--charcoal-1)" aria-hidden="true"><span class="ix-art__layer ix-art__layer--ink ix-h-mountain-ink"></span><span class="ix-art__layer ix-art__layer--accent ix-h-mountain-accent"></span></div></div>
         <div class="ix-ticket__main">
           <span class="ix-kicker">Tonight</span>
           <h3 class="ix-ticket__name">Hermanos Gutiérrez</h3>
@@ -292,7 +290,7 @@
             <li><svg class="ix-icon"><use href="../../assets/ink/icons.svg#ix-calendar"/></svg>Ρεπό εκείνη τη μέρα</li>
           </ul>
         </div>
-        <div class="ix-ticket__art"><svg data-ridges="3" data-seed="21" data-ink="#e7dcc6" viewBox="0 0 100 140" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></div>
+        <div class="ix-ticket__art" style="display:grid; place-items:center"><span class="ix-celestial ix-celestial--moon" style="--size: 60px; --layer-colour: var(--paper)" aria-hidden="true"></span></div>
         <span class="ix-badge">Deciding</span>
       </div>
 
@@ -332,8 +330,8 @@
         <div class="g-phone__screen" id="proto-screen">
           <div class="g-panel" data-panel="today">
             <div class="ix-masthead"><svg class="ix-icon" aria-hidden="true"><use href="../../assets/ink/icons.svg#ix-mark"/></svg><span class="ix-masthead__name">Today</span></div>
-            <div class="ix-plate" style="min-height: 210px; background: var(--charcoal-0); display:flex; flex-direction:column; justify-content:flex-end; gap: 6px">
-              <div class="ix-plate__art"><svg data-ridges="6" data-seed="2" data-sun="1" viewBox="0 0 300 210" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></div>
+            <div class="ix-plate" style="min-height: 280px; background: var(--charcoal-0); display:flex; flex-direction:column; justify-content:flex-start; gap: 6px">
+              <div class="ix-plate__art ix-art ix-art--behind" aria-hidden="true"><span class="ix-art__layer ix-art__layer--accent ix-l-sky"></span><span class="ix-art__layer ix-art__layer--occlusion ix-l-occ-far"></span><span class="ix-art__layer ix-art__layer--ink ix-l-far"></span><span class="ix-art__layer ix-art__layer--occlusion ix-l-occ-mid"></span><span class="ix-art__layer ix-art__layer--ink ix-l-mid"></span><span class="ix-art__layer ix-art__layer--occlusion ix-l-occ-fg"></span><span class="ix-art__layer ix-art__layer--ink ix-l-fg"></span><span class="ix-art__layer ix-art__layer--accent ix-l-accent"></span></div>
               <span class="ix-kicker">Tonight</span>
               <h3 class="ix-name" style="font-size: 34px">Hermanos Gutiérrez</h3>
               <span class="ix-meta" style="color: var(--ink-dim)">Paradiso · Doors 19:00</span>
@@ -404,9 +402,36 @@
       <div class="g-icons" id="icon-grid"></div>
     </section>
 
+    <section class="g-section" id="artwork">
+      <h2><span class="g-num">10 · Plates</span>Engraved artwork</h2>
+      <p class="g-note">Asset Pack 01. Each plate is a stack of greyscale masks painted with the palette: ivory ink, ice-blue accent, and silhouettes in the plate's own charcoal so near ground hides the lines behind it. Change the accent at the top and the moon changes with it. Album covers and photos are never treated this way.</p>
+
+      <span class="ix-label">Landscape · four layers</span>
+      <div class="ix-art ix-art--parallax g-depth" id="depth-plate" style="border-radius: var(--r-plate); border: 1px solid var(--hair)" aria-hidden="true"><span class="ix-art__layer ix-art__layer--accent ix-l-sky"></span><span class="ix-art__layer ix-art__layer--occlusion ix-l-occ-far"></span><span class="ix-art__layer ix-art__layer--ink ix-l-far"></span><span class="ix-art__layer ix-art__layer--occlusion ix-l-occ-mid"></span><span class="ix-art__layer ix-art__layer--ink ix-l-mid"></span><span class="ix-art__layer ix-art__layer--occlusion ix-l-occ-fg"></span><span class="ix-art__layer ix-art__layer--ink ix-l-fg"></span><span class="ix-art__layer ix-art__layer--accent ix-l-accent"></span></div>
+      <label class="g-note" style="display:grid; gap: 6px">Depth test: drag to move the layers apart (up to 24 px, the tested limit)
+        <input type="range" id="depth" min="0" max="100" value="0" style="accent-color: var(--accent); width: 100%" />
+      </label>
+      <p class="g-note">While you scroll, the far layers also lag the page a little, with no script. This needs a browser that supports scroll-driven animation; elsewhere, or with reduced motion on, the plate stays still.</p>
+
+      <span class="ix-label">Artist header · no photo <span class="g-sample">sample names</span></span>
+      <div class="ix-art ix-art--header" style="border-radius: var(--r-plate)"><span class="ix-art__layer ix-art__layer--ink ix-h-mountain-ink"></span><span class="ix-art__layer ix-art__layer--accent ix-h-mountain-accent"></span><div class="ix-art__caption"><span class="ix-kicker">Artist</span><h3 class="ix-name">Sólstafir</h3></div></div>
+      <div class="ix-art ix-art--header" style="border-radius: var(--r-plate)"><span class="ix-art__layer ix-art__layer--ink ix-h-ocean-ink"></span><span class="ix-art__layer ix-art__layer--accent ix-h-ocean-accent"></span><div class="ix-art__caption"><span class="ix-kicker">Artist</span><h3 class="ix-name">Árstíðir</h3></div></div>
+      <div class="ix-art ix-art--header" style="border-radius: var(--r-plate)"><span class="ix-art__layer ix-art__layer--ink ix-h-forest-ink"></span><span class="ix-art__layer ix-art__layer--accent ix-h-forest-accent"></span><div class="ix-art__caption"><span class="ix-kicker">Artist</span><h3 class="ix-name" lang="el">Χατ Τρικ</h3></div></div>
+
+      <span class="ix-label">Sun and moon</span>
+      <div class="g-row" style="justify-content: space-around">
+        <span class="ix-celestial ix-celestial--sun" style="--size: 140px" role="img" aria-label="Sun"></span>
+        <span class="ix-celestial ix-celestial--moon" style="--size: 140px" role="img" aria-label="Moon"></span>
+      </div>
+      <div class="g-row" style="justify-content: space-around">
+        <span class="ix-celestial ix-celestial--sun ix-celestial--ink" style="--size: 72px" role="img" aria-label="Sun in ink"></span>
+        <span class="ix-celestial ix-celestial--moon ix-celestial--ink" style="--size: 72px" role="img" aria-label="Moon in ink"></span>
+      </div>
+    </section>
+
     <section class="g-section" id="textures">
-      <h2><span class="g-num">10 · Surface</span>Textures</h2>
-      <p class="g-note">Grain and paper are tiny generated tiles (no image files, no live filters while scrolling). The strata are drawn from code here; the real engraved plates replace them.</p>
+      <h2><span class="g-num">11 · Surface</span>Textures</h2>
+      <p class="g-note">Grain and paper are tiny generated tiles (no image files, no live filters while scrolling). The strata below are drawn from code; in the app they come from your listening data, never from an image.</p>
       <div class="g-swatches">
         <div class="g-texture" style="background: var(--grain) repeat, var(--charcoal-1); color: var(--ink-faint)">Charcoal grain</div>
         <div class="g-texture" style="background: var(--paper-grain), var(--paper); color: var(--paper-dim)">Paper</div>
@@ -417,7 +442,7 @@
     </section>
 
     <section class="g-section" id="motion">
-      <h2><span class="g-num">11 · Motion</span>Motion</h2>
+      <h2><span class="g-num">12 · Motion</span>Motion</h2>
       <p class="g-note">Three durations, one easing curve that settles softly. Nothing loops, bounces or glows. Tap each.</p>
       <div class="g-motion">
         <button type="button" class="fast"><span class="dot"></span>Fast · 180 ms<br/>presses</button>
@@ -427,7 +452,7 @@
     </section>
 
     <footer class="g-footer">
-      <p class="g-note">Ink &amp; Strata · Phase 0 · PR 1. Loads only <code>css/ink-strata.css</code> and one icon sprite; the current app does not load either yet.</p>
+      <p class="g-note">Ink &amp; Strata · Phase 0 · PR 1–2. Loads only <code>css/ink-strata.css</code>, one icon sprite and the plates in <code>assets/ink/art/</code>; the current app loads none of them yet.</p>
     </footer>
   </div>
 
@@ -717,6 +742,10 @@
       svg.setAttribute("xmlns", NS);
     }
     document.querySelectorAll("svg[data-ridges]").forEach(drawRidges);
+
+    // Depth test for the landscape plate ---------------------------------------
+    const depth = document.getElementById("depth");
+    depth.addEventListener("input", () => document.getElementById("depth-plate").style.setProperty("--t", String(depth.value / 100)));
 
     // Restore choices -----------------------------------------------------------
     applySerif(store.get("ix_gallery_serif") || "caslon");
