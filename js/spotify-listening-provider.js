@@ -181,3 +181,7 @@ export async function spotifyNext() {
 export async function spotifyPrevious() {
   return spotifyFetch("/me/player/previous", { method: "POST" });
 }
+export async function spotifySeek(positionMs) {
+  const ms = Math.max(0, Math.round(Number(positionMs) || 0));
+  return spotifyFetch(`/me/player/seek?position_ms=${ms}`, { method: "PUT" });
+}

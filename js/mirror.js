@@ -22,8 +22,11 @@ import {
   beginSpotifyLogin, completeSpotifyLoginIfRedirected,
 } from "./spotify-auth.js";
 import {
-  spotifyPlayPause, spotifyNext, spotifyPrevious,
+  spotifyPlayPause, spotifyNext, spotifyPrevious, spotifySeek,
 } from "./spotify-listening-provider.js";
+import {
+  seekFraction, seekTargetMs, formatPlaybackTime, acceptPolledPosition, KEY_STEP_MS,
+} from "./mirror-seek.js";
 import {
   startListeningProvider, stopListeningProvider,
 } from "./listening-source-provider.js";
@@ -54,6 +57,9 @@ let syncedAtMs = 0;         // performance.now() when that update was captured
 // continuing to answer estimateProgressMs() after a track change.
 let hasReliablePosition = false;
 let isPlayingNow = false;
+let currentDurationMs = 0;   // the current track's length, when known
+let seekDragging = false;    // a finger is on the progress bar
+let pendingSeek = null;      // {targetMs, atMs} of the last seek, until confirmed
 let renderDeps = null; // { el, esc } injected from app.js
 
 export function initMirror(deps) {
@@ -182,6 +188,9 @@ function resetMirrorSession() {
   syncedAtMs = 0;
   hasReliablePosition = false;
   isPlayingNow = false;
+  currentDurationMs = 0;
+  seekDragging = false;
+  pendingSeek = null;
   missingPollStreak = 0;
 }
 
@@ -239,7 +248,10 @@ function startLyricClock(body) {
   stopLyricClock();
   lyricClockTimer = setInterval(() => {
     if (document.hidden || !isPlayingNow) return;
-    updateLyricLine(body, estimateProgressMs());
+    if (seekDragging) return; // the finger owns the bar and the lyric line
+    const ms = estimateProgressMs();
+    updateProgressBar(body, ms);
+    updateLyricLine(body, ms);
   }, LYRIC_TICK_MS);
 }
 
@@ -311,16 +323,26 @@ async function handleListeningState(body, state) {
   // numerically "valid-looking" syncedProgressMs is still sitting there
   // from a previous track, so that stale number can never quietly keep
   // answering estimateProgressMs() under a new track's identity.
-  if (isValidPlaybackNumber(state.positionMs)) {
+  const key = identityKeyFor(state);
+  if (key !== currentIdentityKey) { pendingSeek = null; seekDragging = false; }
+  const nowMs = performance.now();
+  const expectedMs = estimateProgressMs();
+  if (isValidPlaybackNumber(state.positionMs) && !seekDragging
+    && acceptPolledPosition({ polledMs: state.positionMs, expectedMs, pending: pendingSeek, nowMs })) {
     syncedProgressMs = state.positionMs;
     hasReliablePosition = true;
+    pendingSeek = null;
+  } else if (isValidPlaybackNumber(state.positionMs) && expectedMs != null) {
+    // A drag is in progress, or Spotify still reports the place before a
+    // seek: keep the local clock (re-anchored, so a pause/resume stays right).
+    syncedProgressMs = expectedMs;
   } else {
     hasReliablePosition = false;
   }
-  syncedAtMs = performance.now();
+  syncedAtMs = nowMs;
   isPlayingNow = state.isPlaying;
+  currentDurationMs = isValidPlaybackNumber(state.durationMs) && state.durationMs > 0 ? state.durationMs : 0;
 
-  const key = identityKeyFor(state);
   if (key !== currentIdentityKey) {
     currentIdentityKey = key;
     body.dataset.idle = "";
@@ -335,7 +357,10 @@ async function handleListeningState(body, state) {
           <span class="mirror-track-name">${esc(state.track)}</span>
           <span class="mirror-track-artist"> — ${esc(state.artist)}</span>
         </div>
-        <div class="mirror-progress"><div class="mirror-progress-fill" id="mirror-progress-fill"></div></div>
+        <div class="mirror-progress${state.controlsSupported ? " is-seekable" : ""}"${state.controlsSupported ? ' role="slider" tabindex="0" aria-label="Playback position" aria-valuemin="0"' : ""}>
+          <div class="mirror-progress-line"><div class="mirror-progress-fill" id="mirror-progress-fill"></div><div class="mirror-progress-thumb"></div></div>
+          <div class="mirror-progress-times" aria-hidden="true"><span data-t="pos"></span><span data-t="dur"></span></div>
+        </div>
         <div id="mirror-lyrics-more"></div>
         ${state.controlsSupported ? `
         <div class="mirror-controls">
@@ -348,7 +373,7 @@ async function handleListeningState(body, state) {
     `));
     if (state.artwork) setArt(body, state.artwork);
     else fillMissingArtwork(body, state, key);
-    if (state.controlsSupported) wireControls(body);
+    if (state.controlsSupported) { wireControls(body); wireSeek(body); }
 
     // The existing lyrics lookup has always searched on the primary
     // (first-credited) artist alone, not the joined display string —
@@ -373,15 +398,96 @@ async function handleListeningState(body, state) {
 
   renderSourceIcon(body.querySelector(".mirror-track"), state.source);
 
-  const fill = body.querySelector("#mirror-progress-fill");
-  if (fill && isValidPlaybackNumber(state.durationMs) && state.durationMs > 0 && isValidPlaybackNumber(state.positionMs)) {
-    fill.style.width = `${Math.min(100, (state.positionMs / state.durationMs) * 100)}%`;
-  }
+  if (!seekDragging) updateProgressBar(body, estimateProgressMs());
 
   const playBtn = body.querySelector('[data-a="playpause"]');
   if (playBtn && playBtn.dataset.pending !== "true") playBtn.textContent = state.isPlaying ? "Pause" : "Play";
 
-  updateLyricLine(body, state.positionMs);
+  updateLyricLine(body, estimateProgressMs());
+}
+
+function updateProgressBar(body, ms) {
+  const bar = body.querySelector(".mirror-progress");
+  const fill = bar?.querySelector("#mirror-progress-fill");
+  if (!fill || !(currentDurationMs > 0) || !Number.isFinite(ms)) return;
+  const pct = Math.min(100, Math.max(0, (ms / currentDurationMs) * 100));
+  fill.style.width = `${pct}%`;
+  bar.style.setProperty("--seek", `${pct}%`);
+  if (bar.classList.contains("is-seekable")) {
+    bar.setAttribute("aria-valuemax", String(Math.round(currentDurationMs / 1000)));
+    bar.setAttribute("aria-valuenow", String(Math.round(ms / 1000)));
+    bar.setAttribute("aria-valuetext", `${formatPlaybackTime(ms)} of ${formatPlaybackTime(currentDurationMs)}`);
+  }
+  const pos = bar.querySelector('[data-t="pos"]'), dur = bar.querySelector('[data-t="dur"]');
+  if (pos) pos.textContent = formatPlaybackTime(ms);
+  if (dur) dur.textContent = formatPlaybackTime(currentDurationMs);
+}
+
+// Drag (or tap) the bar to seek. The bar follows the finger at once; the
+// seek is sent once, on release, and the local clock jumps there right away.
+function wireSeek(body) {
+  const bar = body.querySelector(".mirror-progress.is-seekable");
+  const status = body.querySelector("#mirror-control-status");
+  if (!bar) return;
+  let previewMs = null;
+  const preview = (clientX) => {
+    if (!(currentDurationMs > 0)) return;
+    previewMs = seekTargetMs(seekFraction(clientX, bar.getBoundingClientRect()), currentDurationMs);
+    updateProgressBar(body, previewMs);
+    updateLyricLine(body, previewMs);
+  };
+  const commit = async (targetMs) => {
+    if (!(currentDurationMs > 0) || targetMs == null) return;
+    const before = { syncedProgressMs, syncedAtMs, hasReliablePosition };
+    syncedProgressMs = targetMs;
+    syncedAtMs = performance.now();
+    hasReliablePosition = true;
+    pendingSeek = { targetMs, atMs: syncedAtMs };
+    updateProgressBar(body, targetMs);
+    updateLyricLine(body, targetMs);
+    if (status) status.textContent = "";
+    let message = null;
+    try {
+      const res = await spotifySeek(targetMs);
+      if (res.status === 404) message = "No active Spotify device — open Spotify somewhere first.";
+      else if (res.status === 403) message = "Playback control needs Spotify Premium.";
+      else if (!res.ok && res.status !== 204) message = `Couldn't seek (HTTP ${res.status}).`;
+    } catch (err) { message = err.message; }
+    if (message) {
+      // Put the clock back where the music actually is.
+      ({ syncedProgressMs, syncedAtMs, hasReliablePosition } = before);
+      pendingSeek = null;
+      updateProgressBar(body, estimateProgressMs());
+      if (status) { status.textContent = message; status.className = "status bad"; }
+    }
+  };
+  bar.addEventListener("pointerdown", (e) => {
+    if (e.button > 0 || !(currentDurationMs > 0)) return;
+    seekDragging = true;
+    bar.classList.add("is-dragging");
+    bar.setPointerCapture?.(e.pointerId);
+    preview(e.clientX);
+    e.preventDefault();
+  });
+  bar.addEventListener("pointermove", (e) => { if (seekDragging) preview(e.clientX); });
+  const end = (e, send) => {
+    if (!seekDragging) return;
+    seekDragging = false;
+    bar.classList.remove("is-dragging");
+    bar.releasePointerCapture?.(e.pointerId);
+    if (send) commit(previewMs);
+    else updateProgressBar(body, estimateProgressMs());
+    previewMs = null;
+  };
+  bar.addEventListener("pointerup", (e) => end(e, true));
+  bar.addEventListener("pointercancel", (e) => end(e, false));
+  bar.addEventListener("keydown", (e) => {
+    const step = e.key === "ArrowRight" ? KEY_STEP_MS : e.key === "ArrowLeft" ? -KEY_STEP_MS : 0;
+    if (!step || !(currentDurationMs > 0)) return;
+    e.preventDefault();
+    const from = estimateProgressMs() ?? 0;
+    commit(seekTargetMs((from + step) / currentDurationMs, currentDurationMs));
+  });
 }
 
 function updateLyricLine(body, progressMs) {
