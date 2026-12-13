@@ -15,23 +15,12 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.time.LocalDate
-import java.time.ZoneId
 import java.time.ZonedDateTime
-import java.util.concurrent.Executors
-import java.util.concurrent.ScheduledExecutorService
-import java.util.concurrent.TimeUnit
 
 /**
- * Concert-day reminders, posted by the Companion because it is the one part
- * of Listening Mirror that is always running on the phone.
- *
- * Every 30 minutes (while the playback foreground service is up) it reads
- * the public Going list the web app publishes on GitHub Pages and, from
- * 09:00 Amsterdam time on the day, posts one notification per concert with
- * a ticket: "Terror tonight · Doors 18:30 · Terror 21:40 · Patronaat,
- * Haarlem", with the running order when expanded. Each reminder is posted
- * once per concert per day. The read uses ETag revalidation, so an
- * unchanged list costs a few hundred bytes.
+ * Concert-day reminders, checked by a persisted independent Android job.
+ * Only fresh or revalidated Going data is used. Each ticketed concert is
+ * notified once per day, from 15:00 Amsterdam time.
  *
  * The decisions (which concert, what text) live in logic/ConcertReminder.kt
  * and are unit-tested; this file only fetches, parses and posts.
@@ -44,50 +33,39 @@ object ConcertReminders {
     private const val CHANNEL_ID = "lm_concert_day"
     private const val PREFS = "lm_concert_reminders"
     private const val KEY_SENT = "sent"
-    private const val CHECK_EVERY_MINUTES = 30L
     private const val NOTIFICATION_BASE = 5200
-    private val ZONE: ZoneId = ZoneId.of("Europe/Amsterdam")
+    private val ZONE = ConcertReminder.ZONE
 
-    @Volatile private var executor: ScheduledExecutorService? = null
     @Volatile private var etag: String? = null
     @Volatile private var cached: List<ReminderConcert>? = null
 
-    /** Start the periodic check. Idempotent. */
+    /** True when today's check completed; false means try again later. */
     @Synchronized
-    fun start(context: Context) {
-        if (executor != null) return
-        val app = context.applicationContext
-        executor = Executors.newSingleThreadScheduledExecutor().also {
-            it.scheduleWithFixedDelay(
-                { try { check(app) } catch (_: Throwable) { /* never take the service down */ } },
-                1, CHECK_EVERY_MINUTES, TimeUnit.MINUTES,
-            )
-        }
-    }
-
-    @Synchronized
-    fun stop() {
-        executor?.shutdownNow()
-        executor = null
-    }
-
-    /** One check: post whatever is due today and hasn't been posted yet. */
-    fun check(context: Context) {
+    fun check(context: Context, shouldStop: () -> Boolean = { false }): Boolean {
         val now = ZonedDateTime.now(ZONE)
-        if (now.toLocalTime().isBefore(ConcertReminder.SEND_FROM)) return
+        if (now.toLocalTime().isBefore(ConcertReminder.SEND_FROM) ||
+            !now.toLocalTime().isBefore(ConcertReminder.STOP_FROM)) return true
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val sent = prefs.getStringSet(KEY_SENT, null)?.toSet() ?: emptySet()
-        val concerts = fetch() ?: return
-        val today = now.toLocalDate()
-        val due = ConcertReminder.due(concerts, today, now.toLocalTime(), sent)
-        if (due.isEmpty()) return
-        due.forEach { post(context, it, test = false) }
-        // Remember what was posted; forget anything older than a week.
-        val keep = (sent + due.map { it.key }).filter { key ->
+        val concerts = fetch() ?: return false
+        if (shouldStop()) return false
+        val current = ZonedDateTime.now(ZONE)
+        if (current.toLocalDate() != now.toLocalDate()) return true
+        val due = ConcertReminder.due(concerts, current.toLocalDate(), current.toLocalTime(), sent)
+        val keep = sent.filter { key ->
             val day = runCatching { LocalDate.parse(key.substringAfterLast('@')) }.getOrNull()
-            day != null && !day.isBefore(today.minusDays(7))
-        }.toSet()
-        prefs.edit().putStringSet(KEY_SENT, keep).apply()
+            day != null && !day.isBefore(current.toLocalDate().minusDays(7))
+        }.toMutableSet()
+        var success = true
+        for (reminder in due) {
+            if (shouldStop()) return false
+            if (post(context, reminder, test = false)) {
+                keep.add(reminder.key)
+                // Never mark an unsuccessfully posted reminder as delivered.
+                if (!prefs.edit().putStringSet(KEY_SENT, keep.toSet()).commit()) success = false
+            } else success = false
+        }
+        return success
     }
 
     /**
@@ -95,6 +73,7 @@ object ConcertReminders {
      * reminder for your next concert with a ticket will look like. Returns a
      * short status line. Call off the main thread.
      */
+    @Synchronized
     fun postTest(context: Context): String {
         val concerts = fetch() ?: return "Couldn't read your concerts. Check the connection and try again."
         val today = ZonedDateTime.now(ZONE).toLocalDate()
@@ -105,7 +84,7 @@ object ConcertReminders {
             ?: return "No upcoming concert with a ticket. Mark one with “I have a ticket” in the app."
         val reminder = ConcertReminder.build(next, LocalDate.parse(next.date))
         return if (post(context, reminder, test = true)) {
-            "Test sent: ${reminder.title} (on ${next.date} at 09:00 it comes by itself)."
+            "Test sent: ${reminder.title} (scheduled for ${next.date} from 15:00 Amsterdam time)."
         } else {
             "Notifications are off for the Companion. Allow them in Android settings."
         }
@@ -132,10 +111,10 @@ object ConcertReminders {
                         etag = conn.getHeaderField("ETag")
                     }
                 }
-                else -> cached
+                else -> null
             }
         } catch (_: Exception) {
-            cached
+            null
         } finally {
             conn?.disconnect()
         }
@@ -152,7 +131,7 @@ object ConcertReminders {
             val title = str(o, "festivalName") ?: str(o, "artist") ?: continue
             // Only a schedule checked for this date counts.
             val s = o.optJSONObject("schedule")?.takeIf { str(it, "date") == date }
-            val noSupport = s != null && !s.isNull("noSupport") && s.has("noSupport")
+            val noSupport = s?.opt("noSupport") == true || s?.optJSONObject("noSupport") != null
             val support = if (s == null || noSupport) emptyList() else {
                 val arr = s.optJSONArray("support")
                 (0 until (arr?.length() ?: 0)).mapNotNull { j -> act(arr?.optJSONObject(j), null) }
@@ -200,7 +179,8 @@ object ConcertReminders {
     /** Returns false when notifications are blocked for the app. */
     private fun post(context: Context, r: Reminder, test: Boolean): Boolean {
         val manager = ensureChannel(context) ?: return false
-        if (!manager.areNotificationsEnabled()) return false
+        if (!manager.areNotificationsEnabled() ||
+            manager.getNotificationChannel(CHANNEL_ID)?.importance == NotificationManager.IMPORTANCE_NONE) return false
         val open = PendingIntent.getActivity(
             context,
             r.concertId.hashCode(),
@@ -217,7 +197,7 @@ object ConcertReminders {
             .setCategory(Notification.CATEGORY_EVENT)
             .build()
         return try {
-            manager.notify(NOTIFICATION_BASE + (r.key.hashCode() and 0xFFF), notification)
+            manager.notify(if (test) "concert-test" else "concert-day:${r.key}", NOTIFICATION_BASE, notification)
             true
         } catch (_: SecurityException) {
             false
