@@ -1964,11 +1964,17 @@ function renderSetlist(host, c) {
       const source = result.sourceEvent || {};
       const place = [source.date, source.venue, source.city]
         .filter(Boolean).join(" · ");
+      // Your night is on setlist.fm, but with only a few songs noted.
+      const partial = result.exactPartial;
+      const partialSongs = partial?.sets?.flatMap((set) => set.songs || []).filter(Boolean) || [];
       wrap.appendChild(el(`<details class="whisper setlist-why">
-        <summary>${similar ? "≈ Similar show · nearby date" : "≈ Same tour · another show"}</summary>
-        <p>${esc(place)}<br>Tour: ${esc(source.tour || "")}</p>
-        <p>${similar ? "The tour for your concert is unconfirmed. This is a nearby show by the same artist." : "This is a reference, not the confirmed setlist for your concert."}
-        It will be replaced when the exact setlist is found.</p>
+        <summary>${partial ? `≈ Fuller setlist · your night has only ${esc(partial.songCount)} song${partial.songCount === 1 ? "" : "s"} noted`
+          : similar ? "≈ Similar show · nearby date" : "≈ Same tour · another show"}</summary>
+        <p>${esc(place)}${source.tour ? `<br>Tour: ${esc(source.tour)}` : ""}</p>
+        ${partial ? `<p>Noted for your night: ${partialSongs.map(esc).join(", ")}.</p>
+        <p>This fuller setlist is from ${similar ? "a nearby show" : "another show of the same tour"}; it will be replaced when the setlist of your night is complete.</p>`
+        : `<p>${similar ? "The tour for your concert is unconfirmed. This is a nearby show by the same artist." : "This is a reference, not the confirmed setlist for your concert."}
+        It will be replaced when the exact setlist is found.</p>`}
       </details>`));
     } else if (unverified) {
       wrap.appendChild(el(

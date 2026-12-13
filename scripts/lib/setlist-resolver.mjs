@@ -78,6 +78,12 @@ export function extractSets(item) {
   }).filter(set=>set.songs.length);
 }
 
+// A setlist with fewer songs than this is treated as incomplete (often only
+// the songs someone noted down). A fuller setlist of the same artist from the
+// same tour or a nearby date is then shown instead, clearly as a reference.
+export const MIN_COMPLETE_SONGS = 5;
+const complete = result => (result?.songCount || 0) >= MIN_COMPLETE_SONGS;
+
 function saved(c, artist, item, matchType, evidence) {
   const sets = extractSets(item);
   return {
@@ -152,14 +158,18 @@ export async function resolveSetlist(c, artist, get, now = Date.now()) {
       || String(a.id).localeCompare(String(b.id)));
 
     const playable=candidates.filter(item=>extractSets(item).length);
-    for (const candidate of (playable.length ? playable : candidates.slice(0,3))) {
+    let first=null;
+    // Closest playable show first; a complete one wins over a closer partial one.
+    for (const candidate of [...playable,...candidates.filter(i=>!playable.includes(i)).slice(0,3)]) {
       const full=await hydrate(candidate);
-      if (eligible(full) && extractSets(full).length)
-        return saved(c,artist,full,'similar-show',{
-          kind:'nearby-date',confirmed:false,maxDistanceDays:windowDays
-        });
+      if (!eligible(full) || !extractSets(full).length) continue;
+      const result=saved(c,artist,full,'similar-show',{
+        kind:'nearby-date',confirmed:false,maxDistanceDays:windowDays
+      });
+      if (complete(result)) return result;
+      first ||= result;
     }
-    return null;
+    return first;
   };
 
   const country=countryCode(c.countryCode) || countryCode(c.country);
@@ -189,9 +199,23 @@ export async function resolveSetlist(c, artist, get, now = Date.now()) {
     if (!selected || selected.id!==anchor.id)
       throw new Error('Event details changed identity');
     anchor=selected;
-    if (extractSets(anchor).length)
-      return saved(c,artist,anchor,'exact');
+    if (extractSets(anchor).length) {
+      const exact=saved(c,artist,anchor,'exact');
+      if (complete(exact)) return exact;
+      // Only a few songs were noted for this night: look for a fuller
+      // setlist of the same tour or a nearby date, and keep the partial one.
+      const fuller=await referenceFor(anchor);
+      if (fuller && fuller.songCount > exact.songCount)
+        return {...fuller, exactPartial:{
+          songCount:exact.songCount, sets:exact.sets,
+          sourceUrl:exact.sourceUrl, setlistFmId:exact.setlistFmId
+        }};
+      return exact;
+    }
   }
+  return referenceFor(anchor);
+
+  async function referenceFor(anchor) {
 
   const explicitTour = artistKey(artist) === artistKey(c.artist)
     ? c.tourName || c.tour?.name : null;
@@ -219,16 +243,21 @@ export async function resolveSetlist(c, artist, get, now = Date.now()) {
   const candidates = [...options.values()].sort((a,b)=>
     a.gap-b.gap || String(a.item.id).localeCompare(String(b.item.id)));
 
+  let first = null;
   for (const {item} of candidates.slice(0,3)) {
     const full = await hydrate(item), date = iso(full.eventDate);
     if (artistKey(full.artist?.name) !== artistKey(artist)
       || artistKey(full.tour?.name) !== artistKey(tour)
       || !date || date > today || distance(date,c.date) <= 0
       || distance(date,c.date) > 60 || !setlistURL(full.url)) continue;
-    if (extractSets(full).length)
-      return saved(c,artist,full,'tour-reference',evidence);
+    if (!extractSets(full).length) continue;
+    const result = saved(c,artist,full,'tour-reference',evidence);
+    if (complete(result)) return result;
+    first ||= result;
   }
-  return null;
+  // A known tour never falls back to shows outside it.
+  return first;
+  }
 }
 
 export function shouldCheckSetlist(previous, c, artist, now = Date.now()) {
@@ -238,7 +267,10 @@ export function shouldCheckSetlist(previous, c, artist, now = Date.now()) {
   const validVersion = previous.matchingVersion === 5
     || (previous.matchingVersion === 4 && previous.matchType === 'exact' && previous.sets?.length);
   if (previous.targetIdentity !== targetIdentity(c,artist) || !validVersion) return true;
-  if (previous.matchType === 'exact' && previous.sets?.length) return false;
+  // A complete exact setlist is final; a partial one is re-checked like a
+  // reference, until setlist.fm has more or a fuller reference is found.
+  if (previous.matchType === 'exact' && previous.sets?.length
+    && (previous.songCount ?? MIN_COMPLETE_SONGS) >= MIN_COMPLETE_SONGS) return false;
 
   const recent = now-Date.parse(c.date+'T12:00Z') < 30*86400000;
   const interval = ['tour-reference','similar-show'].includes(previous.matchType) || recent

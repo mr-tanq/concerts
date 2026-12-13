@@ -12,7 +12,8 @@ const item=(id,city='City',venue='Stage 1',country='NL')=>({
   id,url:`https://www.setlist.fm/setlist/${id}.html`,
   artist:{name:'Band'},eventDate:'10-10-2026',
   venue:{name:venue,city:{name:city,country:{code:country}}},
-  sets:{set:[{song:[{name:'Song'}]}]}
+  // A complete setlist (five songs), so no fuller reference is looked for.
+  sets:{set:[{song:['One','Two','Three','Four','Five'].map(name=>({name}))}]}
 });
 const now=Date.parse('2026-10-16');
 
