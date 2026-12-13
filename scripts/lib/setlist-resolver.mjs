@@ -130,7 +130,7 @@ export async function resolveSetlist(c, artist, get, now = Date.now()) {
   };
 
   const nearbyReference = async () => {
-    const windowDays=14;
+    const windowDays=30;
     const target=Date.parse(c.date+'T12:00Z');
     const years=[...new Set([-windowDays,windowDays].map(days=>
       new Date(target+days*86400000).getUTCFullYear()))];
