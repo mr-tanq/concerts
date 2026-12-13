@@ -1,11 +1,11 @@
 {
   "$schema": "Listening Mirror Setlists v3",
   "meta": {
-    "lastUpdated": "2026-12-12T19:12:40.735Z",
+    "lastUpdated": "2026-12-13T13:26:15.259Z",
     "checked": 278,
     "withSetlist": 209,
-    "references": 44,
-    "remaining": 0,
+    "references": 49,
+    "remaining": 15,
     "errors": 0,
     "stoppedReason": null
   },
@@ -26,7 +26,7 @@
           "songCount": 2,
           "sourceUrl": "https://www.setlist.fm/setlist/solstafir/2026/stage-1-haarlem-netherlands-1b4b1d5c.html",
           "setlistFmId": "1b4b1d5c",
-          "matchingVersion": 4,
+          "matchingVersion": 5,
           "matchType": "exact",
           "targetIdentity": "[\"Sólstafir\",\"2026-06-18\",\"Patronaat\",\"Haarlem\",\"Netherlands\"]",
           "tourEvidence": null,
@@ -38,9 +38,9 @@
             "country": "NL",
             "tour": ""
           },
-          "checkedAt": "2026-10-16T13:24:09.112Z",
-          "lastExactCheckAt": "2026-10-16T13:24:09.112Z",
-          "lastAttemptAt": "2026-10-16T13:24:09.112Z",
+          "checkedAt": "2026-12-13T13:26:15.259Z",
+          "lastExactCheckAt": "2026-12-13T13:26:15.259Z",
+          "lastAttemptAt": "2026-12-13T13:26:15.259Z",
           "lastError": null
         },
         "oranssi pazuzu": {
@@ -87,29 +87,53 @@
               "songs": [
                 "A Beacon From Darkened Skies",
                 "View From Nemeton",
+                "Sylvan Awakening",
                 "Hearken the End",
-                "Verses in Oath"
+                "Verses in Oath",
+                "Veil of Penitence",
+                "Drie Raven",
+                "...And We Shall Sing"
               ]
             }
           ],
-          "songCount": 4,
-          "sourceUrl": "https://www.setlist.fm/setlist/hulder/2026/stage-1-haarlem-netherlands-134b1d55.html",
-          "setlistFmId": "134b1d55",
-          "matchingVersion": 4,
-          "matchType": "exact",
+          "songCount": 8,
+          "sourceUrl": "https://www.setlist.fm/setlist/hulder/2026/marquee-dessel-belgium-434c1f53.html",
+          "setlistFmId": "434c1f53",
+          "matchingVersion": 5,
+          "matchType": "similar-show",
           "targetIdentity": "[\"Hulder\",\"2026-06-18\",\"Patronaat\",\"Haarlem\",\"Netherlands\"]",
-          "tourEvidence": null,
+          "tourEvidence": {
+            "kind": "nearby-date",
+            "confirmed": false,
+            "maxDistanceDays": 14
+          },
           "sourceEvent": {
             "artist": "Hulder",
-            "date": "2026-06-18",
-            "venue": "Stage 1",
-            "city": "Haarlem",
-            "country": "NL",
+            "date": "2026-06-19",
+            "venue": "Marquee",
+            "city": "Dessel",
+            "country": "BE",
             "tour": ""
           },
-          "checkedAt": "2026-10-16T13:24:09.112Z",
-          "lastExactCheckAt": "2026-10-16T13:24:09.112Z",
-          "lastAttemptAt": "2026-10-16T13:24:09.112Z",
+          "exactPartial": {
+            "songCount": 4,
+            "sets": [
+              {
+                "name": "Set",
+                "songs": [
+                  "A Beacon From Darkened Skies",
+                  "View From Nemeton",
+                  "Hearken the End",
+                  "Verses in Oath"
+                ]
+              }
+            ],
+            "sourceUrl": "https://www.setlist.fm/setlist/hulder/2026/stage-1-haarlem-netherlands-134b1d55.html",
+            "setlistFmId": "134b1d55"
+          },
+          "checkedAt": "2026-12-13T13:26:15.259Z",
+          "lastExactCheckAt": "2026-12-13T13:26:15.259Z",
+          "lastAttemptAt": "2026-12-13T13:26:15.259Z",
           "lastError": null
         }
       }
@@ -225,9 +249,9 @@
             "country": "NL",
             "tour": "Venceremos Tour 2026"
           },
-          "checkedAt": "2026-12-11T20:24:16.007Z",
-          "lastExactCheckAt": "2026-12-11T20:24:16.007Z",
-          "lastAttemptAt": "2026-12-11T20:24:16.007Z",
+          "checkedAt": "2026-12-13T13:26:15.259Z",
+          "lastExactCheckAt": "2026-12-13T13:26:15.259Z",
+          "lastAttemptAt": "2026-12-13T13:26:15.259Z",
           "lastError": null
         },
         "my diligence": {
@@ -266,9 +290,9 @@
             "country": "NL",
             "tour": ""
           },
-          "checkedAt": "2026-12-11T20:24:16.007Z",
-          "lastExactCheckAt": "2026-12-11T20:24:16.007Z",
-          "lastAttemptAt": "2026-12-11T20:24:16.007Z",
+          "checkedAt": "2026-12-13T13:26:15.259Z",
+          "lastExactCheckAt": "2026-12-13T13:26:15.259Z",
+          "lastAttemptAt": "2026-12-13T13:26:15.259Z",
           "lastError": null
         }
       }
@@ -434,7 +458,7 @@
           "songCount": 3,
           "sourceUrl": "https://www.setlist.fm/setlist/nightstalker/2026/burgerweeshuis-deventer-netherlands-7b48d26c.html",
           "setlistFmId": "7b48d26c",
-          "matchingVersion": 4,
+          "matchingVersion": 5,
           "matchType": "exact",
           "targetIdentity": "[\"Nightstalker\",\"2026-02-28\",\"Burgerweeshuis\",\"Deventer\",\"Netherlands\"]",
           "tourEvidence": null,
@@ -446,9 +470,9 @@
             "country": "NL",
             "tour": "Return from the Point of No Return"
           },
-          "checkedAt": "2026-10-16T13:24:09.112Z",
-          "lastExactCheckAt": "2026-10-16T13:24:09.112Z",
-          "lastAttemptAt": "2026-10-16T13:24:09.112Z",
+          "checkedAt": "2026-12-13T13:26:15.259Z",
+          "lastExactCheckAt": "2026-12-13T13:26:15.259Z",
+          "lastAttemptAt": "2026-12-13T13:26:15.259Z",
           "lastError": null
         },
         "oreyeon": {
@@ -738,9 +762,9 @@
             "country": "NL",
             "tour": ""
           },
-          "checkedAt": "2026-12-11T20:24:16.007Z",
-          "lastExactCheckAt": "2026-12-11T20:24:16.007Z",
-          "lastAttemptAt": "2026-12-11T20:24:16.007Z",
+          "checkedAt": "2026-12-13T13:26:15.259Z",
+          "lastExactCheckAt": "2026-12-13T13:26:15.259Z",
+          "lastAttemptAt": "2026-12-13T13:26:15.259Z",
           "lastError": null
         }
       }
@@ -969,9 +993,9 @@
             "country": "NL",
             "tour": ""
           },
-          "checkedAt": "2026-12-11T20:24:16.007Z",
-          "lastExactCheckAt": "2026-12-11T20:24:16.007Z",
-          "lastAttemptAt": "2026-12-11T20:24:16.007Z",
+          "checkedAt": "2026-12-13T13:26:15.259Z",
+          "lastExactCheckAt": "2026-12-13T13:26:15.259Z",
+          "lastAttemptAt": "2026-12-13T13:26:15.259Z",
           "lastError": null
         }
       }
@@ -1098,7 +1122,7 @@
           "songCount": 3,
           "sourceUrl": "https://www.setlist.fm/setlist/iotunn/2025/ronda-utrecht-netherlands-7b5b664c.html",
           "setlistFmId": "7b5b664c",
-          "matchingVersion": 4,
+          "matchingVersion": 5,
           "matchType": "exact",
           "targetIdentity": "[\"Iotunn\",\"2025-09-29\",\"TivoliVredenburg\",\"Utrecht\",\"Netherlands\"]",
           "tourEvidence": null,
@@ -1110,9 +1134,9 @@
             "country": "NL",
             "tour": "Ultima Ratio Fest 2025"
           },
-          "checkedAt": "2026-10-16T13:24:09.112Z",
-          "lastExactCheckAt": "2026-10-16T13:24:09.112Z",
-          "lastAttemptAt": "2026-10-16T13:24:09.112Z",
+          "checkedAt": "2026-12-13T13:26:15.259Z",
+          "lastExactCheckAt": "2026-12-13T13:26:15.259Z",
+          "lastAttemptAt": "2026-12-13T13:26:15.259Z",
           "lastError": null
         }
       }
@@ -1378,31 +1402,60 @@
             {
               "name": "Set",
               "songs": [
+                "Live Again",
+                "Starlady",
                 "The Ghoul",
                 "I Spoke to Death",
+                "When the Screams Come",
+                "Solve the Puzzle",
+                "Sign of the Wolf (Pentagram)",
+                "Dull Pain",
+                "Review Your Choices",
+                "Thundercrest",
                 "Walk the Sociopath",
-                "Forever My Queen"
+                "Forever My Queen",
+                "20 Buck Spin"
               ]
             }
           ],
-          "songCount": 4,
-          "sourceUrl": "https://www.setlist.fm/setlist/pentagram/2025/stage-1-haarlem-netherlands-635936af.html",
-          "setlistFmId": "635936af",
-          "matchingVersion": 4,
-          "matchType": "exact",
+          "songCount": 13,
+          "sourceUrl": "https://www.setlist.fm/setlist/pentagram/2025/dronningepladsen-fredericia-denmark-3b587818.html",
+          "setlistFmId": "3b587818",
+          "matchingVersion": 5,
+          "matchType": "tour-reference",
           "targetIdentity": "[\"Pentagram\",\"2025-07-10\",\"Patronaat\",\"Haarlem\",\"Netherlands\"]",
-          "tourEvidence": null,
-          "sourceEvent": {
-            "artist": "Pentagram",
-            "date": "2025-07-10",
-            "venue": "Stage 1",
-            "city": "Haarlem",
-            "country": "NL",
+          "tourEvidence": {
+            "kind": "target-event",
+            "id": "635936af",
             "tour": "Lightning in a Bottle European Tour 2025"
           },
-          "checkedAt": "2026-10-16T13:24:09.112Z",
-          "lastExactCheckAt": "2026-10-16T13:24:09.112Z",
-          "lastAttemptAt": "2026-10-16T13:24:09.112Z",
+          "sourceEvent": {
+            "artist": "Pentagram",
+            "date": "2025-07-12",
+            "venue": "Dronningepladsen",
+            "city": "Fredericia",
+            "country": "DK",
+            "tour": "Lightning in a Bottle European Tour 2025"
+          },
+          "exactPartial": {
+            "songCount": 4,
+            "sets": [
+              {
+                "name": "Set",
+                "songs": [
+                  "The Ghoul",
+                  "I Spoke to Death",
+                  "Walk the Sociopath",
+                  "Forever My Queen"
+                ]
+              }
+            ],
+            "sourceUrl": "https://www.setlist.fm/setlist/pentagram/2025/stage-1-haarlem-netherlands-635936af.html",
+            "setlistFmId": "635936af"
+          },
+          "checkedAt": "2026-12-13T13:26:15.259Z",
+          "lastExactCheckAt": "2026-12-13T13:26:15.259Z",
+          "lastAttemptAt": "2026-12-13T13:26:15.259Z",
           "lastError": null
         },
         "temple fang": {
@@ -1572,9 +1625,9 @@
             "country": "FR",
             "tour": ""
           },
-          "checkedAt": "2026-12-11T20:24:16.007Z",
-          "lastExactCheckAt": "2026-12-11T20:24:16.007Z",
-          "lastAttemptAt": "2026-12-11T20:24:16.007Z",
+          "checkedAt": "2026-12-13T13:26:15.259Z",
+          "lastExactCheckAt": "2026-12-13T13:26:15.259Z",
+          "lastAttemptAt": "2026-12-13T13:26:15.259Z",
           "lastError": null
         }
       }
@@ -1636,9 +1689,9 @@
             "country": "LU",
             "tour": "Album One Alive"
           },
-          "checkedAt": "2026-12-11T20:24:16.007Z",
-          "lastExactCheckAt": "2026-12-11T20:24:16.007Z",
-          "lastAttemptAt": "2026-12-11T20:24:16.007Z",
+          "checkedAt": "2026-12-13T13:26:15.259Z",
+          "lastExactCheckAt": "2026-12-13T13:26:15.259Z",
+          "lastAttemptAt": "2026-12-13T13:26:15.259Z",
           "lastError": null
         },
         "phil campbell and the bastard sons": {
@@ -1676,9 +1729,9 @@
             "country": "DE",
             "tour": "Summer 2025"
           },
-          "checkedAt": "2026-12-11T20:24:16.007Z",
-          "lastExactCheckAt": "2026-12-11T20:24:16.007Z",
-          "lastAttemptAt": "2026-12-11T20:24:16.007Z",
+          "checkedAt": "2026-12-13T13:26:15.259Z",
+          "lastExactCheckAt": "2026-12-13T13:26:15.259Z",
+          "lastAttemptAt": "2026-12-13T13:26:15.259Z",
           "lastError": null
         },
         "pro pain": {
@@ -1687,28 +1740,53 @@
             {
               "name": "Set",
               "songs": [
+                "Stand Tall",
+                "Un-American",
+                "Neocon",
+                "Voice of Rebellion",
+                "Deathwish",
+                "Gone Fishin'",
+                "In for the Kill",
+                "The Shape of Things to Come",
                 "Make War (Not Love)"
               ]
             }
           ],
-          "songCount": 1,
-          "sourceUrl": "https://www.setlist.fm/setlist/propain/2025/reaper-stage-leeuwarden-netherlands-5b5fbbd8.html",
-          "setlistFmId": "5b5fbbd8",
-          "matchingVersion": 4,
-          "matchType": "exact",
+          "songCount": 9,
+          "sourceUrl": "https://www.setlist.fm/setlist/propain/2025/south-stage-dessel-belgium-6b47dae2.html",
+          "setlistFmId": "6b47dae2",
+          "matchingVersion": 5,
+          "matchType": "similar-show",
           "targetIdentity": "[\"Pro-Pain\",\"2025-06-13\",\"Into The Grave 2025\",\"Leeuwarden\",\"Netherlands\"]",
-          "tourEvidence": null,
+          "tourEvidence": {
+            "kind": "nearby-date",
+            "confirmed": false,
+            "maxDistanceDays": 14
+          },
           "sourceEvent": {
             "artist": "Pro‐Pain",
-            "date": "2025-06-13",
-            "venue": "Reaper Stage",
-            "city": "Leeuwarden",
-            "country": "NL",
+            "date": "2025-06-20",
+            "venue": "South Stage",
+            "city": "Dessel",
+            "country": "BE",
             "tour": ""
           },
-          "checkedAt": "2026-10-16T13:24:09.112Z",
-          "lastExactCheckAt": "2026-10-16T13:24:09.112Z",
-          "lastAttemptAt": "2026-10-16T13:24:09.112Z",
+          "exactPartial": {
+            "songCount": 1,
+            "sets": [
+              {
+                "name": "Set",
+                "songs": [
+                  "Make War (Not Love)"
+                ]
+              }
+            ],
+            "sourceUrl": "https://www.setlist.fm/setlist/propain/2025/reaper-stage-leeuwarden-netherlands-5b5fbbd8.html",
+            "setlistFmId": "5b5fbbd8"
+          },
+          "checkedAt": "2026-12-13T13:26:15.259Z",
+          "lastExactCheckAt": "2026-12-13T13:26:15.259Z",
+          "lastAttemptAt": "2026-12-13T13:26:15.259Z",
           "lastError": null
         },
         "savatage": {
@@ -1762,16 +1840,21 @@
             {
               "name": "Set",
               "songs": [
+                "Parasite",
+                "Concentric Nightmares",
+                "Grave Intentions",
+                "Widowmaker",
+                "We Break We Die",
+                "My Syndrome",
                 "Wasn't Human",
                 "Hate Springs Eternal",
-                "Let It Fail",
                 "Forever We Burn"
               ]
             }
           ],
-          "songCount": 4,
-          "sourceUrl": "https://www.setlist.fm/setlist/high-parasite/2025/reaper-stage-leeuwarden-netherlands-535fbbbd.html",
-          "setlistFmId": "535fbbbd",
+          "songCount": 9,
+          "sourceUrl": "https://www.setlist.fm/setlist/high-parasite/2025/irottahusi-stykkisholmi-stykkisholmur-iceland-23474483.html",
+          "setlistFmId": "23474483",
           "matchingVersion": 5,
           "matchType": "similar-show",
           "targetIdentity": "[\"High Parasite\",\"2025-06-13\",\"Into The Grave 2025\",\"Leeuwarden\",\"Netherlands\"]",
@@ -1782,15 +1865,15 @@
           },
           "sourceEvent": {
             "artist": "High Parasite",
-            "date": "2025-06-14",
-            "venue": "Reaper Stage",
-            "city": "Leeuwarden",
-            "country": "NL",
+            "date": "2025-06-06",
+            "venue": "Íþróttahúsið Stykkishólmi",
+            "city": "Stykkisholmur",
+            "country": "IS",
             "tour": ""
           },
-          "checkedAt": "2026-12-11T20:24:16.007Z",
-          "lastExactCheckAt": "2026-12-11T20:24:16.007Z",
-          "lastAttemptAt": "2026-12-11T20:24:16.007Z",
+          "checkedAt": "2026-12-13T13:26:15.259Z",
+          "lastExactCheckAt": "2026-12-13T13:26:15.259Z",
+          "lastAttemptAt": "2026-12-13T13:26:15.259Z",
           "lastError": null
         },
         "rotting christ": {
@@ -1828,9 +1911,9 @@
             "country": "ES",
             "tour": "Summer Festivals 2025"
           },
-          "checkedAt": "2026-12-11T20:24:16.007Z",
-          "lastExactCheckAt": "2026-12-11T20:24:16.007Z",
-          "lastAttemptAt": "2026-12-11T20:24:16.007Z",
+          "checkedAt": "2026-12-13T13:26:15.259Z",
+          "lastExactCheckAt": "2026-12-13T13:26:15.259Z",
+          "lastAttemptAt": "2026-12-13T13:26:15.259Z",
           "lastError": null
         },
         "orange goblin": {
@@ -1971,9 +2054,9 @@
             "country": "NL",
             "tour": "Silicon Messiah 25th Anniversary Tour"
           },
-          "checkedAt": "2026-12-11T20:24:16.007Z",
-          "lastExactCheckAt": "2026-12-11T20:24:16.007Z",
-          "lastAttemptAt": "2026-12-11T20:24:16.007Z",
+          "checkedAt": "2026-12-13T13:26:15.259Z",
+          "lastExactCheckAt": "2026-12-13T13:26:15.259Z",
+          "lastAttemptAt": "2026-12-13T13:26:15.259Z",
           "lastError": null
         },
         "pryma": {
@@ -2010,9 +2093,9 @@
             "country": "NL",
             "tour": ""
           },
-          "checkedAt": "2026-12-11T20:24:16.007Z",
-          "lastExactCheckAt": "2026-12-11T20:24:16.007Z",
-          "lastAttemptAt": "2026-12-11T20:24:16.007Z",
+          "checkedAt": "2026-12-13T13:26:15.259Z",
+          "lastExactCheckAt": "2026-12-13T13:26:15.259Z",
+          "lastAttemptAt": "2026-12-13T13:26:15.259Z",
           "lastError": null
         }
       }
@@ -2276,9 +2359,9 @@
             "country": "PT",
             "tour": ""
           },
-          "checkedAt": "2026-12-11T20:24:16.007Z",
-          "lastExactCheckAt": "2026-12-11T20:24:16.007Z",
-          "lastAttemptAt": "2026-12-11T20:24:16.007Z",
+          "checkedAt": "2026-12-13T13:26:15.259Z",
+          "lastExactCheckAt": "2026-12-13T13:26:15.259Z",
+          "lastAttemptAt": "2026-12-13T13:26:15.259Z",
           "lastError": null
         }
       }
@@ -2950,9 +3033,9 @@
             "country": "FR",
             "tour": "Hebron Gate 20th anniversary"
           },
-          "checkedAt": "2026-12-11T20:24:16.007Z",
-          "lastExactCheckAt": "2026-12-11T20:24:16.007Z",
-          "lastAttemptAt": "2026-12-11T20:24:16.007Z",
+          "checkedAt": "2026-12-13T13:26:15.259Z",
+          "lastExactCheckAt": "2026-12-13T13:26:15.259Z",
+          "lastAttemptAt": "2026-12-13T13:26:15.259Z",
           "lastError": null
         }
       }
@@ -3281,9 +3364,9 @@
             "country": "NL",
             "tour": ""
           },
-          "checkedAt": "2026-12-11T20:24:16.007Z",
-          "lastExactCheckAt": "2026-12-11T20:24:16.007Z",
-          "lastAttemptAt": "2026-12-11T20:24:16.007Z",
+          "checkedAt": "2026-12-13T13:26:15.259Z",
+          "lastExactCheckAt": "2026-12-13T13:26:15.259Z",
+          "lastAttemptAt": "2026-12-13T13:26:15.259Z",
           "lastError": null
         }
       }
@@ -3531,9 +3614,9 @@
             "country": "HU",
             "tour": ""
           },
-          "checkedAt": "2026-12-11T20:24:16.007Z",
-          "lastExactCheckAt": "2026-12-11T20:24:16.007Z",
-          "lastAttemptAt": "2026-12-11T20:24:16.007Z",
+          "checkedAt": "2026-12-13T13:26:15.259Z",
+          "lastExactCheckAt": "2026-12-13T13:26:15.259Z",
+          "lastAttemptAt": "2026-12-13T13:26:15.259Z",
           "lastError": null
         }
       }
@@ -3546,28 +3629,57 @@
             {
               "name": "Set",
               "songs": [
+                "Lights Off",
+                "Booty Swing",
+                "Grandpa's Groove",
+                "Chambermaid Swing",
+                "The Burning Spider",
+                "Mojo Radio Gang",
+                "All Night",
+                "Keine Melodien 1,2,3,4,5",
+                "Toy Boy",
+                "Voodoo Sonic",
+                "The Invisible Girl",
+                "Mambo Rap",
                 "Catgroove"
               ]
             }
           ],
-          "songCount": 1,
-          "sourceUrl": "https://www.setlist.fm/setlist/parov-stelar/2024/grote-zaal-amsterdam-netherlands-33aa10c1.html",
-          "setlistFmId": "33aa10c1",
-          "matchingVersion": 4,
-          "matchType": "exact",
+          "songCount": 13,
+          "sourceUrl": "https://www.setlist.fm/setlist/parov-stelar/2024/eventim-apollo-london-england-3baa0450.html",
+          "setlistFmId": "3baa0450",
+          "matchingVersion": 5,
+          "matchType": "tour-reference",
           "targetIdentity": "[\"Parov Stelar\",\"2024-03-19\",\"Paradiso\",\"Amsterdam\",\"Netherlands\"]",
-          "tourEvidence": null,
-          "sourceEvent": {
-            "artist": "Parov Stelar",
-            "date": "2024-03-19",
-            "venue": "Grote Zaal",
-            "city": "Amsterdam",
-            "country": "NL",
+          "tourEvidence": {
+            "kind": "target-event",
+            "id": "33aa10c1",
             "tour": "Theater Tour 2024"
           },
-          "checkedAt": "2026-10-16T13:24:09.112Z",
-          "lastExactCheckAt": "2026-10-16T13:24:09.112Z",
-          "lastAttemptAt": "2026-10-16T13:24:09.112Z",
+          "sourceEvent": {
+            "artist": "Parov Stelar",
+            "date": "2024-03-20",
+            "venue": "Eventim Apollo",
+            "city": "London",
+            "country": "GB",
+            "tour": "Theater Tour 2024"
+          },
+          "exactPartial": {
+            "songCount": 1,
+            "sets": [
+              {
+                "name": "Set",
+                "songs": [
+                  "Catgroove"
+                ]
+              }
+            ],
+            "sourceUrl": "https://www.setlist.fm/setlist/parov-stelar/2024/grote-zaal-amsterdam-netherlands-33aa10c1.html",
+            "setlistFmId": "33aa10c1"
+          },
+          "checkedAt": "2026-12-13T13:26:15.259Z",
+          "lastExactCheckAt": "2026-12-13T13:26:15.259Z",
+          "lastAttemptAt": "2026-12-13T13:26:15.259Z",
           "lastError": null
         },
         "el siciliano": {
@@ -3591,13 +3703,54 @@
             {
               "name": "Set",
               "songs": [
-                "Slingblade"
+                "Slingblade",
+                "Three Ralphs",
+                "Scale It Back",
+                "Power Curve",
+                "Small Colleges (Stay With Me)",
+                "The Mountain Will Fall",
+                "Kings & Queens",
+                "Rosie",
+                "Systematic",
+                "Been Use Ta",
+                "C.O.N.F.O.R.M.",
+                "Lonely Soul",
+                "Guns Blazing (Drums of Death Part 1)",
+                "I Am Not a Robot",
+                "Urgent, Important, Please Read",
+                "This Time (I'm Gonna Try It My Way)",
+                "Blood on the Motorway",
+                "UBU",
+                "You Played Me / Enuff / Holy Calamity (Bear Witness II) / You Played Me",
+                "Divine Intervention",
+                "The Sideshow",
+                "March of Death",
+                "If I Died Today",
+                "A Narrow Escape",
+                "What Does Your Soul Look Like?",
+                "Ozone Scraper",
+                "Twilight Ride",
+                "Seein' Thangs",
+                "My Lonely Room",
+                "Give Me Back the Nights",
+                "Walkie Talkie",
+                "Six Days",
+                "Horror Show",
+                "Nobody Speak"
+              ]
+            },
+            {
+              "name": "Encore 1",
+              "songs": [
+                "Drone Warfare",
+                "Rocket Fuel",
+                "Organ Donor"
               ]
             }
           ],
-          "songCount": 1,
-          "sourceUrl": "https://www.setlist.fm/setlist/dj-shadow/2024/den-atelier-luxembourg-luxembourg-23aad073.html",
-          "setlistFmId": "23aad073",
+          "songCount": 37,
+          "sourceUrl": "https://www.setlist.fm/setlist/dj-shadow/2024/elysee-montmartre-paris-france-33aa3cc5.html",
+          "setlistFmId": "33aa3cc5",
           "matchingVersion": 5,
           "matchType": "tour-reference",
           "targetIdentity": "[\"DJ Shadow\",\"2024-03-17\",\"Melkweg\",\"Amsterdam\",\"Netherlands\"]",
@@ -3608,15 +3761,15 @@
           },
           "sourceEvent": {
             "artist": "DJ Shadow",
-            "date": "2024-03-16",
-            "venue": "Den Atelier",
-            "city": "Luxembourg",
-            "country": "LU",
+            "date": "2024-03-15",
+            "venue": "Élysée Montmartre",
+            "city": "Paris",
+            "country": "FR",
             "tour": "Action Adventure Tour"
           },
-          "checkedAt": "2026-12-11T20:24:16.007Z",
-          "lastExactCheckAt": "2026-12-11T20:24:16.007Z",
-          "lastAttemptAt": "2026-12-11T20:24:16.007Z",
+          "checkedAt": "2026-12-13T13:26:15.259Z",
+          "lastExactCheckAt": "2026-12-13T13:26:15.259Z",
+          "lastAttemptAt": "2026-12-13T13:26:15.259Z",
           "lastError": null
         }
       }
@@ -3672,9 +3825,9 @@
             "country": "NL",
             "tour": ""
           },
-          "checkedAt": "2026-12-11T20:24:16.007Z",
-          "lastExactCheckAt": "2026-12-11T20:24:16.007Z",
-          "lastAttemptAt": "2026-12-11T20:24:16.007Z",
+          "checkedAt": "2026-12-13T13:26:15.259Z",
+          "lastExactCheckAt": "2026-12-13T13:26:15.259Z",
+          "lastAttemptAt": "2026-12-13T13:26:15.259Z",
           "lastError": null
         }
       }
@@ -3876,9 +4029,9 @@
             "country": "DE",
             "tour": "Through Space & Time Tour"
           },
-          "checkedAt": "2026-12-11T20:24:16.007Z",
-          "lastExactCheckAt": "2026-12-11T20:24:16.007Z",
-          "lastAttemptAt": "2026-12-11T20:24:16.007Z",
+          "checkedAt": "2026-12-13T13:26:15.259Z",
+          "lastExactCheckAt": "2026-12-13T13:26:15.259Z",
+          "lastAttemptAt": "2026-12-13T13:26:15.259Z",
           "lastError": null
         },
         "monkey3": {
@@ -3917,9 +4070,9 @@
             "country": "DE",
             "tour": ""
           },
-          "checkedAt": "2026-12-11T20:24:16.007Z",
-          "lastExactCheckAt": "2026-12-11T20:24:16.007Z",
-          "lastAttemptAt": "2026-12-11T20:24:16.007Z",
+          "checkedAt": "2026-12-13T13:26:15.259Z",
+          "lastExactCheckAt": "2026-12-13T13:26:15.259Z",
+          "lastAttemptAt": "2026-12-13T13:26:15.259Z",
           "lastError": null
         }
       }
@@ -4499,28 +4652,53 @@
               "songs": [
                 "Beat by Beat",
                 "Strawberry Supper",
-                "This Shame Should Not Be Mine"
+                "Spring",
+                "I Won’t Let You Down",
+                "He Is Not",
+                "I Let My Hair Grow",
+                "Old Habits",
+                "Notes on How to Trust",
+                "On You"
               ]
             }
           ],
-          "songCount": 3,
-          "sourceUrl": "https://www.setlist.fm/setlist/gggolddd/2023/pandora-utrecht-netherlands-33b95c59.html",
-          "setlistFmId": "33b95c59",
-          "matchingVersion": 4,
-          "matchType": "exact",
+          "songCount": 9,
+          "sourceUrl": "https://www.setlist.fm/setlist/gggolddd/2023/earth-hackney-england-33b95809.html",
+          "setlistFmId": "33b95809",
+          "matchingVersion": 5,
+          "matchType": "similar-show",
           "targetIdentity": "[\"GGGOLDDD\",\"2023-05-27\",\"TivoliVredenburg\",\"Utrecht\",\"Netherlands\"]",
-          "tourEvidence": null,
+          "tourEvidence": {
+            "kind": "nearby-date",
+            "confirmed": false,
+            "maxDistanceDays": 14
+          },
           "sourceEvent": {
             "artist": "GGGOLDDD",
-            "date": "2023-05-27",
-            "venue": "Pandora",
-            "city": "Utrecht",
-            "country": "NL",
+            "date": "2023-05-28",
+            "venue": "EartH",
+            "city": "Hackney",
+            "country": "GB",
             "tour": ""
           },
-          "checkedAt": "2026-10-16T13:27:36.296Z",
-          "lastExactCheckAt": "2026-10-16T13:27:36.296Z",
-          "lastAttemptAt": "2026-10-16T13:27:36.296Z",
+          "exactPartial": {
+            "songCount": 3,
+            "sets": [
+              {
+                "name": "Set",
+                "songs": [
+                  "Beat by Beat",
+                  "Strawberry Supper",
+                  "This Shame Should Not Be Mine"
+                ]
+              }
+            ],
+            "sourceUrl": "https://www.setlist.fm/setlist/gggolddd/2023/pandora-utrecht-netherlands-33b95c59.html",
+            "setlistFmId": "33b95c59"
+          },
+          "checkedAt": "2026-12-13T13:26:15.259Z",
+          "lastExactCheckAt": "2026-12-13T13:26:15.259Z",
+          "lastAttemptAt": "2026-12-13T13:26:15.259Z",
           "lastError": null
         }
       }
@@ -4904,9 +5082,9 @@
             "country": "NL",
             "tour": ""
           },
-          "checkedAt": "2026-12-11T20:24:16.007Z",
-          "lastExactCheckAt": "2026-12-11T20:24:16.007Z",
-          "lastAttemptAt": "2026-12-11T20:24:16.007Z",
+          "checkedAt": "2026-12-13T13:26:15.259Z",
+          "lastExactCheckAt": "2026-12-13T13:26:15.259Z",
+          "lastAttemptAt": "2026-12-13T13:26:15.259Z",
           "lastError": null
         }
       }
@@ -4929,7 +5107,7 @@
           "songCount": 4,
           "sourceUrl": "https://www.setlist.fm/setlist/bruce-dickinson/2023/poppodium-013-tilburg-netherlands-bbde51e.html",
           "setlistFmId": "bbde51e",
-          "matchingVersion": 4,
+          "matchingVersion": 5,
           "matchType": "exact",
           "targetIdentity": "[\"Bruce Dickinson\",\"2023-01-22\",\"Poppodium 013\",\"Tilburg\",\"Netherlands\"]",
           "tourEvidence": null,
@@ -4941,9 +5119,9 @@
             "country": "NL",
             "tour": "An Evening With Bruce Dickinson"
           },
-          "checkedAt": "2026-10-16T13:27:36.296Z",
-          "lastExactCheckAt": "2026-10-16T13:27:36.296Z",
-          "lastAttemptAt": "2026-10-16T13:27:36.296Z",
+          "checkedAt": "2026-12-13T13:26:15.259Z",
+          "lastExactCheckAt": "2026-12-13T13:26:15.259Z",
+          "lastAttemptAt": "2026-12-13T13:26:15.259Z",
           "lastError": null
         }
       }
@@ -5011,9 +5189,9 @@
             "country": "DE",
             "tour": "Venom Tour 2022"
           },
-          "checkedAt": "2026-12-11T20:24:16.007Z",
-          "lastExactCheckAt": "2026-12-11T20:24:16.007Z",
-          "lastAttemptAt": "2026-12-11T20:24:16.007Z",
+          "checkedAt": "2026-12-13T13:26:15.259Z",
+          "lastExactCheckAt": "2026-12-13T13:26:15.259Z",
+          "lastAttemptAt": "2026-12-13T13:26:15.259Z",
           "lastError": null
         }
       }
@@ -5074,9 +5252,9 @@
             "country": "DE",
             "tour": "World's on Fire Tour 2022"
           },
-          "checkedAt": "2026-12-11T20:24:16.007Z",
-          "lastExactCheckAt": "2026-12-11T20:24:16.007Z",
-          "lastAttemptAt": "2026-12-11T20:24:16.007Z",
+          "checkedAt": "2026-12-13T13:26:15.259Z",
+          "lastExactCheckAt": "2026-12-13T13:26:15.259Z",
+          "lastAttemptAt": "2026-12-13T13:26:15.259Z",
           "lastError": null
         }
       }
@@ -5284,9 +5462,9 @@
             "country": "BE",
             "tour": "Pilgrimage of the Soul"
           },
-          "checkedAt": "2026-12-11T20:24:16.007Z",
-          "lastExactCheckAt": "2026-12-11T20:24:16.007Z",
-          "lastAttemptAt": "2026-12-11T20:24:16.007Z",
+          "checkedAt": "2026-12-13T13:26:15.259Z",
+          "lastExactCheckAt": "2026-12-13T13:26:15.259Z",
+          "lastAttemptAt": "2026-12-13T13:26:15.259Z",
           "lastError": null
         },
         "a a williams": {
@@ -5325,9 +5503,9 @@
             "country": "FR",
             "tour": ""
           },
-          "checkedAt": "2026-12-11T20:24:16.007Z",
-          "lastExactCheckAt": "2026-12-11T20:24:16.007Z",
-          "lastAttemptAt": "2026-12-11T20:24:16.007Z",
+          "checkedAt": "2026-12-13T13:26:15.259Z",
+          "lastExactCheckAt": "2026-12-13T13:26:15.259Z",
+          "lastAttemptAt": "2026-12-13T13:26:15.259Z",
           "lastError": null
         }
       }
@@ -6331,7 +6509,7 @@
           "songCount": 3,
           "sourceUrl": "https://www.setlist.fm/setlist/chilly-gonzales/2018/koninklijk-theater-carre-amsterdam-netherlands-7b94b2a8.html",
           "setlistFmId": "7b94b2a8",
-          "matchingVersion": 4,
+          "matchingVersion": 5,
           "matchType": "exact",
           "targetIdentity": "[\"Chilly Gonzales\",\"2018-12-08\",\"Royal Theatre Carré\",\"Amsterdam\",\"Netherlands\"]",
           "tourEvidence": null,
@@ -6343,9 +6521,9 @@
             "country": "NL",
             "tour": "Solo piano III"
           },
-          "checkedAt": "2026-10-16T13:27:36.296Z",
-          "lastExactCheckAt": "2026-10-16T13:27:36.296Z",
-          "lastAttemptAt": "2026-10-16T13:27:36.296Z",
+          "checkedAt": "2026-12-13T13:26:15.259Z",
+          "lastExactCheckAt": "2026-12-13T13:26:15.259Z",
+          "lastAttemptAt": "2026-12-13T13:26:15.259Z",
           "lastError": null
         }
       }
@@ -6881,7 +7059,7 @@
           "songCount": 4,
           "sourceUrl": "https://www.setlist.fm/setlist/customs/2012/plateia-nerou-piraeus-greece-5bdf7b08.html",
           "setlistFmId": "5bdf7b08",
-          "matchingVersion": 4,
+          "matchingVersion": 5,
           "matchType": "exact",
           "targetIdentity": "[\"Customs\",\"2012-06-27\",\"Plateia Nerou\",\"Athens\",\"Greece\"]",
           "tourEvidence": null,
@@ -6893,9 +7071,9 @@
             "country": "GR",
             "tour": ""
           },
-          "checkedAt": "2026-10-16T13:27:36.296Z",
-          "lastExactCheckAt": "2026-10-16T13:27:36.296Z",
-          "lastAttemptAt": "2026-10-16T13:27:36.296Z",
+          "checkedAt": "2026-12-13T13:26:15.259Z",
+          "lastExactCheckAt": "2026-12-13T13:26:15.259Z",
+          "lastAttemptAt": "2026-12-13T13:26:15.259Z",
           "lastError": null
         }
       }
@@ -8111,7 +8289,7 @@
           "songCount": 1,
           "sourceUrl": "https://www.setlist.fm/setlist/james/2008/olympic-fencing-center-athens-greece-1bd01180.html",
           "setlistFmId": "1bd01180",
-          "matchingVersion": 4,
+          "matchingVersion": 5,
           "matchType": "exact",
           "targetIdentity": "[\"James\",\"2008-06-28\",\"Plateia Nerou\",\"Athens\",\"Greece\"]",
           "tourEvidence": null,
@@ -8123,9 +8301,9 @@
             "country": "GR",
             "tour": ""
           },
-          "checkedAt": "2026-10-16T13:27:36.296Z",
-          "lastExactCheckAt": "2026-10-16T13:27:36.296Z",
-          "lastAttemptAt": "2026-10-16T13:27:36.296Z",
+          "checkedAt": "2026-12-13T13:26:15.259Z",
+          "lastExactCheckAt": "2026-12-13T13:26:15.259Z",
+          "lastAttemptAt": "2026-12-13T13:26:15.259Z",
           "lastError": null
         },
         "digitalism": {
@@ -8398,7 +8576,7 @@
           "songCount": 2,
           "sourceUrl": "https://www.setlist.fm/setlist/mono/2007/an-club-athens-greece-5bd6c30c.html",
           "setlistFmId": "5bd6c30c",
-          "matchingVersion": 4,
+          "matchingVersion": 5,
           "matchType": "exact",
           "targetIdentity": "[\"Mono\",\"2007-12-06\",\"An Club\",\"Athens\",\"Greece\"]",
           "tourEvidence": null,
@@ -8410,9 +8588,9 @@
             "country": "GR",
             "tour": ""
           },
-          "checkedAt": "2026-10-16T13:27:36.296Z",
-          "lastExactCheckAt": "2026-10-16T13:27:36.296Z",
-          "lastAttemptAt": "2026-10-16T13:27:36.296Z",
+          "checkedAt": "2026-12-13T13:26:15.259Z",
+          "lastExactCheckAt": "2026-12-13T13:26:15.259Z",
+          "lastAttemptAt": "2026-12-13T13:26:15.259Z",
           "lastError": null
         }
       }
@@ -8808,7 +8986,7 @@
           "songCount": 2,
           "sourceUrl": "https://www.setlist.fm/setlist/puressence/2006/theatro-vrahon-melina-merkouri-athens-greece-4bd8a3b2.html",
           "setlistFmId": "4bd8a3b2",
-          "matchingVersion": 4,
+          "matchingVersion": 5,
           "matchType": "exact",
           "targetIdentity": "[\"Puressence\",\"2006-07-12\",\"Theatro Vrachon\",\"Athens\",\"Greece\"]",
           "tourEvidence": null,
@@ -8820,9 +8998,9 @@
             "country": "GR",
             "tour": ""
           },
-          "checkedAt": "2026-10-16T13:27:36.296Z",
-          "lastExactCheckAt": "2026-10-16T13:27:36.296Z",
-          "lastAttemptAt": "2026-10-16T13:27:36.296Z",
+          "checkedAt": "2026-12-13T13:26:15.259Z",
+          "lastExactCheckAt": "2026-12-13T13:26:15.259Z",
+          "lastAttemptAt": "2026-12-13T13:26:15.259Z",
           "lastError": null
         },
         "film": {
@@ -9336,7 +9514,7 @@
           "songCount": 4,
           "sourceUrl": "https://www.setlist.fm/setlist/archive/2004/lycabettus-theatre-athens-greece-2bdc902e.html",
           "setlistFmId": "2bdc902e",
-          "matchingVersion": 4,
+          "matchingVersion": 5,
           "matchType": "exact",
           "targetIdentity": "[\"Archive\",\"2004-06-24\",\"Lycabettus Theatre\",\"Athens\",\"Greece\"]",
           "tourEvidence": null,
@@ -9348,9 +9526,9 @@
             "country": "GR",
             "tour": "Noise"
           },
-          "checkedAt": "2026-10-16T13:30:23.018Z",
-          "lastExactCheckAt": "2026-10-16T13:30:23.018Z",
-          "lastAttemptAt": "2026-10-16T13:30:23.018Z",
+          "checkedAt": "2026-12-13T13:26:15.259Z",
+          "lastExactCheckAt": "2026-12-13T13:26:15.259Z",
+          "lastAttemptAt": "2026-12-13T13:26:15.259Z",
           "lastError": null
         }
       }
@@ -10548,9 +10726,9 @@
             "country": "DE",
             "tour": ""
           },
-          "checkedAt": "2026-12-11T20:24:16.007Z",
-          "lastExactCheckAt": "2026-12-11T20:24:16.007Z",
-          "lastAttemptAt": "2026-12-11T20:24:16.007Z",
+          "checkedAt": "2026-12-13T13:26:15.259Z",
+          "lastExactCheckAt": "2026-12-13T13:26:15.259Z",
+          "lastAttemptAt": "2026-12-13T13:26:15.259Z",
           "lastError": null
         }
       }
