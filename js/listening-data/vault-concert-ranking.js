@@ -1,5 +1,6 @@
 // Private matching of public, verified catalogue records to the complete
 // weekly Vault view. Pure: no network, persistence, RPC or publication.
+import { isTributeBilling } from "../artist-lineup.js";
 import { normalizeArtistKey } from "./provider.js";
 import { sameSearchConcert } from "../concert-search-model.js";
 import { freshSimilarityIndex } from "./similarity-cache.js";
@@ -49,7 +50,7 @@ export function rankVaultCatalogue({catalogue,series,config,today,similarityEntr
        !e.sourceId||!day(e.date)||!day(e.endDate)||e.endDate<e.date||!e.venue||!e.city||
        !Array.isArray(e.lineup)||!e.lineup.every(n=>typeof n==="string")||!verifiedURL(e.sourceUrl)||
        !Number.isFinite(Date.parse(e.checkedAt))||Date.parse(e.checkedAt)>Date.parse(catalogue.generatedAt)){invalid++;continue;}
-    if(e.cancelled||e.endDate<today||e.date>catalogue.endDate)continue;
+    if(e.cancelled||isTributeBilling(e)||e.endDate<today||e.date>catalogue.endDate)continue;
     if(e.stale!==false){stale++;continue;}
     const names=new Map();
     for(const name of e.lineup){
