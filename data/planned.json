@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-12-13T00:02:38.263Z",
+    "lastUpdated": "2026-12-13T00:03:25.532Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -2732,6 +2732,129 @@
       "planning": {
         "plannedAt": "2026-10-08T16:12:19.767Z",
         "originalScore": 49
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-01-24",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [],
+        "main": {
+          "name": "The Ocean",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/497728/The-Ocean/Vera/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-13T00:02:56.623Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-13T00:02:56.623Z",
+        "lastAttemptAt": "2026-12-13T00:02:56.623Z",
+        "checks": {
+          "initial": "2026-12-13T00:02:56.623Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": null,
+        "checkStatus": "secondary-only",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/497728/The-Ocean/Vera/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://vera-groningen.nl/events/",
+              "status": "fetch-failed",
+              "reason": "HTTP 404"
+            },
+            {
+              "url": "https://vera-groningen.nl/sitemap.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.vera-groningen.nl/events-sitemap.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.vera-groningen.nl/events-sitemap2.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.vera-groningen.nl/events-sitemap3.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.vera-groningen.nl/events-sitemap4.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.vera-groningen.nl/events/this-will-destroy-you-x-the-ocean/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://vera.stager.co/shop/default/events/111671560",
+              "status": "fetched"
+            },
+            {
+              "url": "https://vera.stager.co/shop/default/events/111723503",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.vera-groningen.nl/events/this-will-destroy-you-x-the-ocean/",
+              "status": "identity-unverified"
+            },
+            {
+              "url": "https://www.vera-groningen.nl/events-sitemap5.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.vera-groningen.nl/events/the-ocean-2027/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://vera.stager.co/shop/default/events/111707913",
+              "status": "fetched"
+            },
+            {
+              "url": "https://vera.stager.co/shop/default/events/111671560",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.vera-groningen.nl/events/the-ocean-2027/",
+              "status": "identity-unverified"
+            },
+            {
+              "url": "https://www.vera-groningen.nl/event_file_under-sitemap.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.vera-groningen.nl/event_type-sitemap.xml",
+              "status": "fetched"
+            }
+          ],
+          "configured": [
+            "vera-groningen.nl"
+          ],
+          "requests": 16
+        },
+        "availability": "official-unverified"
       }
     },
     {
@@ -2781,7 +2904,7 @@
           "status": "confirmed",
           "sourceUrl": "https://www.doornroosje.nl/event/the-ocean-3/",
           "sourceKind": "official",
-          "checkedAt": "2026-10-30T10:02:34.941Z",
+          "checkedAt": "2026-12-13T00:02:56.623Z",
           "evidence": "endDate: 2027-01-27T23:30:00+00:00",
           "at": "2027-01-27T23:30:00.000Z"
         },
@@ -2790,34 +2913,31 @@
             "url": "https://www.podiuminfo.nl/concert/497730/The-Ocean-Solaris/Doornroosje/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-10-30T10:02:34.941Z"
+            "checkedAt": "2026-12-13T00:02:56.623Z"
           },
           {
             "url": "https://www.doornroosje.nl/event/the-ocean-3/",
             "kind": "official",
             "label": "doornroosje.nl",
-            "checkedAt": "2026-10-30T10:02:34.941Z"
+            "checkedAt": "2026-12-13T00:02:56.623Z"
           }
         ],
-        "lastCheckedAt": "2026-10-30T10:02:34.941Z",
-        "lastAttemptAt": "2026-10-30T10:02:34.941Z",
+        "lastCheckedAt": "2026-12-13T00:02:56.623Z",
+        "lastAttemptAt": "2026-12-13T00:02:56.623Z",
         "checks": {
-          "manual": "2026-10-30T10:02:34.941Z"
+          "manual": "2026-10-30T10:02:34.941Z",
+          "periodic": "2026-12-13T00:02:56.623Z"
         },
         "lastError": null,
         "noSupport": null,
         "refreshRequestedAt": "2026-10-30T10:02:19.461Z",
-        "lastOfficialCheckedAt": "2026-10-30T10:02:34.941Z",
+        "lastOfficialCheckedAt": "2026-12-13T00:02:56.623Z",
         "checkStatus": "official",
         "discovery": {
           "version": 2,
           "attempts": [
             {
               "url": "https://www.podiuminfo.nl/concert/497730/The-Ocean-Solaris/Doornroosje/",
-              "status": "fetched"
-            },
-            {
-              "url": "https://doornroosje.nl/programma/",
               "status": "fetched"
             },
             {
@@ -2832,7 +2952,7 @@
           "configured": [
             "doornroosje.nl"
           ],
-          "requests": 3
+          "requests": 2
         },
         "availability": "published"
       }
@@ -3004,6 +3124,106 @@
       "planning": {
         "plannedAt": "2026-10-10T23:59:22.466Z",
         "originalScore": 0
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-01-21",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": "19:30",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.debosuil.nl/programma/ontaard/",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-13T00:02:56.623Z",
+          "evidence": "Zaal open19:30 uur",
+          "at": "2027-01-21T18:30:00.000Z"
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": "20:30",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.debosuil.nl/programma/ontaard/",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-13T00:02:56.623Z",
+          "evidence": "Start show20:30 uur",
+          "at": "2027-01-21T19:30:00.000Z"
+        },
+        "support": [],
+        "main": {
+          "name": "Ontaard",
+          "time": "20:30",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.debosuil.nl/programma/ontaard/",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-13T00:02:56.623Z",
+          "evidence": "Start show20:30 uur",
+          "at": "2027-01-21T19:30:00.000Z",
+          "derivedFrom": "programme-start"
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/477573/Ontaard/De-Bosuil/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-13T00:02:56.623Z"
+          },
+          {
+            "url": "https://www.debosuil.nl/programma/ontaard/",
+            "kind": "official",
+            "label": "debosuil.nl",
+            "checkedAt": "2026-12-13T00:02:56.623Z",
+            "identityUrl": "https://debosuil.stager.co/shop/default/events/111647430",
+            "adapter": "venue-with-ticket-date"
+          }
+        ],
+        "lastCheckedAt": "2026-12-13T00:02:56.623Z",
+        "lastAttemptAt": "2026-12-13T00:02:56.623Z",
+        "checks": {
+          "initial": "2026-12-13T00:02:56.623Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-13T00:02:56.623Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/477573/Ontaard/De-Bosuil/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://debosuil.nl/programma/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.debosuil.nl/programma/ontaard/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://debosuil.stager.co/shop/default/events/111647430",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.debosuil.nl/programma/ontaard/",
+              "status": "verified"
+            }
+          ],
+          "configured": [
+            "debosuil.nl"
+          ],
+          "requests": 4
+        },
+        "availability": "published"
       }
     },
     {
@@ -4895,6 +5115,131 @@
       "planning": {
         "plannedAt": "2026-12-05T21:51:48.071Z",
         "originalScore": 45
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-01-16",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [],
+        "main": {
+          "name": "Sabrina Starke",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/481882/Sabrina-Starke-Weather-the-Storm/PHIL/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-13T00:02:56.623Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-13T00:02:56.623Z",
+        "lastAttemptAt": "2026-12-13T00:02:56.623Z",
+        "checks": {
+          "initial": "2026-12-13T00:02:56.623Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": null,
+        "checkStatus": "secondary-only",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/481882/Sabrina-Starke-Weather-the-Storm/PHIL/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://philhaarlem.nl/nl/agenda",
+              "status": "fetched"
+            },
+            {
+              "url": "https://philhaarlem.nl/sitemap.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://philhaarlem.nl/agenda/sabrina-starke",
+              "status": "fetched"
+            },
+            {
+              "url": "https://philhaarlem.nl/agenda/sabrina-starke",
+              "status": "identity-unverified"
+            },
+            {
+              "url": "https://philhaarlem.nl/en/agenda/sabrina-starke",
+              "status": "fetched"
+            },
+            {
+              "url": "https://philhaarlem.nl/en/agenda/sabrina-starke",
+              "status": "identity-unverified"
+            },
+            {
+              "url": "https://philhaarlem.nl/sitemap_index.xml",
+              "status": "fetch-failed",
+              "reason": "HTTP 404"
+            },
+            {
+              "url": "https://philhaarlem.nl/wp-sitemap.xml",
+              "status": "fetch-failed",
+              "reason": "HTTP 404"
+            },
+            {
+              "url": "https://patronaat.nl/programma/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://patronaat.nl/sitemap.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://patronaat.nl/pt_event-sitemap.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://patronaat.nl/pt_event-sitemap2.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://patronaat.nl/pt_event-sitemap3.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://patronaat.nl/page-sitemap.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://patronaat.nl/pt_news-sitemap.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://patronaat.nl/pt_location-sitemap.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://patronaat.nl/pt_yc_page-sitemap.xml",
+              "status": "fetched"
+            }
+          ],
+          "configured": [
+            "philhaarlem.nl",
+            "patronaat.nl"
+          ],
+          "requests": 16
+        },
+        "availability": "official-unverified"
       }
     },
     {
@@ -6164,6 +6509,58 @@
       "planning": {
         "plannedAt": "2026-12-12T22:43:30.941Z",
         "originalScore": 0
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-01-16",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [],
+        "main": {
+          "name": "Ten Years After",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/459815/Ten-Years-After/Boerderij/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-13T00:02:56.623Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-13T00:02:56.623Z",
+        "lastAttemptAt": "2026-12-13T00:02:56.623Z",
+        "checks": {
+          "initial": "2026-12-13T00:02:56.623Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": null,
+        "checkStatus": "secondary-only",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/459815/Ten-Years-After/Boerderij/",
+              "status": "fetched"
+            }
+          ],
+          "configured": [],
+          "requests": 1
+        },
+        "availability": "unsupported-venue"
       }
     }
   ]
