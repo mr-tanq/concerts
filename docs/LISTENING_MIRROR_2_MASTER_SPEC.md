@@ -619,6 +619,36 @@ Custom SVG σε ενιαίο ύφος γραμμής (stroke 1.5, στρογγυ
 
 **Αλλαγή σε σχέση με το roadmap του owner:** καμία ουσιαστική. Το Unfinished Business πάει στο Phase 2 (είναι φτηνό και ζει μέσα στο Artist Journey). Το RPC του Setlist You Lived χωρίζεται ως ξεχωριστό βήμα, επειδή είναι migration.
 
+### 13.1 Ενοποιημένο πλάνο υλοποίησης (απόφαση owner, μετά το #183)
+
+Τα βήματα 3–20 δεν ανοίγουν πια ως ξεχωριστά PRs. Ενώνονται σε **τρία integration PRs**. Μέσα σε κάθε PR, κάθε βήμα του roadmap είναι δικό του commit (checkpoint), με regression tests σε κάθε checkpoint. Όλα μένουν πίσω από τη ρύθμιση «Listening Mirror 2.0 preview» (`lm_ink_preview`) μέχρι την έγκριση. Τα migrations μένουν σε δικό τους PR και θέλουν ξεχωριστή, ρητή έγκριση.
+
+| Integration PR | Βήματα του §13 | Περιεχόμενο |
+|---|---|---|
+| **1. Core Experience** | 3–9 | Entity Router, Artist Identity, Artist Journey, Strata, Echo, Unfinished Business, Concert Day, Morning After, Setlist You Lived |
+| **2. The New Listening Mirror** | 10–18 | Today, πλοήγηση, mini-player, Mirror, Live, Deciding, Ticket Intelligence, Story Landscape, Chapters, Time Machine, Venue Journey, Realm, Track pages |
+| **3. Complete Edition** | 19–20 και polish | Intelligent Discover, Rabbit Hole, νέες κυκλοφορίες, Year in Record, Year in Live, Concert Passport, αφίσες, λευκώματα, τελικό production polish |
+| Migration (χωριστά) | 9 | `lde_artist_tracks_around`: μόνο ανάγνωση, με rollback και DB tests. Δεν εφαρμόζεται χωρίς έγκριση |
+
+### 13.2 Κατάσταση: Integration PR 1 (Core Experience)
+
+Υλοποιήθηκαν όλα τα βήματα 3–9. Η μόνη εξάρτηση είναι το βήμα 9, που θέλει το RPC.
+
+- **Router** (`js/ink/router.js`, `js/ink/preview.js`): `#/artist/<key>` και `#/night/<id>`, πάνω στο `back-nav.js`. Το Back κλείνει μία σελίδα κάθε φορά. Τα deep links ανοίγουν μόνο με τη ρύθμιση ανοιχτή.
+- **Ταυτότητα** (`js/ink/artist-identity.js`): ένα κλειδί για κάθε καλλιτέχνη, χωρίς fuzzy matching. Τα aliases είναι μόνο ρητά (Chilly Gonzales = Gonzales).
+- **Artist Journey**, **Strata**, **Echo**, **Unfinished Business** (σελίδα και νησίδα στο Live), **Related** από το υπάρχον similarity cache.
+- **Σελίδα βραδιάς**: πριν, Concert Day (running order και countdown κάθε 30 s, μόνο την ημέρα και μόνο όσο φαίνεται η σελίδα), Morning After (I was there / I didn't go), μετά (rating, μία γραμμή, φωτογραφία βραδιάς στο `assets/nights/`, χωρίς EXIF, έως 400 KB, χωρίς ποτέ να αντικαθιστά υπάρχον αρχείο).
+- **Setlist You Lived**: πλήρες UI. Οι σημάνσεις «το είχες ακούσει πριν» εμφανίζονται μόνο με το RPC. Χωρίς αυτό, η σελίδα το λέει ρητά και δεν μαντεύει.
+- **Είσοδοι** (μόνο με preview): «Night page» στο φύλλο βραδιάς, «Artist Journey» στο φύλλο καλλιτέχνη και στο Archive, «Open the morning after» στην ερώτηση για παλιές βραδιές, νησίδα Unfinished Business στο Live.
+
+**Αποκλίσεις και διευκρινίσεις:**
+1. Η Echo έχει μία ακόμη κατηγορία, **Quieter** (πριν ≥ 6 και μετά ≤ το μισό). Χωρίς αυτήν, μια πτώση από 40 σε 0 θα έβγαινε «Steady».
+2. Η φωτογραφία καλλιτέχνη στην κεφαλίδα δεν βάφεται (§0.1): μόνο σβήσιμο με μάσκα. Αν δεν φορτώσει, εμφανίζεται το χαρακτικό.
+3. Οι γραμματοσειρές φορτώνουν από Google Fonts (δωρεάν), μόνο όταν ανοίγει σελίδα 2.0. Η τοπική φιλοξενία μένει για το PR 3 (§8.8).
+4. Οι σελίδες Track, Venue και Realm ανήκουν στο PR 2. Μέχρι τότε, τα τραγούδια στο Artist Journey απλώς παίζουν.
+5. Το archive record δεν κρατά το schedule. Για βραδιές που έχουν ήδη αρχειοθετηθεί, το Morning After δείχνει το χαρακτικό αντί για running order.
+6. Όταν δεν υπάρχει Echo για κάποιον καλλιτέχνη της βραδιάς, το όνομά του εμφανίζεται με τον λόγο: καμία ακρόαση γύρω από τη βραδιά, ή ελλιπές ιστορικό.
+
 ---
 
 ## 14. Πρώτο λειτουργικό prototype: Artist Journey
@@ -658,4 +688,4 @@ Custom SVG σε ενιαίο ύφος γραμμής (stroke 1.5, στρογγυ
 3. ~~Accent~~ **Αποφασίστηκε:** `#7CC2D2`, και `--ink-faint` `#A39787`.
 4. ~~Χαρακτικά χώρων~~ **Αποφασίστηκε:** με βάση πραγματικές φωτογραφίες.
 5. ~~Παραγωγή assets~~ **Αποφασίστηκε:** ChatGPT, με τις προδιαγραφές που δίνω.
-6. **Το RPC `lde_artist_tracks_around`** για το Setlist You Lived. Θα ζητηθεί χωριστά στο Phase 3.
+6. **Το RPC `lde_artist_tracks_around`** για το Setlist You Lived. Ζητείται χωριστά, με δικό του PR (§13.1).
