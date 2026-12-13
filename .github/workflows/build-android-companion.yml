@@ -72,6 +72,9 @@ jobs:
             echo "$APK: required permissions present"
           done
 
+      - name: Test stable signing with a disposable CI key
+        run: bash scripts/test-stable-signing.sh
+
       # Production signing is deliberately restricted to main, after tests.
       # Never publish a runner-generated debug certificate as an upgrade.
       # PR builds remain test-only and never receive signing secrets.
