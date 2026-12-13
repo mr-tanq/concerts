@@ -80,7 +80,9 @@ test("scope: every rule lives under .ink-strata or an ix- class; nothing global"
   assert.doesNotMatch(css, /(^|[\s,}])(html|body)\s*[{,]/m);
   const selectors = css
     .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/@media[^{]+\{/g, "")
+    // keyframe steps (from/to) are not selectors
+    .replace(/@keyframes[^{]+\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, "")
+    .replace(/@(media|supports)[^{]+\{/g, "")
     .match(/(^|})\s*([^{}@]+)\{/g)
     .map((s) => s.replace(/^}?\s*/, "").replace(/\{$/, "").trim())
     .filter(Boolean);

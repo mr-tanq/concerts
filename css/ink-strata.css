@@ -222,6 +222,8 @@
 .ix-ticket__stub .ix-label { font-size: 10px; letter-spacing: .24em; }
 .ix-ticket__stub .ix-icon { color: var(--accent); }
 .ix-ticket__art { position: absolute; inset: auto var(--stub) 0 38%; height: 60%; z-index: -1; pointer-events: none; }
+/* Art on a dark ticket fades in from the left so it never sits under the text. */
+.ix-ticket:not(.ix-ticket--paper) .ix-ticket__art { inset: 0 var(--stub) 0 30%; height: auto; -webkit-mask-image: linear-gradient(to right, transparent, #000 55%); mask-image: linear-gradient(to right, transparent, #000 55%); opacity: .9; }
 .ix-ticket__art svg { width: 100%; height: 100%; display: block; }
 .ix-ticket__name { margin: var(--s-2) 0 0; font: 400 clamp(28px, 8vw, 40px)/1 var(--serif); }
 .ix-ticket__place { margin: 2px 0 0; font: italic 400 var(--fs-lede)/1.3 var(--serif-text); color: var(--ink-dim); }
@@ -310,6 +312,77 @@
 .ix-mini__progress { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--hair); }
 .ix-mini__progress span { display: block; height: 100%; width: var(--p, 0%); background: var(--accent); }
 .ix-mini--idle .ix-mini__title { font-style: italic; color: var(--ink-dim); }
+
+/* Engraved artwork ----------------------------------------------------- */
+/* Every plate is a stack of masks (assets/ink/art, white + alpha) painted
+   with tokens: ink lines in --ink, accent marks in --accent, occlusion
+   silhouettes in the plate's own background so nearer ground hides the
+   lines behind it. All layers share one box and one mask sizing, so they
+   stay aligned at any size. Album covers and photos never pass through
+   this: they are <img> and are not recoloured. */
+.ix-art {
+  --art-bg: var(--charcoal-0);
+  --art-pos: center bottom;
+  position: relative; overflow: hidden; isolation: isolate;
+  aspect-ratio: 3 / 2; background: var(--art-bg);
+}
+.ix-art__layer {
+  position: absolute; inset: 0; pointer-events: none;
+  background: var(--layer-colour, var(--ink));
+  -webkit-mask: var(--layer-src) var(--art-pos) / var(--art-size, cover) no-repeat;
+          mask: var(--layer-src) var(--art-pos) / var(--art-size, cover) no-repeat;
+}
+.ix-art__layer--ink { --layer-colour: var(--ink); }
+.ix-art__layer--accent { --layer-colour: var(--accent); }
+.ix-art__layer--occlusion { --layer-colour: var(--art-bg); }
+/* Behind a plate of any shape: the art spans the full width and sits on
+   the bottom edge; whatever height is left above it is open sky. */
+.ix-art--behind { --art-size: 100% auto; position: absolute; inset: 0; z-index: -1; aspect-ratio: auto; background: transparent; }
+.ix-ticket__art .ix-art--behind { --art-size: cover; }
+
+/* The landscape plate: sky, far, middle, foreground, each over its own
+   occlusion silhouette, plus the accent lines of the middle band. */
+.ix-l-sky       { --layer-src: url("../assets/ink/art/landscape-sky.webp");           --drift: 24px; }
+.ix-l-occ-far   { --layer-src: url("../assets/ink/art/landscape-occlusion-far.webp"); --drift: 16px; }
+.ix-l-far       { --layer-src: url("../assets/ink/art/landscape-far.webp");           --drift: 16px; }
+.ix-l-occ-mid   { --layer-src: url("../assets/ink/art/landscape-occlusion-mid.webp"); --drift: 8px; }
+.ix-l-mid       { --layer-src: url("../assets/ink/art/landscape-mid.webp");           --drift: 8px; }
+.ix-l-accent    { --layer-src: url("../assets/ink/art/landscape-accent.webp");        --drift: 8px; }
+.ix-l-occ-fg    { --layer-src: url("../assets/ink/art/landscape-occlusion-fg.webp");  --drift: 0px; }
+.ix-l-fg        { --layer-src: url("../assets/ink/art/landscape-fg.webp");            --drift: 0px; }
+
+/* Depth while scrolling, with no script: far layers lag the page by up to
+   24 px. Runs on the compositor and only where the browser supports
+   scroll-driven animation and the person has not asked for less motion;
+   elsewhere the plate is simply still. */
+@keyframes ix-drift { from { transform: translateY(calc(var(--drift, 0px) * -.5)); } to { transform: translateY(calc(var(--drift, 0px) * .5)); } }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .ix-art--parallax .ix-art__layer { animation: ix-drift linear both; animation-timeline: view(); animation-range: cover; }
+  }
+}
+
+/* Artist header fallback, for artists with no photo: the left side stays
+   quiet for the name. */
+.ix-art--header { --art-pos: right bottom; }
+.ix-h-mountain-ink    { --layer-src: url("../assets/ink/art/header-mountain-ink.webp"); }
+.ix-h-mountain-accent { --layer-src: url("../assets/ink/art/header-mountain-accent.webp"); }
+.ix-h-ocean-ink       { --layer-src: url("../assets/ink/art/header-ocean-ink.webp"); }
+.ix-h-ocean-accent    { --layer-src: url("../assets/ink/art/header-ocean-accent.webp"); }
+.ix-h-forest-ink      { --layer-src: url("../assets/ink/art/header-forest-ink.webp"); }
+.ix-h-forest-accent   { --layer-src: url("../assets/ink/art/header-forest-accent.webp"); }
+.ix-art__caption { position: absolute; left: var(--s-5); right: 45%; bottom: var(--s-5); z-index: 1; display: grid; gap: 4px; }
+
+/* Sun and moon: one mask each, accent by default. */
+.ix-celestial {
+  display: block; width: var(--size, 96px); aspect-ratio: 1; flex: none;
+  background: var(--layer-colour, var(--accent));
+  -webkit-mask: var(--layer-src) center / contain no-repeat;
+          mask: var(--layer-src) center / contain no-repeat;
+}
+.ix-celestial--sun  { --layer-src: url("../assets/ink/art/sun.webp"); }
+.ix-celestial--moon { --layer-src: url("../assets/ink/art/moon.webp"); }
+.ix-celestial--ink  { --layer-colour: var(--ink); }
 
 /* Reduced motion: transitions become instant. */
 @media (prefers-reduced-motion: reduce) {

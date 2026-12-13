@@ -1,0 +1,167 @@
+{
+  "pack": "Ink & Strata Asset Pack 01 (revised)",
+  "producedWith": "ChatGPT image generation, from the approved Ink & Strata engravings, to the specification in PR #181",
+  "encoding": "WebP, white RGB with the source luminance as alpha (alpha_quality 70)",
+  "landscapeOrder": [
+    "landscape-sky.webp",
+    "landscape-occlusion-far.webp",
+    "landscape-far.webp",
+    "landscape-occlusion-mid.webp",
+    "landscape-mid.webp",
+    "landscape-occlusion-fg.webp",
+    "landscape-fg.webp",
+    "landscape-accent.webp"
+  ],
+  "parallaxMaxPx": 24,
+  "limitations": [
+    "Far and middle layers carry about 104 px of reconstructed texture below each ridge, hidden by the nearer silhouettes; small shifts only (24 px tested).",
+    "The moon is an isolated disc of about 646 px scaled to 718 px on a 1024 canvas.",
+    "Header fallbacks fade to an empty left zone for the artist name."
+  ],
+  "files": {
+    "landscape-sky.webp": {
+      "role": "landscape layer 1: sky with the moon",
+      "colour": "--accent",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 37750,
+      "source": "landscape_sky.png",
+      "sourceSha256": "5a5818d3742a655d776ccee48c4902288d3b579e6044c90ea824f46b48806bfa"
+    },
+    "landscape-occlusion-far.webp": {
+      "role": "solid silhouette under the far ridge",
+      "colour": "--art-bg",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 7874,
+      "source": "occlusion/far.png",
+      "sourceSha256": "89d3885ebaa10e85e8dd2d309812351eea3e2b7d039f7ab2d21b7b200fddd623"
+    },
+    "landscape-far.webp": {
+      "role": "landscape layer 2: far mountains",
+      "colour": "--ink",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 135184,
+      "source": "landscape_far.png",
+      "sourceSha256": "e276c4da1a71a338ab995200e4dfff2aefd4a480b090e22836bbbc7fccd6cc5e"
+    },
+    "landscape-occlusion-mid.webp": {
+      "role": "solid silhouette under the middle band",
+      "colour": "--art-bg",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 6946,
+      "source": "occlusion/mid.png",
+      "sourceSha256": "d173f0317e975ee94681a71c06cc7dbfec15d04cc981dc1077d4d10dacb33d0b"
+    },
+    "landscape-mid.webp": {
+      "role": "landscape layer 3: middle band with mist",
+      "colour": "--ink",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 132620,
+      "source": "landscape_mid.png",
+      "sourceSha256": "98d1090c22e4b0f35834f13e1f33cda57941655a71dfa0f59809a73bcd75824a"
+    },
+    "landscape-occlusion-fg.webp": {
+      "role": "solid silhouette under the foreground",
+      "colour": "--art-bg",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 5172,
+      "source": "occlusion/fg.png",
+      "sourceSha256": "0e12fc2e4043bbdb7b2cb657c7e3a741179174b2e5c69e05f1490adaea03bb3b"
+    },
+    "landscape-fg.webp": {
+      "role": "landscape layer 4: foreground rocks and tree",
+      "colour": "--ink",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 86838,
+      "source": "landscape_fg.png",
+      "sourceSha256": "2988fb51e1617d7a8373847204a967899da40d1ffc48916fdc5e025e4c08a0d6"
+    },
+    "landscape-accent.webp": {
+      "role": "accent lines, aligned with the middle band",
+      "colour": "--accent",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 19376,
+      "source": "landscape_accent.png",
+      "sourceSha256": "50174a0ae9522c885e6222ec32d0b3ab04075b9c6a4c39bcb2f65813719f1f83"
+    },
+    "header-mountain-ink.webp": {
+      "role": "artist header fallback: mountain",
+      "colour": "--ink",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 188954,
+      "source": "header_mountain_ink.png",
+      "sourceSha256": "df718229be01450bcc67c6797a158af08e6d33ff8a971d65e4856acf66fbc8e2"
+    },
+    "header-mountain-accent.webp": {
+      "role": "artist header fallback: mountain, accent",
+      "colour": "--accent",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 43172,
+      "source": "header_mountain_accent.png",
+      "sourceSha256": "d02ae10839d6609ec2ab22ec5583c24dcd99ea9a227d8f0990d45d1f4fe2ba47"
+    },
+    "header-ocean-ink.webp": {
+      "role": "artist header fallback: ocean",
+      "colour": "--ink",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 97358,
+      "source": "header_ocean_ink.png",
+      "sourceSha256": "a1da33aee201612ca6ad446d5448bfa3eb53f4821ab73eeb6acefa2fe27fb126"
+    },
+    "header-ocean-accent.webp": {
+      "role": "artist header fallback: ocean, accent",
+      "colour": "--accent",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 51476,
+      "source": "header_ocean_accent.png",
+      "sourceSha256": "422220dbd6a27299afa38203f1ed3d8d7ccae62bd51d23cb2130c96b7f6a2e03"
+    },
+    "header-forest-ink.webp": {
+      "role": "artist header fallback: forest",
+      "colour": "--ink",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 200642,
+      "source": "header_forest_ink.png",
+      "sourceSha256": "1f624ca6f60587d9f7720ebaba1267852f19f5acf1ad3b34ac197126a5b1545e"
+    },
+    "header-forest-accent.webp": {
+      "role": "artist header fallback: forest, accent",
+      "colour": "--accent",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 107166,
+      "source": "header_forest_accent.png",
+      "sourceSha256": "9fc60b3a813bc0a45d0e2443791bc835e77544cdf38a5c311802f60f83c06f51"
+    },
+    "sun.webp": {
+      "role": "celestial: sun",
+      "colour": "--accent",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 137904,
+      "source": "sun.png",
+      "sourceSha256": "f20e79565daf5bcaefb82b16a9918beb60d391f8c177fd95a655428b1ee5fcdc"
+    },
+    "moon.webp": {
+      "role": "celestial: moon",
+      "colour": "--accent",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 157926,
+      "source": "moon.png",
+      "sourceSha256": "175cb15b2da64476aa9c2b505c9100d92e2edf950b65c1928d0332efa04868b1"
+    }
+  }
+}
