@@ -3597,3 +3597,62 @@ details.season-overview .season-chart { border-top: 0; margin-top: 10px; padding
 .setlist-spotify { display:inline-flex; align-items:center; }
 .setlist-spotify-status:empty { display:none; }
 .setlist-spotify-status { margin-top:6px; }
+
+/* ---- Archive: timeline or grid ---- */
+.archive-search-row { display: flex; gap: 10px; align-items: stretch; }
+.archive-search-row .archive-search-trigger { flex: 1; min-width: 0; }
+.archive-layout-toggle {
+  flex: none; width: 48px; min-height: 48px;
+  display: grid; place-items: center;
+  border: 0; border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  color: var(--bone-dim);
+  cursor: pointer;
+}
+@media (hover: hover) { .archive-layout-toggle:hover { background: var(--surface-2); color: var(--bone); } }
+
+/* Grid: two photo tiles per row under each year; no thread, no nodes. */
+.spine.is-grid { padding-left: var(--gutter); }
+.spine.is-grid::before { display: none; }
+.spine.is-grid .year-band {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.spine.is-grid .year-mark { grid-column: 1 / -1; margin-bottom: 8px; }
+.spine.is-grid .entry {
+  margin: 0;
+  min-height: 0;
+  aspect-ratio: 4 / 5;
+  padding: 12px;
+  border-radius: var(--r-md);
+}
+.spine.is-grid .entry::before { display: none; }
+.spine.is-grid .entry-photo { background-position: 50% 25%; }
+.spine.is-grid .entry-photo::after {
+  background: linear-gradient(0deg, rgba(8,8,10,.92) 0%, rgba(8,8,10,.55) 38%, rgba(8,8,10,.05) 70%);
+}
+.spine.is-grid .entry-date { font-size: 10px; }
+.spine.is-grid .entry-artist {
+  font-size: 19px;
+  line-height: 1.1;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.spine.is-grid .entry-with { display: none; }
+.spine.is-grid .entry-place {
+  display: block;
+  font-size: 12px;
+  line-height: 1.35;
+  margin-top: 4px;
+}
+.spine.is-grid .entry-place .dot { display: none; }
+.spine.is-grid .entry-venue,
+.spine.is-grid .entry-city {
+  display: block;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.spine.is-grid .entry-city { opacity: .7; }
+@media (min-width: 720px) { .spine.is-grid .year-band { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

@@ -100,7 +100,7 @@ function setup() {
   const context=vm.createContext({
     el,esc,buildArchiveView,filterConcerts,searchArchiveConcerts,
     archiveConcerts:concerts,archiveView:buildArchiveView(concerts),
-    exploreFilter:{mode:'all',value:null},archiveExploreQuery:'',
+    exploreFilter:{mode:'all',value:null},archiveExploreQuery:'',archiveLayout:'list',ARCHIVE_LAYOUT_KEY:'lm_archive_layout',
     document:{getElementById:id=>id==='explore-root'?explore:spine},
     normalizeKey:s=>String(s).toLowerCase(),
     venueSearchNames:s=>[s],

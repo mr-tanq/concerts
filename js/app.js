@@ -194,6 +194,9 @@ async function startListeningData() {
 }
 let exploreFilter = { mode: "all", value: null };
 let archiveExploreQuery = "";
+// Archive layout: the timeline ("list") or a photo grid. Remembered on this device.
+const ARCHIVE_LAYOUT_KEY = "lm_archive_layout";
+let archiveLayout = (() => { try { return localStorage.getItem(ARCHIVE_LAYOUT_KEY) === "grid" ? "grid" : "list"; } catch { return "list"; } })();
 let dismissedConcerts = [];
 let legacyDismissedIds = [];
 let pendingWrites = 0;
@@ -1137,7 +1140,21 @@ function renderExplore() {
     <span>${archiveExploreQuery ? esc(archiveExploreQuery) : "Search nights, artists, rooms, years"}</span>
   </button>`);
   trigger.addEventListener("click", () => openArchivePalette());
-  bar.appendChild(trigger);
+  const row = el(`<div class="archive-search-row"></div>`);
+  row.appendChild(trigger);
+  const grid = archiveLayout === "grid";
+  const layout = el(`<button type="button" class="archive-layout-toggle" aria-pressed="${grid}" aria-label="${grid ? "Show as timeline" : "Show as grid"}" title="${grid ? "Timeline" : "Grid"}">
+    ${grid
+      ? `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg>`
+      : `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"/></svg>`}
+  </button>`);
+  layout.addEventListener("click", () => {
+    archiveLayout = archiveLayout === "grid" ? "list" : "grid";
+    try { localStorage.setItem(ARCHIVE_LAYOUT_KEY, archiveLayout); } catch {}
+    renderExplore();
+  });
+  row.appendChild(layout);
+  bar.appendChild(row);
 
   const active = exploreFilter.mode !== "all" && exploreFilter.value
     ? { label: ARCHIVE_FILTER_LABELS[exploreFilter.mode] || "Filter", value: exploreFilter.value }
@@ -1277,7 +1294,7 @@ function renderSpine() {
     return;
   }
 
-  const spine = el(`<div class="spine"></div>`);
+  const spine = el(`<div class="spine${archiveLayout === "grid" ? " is-grid" : ""}"></div>`);
 
   // Group by year so the spine reads as chapters. Newest first: the archive
   // is something you walk backwards into.
@@ -1317,7 +1334,7 @@ function archiveEntry(c) {
         <div class="entry-date">${weekdayShort(c.date)} · ${dayMonth(c.date)}${firstTimeTag}</div>
         <h3 class="entry-artist">${esc(c.festivalName || displayPlannedArtist(c.artist, c))}</h3>
         ${withLine}
-        <div class="entry-place">${esc(venueKey({ venue: c.venue }))}<span class="dot">·</span>${esc(c.city)}</div>
+        <div class="entry-place"><span class="entry-venue">${esc(venueKey({ venue: c.venue }))}</span><span class="dot">·</span><span class="entry-city">${esc(c.city)}</span></div>
       </div>
       <div class="entry-photo"></div>
     </article>
