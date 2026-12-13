@@ -24,6 +24,7 @@
 //     exponential backoff + jitter, and are never written to cache.
 
 import * as cheerio from "cheerio";
+import { isTributeBilling } from "../../js/artist-lineup.js";
 import {podiuminfoArtistImage} from "../../js/concert-image-quality.js";
 
 const MONTHS = {
@@ -474,7 +475,7 @@ export async function searchCachedArtist({ artist, startDate, endDate, dayCacheE
       const heading = cheerio.load(html)('h1').first().text();
       if (/afgelast|geannuleerd|cancelled|canceled/i.test(heading)) continue;
       if (!parsed || !parsed.lineup.some(n => isTrackedName(n, trackedSet))) { failures++; continue; }
-      if (parsed.date < startDate || parsed.date > endDate) continue;
+      if (isTributeBilling(parsed) || parsed.date < startDate || parsed.date > endDate) continue;
       events.push({ concertId, url: url.href, ...parsed, matchedTracked: parsed.lineup.filter(n => isTrackedName(n, trackedSet)), country: parseConcertCountry(html,parsed) });
     } catch { failures++; }
   }
@@ -563,6 +564,7 @@ export async function discoverEvents({
       }
     }
 
+    if (isTributeBilling(parsed)) continue;
     const matchedTracked = parsed.lineup.filter((name) => isTrackedName(name, trackedSet));
     if (matchedTracked.length === 0) {
       // The coarse day-page title said this was relevant but the
