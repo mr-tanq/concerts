@@ -10,6 +10,20 @@ function creditHeader(headers, name) {
   return Number.isSafeInteger(number) ? number : null;
 }
 
+// Retry-After accepts delta-seconds and HTTP dates. Do not truncate a
+// provider's requested delay; invalid or unsafe values are ignored.
+export function retryAfterMs(value, now = Date.now()) {
+  if (typeof value !== 'string') return 0;
+  const raw = value.trim();
+  if (/^\d+$/.test(raw)) {
+    const ms = Number(raw) * 1000;
+    return Number.isSafeInteger(ms) && ms <= Number.MAX_SAFE_INTEGER - now ? ms : 0;
+  }
+  if (!/^[A-Za-z]{3}, \d{2} [A-Za-z]{3} \d{4} \d{2}:\d{2}:\d{2} GMT$/.test(raw)) return 0;
+  const date = Date.parse(raw);
+  return Number.isSafeInteger(date) ? Math.max(0, date - now) : 0;
+}
+
 export async function ticketSwapRequest(endpoint, params, onResponse = () => {}, { watch = false } = {}) {
   if (!Object.hasOwn(endpointCosts, endpoint)) {
     throw new Error("Unsupported TicketSwap endpoint");
@@ -46,7 +60,7 @@ export async function ticketSwapRequest(endpoint, params, onResponse = () => {},
     status: response.status,
     charged: creditHeader(response.headers, 'X-Credits-Charged'),
     remaining: creditHeader(response.headers, 'X-Credits-Remaining'),
-    retryAfterMs: (creditHeader(response.headers, 'Retry-After') ?? 0) * 1000
+    retryAfterMs: retryAfterMs(response.headers?.get('Retry-After'))
   });
 
   if (!response.ok) {

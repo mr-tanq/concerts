@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ticketSwapRequest } from './lib/ticketswap-api.mjs';
+import { ticketSwapRequest, retryAfterMs } from './lib/ticketswap-api.mjs';
 import { checkConcert } from './lib/ticketswap-going.mjs';
 
 const concert = {
@@ -86,4 +86,15 @@ test('invalid and unsuccessful responses are reported as errors', async t => {
   globalThis.fetch = async () => new Response('not json');
   assert.equal((await checkConcert(concert, null, ticketSwapRequest)).lastError,
     'TicketSwap search_events: invalid JSON response');
+});
+
+
+test('Retry-After accepts seconds and HTTP dates without shortening provider delays', () => {
+  const now = Date.parse('2026-12-13T00:00:00Z');
+  assert.equal(retryAfterMs('7200', now), 7200000);
+  assert.equal(retryAfterMs('Sun, 13 Dec 2026 02:00:00 GMT', now), 7200000);
+  assert.equal(retryAfterMs('Sat, 12 Dec 2026 23:00:00 GMT', now), 0);
+  for (const raw of [null, 'garbage', '-1', '999999999999999999999']) {
+    assert.equal(retryAfterMs(raw, now), 0);
+  }
 });
