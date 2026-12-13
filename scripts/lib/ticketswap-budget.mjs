@@ -25,6 +25,16 @@ export function spendableCredits(ledger, policy, timestamp = Date.now()) {
     policy.monthly - monthUsed, (ledger.remaining ?? policy.initial) - policy.reserve));
 }
 
+// Per-endpoint consecutive failures persist across workflow runs. The
+// shared cooldown also prevents a different endpoint spending credits
+// during an outage. Authentication/credit errors need operator review.
+export function failureDelayMs(status, failures, retryAfter = 0) {
+  const minimum = [401, 402, 403].includes(status) ? 86400000
+    : status === 429 ? Math.min(3600000, 60000 * 2 ** Math.min(6, failures - 1))
+    : Math.min(3600000, 300000 * 2 ** Math.min(4, failures - 1));
+  return Math.max(minimum, Number.isSafeInteger(retryAfter) && retryAfter >= 0 ? retryAfter : 0);
+}
+
 export function createBudgetedRequest({
   ledger, policy, persist, transport, now = Date.now, trustHeaders = false, watch = false
 }) {
@@ -33,6 +43,9 @@ export function createBudgetedRequest({
       /^\d{4}-\d{2}-\d{2}$/.test(day) && validCredits(amount))
     || !Object.values(ledger.endpoints).every(usage => usage
       && ['estimated', 'actual', 'accounted', 'unverified'].every(key => validCredits(usage[key])))
+    || (ledger.failures !== undefined && (!ledger.failures || typeof ledger.failures !== 'object'
+      || Array.isArray(ledger.failures) || !Object.entries(ledger.failures).every(([key, n]) =>
+        Object.hasOwn(endpointCosts, key) && validCredits(n) && n <= 20)))
     || !validCredits(ledger.blockedUntil)
     || (ledger.remaining !== null && !validCredits(ledger.remaining))
     || !['initial', 'daily', 'monthly', 'reserve'].every(key => validCredits(policy[key]))) {
@@ -101,11 +114,16 @@ export function createBudgetedRequest({
       ledger.remaining = Math.min(ledger.remaining, feedback.remaining);
     }
     if (feedback?.status === 402) ledger.remaining = 0;
+    const failures = ledger.failures?.[endpoint] ?? 0;
     if (failure) {
-      const delay = Math.min(3600000, Math.max(60000, feedback?.retryAfterMs || 0));
-      ledger.blockedUntil = now() + delay;
+      ledger.failures ??= {};
+      ledger.failures[endpoint] = Math.min(20, failures + 1);
+      const delay = failureDelayMs(feedback?.status, ledger.failures[endpoint], feedback?.retryAfterMs);
+      ledger.blockedUntil = Math.max(ledger.blockedUntil, Math.min(Number.MAX_SAFE_INTEGER, now() + delay));
+    } else if (failures) {
+      delete ledger.failures[endpoint];
     }
-    if (failure || charged !== null || (trustHeaders && validCredits(feedback?.remaining))) {
+    if (failure || failures || charged !== null || (trustHeaders && validCredits(feedback?.remaining))) {
       await save();
     }
     if (failure) throw failure;
