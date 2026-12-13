@@ -1,0 +1,77 @@
+// ui.js — small shared pieces of the Ink & Strata pages. Markup only uses
+// the design system's ix- components (css/ink-strata.css) and the page
+// layer's ink- classes (css/ink-pages.css).
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+export function node(doc, html) {
+  const t = doc.createElement("template");
+  t.innerHTML = html.trim();
+  return t.content.firstElementChild;
+}
+
+export const icon = (name, cls = "") => `<svg class="ix-icon${cls ? ` ${cls}` : ""}" aria-hidden="true" focusable="false"><use href="assets/ink/icons.svg#ix-${name}"/></svg>`;
+
+const parts = (iso) => { const [y, m, d] = String(iso).split("-").map(Number); return { y, m, d, wd: new Date(Date.UTC(y, m - 1, d)).getUTCDay() }; };
+export const dayMonthYear = (iso) => { const p = parts(iso); return `${p.d} ${MONTHS[p.m - 1]} ${p.y}`; };
+export const longDate = (iso) => { const p = parts(iso); return `${DAYS[p.wd]} ${p.d} ${MONTHS_LONG[p.m - 1]} ${p.y}`; };
+export const monthYear = (iso) => { const p = parts(iso); return `${MONTHS_LONG[p.m - 1]} ${p.y}`; };
+export const shortDate = (iso) => { const p = parts(iso); return { day: String(p.d), month: MONTHS[p.m - 1].toUpperCase(), year: String(p.y), weekday: DAYS[p.wd].toUpperCase() }; };
+export const plural = (n, one, many = `${one}s`) => `${Number(n).toLocaleString("en-GB")} ${n === 1 ? one : many}`;
+
+export function sectionLabel(text, id = "") {
+  return `<h2 class="ix-label ink-section__label"${id ? ` id="${id}"` : ""}>${esc(text)}</h2>`;
+}
+
+/** The engraved landscape behind a plate (art only; never carries data). */
+export const landscapeArt = (parallax = false) => `<div class="ix-plate__art ix-art ix-art--behind${parallax ? " ix-art--parallax" : ""}" aria-hidden="true"><span class="ix-art__layer ix-art__layer--accent ix-l-sky"></span><span class="ix-art__layer ix-art__layer--occlusion ix-l-occ-far"></span><span class="ix-art__layer ix-art__layer--ink ix-l-far"></span><span class="ix-art__layer ix-art__layer--occlusion ix-l-occ-mid"></span><span class="ix-art__layer ix-art__layer--ink ix-l-mid"></span><span class="ix-art__layer ix-art__layer--occlusion ix-l-occ-fg"></span><span class="ix-art__layer ix-art__layer--ink ix-l-fg"></span><span class="ix-art__layer ix-art__layer--accent ix-l-accent"></span></div>`;
+
+const HEADERS = ["mountain", "ocean", "forest"];
+/** A stable fallback header for an artist with no photo (same artist, same plate). */
+export function headerKind(key) {
+  let h = 0;
+  for (const ch of String(key)) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+  return HEADERS[h % HEADERS.length];
+}
+export const headerArt = (kind) => `<span class="ix-art__layer ix-art__layer--ink ix-h-${kind}-ink"></span><span class="ix-art__layer ix-art__layer--accent ix-h-${kind}-accent"></span>`;
+
+/** The page's top bar: back, and the masthead mark. */
+export function pageBar(label) {
+  return `<div class="ink-bar">
+    <button type="button" class="ix-icon-btn ink-bar__back" data-ink-back aria-label="Back">${icon("chevron", "ink-flip")}</button>
+    <span class="ix-masthead__name ink-bar__name">${esc(label)}</span>
+    <button type="button" class="ix-icon-btn ink-bar__close" data-ink-close aria-label="Close and return to the app">${icon("close")}</button>
+  </div>`;
+}
+
+export function wireBar(page, nav) {
+  page.querySelector("[data-ink-back]")?.addEventListener("click", () => nav.back());
+  page.querySelector("[data-ink-close]")?.addEventListener("click", () => nav.closeAll());
+}
+
+/** A compact dark ticket for a night (Live appearances). */
+export function nightTicket(c, { first = false, label = "" } = {}) {
+  const d = shortDate(c.date);
+  const venue = c.isFestival && c.festivalName ? c.festivalName : c.venue;
+  return `<a class="ix-ticket ix-ticket--compact ink-ticket" href="#/night/${encodeURIComponent(c.id)}" data-night="${esc(c.id)}">
+    ${first ? `<span class="ix-flag">First time</span>` : ""}
+    <span class="ix-ticket__main">
+      <span class="ix-ticket__venue">${esc(venue)}</span>
+      <span class="ix-ticket__city">${esc(c.city || "")}</span>
+      <span class="ix-ticket__date">${d.day} ${d.month} ${d.year}${label ? ` · ${esc(label)}` : ""}</span>
+    </span>
+    <span class="ix-ticket__stub">${icon("ticket")}</span>
+  </a>`;
+}
+
+/** Status line for listening data that is not (yet) there. */
+export function listeningNote(state) {
+  if (state === "loading") return "Reading your listening from the vault…";
+  if (state === "signed-out") return "Your listening appears here when the Listening Vault is signed in (Settings).";
+  if (state === "off") return "Listening data is switched off in Settings.";
+  return "Your listening could not be read right now.";
+}
