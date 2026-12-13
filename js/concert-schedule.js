@@ -131,17 +131,22 @@ export function artistLabel(name) {
   return value.toLocaleLowerCase().replace(/(^|[\s-])\p{L}/gu, letter => letter.toLocaleUpperCase());
 }
 
-export function scheduleMarkup(concert) {
+// The running order as data: the same rows, times and truth rules that
+// scheduleMarkup draws, for other renderings (Ink & Strata's Concert Day).
+// A row's `time` is null when no time was announced; nothing is estimated.
+export function scheduleRows(concert) {
   const s = cleanSchedule(concert.schedule?.date === concert.date ? concert.schedule : null);
+  const zone = s?.timeZone || "Europe/Amsterdam";
   const row = (label, field, role = "", kind = "") => {
     const known = /^([01]\d|2[0-3]):[0-5]\d$/.test(field?.time || "");
     let at = null;
-    try { if (known) at = venueInstant(concert.date, field.time, s?.timeZone || "Europe/Amsterdam", field.dayOffset || 0); } catch {}
+    try { if (known) at = venueInstant(concert.date, field.time, zone, field.dayOffset || 0); } catch {}
     let until=null;
-    try { if(known && field.endTime) until=venueInstant(concert.date,field.endTime,s?.timeZone || "Europe/Amsterdam",field.endDayOffset ?? field.dayOffset ?? (field.endTime<field.time?1:0)); }catch{}
+    try { if(known && field.endTime) until=venueInstant(concert.date,field.endTime,zone,field.endDayOffset ?? field.dayOffset ?? (field.endTime<field.time?1:0)); }catch{}
     if(until && (!at || until<=at))until=null;
-    const clock=known ? (until ? `<span class="schedule-time-range">${escapeHTML(field.time)}–${escapeHTML(field.endTime)}</span>` : escapeHTML(field.time)) + (field.dayOffset===1 || (until && field.endDayOffset===1) ? ' <small>+1 day</small>' : "") : "TBA";
-    return `<div class="schedule-row schedule-row--${kind}" data-schedule-kind="${kind}"${at ? ` data-schedule-at="${escapeHTML(at)}"` : ""}${until ? ` data-schedule-until="${escapeHTML(until)}"` : ""}><dt>${escapeHTML(role ? artistLabel(label) : label)}${role ? `<small>${role}</small>` : ""}</dt><dd${known ? "" : ' class="schedule-tba"'}>${clock}${known && field.status === "expected" ? '<small>expected</small>' : ""}</dd></div>`;
+    return { kind, label, role, time: known ? field.time : null, endTime: until ? field.endTime : null,
+      dayOffset: known && field.dayOffset === 1 ? 1 : 0, endDayOffset: until && field.endDayOffset === 1 ? 1 : 0,
+      expected: known && field.status === "expected", at, until };
   };
   const supportKey = name => String(name || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
   const support = s?.noSupport ? [] : [...(s?.support || [])];
@@ -154,27 +159,36 @@ export function scheduleMarkup(concert) {
   let setIndex=0;
   const mainRows=segments.length ? segments.map(part=>part.kind==="break"
     ? row("BREAK",part.field,"","break")
-    : row(s.main.name || concert.artist,part.field,setCount>1?`MAIN ACT · SET ${++setIndex}`:"MAIN ACT","main")).join("")
-    : row(s?.main?.name || concert.artist || "MAIN ACT",s?.main,"MAIN ACT","main");
-  const rows = row("DOORS", s?.doors, "", "doors")
-    + support.map(f => row(f.name || "SUPPORT", f, "SUPPORT", "support")).join("")
-    + mainRows
-    + row("END", s?.end, "", "end");
+    : row(s.main.name || concert.artist,part.field,setCount>1?`MAIN ACT · SET ${++setIndex}`:"MAIN ACT","main"))
+    : [row(s?.main?.name || concert.artist || "MAIN ACT",s?.main,"MAIN ACT","main")];
+  const rows = [row("DOORS", s?.doors, "", "doors"),
+    ...support.map(f => row(f.name || "SUPPORT", f, "SUPPORT", "support")),
+    ...mainRows,
+    row("END", s?.end, "", "end")];
   const sources = [...new Map((s?.sources || []).filter(x => safeURL(x.url)).map(x => [x.url, x])).values()];
   let checked = "Not checked yet";
-  if (Number.isFinite(Date.parse(s?.lastCheckedAt))) checked = `Checked ${new Intl.DateTimeFormat("en-GB", { timeZone: s.timeZone || "Europe/Amsterdam", day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit" }).format(new Date(s.lastCheckedAt))}`;
-  const format = value => Number.isFinite(Date.parse(value)) ? new Intl.DateTimeFormat("en-GB", {timeZone:s?.timeZone || "Europe/Amsterdam",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}).format(new Date(value)) : "Never";
+  if (Number.isFinite(Date.parse(s?.lastCheckedAt))) checked = `Checked ${new Intl.DateTimeFormat("en-GB", { timeZone: zone, day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit" }).format(new Date(s.lastCheckedAt))}`;
   const hasUnknown = [s?.doors,s?.main,s?.end,...support].some(f=>!f?.time);
   const failed = s?.checkStatus === "failed" || (s?.lastAttemptAt && s.lastAttemptAt !== s.lastCheckedAt);
   const partial = s?.checkStatus === "secondary-only";
   const explanation = s?.availability === "unsupported-venue" ? "No confirmed timetable available." : failed ? "Couldn’t refresh. Previously confirmed times are shown." : partial ? "The official timetable could not be verified. Some times may be missing." : s?.availability === "not-published" ? "The venue hasn’t published confirmed times." : !s?.lastCheckedAt ? "Timetable not confirmed yet." : hasUnknown ? "Some times are still unconfirmed." : "Times confirmed.";
-  const advertised = s?.start?.unassigned && /^\d{2}:\d{2}$/.test(s.start.time || "") ? `<p class="schedule-check">Published show start: ${escapeHTML(s.start.time)}. Separate act times have not been confirmed.</p>` : "";
+  const advertisedStart = s?.start?.unassigned && /^\d{2}:\d{2}$/.test(s.start.time || "") ? s.start.time : null;
+  return { rows, sources, checked, explanation, advertisedStart, timeZone: zone };
+}
+
+export function scheduleMarkup(concert) {
+  const { rows, sources, checked, explanation, advertisedStart, timeZone } = scheduleRows(concert);
+  const rowMarkup = r => {
+    const clock=r.time ? (r.endTime ? `<span class="schedule-time-range">${escapeHTML(r.time)}–${escapeHTML(r.endTime)}</span>` : escapeHTML(r.time)) + (r.dayOffset===1 || (r.endTime && r.endDayOffset===1) ? ' <small>+1 day</small>' : "") : "TBA";
+    return `<div class="schedule-row schedule-row--${r.kind}" data-schedule-kind="${r.kind}"${r.at ? ` data-schedule-at="${escapeHTML(r.at)}"` : ""}${r.until ? ` data-schedule-until="${escapeHTML(r.until)}"` : ""}><dt>${escapeHTML(r.role ? artistLabel(r.label) : r.label)}${r.role ? `<small>${r.role}</small>` : ""}</dt><dd${r.time ? "" : ' class="schedule-tba"'}>${clock}${r.expected ? '<small>expected</small>' : ""}</dd></div>`;
+  };
+  const advertised = advertisedStart ? `<p class="schedule-check">Published show start: ${escapeHTML(advertisedStart)}. Separate act times have not been confirmed.</p>` : "";
   const footer = `<details class="schedule-sources"><summary><span class="schedule-check">${escapeHTML(checked)}</span><span class="schedule-source-toggle">Details <span aria-hidden="true">⌄</span></span></summary>
     <div class="schedule-source-list"><p class="schedule-check">${escapeHTML(explanation)}</p>
-      <p class="schedule-check">All times are local to the venue (${escapeHTML(s?.timeZone || "Europe/Amsterdam")}).</p>
+      <p class="schedule-check">All times are local to the venue (${escapeHTML(timeZone)}).</p>
       ${sources.map(x => `<a href="${escapeHTML(safeURL(x.url))}" target="_blank" rel="noopener noreferrer">${escapeHTML(x.label || new URL(x.url).hostname)}${x.kind === "official" ? " · official" : " · secondary"}</a>`).join("")}
     </div></details>`;
-  return `<section class="concert-schedule" aria-label="Concert schedule"><p class="whisper">Schedule</p><p class="schedule-live" role="timer" aria-live="off" hidden></p><dl>${rows}</dl>${advertised}
+  return `<section class="concert-schedule" aria-label="Concert schedule"><p class="whisper">Schedule</p><p class="schedule-live" role="timer" aria-live="off" hidden></p><dl>${rows.map(rowMarkup).join("")}</dl>${advertised}
     <div class="schedule-meta">${footer}<button type="button" class="text-btn" data-refresh-schedule>Refresh</button></div>
     <p class="schedule-check" data-refresh-status role="status" aria-live="polite"></p></section>`;
 }

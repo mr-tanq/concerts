@@ -78,6 +78,16 @@ export async function putFile(config, path, obj, sha, message) {
   });
 }
 
+// A new binary file (a night's photo), already base64-encoded. Never
+// overwrites: the path is new each time, so GitHub refuses a clash (422).
+export async function putBinaryFile(config, path, base64, message) {
+  if (!/^assets\/nights\/[A-Za-z0-9._-]+\.jpg$/.test(path)) throw new Error("Refusing to write outside assets/nights/.");
+  return ghRequest(config, path, {
+    method: "PUT",
+    body: JSON.stringify({ message, content: base64 }),
+  });
+}
+
 export async function testConnection(config) {
   await getFile(config, "data/config.json");
 }
