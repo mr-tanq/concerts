@@ -32,3 +32,7 @@ Never uninstall to work around an incompatible signature. Safe upgrade and
 stable signing require a separate reviewed migration preserving recorder data,
 unsent outbox, relay pairing and history credentials. This PR changes no
 signing configuration or History Sync activation flags.
+
+## 1.8.1 — open the night
+
+A reminder (including the existing test reminder) now opens the matching saved concert via an encoded fragment ID. The website waits for Going records and consumes the link once; missing or removed IDs fall back to Going with a short notice. No secret, new permission or paid request is added. Normal navigation and the 15:00 schedule are unchanged. Test cold launch, warm app navigation, the missing-record fallback and the first in-place upgrade on the owner's phone. The stable-signed main History Sync candidate is required; do not uninstall or install the public non-sync APK. Schedule-change alerts remain out of scope.
