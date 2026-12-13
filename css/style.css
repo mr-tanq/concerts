@@ -3700,3 +3700,6 @@ details.season-overview .season-chart { border-top: 0; margin-top: 10px; padding
 .spine.is-wall .entry-place { display: none; }
 .spine.is-wall .entry-artist { font-size: 11px; line-height: 1.15; -webkit-line-clamp: 2; margin-top: 0; }
 @media (min-width: 720px) { .spine.is-wall .year-band { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+
+/* Ink & Strata preview switch in Settings. */
+.settings-toggle { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }

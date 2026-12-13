@@ -455,6 +455,7 @@ export function openArtistSheet(artistName) {
         </div>
         <div class="sheet-head" style="margin-top:22px">
           <p class="lede portrait-statement">${portraitStatement(overallCount, monthCount, liveShows.length)}</p>
+          ${renderDeps.openArtistPage ? `<button type="button" class="plain-act portrait-journey">Artist Journey →</button>` : ""}
         </div>
 
         ${liveShows.length ? `
@@ -475,6 +476,8 @@ export function openArtistSheet(artistName) {
   root.appendChild(sheet);
   setArtistPhoto(sheet.querySelector(".portrait-photo"), photo);
   sheet.querySelector(".sheet-close").addEventListener("click", () => { root.innerHTML = ""; });
+  // Ink & Strata preview only: the door to the artist's page.
+  sheet.querySelector(".portrait-journey")?.addEventListener("click", () => renderDeps.openArtistPage(artistName));
 
   if (liveShows.length) {
     const liveList = sheet.querySelector("#portrait-live-list");
