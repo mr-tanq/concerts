@@ -1,3 +1,4 @@
+import { normalizeSupportNames, supportNameCandidates, isTributeBilling } from './artist-lineup.js';
 const key = s => String(s || '').normalize('NFKD')
   .replace(/[\u0300-\u036f]/g,'').toLowerCase()
   .replace(/\s+/g,' ').trim();
@@ -16,14 +17,14 @@ export function supportChoices(concerts, today, counts = {}, countsComplete = tr
 
   for (const c of [...concerts].sort((a,b) =>
     String(a.date).localeCompare(String(b.date)))) {
-    if (!c.date || c.date < today) continue;
+    if (!c.date || c.date < today || isTributeBilling(c)) continue;
     const schedule = c.schedule?.date === c.date ? c.schedule : null;
     if (schedule?.noSupport) continue;
 
-    const names = [
+    const names = normalizeSupportNames([
       ...(c.supportingArtists || []),
       ...(schedule?.support || []).map(s => s.name)
-    ];
+    ],c);
     for (const name of names) {
       const k = key(name);
       if (!k ||
@@ -121,9 +122,12 @@ export function mountSupportDiscovery(host, {
     if (textValue != null) n.textContent = textValue;
     return n;
   };
-  const photoFor = name => {
-    const url = bundledArtistPhoto(key(name)) || safeURL(imageFor({artist:name}));
-    return url && !/e23066163f21176a822b54001ee648a2|placeholder|default[-_]artist|no[-_]image/i.test(url) ? url : null;
+  const photoFor = (name,concert) => {
+    for (const candidate of supportNameCandidates(name,concert)) {
+      const url = bundledArtistPhoto(key(candidate)) || safeURL(imageFor({artist:candidate}));
+      if (url && !/e23066163f21176a822b54001ee648a2|placeholder|default[-_]artist|no[-_]image/i.test(url)) return url;
+    }
+    return null;
   };
 
   host.replaceChildren();
@@ -151,7 +155,7 @@ export function mountSupportDiscovery(host, {
     card.setAttribute('role', 'listitem');
     card.setAttribute('aria-label', `${name}, opening for ${c.artist}`);
     const photo = el('div', 'discovery-photo');
-    const url = photoFor(name);
+    const url = photoFor(name,c);
     if (url) {
       // Load quietly; a dead link leaves the typographic card, never a broken image.
       const probe = new Image();
