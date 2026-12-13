@@ -72,6 +72,17 @@ jobs:
             echo "$APK: required permissions present"
           done
 
+      # Production signing is deliberately restricted to main, after tests.
+      # Never publish a runner-generated debug certificate as an upgrade.
+      # PR builds remain test-only and never receive signing secrets.
+      - name: Sign both main APKs with the permanent certificate
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          COMPANION_SIGNING_KEY_B64: ${{ secrets.COMPANION_SIGNING_KEY_B64 }}
+          COMPANION_SIGNING_PASSWORD: ${{ secrets.COMPANION_SIGNING_PASSWORD }}
+          COMPANION_SIGNING_CERT_SHA256: ${{ vars.COMPANION_SIGNING_CERT_SHA256 }}
+        run: bash scripts/sign-stable-apks.sh
+
       - name: Show APK checksum
         run: |
           APK=app/build/outputs/apk/debug/app-debug.apk
@@ -82,15 +93,15 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: listening-mirror-companion-debug-apk
+          name: ${{ github.ref == 'refs/heads/main' && 'listening-mirror-companion-debug-apk' || 'listening-mirror-companion-test-only-debug-apk' }}
           path: android-companion/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
 
       # The single-owner activation candidate (docs/lde/HISTORY_SYNC_ACTIVATION.md).
       # Only ever an Actions artifact: it is not published to any release.
-      # It is signed with this run's debug key, the same key as the debug APK
-      # of this run (and, on main, the APK published below).
+      # Main artifacts use the permanent certificate; PR artifacts are
+      # explicitly test-only and must not be installed as upgrades.
       - name: Show activation candidate checksum
         run: |
           APK=app/build/outputs/apk/historySync/app-historySync.apk
@@ -101,26 +112,24 @@ jobs:
       - name: Upload activation candidate
         uses: actions/upload-artifact@v4
         with:
-          name: listening-mirror-companion-history-sync-candidate-apk
+          name: ${{ github.ref == 'refs/heads/main' && 'listening-mirror-companion-history-sync-candidate-apk' || 'listening-mirror-companion-test-only-history-sync-apk' }}
           path: android-companion/app/build/outputs/apk/historySync/app-historySync.apk
           if-no-files-found: error
-          # Kept longer: the candidate from the main run that published the
-          # installed companion-latest shares its signing key, so it installs
-          # as an update without losing the phone's data.
+          # Main candidates share the permanent key across builds.
           retention-days: 90
 
       # A phone can't easily use the zipped, login-only artifact above, so
       # every build on main also replaces the APK on one fixed release:
       # https://github.com/mr-tanq/concerts/releases/download/companion-latest/listening-mirror-companion.apk
       - name: Publish as the latest Companion download
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         working-directory: ${{ github.workspace }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cp android-companion/app/build/outputs/apk/debug/app-debug.apk listening-mirror-companion.apk
           VERSION="$(grep -oP 'versionName = "\K[^"]+' android-companion/app/build.gradle.kts)"
-          NOTES="Listening Mirror Companion ${VERSION}, built from ${GITHUB_SHA::7}. Open the .apk on the phone to install or update."
+          NOTES="Listening Mirror Companion ${VERSION}, built from ${GITHUB_SHA::7}. Stable signing certificate. Public APK has History Sync disabled; active History Sync users must use the matching main-run candidate artifact."
           if ! gh release view companion-latest >/dev/null 2>&1; then
             gh release create companion-latest --title "Listening Mirror Companion (latest)" --notes "$NOTES" --latest=false
           fi
