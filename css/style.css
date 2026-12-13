@@ -1246,17 +1246,59 @@ nav.rail button.active::after { transform: translateX(-50%) scale(1); }
 .mirror-track-name { color: var(--bone); }
 
 .mirror-progress {
-  height: 1px;
-  background: var(--hair);
+  position: relative;
   margin: 22px auto 0;
   max-width: 320px;
+}
+.mirror-progress-line {
+  position: relative;
+  height: 1px;
+  background: var(--hair);
 }
 .mirror-progress-fill {
   height: 1px;
   background: var(--ice);
   width: 0%;
-  transition: width 0.4s linear;
+  transition: width 0.2s linear;
 }
+/* Seekable: a tall invisible touch area around the 1px line, a small thumb
+   only while touching, and the times only while dragging. */
+.mirror-progress.is-seekable {
+  margin-top: 8px;
+  padding: 14px 0;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.mirror-progress-thumb {
+  position: absolute;
+  top: 50%;
+  left: var(--seek, 0%);
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--ice);
+  transform: translate(-50%, -50%) scale(0);
+  transition: transform 0.15s ease;
+  pointer-events: none;
+}
+.mirror-progress.is-dragging .mirror-progress-fill { transition: none; }
+.mirror-progress.is-dragging .mirror-progress-thumb,
+.mirror-progress.is-seekable:focus-visible .mirror-progress-thumb { transform: translate(-50%, -50%) scale(1); }
+.mirror-progress.is-seekable:focus-visible { outline: none; }
+.mirror-progress-times {
+  display: none;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% - 8px);
+  justify-content: space-between;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--bone-dim);
+}
+.mirror-progress.is-dragging .mirror-progress-times { display: flex; }
 
 .mirror-controls {
   display: flex;
