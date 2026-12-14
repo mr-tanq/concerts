@@ -227,3 +227,8 @@ html.ink-open, html.ink-open body { overflow: hidden; }
 .ink-lineup .status:empty { display: none; }
 .ink-edit .ink-legacy .sheet-section { padding-left: 0; padding-right: 0; margin-top: var(--s-3); }
 .ink-edit .ink-legacy .act-row { padding-left: 0; padding-right: 0; }
+
+/* Night tickets: the first line is who played (or the venue, on an
+   artist's own page). Names wrap to two lines rather than being cut. */
+.ink-ticket .ix-ticket__venue { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.ink-ticket--act .ix-ticket__city { overflow-wrap: anywhere; }

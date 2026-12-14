@@ -121,7 +121,7 @@ export function renderArtistPage(id, ctx, nav) {
     const list = s.querySelector(".ink-tickets");
     nights.forEach((c, i) => {
       const role = roleIn(c, keys);
-      const t = node(doc, nightTicket(c, { first: i === 0, label: role === "support" ? "support" : "" }));
+      const t = node(doc, nightTicket(c, { first: i === 0, label: role === "support" ? "support" : "", lead: "venue" }));
       const li = doc.createElement("div");
       li.setAttribute("role", "listitem");
       li.className = "ink-tickets__item";
