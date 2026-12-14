@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-12-14T20:26:25.376Z",
+    "lastUpdated": "2026-12-14T20:27:01.112Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -288,7 +288,7 @@
           "status": "confirmed",
           "sourceUrl": "https://www.paradiso.nl/programma/hermanos-gutierrez/2896810",
           "sourceKind": "official",
-          "checkedAt": "2026-12-14T10:44:10.021Z",
+          "checkedAt": "2026-12-14T20:26:46.371Z",
           "evidence": "Zaal open: 19:00",
           "at": "2026-12-14T18:00:00.000Z"
         },
@@ -304,7 +304,7 @@
           "status": "confirmed",
           "sourceUrl": "https://www.paradiso.nl/programma/hermanos-gutierrez/2896810",
           "sourceKind": "official",
-          "checkedAt": "2026-12-14T10:44:10.021Z",
+          "checkedAt": "2026-12-14T20:26:46.371Z",
           "evidence": "Hoofdprogramma: 20:30",
           "at": "2026-12-14T19:30:00.000Z"
         },
@@ -315,7 +315,7 @@
           "status": "confirmed",
           "sourceUrl": "https://www.paradiso.nl/programma/hermanos-gutierrez/2896810",
           "sourceKind": "official",
-          "checkedAt": "2026-12-14T10:44:10.021Z",
+          "checkedAt": "2026-12-14T20:26:46.371Z",
           "evidence": "endDate: 2026-12-14T21:30:00+01:00",
           "at": "2026-12-14T20:30:00.000Z"
         },
@@ -324,20 +324,20 @@
             "url": "https://www.paradiso.nl/programma/hermanos-gutierrez/2896810",
             "kind": "official",
             "label": "paradiso.nl",
-            "checkedAt": "2026-12-14T10:44:10.021Z"
+            "checkedAt": "2026-12-14T20:26:46.371Z"
           }
         ],
-        "lastCheckedAt": "2026-12-14T10:44:10.021Z",
-        "lastAttemptAt": "2026-12-14T10:44:10.021Z",
+        "lastCheckedAt": "2026-12-14T20:26:46.371Z",
+        "lastAttemptAt": "2026-12-14T20:26:46.371Z",
         "checks": {
           "initial": "2026-12-07T13:23:36.874Z",
           "before48h": "2026-12-12T18:10:58.356Z",
-          "sameDay": "2026-12-14T10:44:10.021Z"
+          "sameDay": "2026-12-14T20:26:46.371Z"
         },
         "lastError": null,
         "noSupport": null,
         "refreshRequestedAt": null,
-        "lastOfficialCheckedAt": "2026-12-14T10:44:10.021Z",
+        "lastOfficialCheckedAt": "2026-12-14T20:26:46.371Z",
         "checkStatus": "official",
         "discovery": {
           "version": 2,
@@ -755,6 +755,145 @@
       "planning": {
         "plannedAt": "2026-08-17T19:41:33.797Z",
         "originalScore": 45
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-02-27",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [
+          {
+            "name": "Smokemaster",
+            "time": null
+          }
+        ],
+        "main": {
+          "name": "Colour Haze",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/490523/Colour-Haze-Smokemaster/Baroeg/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-14T20:26:46.371Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-14T20:26:46.371Z",
+        "lastAttemptAt": "2026-12-14T20:26:46.371Z",
+        "checks": {
+          "initial": "2026-12-14T20:26:46.371Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": null,
+        "checkStatus": "secondary-only",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/490523/Colour-Haze-Smokemaster/Baroeg/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://baroeg.nl/agenda/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://baroeg.nl/productie/riffsniffer-presents-colour-haze-smokemaster/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://baroeg.stager.co/shop/default/events/111687856?utm_campaign=colour+haze&utm_source=website",
+              "status": "fetched"
+            },
+            {
+              "url": "https://baroeg.stager.co/shop/default/events/111687856?utm_campaign=colour+haze&utm_source=nieuwsbrief",
+              "status": "fetched"
+            },
+            {
+              "url": "https://baroeg.nl/productie/riffsniffer-presents-colour-haze-smokemaster/",
+              "status": "identity-unverified"
+            },
+            {
+              "url": "https://baroeg.nl/agenda/page/2/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://baroeg.nl/agenda/page/3/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://baroeg.nl/agenda/page/4/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://baroeg.nl/agenda/page/5/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://baroeg.nl/agenda/page/6/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://baroeg.nl/agenda/page/7/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://baroeg.nl/agenda/page/8/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://baroeg.nl/sitemap.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://baroeg.nl/wp-sitemap-posts-wp_theatre_event-1.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://baroeg.nl/wp-sitemap-posts-event-1.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://baroeg.nl/wp-sitemap-taxonomies-event-tag-1.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://baroeg.nl/wp-sitemap-posts-post-1.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://baroeg.nl/wp-sitemap-posts-page-1.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://baroeg.nl/wp-sitemap-posts-product-1.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://baroeg.nl/wp-sitemap-posts-rl_gallery-1.xml",
+              "status": "fetched"
+            }
+          ],
+          "configured": [
+            "baroeg.nl"
+          ],
+          "requests": 20
+        },
+        "availability": "official-unverified"
       }
     },
     {
@@ -3403,6 +3542,112 @@
       "planning": {
         "plannedAt": "2026-10-09T14:24:14.760Z",
         "originalScore": 45
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-02-26",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": "20:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.mojo.nl/concerten/royal-blood",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-14T20:26:46.371Z",
+          "evidence": "Aanvang: 20:00",
+          "at": "2027-02-26T19:00:00.000Z"
+        },
+        "support": [],
+        "main": {
+          "name": "Royal Blood",
+          "time": "20:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.mojo.nl/concerten/royal-blood",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-14T20:26:46.371Z",
+          "evidence": "Aanvang: 20:00",
+          "at": "2027-02-26T19:00:00.000Z",
+          "derivedFrom": "programme-start"
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/497823/Royal-Blood/AFAS-Live/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-14T20:26:46.371Z"
+          },
+          {
+            "url": "https://www.afaslive.nl/agenda/royal-blood",
+            "kind": "official",
+            "label": "afaslive.nl",
+            "checkedAt": "2026-12-14T20:26:46.371Z"
+          },
+          {
+            "url": "https://www.mojo.nl/concerten/royal-blood",
+            "kind": "official",
+            "label": "mojo.nl",
+            "checkedAt": "2026-12-14T20:26:46.371Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-14T20:26:46.371Z",
+        "lastAttemptAt": "2026-12-14T20:26:46.371Z",
+        "checks": {
+          "initial": "2026-12-14T20:26:46.371Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-14T20:26:46.371Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/497823/Royal-Blood/AFAS-Live/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://afaslive.nl/agenda",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.afaslive.nl/agenda/royal-blood",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.afaslive.nl/agenda/royal-blood",
+              "status": "verified-no-times"
+            },
+            {
+              "url": "https://mojo.nl/agenda?query=Royal+Blood",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.mojo.nl/concerten/royal-blood",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.mojo.nl/concerten/royal-blood",
+              "status": "verified"
+            }
+          ],
+          "configured": [
+            "afaslive.nl",
+            "mojo.nl"
+          ],
+          "requests": 5
+        },
+        "availability": "published"
       }
     },
     {
@@ -4513,7 +4758,7 @@
         },
         "sources": [],
         "lastCheckedAt": null,
-        "lastAttemptAt": "2026-12-13T00:01:58.370Z",
+        "lastAttemptAt": "2026-12-14T20:26:46.371Z",
         "checks": {},
         "lastError": "No matching source could be checked",
         "noSupport": null,
@@ -5969,6 +6214,58 @@
       "planning": {
         "plannedAt": "2026-12-05T21:49:35.658Z",
         "originalScore": 46
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-02-26",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [],
+        "main": {
+          "name": "WhoMadeWho",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/505811/WhoMadeWho/Hemkade-48/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-14T20:26:46.371Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-14T20:26:46.371Z",
+        "lastAttemptAt": "2026-12-14T20:26:46.371Z",
+        "checks": {
+          "initial": "2026-12-14T20:26:46.371Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": null,
+        "checkStatus": "secondary-only",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/505811/WhoMadeWho/Hemkade-48/",
+              "status": "fetched"
+            }
+          ],
+          "configured": [],
+          "requests": 1
+        },
+        "availability": "unsupported-venue"
       }
     },
     {
@@ -8140,6 +8437,67 @@
       "planning": {
         "plannedAt": "2026-12-14T20:26:25.375Z",
         "originalScore": 0
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-02-05",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [
+          {
+            "name": "Epistulum",
+            "time": null
+          },
+          {
+            "name": "Beyond the Pale",
+            "time": null
+          }
+        ],
+        "main": {
+          "name": "Cryptosis",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/494336/Cryptosis-Epistulum-Beyond-the-Pale/Poppodium-Cpunt/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-14T20:26:46.371Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-14T20:26:46.371Z",
+        "lastAttemptAt": "2026-12-14T20:26:46.371Z",
+        "checks": {
+          "initial": "2026-12-14T20:26:46.371Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": null,
+        "checkStatus": "secondary-only",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/494336/Cryptosis-Epistulum-Beyond-the-Pale/Poppodium-Cpunt/",
+              "status": "fetched"
+            }
+          ],
+          "configured": [],
+          "requests": 1
+        },
+        "availability": "unsupported-venue"
       }
     }
   ]
