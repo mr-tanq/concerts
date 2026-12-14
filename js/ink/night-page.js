@@ -11,12 +11,13 @@
 // Every write goes through the app's existing repository writer (mutate),
 // like today's notes. Rare actions stay in the classic sheet, one tap away.
 
+import { venueKey } from "../archive-stats.js";
 import { scheduleRows, scheduleCountdown, artistLabel } from "../concert-schedule.js";
 import { attachScheduleRefresh } from "../schedule-refresh.js";
 import { artistKeys, seriesFor } from "./artist-identity.js";
 import { echoFor, echoSentence, renderEcho, ECHO_LABEL, ECHO_LEGEND } from "./echo.js";
 import { livedMarks, trustedSetlists, historyCompleteBefore } from "./setlist-lived.js";
-import { esc, node, icon, sectionLabel, landscapeArt, pageBar, wireBar, longDate, dayMonthYear, plural, shortDate, listeningNote } from "./ui.js";
+import { esc, node, icon, sectionLabel, landscapeArt, pageBar, wireBar, wireDoors, routeAttrs, longDate, dayMonthYear, plural, shortDate, listeningNote } from "./ui.js";
 
 const DAY = 86400000;
 const daysBetween = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / DAY);
@@ -67,7 +68,7 @@ export function renderNightPage(id, ctx, nav) {
       ${landscapeArt(true)}
       <span class="ix-kicker">${esc(kicker)}</span>
       <h1 class="ix-title ink-night__title" id="ink-night-title" tabindex="-1" data-ink-focus>${esc(title)}</h1>
-      <p class="ix-subtitle">${esc([c.venue, c.city].filter(Boolean).join(", "))}</p>
+      <p class="ix-subtitle">${venueKey(c) ? `<a class="ink-plate-link" ${routeAttrs("venue", venueKey(c))}>${esc(c.venue)}</a>` : esc(c.venue || "")}${c.city ? `, ${esc(c.city)}` : ""}</p>
       <p class="ix-meta ink-night__date">${esc(longDate(c.date))}${c.isFestival && c.endDate && c.endDate !== c.date ? ` → ${esc(longDate(c.endDate))}` : ""}</p>
       <p class="ix-meta ink-night__live" role="timer" aria-live="off" hidden></p>
     </header>
@@ -182,6 +183,11 @@ export function renderNightPage(id, ctx, nav) {
     const echo = echoSection(doc, ctx, c, ts, listening, today);
     if (echo) body.append(echo);
     body.append(whoYouSaw(doc, ctx, c));
+    body.append(node(doc, `<section class="ink-section" aria-labelledby="ink-thread-h">${sectionLabel("Follow the thread", "ink-thread-h")}<ul class="ink-related">
+      ${venueKey(c) ? `<li><a class="ink-related__door" ${routeAttrs("venue", venueKey(c))}><span class="ink-related__name">${esc(venueKey(c))}</span><span class="ink-related__why">Every night at this venue</span>${icon("arrow")}</a></li>` : ""}
+      <li><a class="ink-related__door" ${routeAttrs("time", c.date)}><span class="ink-related__name">That week</span><span class="ink-related__why">What you played around the night, and its chapter</span>${icon("arrow")}</a></li>
+      <li><a class="ink-related__door" ${routeAttrs("year", c.date.slice(0, 4))}><span class="ink-related__name">${esc(c.date.slice(0, 4))}</span><span class="ink-related__why">The year in record and live</span>${icon("arrow")}</a></li>
+    </ul></section>`));
     const more = node(doc, `<section class="ink-section ink-more"><button type="button" class="ix-btn ix-btn--quiet">More for this night ${icon("chevron")}</button>
       <p class="ink-legend">Who you saw, the photo of the listing, removing the night: in the classic sheet.</p></section>`);
     more.querySelector("button").addEventListener("click", () => ctx.openClassic(c));
@@ -193,13 +199,7 @@ export function renderNightPage(id, ctx, nav) {
     body.append(more);
   }
 
-  page.addEventListener("click", (e) => {
-    const a = e.target.closest?.("a[data-night], a[data-artist]");
-    if (!a) return;
-    e.preventDefault();
-    if (a.dataset.night) nav.open({ kind: "night", id: a.dataset.night });
-    else nav.open({ kind: "artist", id: a.dataset.artist });
-  });
+  wireDoors(page, nav.open);
 
   return { node: page, title, dispose() { for (const d of disposers) { try { d?.(); } catch { /* ignore */ } } } };
 }
@@ -316,8 +316,9 @@ function setlistSections(doc, ctx, c, today, ts) {
           const m = marks.rows[i++] || {};
           const mark = m.mark === "before" ? `<span class="ink-mark ink-mark--before" title="You'd played it before">●<span class="ink-sr">You'd played it before</span></span>`
             : m.mark === "none-before" ? `<span class="ink-mark ink-mark--none" title="No earlier plays recorded">○<span class="ink-sr">No earlier plays recorded</span></span>` : `<span class="ink-mark" aria-hidden="true"></span>`;
-          const li = node(doc, `<li class="ink-setlist__song">${mark}<span class="ink-setlist__name">${esc(song)}</span>${m.moreSince ? `<span class="ink-mark ink-mark--more" title="Played more since">↑<span class="ink-sr">Played more since</span></span>` : ""}</li>`);
-          ctx.playable(li, song, r.artist);
+          const li = node(doc, `<li class="ink-setlist__song">${mark}<span class="ink-setlist__name">${esc(song)}</span>${m.moreSince ? `<span class="ink-mark ink-mark--more" title="Played more since">↑<span class="ink-sr">Played more since</span></span>` : `<span></span>`}<a class="ink-setlist__go" ${routeAttrs("track", `${r.artist}|${song}`)} aria-label="${esc(song)}: track journey">${icon("chevron")}</a></li>`);
+          // The name plays the song; the arrow opens its Track Journey.
+          ctx.playable(li.querySelector(".ink-setlist__name"), song, r.artist);
           ol.append(li);
         }
       }
