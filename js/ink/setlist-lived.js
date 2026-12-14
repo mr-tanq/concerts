@@ -10,9 +10,10 @@
 //                                   in the N weeks after than in the N before
 // A title that only nearly matches gets no mark.
 //
-// The per-song counts come from a new read-only vault reading per artist and
-// night (Master Spec §8.6: separate migration, separate approval). Until it is available the
-// setlist is shown without marks, and the page says so.
+// The per-song counts come from the read-only vault reading per artist and
+// night (the deployed read RPC of Master Spec §8.6). Without it
+// (signed out, or no answer) the setlist is shown without marks, and the
+// page says so.
 //
 // Reading (one night; the vault answer plus history_complete, which the
 // night page adds from historyCompleteBefore below):

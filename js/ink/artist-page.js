@@ -11,7 +11,7 @@ import { strataModel, renderStrata } from "./strata.js";
 import { echoFor, echoSentence, renderEcho, echoTable, ECHO_LABEL, ECHO_LEGEND } from "./echo.js";
 import { upcomingFor } from "./unfinished.js";
 import { relatedFor } from "./related.js";
-import { esc, node, icon, sectionLabel, landscapeArt, headerKind, headerArt, pageBar, wireBar, nightTicket,
+import { esc, node, icon, sectionLabel, landscapeArt, headerKind, headerArt, pageBar, wireBar, wireDoors, routeAttrs, nightTicket,
   dayMonthYear, monthYear, plural, listeningNote, shortDate } from "./ui.js";
 
 const SOURCE_LABEL = { lastfm_export: "Last.fm import", spotify_extended: "Spotify history", companion: "Android Companion", manual: "manual entry" };
@@ -164,11 +164,11 @@ export function renderArtistPage(id, ctx, nav) {
     const truncated = identity.meta?.artistTracksComplete !== true || tracks.length >= 8;
     const s = node(doc, `<section class="ink-section" aria-labelledby="ink-tracks-h">${sectionLabel("Your tracks", "ink-tracks-h")}
       <ol class="ink-tracks"></ol>
-      <p class="ink-legend">${truncated ? "Top tracks recorded: this list is shortened, so other tracks may have plays too." : "Every track of theirs in your top tracks."} Tap a track to play it.</p></section>`);
+      <p class="ink-legend">${truncated ? "Top tracks recorded: this list is shortened, so other tracks may have plays too." : "Every track of theirs in your top tracks."} Tap a track to play it; the arrow opens its journey.</p></section>`);
     const ol = s.querySelector(".ink-tracks");
     for (const t of tracks.slice(0, 8)) {
-      const li = node(doc, `<li class="ink-track"><span class="ink-track__name">${esc(t.name)}</span><span class="ink-track__plays">${plural(t.playcount, "play")}</span></li>`);
-      ctx.playable(li, t.name, name);
+      const li = node(doc, `<li class="ink-track"><span class="ink-track__name">${esc(t.name)}</span><span class="ink-track__plays">${plural(t.playcount, "play")}</span><a class="ink-track__go" ${routeAttrs("track", `${name}|${t.name}`)} aria-label="${esc(t.name)}: track journey">${icon("chevron")}</a></li>`);
+      ctx.playable(li.querySelector(".ink-track__name"), t.name, name);
       ol.append(li);
     }
     body.append(s);
@@ -199,18 +199,13 @@ export function renderArtistPage(id, ctx, nav) {
       const rel = relatedFor(name, entries, ts, { limit: 3 });
       if (!rel.length) return;
       relatedHost.hidden = false;
-      relatedHost.innerHTML = `${sectionLabel("Follow the thread", "ink-rel-h")}<ul class="ink-related">${rel.map((r) => `<li><a class="ink-related__door" href="#/artist/${encodeURIComponent(r.key)}" data-artist="${esc(r.key)}"><span class="ink-related__name">${esc(r.name)}</span><span class="ink-related__why">${esc(r.reason)}</span>${icon("arrow")}</a></li>`).join("")}</ul>`;
+      relatedHost.innerHTML = `${sectionLabel("Follow the thread", "ink-rel-h")}<ul class="ink-related">${rel.map((r) => `<li><a class="ink-related__door" href="#/artist/${encodeURIComponent(r.key)}" data-artist="${esc(r.key)}"><span class="ink-related__name">${esc(r.name)}</span><span class="ink-related__why">${esc(r.reason)}</span>${icon("arrow")}</a></li>`).join("")}
+        <li><a class="ink-related__door" ${routeAttrs("discover", resolved.key)}><span class="ink-related__name">Down the rabbit hole</span><span class="ink-related__why">Hop from ${esc(name)} to related artists, one door at a time</span>${icon("arrow")}</a></li></ul>`;
     }).catch(() => {});
   }
 
   // Doors inside the page open entity pages through the router.
-  page.addEventListener("click", (e) => {
-    const a = e.target.closest?.("a[data-night], a[data-artist]");
-    if (!a) return;
-    e.preventDefault();
-    if (a.dataset.night) nav.open({ kind: "night", id: a.dataset.night });
-    else nav.open({ kind: "artist", id: a.dataset.artist });
-  });
+  wireDoors(page, nav.open);
 
   return { node: page, title: name, dispose() { alive = false; } };
 }

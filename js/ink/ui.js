@@ -54,9 +54,9 @@ export function wireBar(page, nav) {
 }
 
 /** A compact dark ticket for a night (Live appearances). */
-export function nightTicket(c, { first = false, label = "" } = {}) {
+export function nightTicket(c, { first = false, label = "", title = "" } = {}) {
   const d = shortDate(c.date);
-  const venue = c.isFestival && c.festivalName ? c.festivalName : c.venue;
+  const venue = title || (c.isFestival && c.festivalName ? c.festivalName : c.venue);
   return `<a class="ix-ticket ix-ticket--compact ink-ticket" href="#/night/${encodeURIComponent(c.id)}" data-night="${esc(c.id)}">
     ${first ? `<span class="ix-flag">First time</span>` : ""}
     <span class="ix-ticket__main">
@@ -74,4 +74,29 @@ export function listeningNote(state) {
   if (state === "signed-out") return "Your listening appears here when the Listening Vault is signed in (Settings).";
   if (state === "off") return "Listening data is switched off in Settings.";
   return "Your listening could not be read right now.";
+}
+
+/** A door to another page: the router reads data-route / data-id. */
+export const routeAttrs = (kind, id) => `href="#/${kind}/${encodeURIComponent(id)}" data-route="${kind}" data-id="${esc(id)}"`;
+
+/** Open every door inside `page` (night, artist and the other route kinds) with `open(route)`. */
+export function wireDoors(page, open) {
+  page.addEventListener("click", (e) => {
+    const a = e.target.closest?.("a[data-night], a[data-artist], a[data-route]");
+    if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey) return;
+    e.preventDefault();
+    if (a.dataset.night) open({ kind: "night", id: a.dataset.night });
+    else if (a.dataset.artist) open({ kind: "artist", id: a.dataset.artist });
+    else open({ kind: a.dataset.route, id: a.dataset.id });
+  });
+}
+
+/** A poster lineup: names set in sizes that follow plays (with its legend). */
+export function posterLineup(rows, { label = "plays", max = 12 } = {}) {
+  const top = rows.filter((r) => r.plays > 0).slice(0, max);
+  if (!top.length) return "";
+  const hi = top[0].plays, lo = top.at(-1).plays;
+  const tier = (p) => (hi === lo ? 1 : p >= hi * 0.66 ? 1 : p >= hi * 0.33 ? 2 : 3);
+  return `<p class="ink-poster" role="list">${top.map((r) => `<a class="ink-poster__name t${tier(r.plays)}" role="listitem" href="#/artist/${encodeURIComponent(r.key)}" data-artist="${esc(r.key)}">${esc(r.name)}<span class="sr-only"> · ${Number(r.plays).toLocaleString("en-GB")} ${label}</span></a>`).join(`<span class="ink-poster__dot" aria-hidden="true">·</span>`)}</p>
+    <p class="ink-legend">Type size follows ${label}: largest from ${Math.ceil(hi * 0.66).toLocaleString("en-GB")}, middle from ${Math.ceil(hi * 0.33).toLocaleString("en-GB")}, smallest below. Most ${label}: ${Number(hi).toLocaleString("en-GB")}.</p>`;
 }

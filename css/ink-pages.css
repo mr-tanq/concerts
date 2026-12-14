@@ -14,6 +14,8 @@ html.ink-open, html.ink-open body { overflow: hidden; }
   background: var(--grain) repeat, var(--charcoal-0);
 }
 .ink-root[hidden] { display: none; }
+/* `hidden` always wins over a block's own display (sections filled later start hidden). */
+.ink-root [hidden] { display: none !important; }
 .ink-root :where(a) { color: inherit; }
 /* The app's one focus ring is !important (style.css); inside the pages it is the accent. */
 .ink-root :focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 2px !important; }
@@ -175,3 +177,10 @@ html.ink-open, html.ink-open body { overflow: hidden; }
 /* Unfinished business inside Live: an island of the new design. */
 .ink-island { display: grid; gap: var(--s-3); margin: var(--s-6) 0 var(--s-4); padding: var(--s-5); border: 1px solid var(--hair); border-radius: var(--r-plate); }
 .ink-island :where(a) { color: inherit; }
+.ink-setlist__song { grid-template-columns: 22px minmax(0, 1fr) auto 36px; }
+.ink-setlist__go { display: grid; place-items: center; min-height: 44px; color: var(--ink-faint); }
+.ink-setlist__go:hover, .ink-setlist__go:focus-visible { color: var(--accent); }
+.ink-plate-link { color: inherit; text-decoration: underline; text-decoration-color: var(--hair); text-underline-offset: 3px; }
+.ink-track { grid-template-columns: 26px minmax(0, 1fr) auto 36px; }
+.ink-track__go { display: grid; place-items: center; min-height: 44px; color: var(--ink-faint); }
+.ink-track__go:hover, .ink-track__go:focus-visible { color: var(--accent); }

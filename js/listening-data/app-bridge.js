@@ -55,6 +55,8 @@ export function createAppListeningData({ mode, onChange }) {
     similarityEntries: () => client.similarityEntries(),
     /** Setlist You Lived reading (LM 2.0), owner only; needs the approved read RPC. */
     tracksAround: (artists, night) => client.tracksAround(artists, night),
+    /** Rankings for one period (Story: Time Machine, Track Journey, Year in Record). */
+    top: (kind, period, limit) => client.top(kind, period, limit),
     hiddenSuggestions: () => client.hiddenSuggestions(),
     hideSuggestion: (id,date,hidden) => client.hideSuggestion(id,date,hidden),
     loadPrivateDiscovery(today) { return loadPrivateDiscovery(this,today); },

@@ -46,7 +46,7 @@ import { initIdentity, renderHero, renderExplore as renderIdentityExplore, openA
 import { initRealm, renderRealm } from "./realm.js";
 import { computeListeningLife, selectEditorialMoments, renderListeningLife, renderEditorialMoments } from "./self-timeline.js?v=self-20261004-rotation";
 import { applyLdeModeFromHash } from "./listening-data/flags.js";
-import { applyInkPreviewFromHash, writeInkPreview, parseRoute } from "./ink/preview.js";
+import { applyInkPreviewFromHash, writeInkPreview, writeAppearance, parseRoute } from "./ink/preview.js";
 import { captureVaultAuthCallback, landingStatus, sweepHandoff, CALLBACK_TEXT, HANDOFF_TTL_MS } from "./lde/auth-callback.js";
 
 // Listening Vault Magic Link landing: strip the one-time code (and any auth
@@ -155,12 +155,13 @@ let archiveViewData = null;
 let listeningData = null;
 let vaultStartFailed = false;
 const ldeMode = applyLdeModeFromHash();
-// Listening Mirror 2.0 (Ink & Strata) stays behind a preview setting until it
-// is approved. Off: nothing of it loads. On: entity pages (#/artist, #/night)
-// open over the app. A deep link is taken off the address now and opened
-// once the data it needs has loaded (only with the preview on).
+// Appearance (Settings): Classic Mirror or Ink & Strata (js/ink/preview.js;
+// the variable keeps its first name). Classic: nothing of Ink & Strata loads.
+// Ink & Strata: entity pages (#/artist, #/night, …) open over the app. A deep
+// link is taken off the address now and opened once the data it needs has
+// loaded (only in Ink & Strata).
 let inkPreview = applyInkPreviewFromHash();
-// With the preview on, the 2.0 shell (TODAY · LIVE · STORY, mini-player,
+// In Ink & Strata, the shell (TODAY · LIVE · STORY, mini-player,
 // full-screen Mirror) replaces the rail; it is decided once, at start.
 const inkShellOn = inkPreview;
 if (inkShellOn) document.documentElement.classList.add("ink-shell");
@@ -3504,6 +3505,20 @@ async function inkWrite(task) {
   finally { pendingWrites--; renderSaving(); }
 }
 
+// Story chapter names (Master Spec §4.7, §8.7): the owner renames a chapter;
+// an empty name gives the data's own title back.
+async function saveChapterNameRemote(id, name) {
+  if (!/^\d{4}$/.test(String(id))) throw new Error("Unknown chapter");
+  const FILE = "data/story-chapters.json";
+  return mutate([FILE], (f) => {
+    const doc = f[FILE] || {};
+    doc.names = { ...(doc.names || {}) };
+    if (name) doc.names[id] = name; else delete doc.names[id];
+    doc.meta = { ...(doc.meta || {}), lastUpdated: new Date().toISOString() };
+    f[FILE] = doc;
+  }, `story: ${name ? `name chapter ${id}` : `reset chapter ${id}`}`);
+}
+
 async function saveConcertRatingRemote(concert, rating) {
   if (rating !== null && !(Number.isInteger(rating) && rating >= 1 && rating <= 5)) throw new Error("A rating is 1 to 5");
   const ARCH = "data/archive.json";
@@ -3564,12 +3579,17 @@ function inkContext() {
       }
       return inkSimilarity.p;
     },
-    // The Setlist You Lived needs a new read-only vault reading per artist
-    // and night (separate migration, awaiting approval, Master Spec §8.6). Until then: no reading, and
-    // the setlist is shown without marks.
-    // Setlist You Lived: the vault reading of songs around a night. Answers
-    // null when the read RPC is not deployed (it needs a separate approval),
-    // when signed out, or on any error: the page then shows no marks.
+    // Setlist You Lived: the vault reading of songs around a night
+    // (the deployed read RPC, through the app bridge). Answers null when signed out or
+    // on any error: the page then shows the setlist without marks.
+    // Story: chapter names the owner gave (data/story-chapters.json).
+    storyNames: () => (inkStoryNames ||= loadJSON("data/story-chapters.json").then((d) => (d && typeof d.names === "object" && d.names) || {}).catch(() => { inkStoryNames = null; return {}; })),
+    // Rankings of one period (all, YYYY, YYYY-MM, YYYY-MM-DD) from the vault,
+    // owner only; null when listening is not ready or on any error.
+    top: (kind, period, limit) => {
+      if (inkListening().state !== "ready" || typeof listeningData?.top !== "function") return Promise.resolve(null);
+      return Promise.resolve().then(() => listeningData.top(kind, period, limit)).catch(() => null);
+    },
     tracksAround: (artists, date) => {
       if (inkListening().state !== "ready" || typeof listeningData?.tracksAround !== "function") return Promise.resolve(null);
       return Promise.resolve().then(() => listeningData.tracksAround(artists.slice(0, 8), date)).catch(() => null);
@@ -3624,6 +3644,15 @@ function inkContext() {
         refreshArchiveViews(saved);
         return { rating };
       },
+      chapterName: async (id, title) => {
+        const name = String(title || "").replace(/\s+/g, " ").trim().slice(0, 80);
+        await inkWrite(() => saveChapterNameRemote(id, name));
+        const names = { ...(await inkContext().storyNames()) };
+        if (name) names[id] = name; else delete names[id];
+        inkStoryNames = Promise.resolve(names);
+        inkTodayRefresh();   // the Story tab redraws with the new title
+        return name;
+      },
       nightPhoto: async (c, file, say) => {
         const { compressNightPhoto, blobToBase64, nightPhotoPath } = await import("./ink/night-photo.js");
         const { blob } = await compressNightPhoto(file);
@@ -3636,12 +3665,14 @@ function inkContext() {
       },
     },
     openClassic: (c) => openSheet(c),
+    openLens: (tab) => { if (inkShell) setActiveTab(tab, { record: true }); },
   };
 }
 
 let inkModule = null;
+let inkStoryNames = null;
 function loadInk() {
-  return (inkLoading ||= import("./ink/index.js?v=ink-shell-20261214").then(async (mod) => {
+  return (inkLoading ||= import("./ink/index.js?v=ink-final-20261215").then(async (mod) => {
     inkModule = mod;
     inkRouter = await mod.mountInk(inkContext(), { overlayOpened });
     return inkRouter;
@@ -3655,7 +3686,7 @@ function openInk(route) {
   const root = document.getElementById("settings-modal-root");
   const go = () => loadInk().then((router) => router.open(route)).catch((err) => {
     console.error(err);
-    showFatalError("The Ink & Strata preview could not load.");
+    showFatalError("Ink & Strata could not load.");
   });
   if (!root.childElementCount) { go(); return; }
   const close = root.querySelector(".sheet-close, #set-close, [data-dismiss]");
@@ -3696,12 +3727,13 @@ function mountInkUnfinished(body) {
 function inkShellApp() {
   return {
     setActiveTab,
-    activeTab: () => ["today", ...TABS].find((t) => document.getElementById(`panel-${t}`)?.classList.contains("active")) || null,
+    activeTab: () => ["today", "story", ...TABS].find((t) => document.getElementById(`panel-${t}`)?.classList.contains("active")) || null,
     openSettings: () => openSettings(),
     renderMirror: (panel) => renderMirror(panel),
     stopMirrorPolling: () => stopMirrorPolling(),
     overlayOpened,
     renderToday: (host) => renderInkToday(host),
+    renderStory: (host) => renderInkStory(host),
     classic: () => { writeInkPreview(false); location.reload(); },
   };
 }
@@ -3714,7 +3746,7 @@ function inkTodayRefresh() {
   inkTodayTimer = setTimeout(() => inkShell?.refreshToday(), 250);
 }
 function renderInkToday(host) {
-  import("./ink/today.js?v=ink-shell-20261214").then(({ renderToday }) => renderToday(host, {
+  import("./ink/today.js?v=ink-final-20261215").then(({ renderToday }) => renderToday(host, {
     ...inkContext(),
     ready: () => ({ planned: concertsShellReady(), archive: archiveConcerts.length > 0 }),
     openRoute: (route) => openInk(route),
@@ -3725,6 +3757,22 @@ function renderInkToday(host) {
   })).catch((err) => {
     console.error(err);
     host.textContent = "Today could not load.";
+  });
+}
+
+// Story (Master Spec §4.6–4.7): the Landscape, Chapters, the Time Machine
+// and the doors to the collections; the classic Self, Archive and Realm stay
+// as lenses beside it.
+function renderInkStory(host) {
+  Promise.all([import("./ink/story-page.js?v=ink-final-20261215"), inkContext().storyNames()]).then(([{ renderStory }, names]) => renderStory(host, {
+    ...inkContext(),
+    names,
+    ready: () => ({ archive: archiveConcerts.length > 0 }),
+    openRoute: (route) => openInk(route),
+    openLens: (tab) => setActiveTab(tab, { record: true }),
+  })).catch((err) => {
+    console.error(err);
+    host.textContent = "Story could not load.";
   });
 }
 
@@ -3788,11 +3836,17 @@ function openSettings() {
           <p class="whisper">Listening Vault</p>
           <div id="vault-settings-box"></div>
         </div>` : ""}
-        <div class="settings-section">
-          <p class="whisper">Listening Mirror 2.0</p>
-          <label class="settings-toggle"><input type="checkbox" id="set-ink" ${inkPreview ? "checked" : ""}> Ink &amp; Strata preview</label>
-          <p class="footnote">The new artist and night pages, before approval. Off: the app is exactly as before. Applies to screens you open from now on.</p>
-        </div>
+        <fieldset class="settings-section settings-appearance">
+          <legend class="whisper">Appearance</legend>
+          <label class="settings-toggle"><input type="radio" name="set-appearance" value="classic" ${inkPreview ? "" : "checked"}> <span><b>Classic Mirror</b><br><span class="footnote">Mirror, Realm, Live, Self and Archive, as they have always been.</span></span></label>
+          <label class="settings-toggle"><input type="radio" name="set-appearance" value="ink" ${inkPreview ? "checked" : ""}> <span><b>Ink &amp; Strata</b><br><span class="footnote">Today, Live and Story in engraved ink, with the Mirror one tap away.</span></span></label>
+          <p class="footnote">Both show the same data: your settings, sign-ins, listening history and concert decisions stay as they are. Switch back at any time.</p>
+          ${inkPreview ? `<p class="whisper" id="set-start-label">Open the app on</p>
+          <div class="settings-start" role="radiogroup" aria-labelledby="set-start-label">
+            <label class="settings-toggle"><input type="radio" name="set-start" value="today"> Today</label>
+            <label class="settings-toggle"><input type="radio" name="set-start" value="deciding"> Deciding</label>
+          </div>` : ""}
+        </fieldset>
         <div class="settings-relay">
           <p class="whisper">Android companion</p>
           <p class="footnote">
@@ -3846,13 +3900,21 @@ function openSettings() {
       if (listeningData) mountVaultSettings(vaultBox, { el, esc, data: listeningData });
     }).catch(() => { vaultBox.textContent = "The Listening Vault preview could not load."; });
   }
-  veil.querySelector("#set-ink").addEventListener("change", (e) => {
-    inkPreview = writeInkPreview(e.target.checked);
+  for (const r of veil.querySelectorAll('input[name="set-appearance"]')) r.addEventListener("change", (e) => {
+    if (!e.target.checked) return;
+    inkPreview = writeAppearance(e.target.value) === "ink";
     if (!inkPreview) inkRouter?.closeAll();
-    // The 2.0 shell is set up once, at start: reload to switch layouts.
+    // The shell is set up once, at start: reload to switch experiences.
     if (inkPreview !== inkShellOn) { location.reload(); return; }
     if (archiveViewData && archiveConcerts.length) refreshArchiveViews({ concerts: archiveConcerts });
   });
+  if (inkShell) {
+    const startOn = inkShell.startOn();
+    for (const r of veil.querySelectorAll('input[name="set-start"]')) {
+      r.checked = r.value === startOn;
+      r.addEventListener("change", (e) => { if (e.target.checked) inkShell.setStartOn(e.target.value); });
+    }
+  }
   veil.querySelector("#set-close").addEventListener("click", () => { root.innerHTML = ""; });
   veil.addEventListener("click", (e) => { if (e.target === veil) root.innerHTML = ""; });
   const summary = veil.querySelector(".settings-summary");
@@ -4055,12 +4117,12 @@ function storageIsPersistent() {
 // ==========================================================================
 
 // The masthead names where you are; panels no longer repeat it.
-const TAB_TITLES = { mirror: "Mirror", realm: "Realm", concerts: "Live", identity: "Self", archive: "Archive", today: "Today" };
+const TAB_TITLES = { mirror: "Mirror", realm: "Realm", concerts: "Live", identity: "Self", archive: "Archive", today: "Today", story: "Story" };
 
 function setActiveTab(name, { record = false } = {}) {
   // In the 2.0 shell the Mirror is a full-screen layer over the current tab.
   if (inkShell && name === "mirror") { inkShell.openMirror(); return; }
-  const tabs = inkShell ? ["today", ...TABS] : TABS;
+  const tabs = inkShell ? ["today", "story", ...TABS] : TABS;
   const current = tabs.find((t) => document.getElementById(`panel-${t}`)?.classList.contains("active"));
   if (record && current && current !== name) pageChanged({ tab: name });
   const title = document.querySelector(".masthead-name");
@@ -4191,7 +4253,7 @@ async function init() {
     // The shell first: its Today panel and navigation must exist before the
     // first tab is chosen. If it cannot load, the classic layout carries on.
     try {
-      const shellMod = await import("./ink/shell.js?v=ink-shell-20261214");
+      const shellMod = await import("./ink/shell.js?v=ink-final-20261215");
       inkShell = await shellMod.mountShell(inkShellApp());
       firstTab = shellMod.firstShellTab(shellMod.readStartOn());
     } catch (err) {

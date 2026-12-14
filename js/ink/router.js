@@ -33,7 +33,8 @@ export function createRouter({ root, render, overlayOpened, onShown = () => {}, 
   function show(entry) {
     root.append(entry.node);
     root.scrollTop = entry.scrollTop || 0;
-    if (doc && entry.title) doc.title = `${entry.title} · Listening Mirror`;
+    const title = entry.titleOf?.() || entry.title;
+    if (doc && title) doc.title = `${title} · Listening Mirror`;
     const heading = entry.node.querySelector?.("[data-ink-focus]");
     try { heading?.focus?.({ preventScroll: true }); } catch { /* ignore */ }
   }
@@ -52,7 +53,7 @@ export function createRouter({ root, render, overlayOpened, onShown = () => {}, 
     if (sameRoute(top()?.route, route)) return top();
     const view = render(route, api);
     if (!view?.node) return null;
-    const entry = { route, node: view.node, title: view.title || "", dispose: view.dispose, refresh: view.refresh, scrollTop: 0, closed: null };
+    const entry = { route, node: view.node, title: view.title || "", titleOf: view.titleOf, dispose: view.dispose, refresh: view.refresh, scrollTop: 0, closed: null };
     if (!stack.length) {
       returnFocus = doc?.activeElement || null;
       setShown(true);
@@ -101,7 +102,7 @@ export function createRouter({ root, render, overlayOpened, onShown = () => {}, 
     const scroll = root.scrollTop;
     try { entry.dispose?.(); } catch (err) { console.error(err); }
     entry.node.replaceWith(view.node);
-    Object.assign(entry, { node: view.node, title: view.title || entry.title, dispose: view.dispose, refresh: view.refresh });
+    Object.assign(entry, { node: view.node, title: view.title || entry.title, titleOf: view.titleOf, dispose: view.dispose, refresh: view.refresh });
     root.scrollTop = scroll;
   }
 
@@ -113,7 +114,7 @@ export function createRouter({ root, render, overlayOpened, onShown = () => {}, 
     if (!view?.node) return null;
     try { entry.dispose?.(); } catch (err) { console.error(err); }
     transition(() => { entry.node.replaceWith(view.node); });
-    Object.assign(entry, { route, node: view.node, title: view.title || "", dispose: view.dispose, refresh: view.refresh });
+    Object.assign(entry, { route, node: view.node, title: view.title || "", titleOf: view.titleOf, dispose: view.dispose, refresh: view.refresh });
     root.scrollTop = 0;
     try { history.replaceState(history.state, "", baseUrl() + routeHash(route)); } catch { /* ignore */ }
     return entry;
