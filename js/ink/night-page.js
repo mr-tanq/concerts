@@ -15,7 +15,7 @@ import { scheduleRows, scheduleCountdown, artistLabel } from "../concert-schedul
 import { attachScheduleRefresh } from "../schedule-refresh.js";
 import { artistKeys, seriesFor } from "./artist-identity.js";
 import { echoFor, echoSentence, renderEcho, ECHO_LABEL, ECHO_LEGEND } from "./echo.js";
-import { livedMarks, trustedSetlists } from "./setlist-lived.js";
+import { livedMarks, trustedSetlists, historyCompleteBefore } from "./setlist-lived.js";
 import { esc, node, icon, sectionLabel, landscapeArt, pageBar, wireBar, longDate, dayMonthYear, plural, shortDate, listeningNote } from "./ui.js";
 
 const DAY = 86400000;
@@ -178,7 +178,7 @@ export function renderNightPage(id, ctx, nav) {
 
   if (moment === "after") {
     body.append(yourNight(doc, ctx, () => c, (next) => { c = next; }, today));
-    body.append(...setlistSections(doc, ctx, c, today));
+    body.append(...setlistSections(doc, ctx, c, today, ts));
     const echo = echoSection(doc, ctx, c, ts, listening, today);
     if (echo) body.append(echo);
     body.append(whoYouSaw(doc, ctx, c));
@@ -287,7 +287,7 @@ function yourNight(doc, ctx, get, set, today) {
 }
 
 // ---- after: the Setlist You Lived
-function setlistSections(doc, ctx, c, today) {
+function setlistSections(doc, ctx, c, today, ts) {
   const seen = ctx.seenOf(c) || [];
   const results = trustedSetlists(ctx.setlist(c.id), c, seen, (n) => artistKeys(n)[0]);
   if (!results.length) {
@@ -333,7 +333,14 @@ function setlistSections(doc, ctx, c, today) {
       }
     };
     draw(null);
-    if (!reference) ctx.tracksAround(r.artist, c.date).then((reading) => { if (reading) draw(reading); }).catch(() => {});
+    // The vault reading of this artist's songs around the night (needs the
+    // approved read RPC; null until then). Whether the history before the
+    // night is complete is decided here, from the declared source spans.
+    if (!reference && ts) {
+      ctx.tracksAround(artistKeys(r.artist), c.date)
+        .then((reading) => { if (reading?.available) draw({ ...reading, history_complete: historyCompleteBefore(ts, c.date) }); })
+        .catch(() => {});
+    }
     const actions = s.querySelector(".ink-lived__actions");
     let source = null;
     try { const u = new URL(r.sourceUrl); if (u.protocol === "https:" && ["setlist.fm", "www.setlist.fm"].includes(u.hostname)) source = u.href; } catch { /* ignore */ }

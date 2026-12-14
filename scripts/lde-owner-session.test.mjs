@@ -134,7 +134,7 @@ test("the client sends only the owner's bearer token, never caches to storage, r
 test("a closed, read-only allowlist: no projection writes, affinity, import or delete RPCs", async () => {
   const { auth, client, server } = setup();
   await auth.verifyCode("owner@example.invalid", "123456");
-  assert.deepEqual([...READ_RPCS].sort(), ["lde_coverage_report", "lde_listening_history", "lde_projection_status", "lde_similarity_hidden_read", "lde_similarity_read", "lde_stats", "lde_top", "lde_weekly_artist_series", "lde_wrapped"]);
+  assert.deepEqual([...READ_RPCS].sort(), ["lde_artist_tracks_around", "lde_coverage_report", "lde_listening_history", "lde_projection_status", "lde_similarity_hidden_read", "lde_similarity_read", "lde_stats", "lde_top", "lde_weekly_artist_series", "lde_wrapped"]);
   const before = server.requests.length;
   for (const fn of ["lde_affinity_projection", "lde_projection_start", "lde_projection_step", "lde_habits",
     "lde_export_page", "lde_delete_all", "lde_import_begin", "read_playback", "lde_device_upload", "lde_similarity_put", "lde_similarity_hide"])
@@ -148,6 +148,7 @@ test("a closed, read-only allowlist: no projection writes, affinity, import or d
   assert.equal((await client.status()).fn, "lde_projection_status");
   assert.equal((await client.similarityEntries()).fn, "lde_similarity_read");
   assert.equal((await client.hiddenSuggestions()).fn, "lde_similarity_hidden_read");
+  assert.deepEqual((await client.tracksAround(["solstafir"], "2026-06-18")).args, { p_artists: ["solstafir"], p_night: "2026-06-18", p_limit: 300 });
   assert.deepEqual((await client.hideSuggestion("rec-podiuminfo-123","2027-01-15",true)).args, {p_event_id:"rec-podiuminfo-123",p_end_date:"2027-01-15",p_hidden:true});
   await assert.rejects(client.hideSuggestion("invalid","2027-01-15",true),{code:"bad_suggestion"});
   assert.deepEqual((await client.weeklySeries(200, 50)).args, { p_cursor: 200, p_limit: 50 });

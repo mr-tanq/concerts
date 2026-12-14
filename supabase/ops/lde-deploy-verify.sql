@@ -21,6 +21,7 @@
 with
 stage as (
   select case
+    when to_regprocedure('public.lde_artist_tracks_around(text[],date,integer)') is not null then 'lm2t'
     when to_regclass('lde.auto_state') is not null then 'lde6d'
     when to_regprocedure('public.lde_listening_history(text,integer,date,date,text[],text)') is not null then 'lde6c'
     when to_regclass('lde.proj_week') is not null then 'lde6b'
@@ -31,7 +32,7 @@ stage as (
     else 'baseline' end as s
 ),
 lvl as (
-  select s, case s when 'baseline' then 0 when 'lde1a' then 1 when 'lde1b' then 2 when 'lde4b' then 3 when 'lde5' then 4 when 'lde6b' then 5 when 'lde6c' then 6 else 7 end as n from stage
+  select s, case s when 'baseline' then 0 when 'lde1a' then 1 when 'lde1b' then 2 when 'lde4b' then 3 when 'lde5' then 4 when 'lde6b' then 5 when 'lde6c' then 6 when 'lde6d' then 7 else 8 end as n from stage
 ),
 relay_fp(fn, md5) as (values
   ('public.ack_ambient_control', 'b54e880ba5f3c698523d20913b87c234'),
@@ -114,8 +115,8 @@ checks(check_name, ok, detail) as (
 
   union all
   select 'public_functions_expected',
-    count(*) = 9 + case (select n from lvl) when 2 then 19 when 3 then 26 when 4 then 36 when 5 then 37 when 6 then 38 when 7 then 40 else 0 end
-      and count(*) filter (where proname like 'lde\_%') = case (select n from lvl) when 2 then 19 when 3 then 26 when 4 then 36 when 5 then 37 when 6 then 38 when 7 then 40 else 0 end,
+    count(*) = 9 + case (select n from lvl) when 2 then 19 when 3 then 26 when 4 then 36 when 5 then 37 when 6 then 38 when 7 then 40 when 8 then 41 else 0 end
+      and count(*) filter (where proname like 'lde\_%') = case (select n from lvl) when 2 then 19 when 3 then 26 when 4 then 36 when 5 then 37 when 6 then 38 when 7 then 40 when 8 then 41 else 0 end,
     count(*) || ' functions (' || count(*) filter (where proname like 'lde\_%') || ' lde_*)'
   from pub_fn
 
