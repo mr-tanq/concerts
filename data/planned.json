@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-12-14T20:27:01.112Z",
+    "lastUpdated": "2026-12-14T20:35:31.040Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -255,108 +255,6 @@
           "requests": 16
         },
         "availability": "not-published"
-      }
-    },
-    {
-      "id": "planned-hermanos-guti-rrez-paradiso-2026-12-14",
-      "artist": "Hermanos Gutiérrez",
-      "supportingArtists": [],
-      "date": "2026-12-14",
-      "time": null,
-      "venue": "Paradiso",
-      "city": "Amsterdam",
-      "country": "NL",
-      "isFestival": false,
-      "image": null,
-      "ticketUrl": "https://www.podiuminfo.nl/ticket/136097/cd/Hermanos-Gutierrez/Paradiso/",
-      "sourceApis": [
-        "podiuminfo"
-      ],
-      "recommendationId": "rec-hermanos-guti-rrez-paradiso-2026-12-14",
-      "planning": {
-        "plannedAt": "2026-07-27T15:12:15.269Z",
-        "originalScore": 54
-      },
-      "schedule": {
-        "version": 1,
-        "date": "2026-12-14",
-        "timeZone": "Europe/Amsterdam",
-        "doors": {
-          "name": "DOORS",
-          "time": "19:00",
-          "dayOffset": 0,
-          "status": "confirmed",
-          "sourceUrl": "https://www.paradiso.nl/programma/hermanos-gutierrez/2896810",
-          "sourceKind": "official",
-          "checkedAt": "2026-12-14T20:26:46.371Z",
-          "evidence": "Zaal open: 19:00",
-          "at": "2026-12-14T18:00:00.000Z"
-        },
-        "start": {
-          "name": "PROGRAMME START",
-          "time": null
-        },
-        "support": [],
-        "main": {
-          "name": "Hermanos Gutiérrez",
-          "time": "20:30",
-          "dayOffset": 0,
-          "status": "confirmed",
-          "sourceUrl": "https://www.paradiso.nl/programma/hermanos-gutierrez/2896810",
-          "sourceKind": "official",
-          "checkedAt": "2026-12-14T20:26:46.371Z",
-          "evidence": "Hoofdprogramma: 20:30",
-          "at": "2026-12-14T19:30:00.000Z"
-        },
-        "end": {
-          "name": "END",
-          "time": "21:30",
-          "dayOffset": 0,
-          "status": "confirmed",
-          "sourceUrl": "https://www.paradiso.nl/programma/hermanos-gutierrez/2896810",
-          "sourceKind": "official",
-          "checkedAt": "2026-12-14T20:26:46.371Z",
-          "evidence": "endDate: 2026-12-14T21:30:00+01:00",
-          "at": "2026-12-14T20:30:00.000Z"
-        },
-        "sources": [
-          {
-            "url": "https://www.paradiso.nl/programma/hermanos-gutierrez/2896810",
-            "kind": "official",
-            "label": "paradiso.nl",
-            "checkedAt": "2026-12-14T20:26:46.371Z"
-          }
-        ],
-        "lastCheckedAt": "2026-12-14T20:26:46.371Z",
-        "lastAttemptAt": "2026-12-14T20:26:46.371Z",
-        "checks": {
-          "initial": "2026-12-07T13:23:36.874Z",
-          "before48h": "2026-12-12T18:10:58.356Z",
-          "sameDay": "2026-12-14T20:26:46.371Z"
-        },
-        "lastError": null,
-        "noSupport": null,
-        "refreshRequestedAt": null,
-        "lastOfficialCheckedAt": "2026-12-14T20:26:46.371Z",
-        "checkStatus": "official",
-        "discovery": {
-          "version": 2,
-          "attempts": [
-            {
-              "url": "https://www.paradiso.nl/programma/hermanos-gutierrez/2896810",
-              "status": "fetched"
-            },
-            {
-              "url": "https://www.paradiso.nl/programma/hermanos-gutierrez/2896810",
-              "status": "verified"
-            }
-          ],
-          "configured": [
-            "paradiso.nl"
-          ],
-          "requests": 1
-        },
-        "availability": "published"
       }
     },
     {
