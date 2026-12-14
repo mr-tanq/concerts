@@ -1,5 +1,6 @@
-// artifacts.js — music artifacts made from your own data (Master Spec §4.11, §4.12):
-//   #/year/<YYYY>   Year in Record and Year in Live: one document, two halves
+// artifacts.js — the printable pages made from your own data (Master Spec §4.11, §4.12, §13.7):
+//   #/year/<YYYY>   a Year (the Period page): Year in Record and Year in Live, and
+//                   the Year in Record deck (Wrapped) that plays from it
 //   #/book/all      the annual music book: every year on its own page, chapters as part titles
 //   #/passport/me   the Concert Passport: a stamp for every country, city and venue
 // Every page prints (css/ink-story.css @media print): dark ink on paper.
@@ -115,7 +116,7 @@ export function renderYearPage(id, ctx, nav) {
       <span class="ix-kicker">Year in Record · Year in Live</span>
       <h1 class="ink-year__num" id="ink-year-title" tabindex="-1" data-ink-focus>${esc(id)}</h1>
       ${soFar ? `<p class="ix-subtitle">So far: the year is not over</p>` : ""}
-      <div class="ink-row">${printButton}</div>
+      <div class="ink-row">${ctx.wrapped?.available?.() ? `<button type="button" class="ix-btn ix-btn--solid" data-wrapped>Play the Year in Record</button>` : ""}${printButton}</div>
     </header>
     <section class="ink-section ink-year__half" aria-labelledby="ink-yl-h">${sectionLabel("Listened", "ink-yl-h")}${listenedHtml}</section>
     <section class="ink-section ink-year__half" aria-labelledby="ink-yv-h">${sectionLabel("Lived", "ink-yv-h")}${livedHtml}</section>
@@ -143,7 +144,8 @@ export function renderYearPage(id, ctx, nav) {
       box.hidden = false;
     });
   }
-  return { node: p, title: `${id} in record and live`, dispose() { alive = false; } };
+  p.querySelector("[data-wrapped]")?.addEventListener("click", () => ctx.wrapped.open(id));
+  return { node: p, title: `${id} in record and live`, fold: { closed: ["Chapter", "Chapters"] }, dispose() { alive = false; } };
 }
 
 // ---------------------------------------------------------------- the annual book
@@ -203,8 +205,10 @@ export function renderPassportPage(id, ctx, nav) {
   for (const c of past) for (const n of ctx.seenOf(c) || []) { const k = artistKeys(n)[0]; if (k) artists.add(k); }
   const festivals = past.filter((c) => c.isFestival).length;
   const tilt = (i) => [-6, 4, -2, 7, -4, 2, -8, 5][i % 8];
-  const stamp = (row, i, kind, sub) => `<li class="ink-stamp ink-stamp--${kind}" style="--tilt:${tilt(i)}deg">${kind === "venue" ? `<a ${routeAttrs("venue", row.k)}>` : "<span>"}
-    <b>${esc(row.k)}</b><span>${esc(sub(row))}</span><small>${esc(dayMonthYear(row.first))}</small>${kind === "venue" ? "</a>" : "</span>"}</li>`;
+  // Every stamp opens its place.
+  const placeId = (row, kind) => (kind === "city" ? `${row.c.city}|${countryName(row.c.country)}` : row.k);
+  const stamp = (row, i, kind, sub) => `<li class="ink-stamp ink-stamp--${kind}" style="--tilt:${tilt(i)}deg"><a ${routeAttrs(kind, placeId(row, kind))}>
+    <b>${esc(row.k)}</b><span>${esc(sub(row))}</span><small>${esc(dayMonthYear(row.first))}</small></a></li>`;
   const p = page(doc, nav, "Passport", `
     <header class="ink-passport__cover">
       <span class="ix-kicker">Listening Mirror</span>
@@ -220,6 +224,6 @@ export function renderPassportPage(id, ctx, nav) {
     <section class="ink-section" aria-labelledby="ink-pc-h">${sectionLabel(`Countries · ${countries.length}`, "ink-pc-h")}<ul class="ink-stamps">${countries.map((r, i) => stamp(r, i, "country", (x) => plural(x.n, "night"))).join("")}</ul></section>
     <section class="ink-section" aria-labelledby="ink-pci-h">${sectionLabel(`Cities · ${cities.length}`, "ink-pci-h")}<ul class="ink-stamps">${cities.map((r, i) => stamp(r, i + 3, "city", (x) => `${countryName(x.c.country)} · ${plural(x.n, "night")}`)).join("")}</ul></section>
     <section class="ink-section" aria-labelledby="ink-pv-h">${sectionLabel(`Venues · ${venues.length}`, "ink-pv-h")}<ul class="ink-stamps">${venues.map((r, i) => stamp(r, i + 5, "venue", (x) => `${x.c.city || ""} · ${plural(x.n, "night")}`)).join("")}</ul>
-      <p class="ink-legend">Each stamp carries the date of the first night there. Venues open their journey.</p></section>`, "ink-passport");
-  return { node: p, title: "Concert Passport" };
+      <p class="ink-legend">Each stamp carries the date of the first night there.</p></section>`, "ink-passport");
+  return { node: p, title: "Concert Passport", fold: { closed: ["Cities", "Venues"] } };
 }

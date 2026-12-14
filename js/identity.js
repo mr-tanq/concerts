@@ -430,7 +430,21 @@ function portraitStatement(overall, month, liveCount) {
 const SMALL_WORDS = ["zero","one","two","three","four","five","six","seven","eight","nine","ten"];
 function spellSmall(n) { return SMALL_WORDS[n] || String(n); }
 
+/** What the artist sheet says, for the Ink & Strata artist page (the same readers). */
+export function artistPortrait(artistName) {
+  const overallCount = artistCountFor(artistName, "overall");
+  const monthCount = artistCountFor(artistName, "month");
+  return {
+    overall: overallCount, month: monthCount,
+    statement: portraitStatement(overallCount, monthCount, concertsFeaturing(artistName).length),
+    tracks: artistTracksFor(artistName),
+    truncated: currentData?.meta?.artistTracksComplete === false,
+  };
+}
+
 export function openArtistSheet(artistName) {
+  // Ink & Strata: the artist page holds everything this sheet shows.
+  if (renderDeps?.artistPage?.(artistName)) return;
   const { el, esc } = renderDeps;
   const root = document.getElementById("settings-modal-root");
   const photo = photoFor(artistName);

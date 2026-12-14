@@ -225,7 +225,7 @@ export async function mountShell(app, doc = document) {
     html.classList.toggle("ink-mini-on", on);
   };
   const drawMini = (label) => {
-    playing = !label.idle;
+    playing = !label.idle && label.playing;
     mini.classList.toggle("is-playing", !label.idle && label.playing);
     mini.querySelector(".ink-mini__title").textContent = label.title;
     mini.querySelector(".ink-mini__detail").textContent = label.detail;

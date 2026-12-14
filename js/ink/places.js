@@ -9,7 +9,7 @@
 // One Realm: Ink & Strata shows no other. The Passport prints these places.
 
 import { livedAtlas, musicOrigins } from "./story-routes.js";
-import { esc, node, icon, routeAttrs, plural, landscapeArt, wireDoors } from "./ui.js";
+import { esc, node, icon, routeAttrs, plural, landscapeArt, wireDoors, finishPage } from "./ui.js";
 import { loadInkStyles } from "./styles.js";
 
 export const PLACES_KEY = "lm_ink_places";
@@ -43,11 +43,7 @@ export function renderPlaces(host, ctx) {
       </div>
       <div class="ink-places__lived" data-layer-body="lived"></div>
       <div class="ink-places__origins" data-layer-body="origins"><div class="ink-places__realm"></div><div class="ink-places__table"></div></div>
-      <section class="ink-section">
-        <ul class="ink-related">
-          <li><a class="ink-related__door" ${routeAttrs("passport", "me")}><span class="ink-related__name">Concert Passport</span><span class="ink-related__why">A stamp for every country, city and venue, ready to print</span>${icon("arrow")}</a></li>
-        </ul>
-      </section>
+      <section class="ink-section"><p class="ink-row"><a class="ink-door ink-print-door" ${routeAttrs("passport", "me")}>${icon("note")} Print the Concert Passport</a></p></section>
     </div>`);
     wireDoors(view, ctx.openRoute);
     view.querySelector(".ink-places__layers").addEventListener("click", (e) => {
@@ -72,6 +68,7 @@ export function renderPlaces(host, ctx) {
   view.querySelector(".ink-places__counts").textContent = `${plural(lived.nights, "night")} in ${plural(lived.cities, "city", "cities")} and ${plural(lived.countries, "country", "countries")}`;
   view.querySelector(".ink-places__lived").innerHTML = lived.html;
   view.querySelector(".ink-places__table").innerHTML = musicOrigins(ctx);
+  finishPage(view, { sectionsToo: false });
   showLayer(view, readLayer());
 }
 

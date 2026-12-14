@@ -805,6 +805,67 @@ Custom SVG σε ενιαίο ύφος γραμμής (stroke 1.5, στρογγυ
 - Περικοπές κειμένων.
 - Τελικός έλεγχος (QA).
 
+
+### 13.7 Κατάσταση: Νέα αρχιτεκτονική πληροφορίας, PR 2 (ενιαίες σελίδες)
+
+Ισχύει μόνο στο Ink & Strata. Το Classic Mirror μένει ανέγγιχτο: τα sheets του ανοίγουν όπως πριν και το Wrapped μένει στο Self. Καμία αλλαγή σε Supabase, LDE, Friends ή Paperworld.
+
+**Ενιαίες σελίδες.** Στο Ink & Strata δεν ανοίγει πια κανένα κλασικό sheet για βραδιές και καλλιτέχνες.
+- **Night** (`#/night/<id>`). Ανοίγει από Archive, Going, Today και ημερολόγιο. Περιέχει όλα τα εργαλεία του sheet, μέσα από τις ίδιες συναρτήσεις και άρα με τις ίδιες εγγραφές:
+  - «The only time / the Nth of N times»;
+  - «Part of»;
+  - το badge της βάρδιας;
+  - η σημείωση για tribute billing;
+  - η πλήρης σημείωση (textarea, χωρίς όριο χαρακτήρων);
+  - διόρθωση του lineup («Correct the lineup»);
+  - η φωτογραφία της αγγελίας με το «Wrong photo?»;
+  - η αφαίρεση από το Archive;
+  - το share των επόμενων βραδιών;
+  - το «Not going after all»;
+  - η προέλευση ενός likely setlist και τα μη επιβεβαιωμένα setlists.
+- **Artist** (`#/artist/<key>`). Ανοίγει από το Self και από όπου αλλού άνοιγε το sheet. Προστέθηκαν:
+  - τα plays του τελευταίου μήνα;
+  - το σύνολο από το Self όταν το Vault δεν έχει σειρά;
+  - τα τραγούδια από το Self όταν το Vault δεν έχει.
+- **Place**. Venue, City (`#/city/<πόλη|χώρα>`) και Country (`#/country/<χώρα>`) έχουν το ίδιο σχέδιο:
+  - plate και facts;
+  - πορεία ανά χρόνο;
+  - επόμενες βραδιές και όλες οι βραδιές;
+  - οι τόποι μέσα στον τόπο (venues μιας πόλης, πόλεις μιας χώρας);
+  - πόρτες προς τον ευρύτερο τόπο.
+
+  Οι πόλεις του Places και οι σφραγίδες του Passport ανοίγουν τη σελίδα τους.
+- **Period**. Year, Chapter και Time Machine. Το Year περιέχει τώρα και το Year in Record (Wrapped), με το κουμπί «Play the Year in Record». Στο Story › Time, τα Years έχουν:
+  - τη γραμμή «2026 so far →»;
+  - το «All years, on record».
+
+**Εκτύπωση.** Year, Book και Passport είναι ενέργειες εκτύπωσης: «Print», «Print the annual book», «Print the Concert Passport». Κατά την εκτύπωση όλες οι πτυσσόμενες ενότητες ανοίγουν και μετά κλείνουν ξανά.
+
+**Πτυσσόμενες ενότητες.** Όχι tabs.
+- Κάθε ενότητα σελίδας είναι πτυσσόμενη. Οι σπάνιες ξεκινούν κλειστές: Edit this night, Change of plan, Warm-up, The Echo, Follow the thread, Who you saw here, Every night (πόλη και χώρα).
+- Τα υπομνήματα («How to read this») είναι πτυσσόμενα σε σελίδες, στο Story › Time, στο Places και στο Discover.
+- Τα μεγαλύτερα επεξηγηματικά κείμενα συντομεύτηκαν.
+
+**Πλοήγηση.**
+- Η μπάρα της σελίδας δείχνει την προέλευση («Story · Archive», «Live · Going», «Self · Artists & Tracks»).
+- Το Back επιστρέφει στην προηγούμενη σελίδα. Το × επιστρέφει στην ενότητα.
+- Το segment και η θέση scroll διατηρούνται. Μετρήθηκε: Archive στα 1400 px, πριν και μετά.
+
+**Mini-player:** εμφανίζεται μόνο κατά την αναπαραγωγή, όχι στην παύση.
+
+**Έλεγχοι.** Όλα έγιναν σε Chromium στα 360 και 390 px, όχι σε πραγματική συσκευή.
+- `node --test scripts/*.test.mjs`: 813/813 pass. Περιλαμβάνει το νέο `scripts/ink-pages.test.mjs`.
+- axe: καθαρό σε Night (πριν και μετά), Artist, City, Country, Venue, Passport, Year, Book, Chapter, Time και Story › Time.
+- Offline (με service worker): Night, City και Year ανοίγουν μετά από reload χωρίς δίκτυο.
+- Χρόνος ανοίγματος σελίδας: 70–130 ms. Κανένας timer δεν μένει όταν κλείνει μια σελίδα.
+- Μέγεθος: Classic +1,3 KB gzip (`app.js`, `identity.js`). Ink pages +4 KB gzip. Κανένα νέο module.
+- Classic:
+  - ίδιο rail;
+  - η βραδιά και ο καλλιτέχνης ανοίγουν τα sheets τους;
+  - το Wrapped μένει στο Self;
+  - φορτώνεται μόνο το `js/ink/preview.js`;
+  - κανένα σφάλμα.
+
 ---
 
 ## 14. Πρώτο λειτουργικό prototype: Artist Journey

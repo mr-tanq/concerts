@@ -90,6 +90,12 @@ export function renderArtistPage(id, ctx, nav) {
         <details class="ink-details"><summary>Details</summary><p>The week of ${dayMonthYear(first)} is the first week with a play of ${esc(name)} in your listening history. It is a week, not a date.${sources.length ? ` Source: ${esc(sources.join(" and "))}.` : ""}</p></details></dd></div>`);
     }
   }
+  // The sheet's counts (Self's reading): all plays when the vault has no
+  // series for them, and the past month, which the vault view does not give.
+  const portrait = ctx.portrait?.(name) || null;
+  const count = (c) => `${c.complete ? "" : "At least "}${c.count.toLocaleString("en-GB")}`;
+  if (!entry && portrait?.overall?.count != null) factRows.push(`<div class="ink-fact"><dt>Plays</dt><dd>${count(portrait.overall)}</dd></div>`);
+  if (portrait?.month?.count > 0) factRows.push(`<div class="ink-fact"><dt>Past month</dt><dd>${count(portrait.month)} ${portrait.month.count === 1 ? "play" : "plays"}</dd></div>`);
   factRows.push(`<div class="ink-fact"><dt>Nights</dt><dd>${nights.length ? plural(nights.length, "night") : "Not seen live yet"}</dd></div>`);
   facts.innerHTML = `<dl class="ink-facts__list">${factRows.join("")}</dl>`;
   if (!ts) facts.append(node(doc, `<p class="ix-faint ink-note" role="status">${esc(listeningNote(listening.state))}</p>`));
@@ -159,12 +165,14 @@ export function renderArtistPage(id, ctx, nav) {
   }
 
   // ---- your tracks
-  const tracks = identity?.topTracksByArtist ? keys.flatMap((k) => identity.topTracksByArtist[k] || []) : [];
+  // (Self's own reading when the vault view has none, as the sheet did.)
+  const vaultTracks = identity?.topTracksByArtist ? keys.flatMap((k) => identity.topTracksByArtist[k] || []) : [];
+  const tracks = vaultTracks.length ? vaultTracks : portrait?.tracks || [];
   if (tracks.length) {
-    const truncated = identity.meta?.artistTracksComplete !== true || tracks.length >= 8;
+    const truncated = (vaultTracks.length ? identity.meta?.artistTracksComplete !== true : portrait?.truncated) || tracks.length >= 8;
     const s = node(doc, `<section class="ink-section" aria-labelledby="ink-tracks-h">${sectionLabel("Your tracks", "ink-tracks-h")}
       <ol class="ink-tracks"></ol>
-      <p class="ink-legend">${truncated ? "Top tracks recorded: this list is shortened, so other tracks may have plays too." : "Every track of theirs in your top tracks."} Tap a track to play it; the arrow opens its journey.</p></section>`);
+      <p class="ink-legend">${truncated ? "A shortened list: other tracks may have plays too." : "Every track of theirs in your top tracks."} Tap a track to play it; the arrow opens its journey.</p></section>`);
     const ol = s.querySelector(".ink-tracks");
     for (const t of tracks.slice(0, 8)) {
       const li = node(doc, `<li class="ink-track"><span class="ink-track__name">${esc(t.name)}</span><span class="ink-track__plays">${plural(t.playcount, "play")}</span><a class="ink-track__go" ${routeAttrs("track", `${name}|${t.name}`)} aria-label="${esc(t.name)}: track journey">${icon("chevron")}</a></li>`);
@@ -175,7 +183,7 @@ export function renderArtistPage(id, ctx, nav) {
   }
 
   // ---- Unfinished Business / Upcoming (the catalogue loads on demand)
-  const upcomingHost = node(doc, `<section class="ink-section" aria-labelledby="ink-next-h" hidden></section>`);
+  const upcomingHost = node(doc, `<section class="ink-section" aria-labelledby="ink-next-h" data-nofold hidden></section>`);
   body.append(upcomingHost);
   const drawUpcoming = (catalogue) => {
     const up = upcomingFor(name, { planned: ctx.planned(), catalogue, today });
@@ -191,7 +199,7 @@ export function renderArtistPage(id, ctx, nav) {
   ctx.catalogue().then((cat) => { if (alive) drawUpcoming(cat || { events: [] }); }).catch(() => { if (alive) drawUpcoming({ events: [] }); });
 
   // ---- Related (similarity cache, read only when signed in)
-  const relatedHost = node(doc, `<section class="ink-section" aria-labelledby="ink-rel-h" hidden></section>`);
+  const relatedHost = node(doc, `<section class="ink-section" aria-labelledby="ink-rel-h" data-nofold hidden></section>`);
   body.append(relatedHost);
   if (ts) {
     ctx.similarity().then((entries) => {
@@ -207,7 +215,7 @@ export function renderArtistPage(id, ctx, nav) {
   // Doors inside the page open entity pages through the router.
   wireDoors(page, nav.open);
 
-  return { node: page, title: name, dispose() { alive = false; } };
+  return { node: page, title: name, fold: { closed: ["The Echo"] }, dispose() { alive = false; } };
 }
 
 function upcomingRow(u) {

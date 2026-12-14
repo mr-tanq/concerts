@@ -11,7 +11,7 @@ import { renderNightPage } from "./night-page.js";
 export { mountUnfinished } from "./unfinished-island.js";
 
 import { loadInkStyles } from "./styles.js";
-import { node, pageBar, wireBar } from "./ui.js";
+import { node, pageBar, wireBar, finishPage, printOpen } from "./ui.js";
 
 // Story, the artifacts and Discover load on first use, so an Artist or a
 // Night page costs no more than before.
@@ -19,6 +19,8 @@ const LAZY = {
   chapter: ["./story-routes.js", "renderChapterPage"],
   time: ["./story-routes.js", "renderTimePage"],
   venue: ["./story-routes.js", "renderVenuePage"],
+  city: ["./story-routes.js", "renderCityPage"],
+  country: ["./story-routes.js", "renderCountryPage"],
   track: ["./story-routes.js", "renderTrackPage"],
   year: ["./artifacts.js", "renderYearPage"],
   book: ["./artifacts.js", "renderBookPage"],
@@ -42,6 +44,7 @@ function lazyPage(route, ctx, nav, doc) {
       if (gone) return;
       view = mod[fn](route.id, { ...ctx, names: names || {} }, nav);
       if (!view?.node) { wait.querySelector(".ink-note").textContent = "This page could not be found."; wait.removeAttribute("aria-busy"); return; }
+      finishPage(view.node, view.fold);
       holder.replaceChildren(view.node);
       nav.relabel?.(holder);
       if (view.title && holder.isConnected) doc.title = `${view.title} · Listening Mirror`;
@@ -93,17 +96,21 @@ export async function mountInk(ctx, { overlayOpened, doc = document } = {}) {
     },
     render(route, nav) {
       if (ctx.redirect?.(route)) return null;
-      if (route.kind === "artist") return renderArtistPage(route.id, ctx, nav);
-      if (route.kind === "night") return renderNightPage(route.id, ctx, nav);
       if (LAZY[route.kind]) return lazyPage(route, ctx, nav, doc);
-      return null;
+      const view = route.kind === "artist" ? renderArtistPage(route.id, ctx, nav)
+        : route.kind === "night" ? renderNightPage(route.id, ctx, nav) : null;
+      if (view?.node) finishPage(view.node, view.fold);
+      return view;
     },
   });
+
+  printOpen(root);
 
   // Desktop: Escape closes the newest page (unless a sheet sits on top).
   doc.addEventListener("keydown", (e) => {
     if (e.key !== "Escape" || root.hidden) return;
     if (doc.getElementById("settings-modal-root")?.childElementCount) return;
+    if (doc.querySelector(".wr-player")) return;   // the Year in Record closes itself
     e.preventDefault();
     history.back();
   });

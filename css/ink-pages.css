@@ -192,3 +192,38 @@ html.ink-open, html.ink-open body { overflow: hidden; }
 .ink-track { grid-template-columns: 26px minmax(0, 1fr) auto 36px; }
 .ink-track__go { display: grid; place-items: center; min-height: 44px; color: var(--ink-faint); }
 .ink-track__go:hover, .ink-track__go:focus-visible { color: var(--accent); }
+
+/* ---- Unified pages (§13.7): sections fold, explanations fold under
+   "How to read this". The fold sits inside its <section>, so the section's
+   own spacing stays; the summary is the section label. */
+.ink-fold { display: grid; gap: var(--s-3); }
+.ink-fold > .ink-fold__summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: var(--touch); margin: calc(var(--s-2) * -1) 0; cursor: pointer; border-radius: 6px; }
+.ink-fold > .ink-fold__summary::-webkit-details-marker { display: none; }
+.ink-fold > .ink-fold__summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.ink-fold__summary .ink-section__label { margin: 0; }
+.ink-fold__chev { width: 16px; height: 16px; flex: none; color: var(--ink-faint); transform: rotate(90deg); transition: transform .2s ease; }
+.ink-fold:not([open]) .ink-fold__chev { transform: rotate(0deg); }
+.ink-fold__body { display: grid; gap: var(--s-3); }
+.ink-howto { font: 400 12px/1.45 var(--sans); color: var(--ink-faint); }
+.ink-howto > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; min-height: 32px; color: var(--ink-faint); text-decoration: underline 1px var(--hair-strong); text-underline-offset: 4px; }
+.ink-howto > summary::-webkit-details-marker { display: none; }
+.ink-howto > .ink-legend + .ink-legend { margin-top: var(--s-2); }
+.ink-print-door .ix-icon { width: 16px; height: 16px; }
+@media (prefers-reduced-motion: reduce) { .ink-fold__chev { transition: none; } }
+
+/* The Night page holds the classic sheet's tools. */
+.ink-night__facts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--s-3); margin-top: var(--s-2); }
+.ink-night__facts > p { flex: 1 1 100%; }
+.ink-night__facts .ix-meta { margin: 0; }
+.ink-night__seen .nobreak { white-space: nowrap; }
+.ink-night__share { display: inline-flex; margin-left: auto; }
+.ink-note-field { width: 100%; min-height: calc(var(--touch) * 2); padding: var(--s-3) var(--s-4); border: 1px solid var(--hair-strong); border-radius: 10px; resize: vertical;
+  background: var(--charcoal-1); color: var(--ink); font: italic 400 var(--fs-lede)/1.35 var(--serif-text); }
+.ink-note-field::placeholder { color: var(--ink-faint); }
+.ink-note-field:focus { border-color: var(--accent); outline: none; }
+.ink-edit__photo { width: 100%; aspect-ratio: 16 / 10; height: auto; border-radius: var(--r-art); border: 1px solid var(--hair); background: var(--charcoal-1) center / cover no-repeat; }
+.ink-edit__photo.is-empty { aspect-ratio: 16 / 5; }
+.ink-lineup > summary { margin-top: var(--s-2); }
+.ink-lineup .status:empty { display: none; }
+.ink-edit .ink-legacy .sheet-section { padding-left: 0; padding-right: 0; margin-top: var(--s-3); }
+.ink-edit .ink-legacy .act-row { padding-left: 0; padding-right: 0; }
