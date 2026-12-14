@@ -487,3 +487,32 @@ rolls back mid-projection).
 
 History (optional):
 `insert into supabase_migrations.schema_migrations (version, name) values ('20261211090000', 'lde6d_auto_processing') on conflict do nothing;`
+
+## 14. LM 2.0 Setlist You Lived: `lde_artist_tracks_around` (prepared, NOT applied)
+
+One file, needing explicit owner approval, a fresh verified backup first (section 2), and one transaction:
+`supabase/migrations/20261214090000_lm2_artist_tracks_around.sql`. It adds no table, no index and no row, only one read-only (`STABLE`), owner-only RPC. For the artists of one night (at most 8 names, matched exactly on the vault's `lde.norm_text` key), it returns the counted plays of each song:
+- before the night;
+- in the same number of weeks just before the night's week;
+- in the night's week;
+- in up to 8 weeks after it.
+
+Counted plays are those of the active build, using the LDE.6b rules. It starts, schedules and requires no rebuild.
+
+Until it is applied, the night page shows the setlist without marks and says so. The client asks for it only when the preview is on, the vault is ready, and a past night with a confirmed setlist is open.
+
+**Post-deployment verification (owner, read-only):**
+
+```sql
+select p.prosecdef, p.provolatile, p.proconfig,
+       has_function_privilege('anon', p.oid, 'EXECUTE') as anon,
+       has_function_privilege('authenticated', p.oid, 'EXECUTE') as authenticated
+from pg_proc p where p.oid = to_regprocedure('public.lde_artist_tracks_around(text[],date,integer)');
+-- expected: true, s, {search_path=pg_catalog, pg_temp}, false, true
+```
+
+Expected advisor change: `authenticated_security_definer_function_executable` for `lde_artist_tracks_around`. This is by design: the function checks `auth.uid()` through `lde._owner()` and fails closed.
+
+**Rollback:** `supabase/ops/lm2-tracks-around-rollback.sql` (drops the function only; tested in `scripts/lde/db/tracks-around.test.mjs`).
+
+**`lde-deploy-verify.sql`:** the script detects the new stage `lm2t` (41 `lde_*` RPCs from the prepared migrations) and is tested at that stage in the deploy rehearsal and the cross-version backup test. Note: production already has 44 public `lde_*` functions, more than the prepared migrations create. The extra functions come from the similarity migrations, which were applied outside this list. So the function-count row can fail on production regardless of this migration. Reconciling that is a separate task.

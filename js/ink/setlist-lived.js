@@ -14,9 +14,27 @@
 // night (Master Spec §8.6: separate migration, separate approval). Until it is available the
 // setlist is shown without marks, and the page says so.
 //
-// Expected reading (one artist, one night):
-//   { available: true, history_complete: boolean, weeks_after: number,
+// Reading (one night; the vault answer plus history_complete, which the
+// night page adds from historyCompleteBefore below):
+//   { available: true, history_complete: boolean, weeks_after: number, truncated?: boolean,
 //     tracks: [{ title, plays_before, plays_window_before, plays_after }] }
+
+import { weekOfNight, oneSourceCovers } from "./echo.js";
+
+/**
+ * True when one source's declared complete period covers the whole listening
+ * history before the night's week (from the first week of the timeseries),
+ * the rule the Echo uses for "No earlier plays recorded".
+ */
+export function historyCompleteBefore(timeseries, nightDate) {
+  const meta = timeseries?.meta || {};
+  const weeks = Array.isArray(meta.weekStarts) ? meta.weekStarts : [];
+  const night = weekOfNight(nightDate);
+  if (!weeks.length || !night) return false;
+  const first = weeks.reduce((a, b) => (b < a ? b : a));
+  if (first >= night) return false;
+  return oneSourceCovers(meta.sourceSpans, first, night);
+}
 
 export const LIVED = Object.freeze({ moreSinceMinWeeks: 4, moreSinceMinPlays: 3 });
 
@@ -48,6 +66,7 @@ export function livedMarks(songs, reading) {
   if (!ok) return { available: false, rows: songs.map((song) => ({ song, mark: null, moreSince: false })), summary: null };
   const tracks = reading.tracks.map((t) => ({ ...t, key: titleKey(t.title) }));
   const weeksAfter = Number(reading.weeks_after) || 0;
+  const complete = reading.history_complete === true && reading.truncated !== true;
   const rows = songs.map((song) => {
     const key = titleKey(song);
     const exact = tracks.filter((t) => matchState(key, t.key) === "exact");
@@ -55,13 +74,14 @@ export function livedMarks(songs, reading) {
     if (!exact.length) {
       // No recorded title equals it. "No earlier plays recorded" only when the
       // history before the night is complete and nothing nearly matches.
-      return { song, mark: !near && reading.history_complete === true ? "none-before" : null, moreSince: false };
+      // A truncated reading may have left the song out: no claim then.
+      return { song, mark: !near && complete ? "none-before" : null, moreSince: false };
     }
     if (near) return { song, mark: null, moreSince: false };   // ambiguous: some other recording nearly matches
     const before = exact.reduce((s, t) => s + (Number(t.plays_before) || 0), 0);
     const windowBefore = exact.reduce((s, t) => s + (Number(t.plays_window_before) || 0), 0);
     const after = exact.reduce((s, t) => s + (Number(t.plays_after) || 0), 0);
-    const mark = before > 0 ? "before" : reading.history_complete === true ? "none-before" : null;
+    const mark = before > 0 ? "before" : reading.history_complete === true ? "none-before" : null;   // an exact match carries its own counts
     const moreSince = weeksAfter >= LIVED.moreSinceMinWeeks && after >= LIVED.moreSinceMinPlays && after > windowBefore;
     return { song, mark, moreSince };
   });

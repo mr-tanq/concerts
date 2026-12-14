@@ -53,6 +53,8 @@ export function createAppListeningData({ mode, onChange }) {
     /** Companion history: pairing codes, paired phones, the ingestion switch (owner only). */
     devices: deviceAdmin(),
     similarityEntries: () => client.similarityEntries(),
+    /** Setlist You Lived reading (LM 2.0), owner only; needs the approved read RPC. */
+    tracksAround: (artists, night) => client.tracksAround(artists, night),
     hiddenSuggestions: () => client.hiddenSuggestions(),
     hideSuggestion: (id,date,hidden) => client.hideSuggestion(id,date,hidden),
     loadPrivateDiscovery(today) { return loadPrivateDiscovery(this,today); },
