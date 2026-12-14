@@ -3635,7 +3635,7 @@ function inkContext() {
 
 let inkModule = null;
 function loadInk() {
-  return (inkLoading ||= import("./ink/index.js?v=ink-core-20261213").then(async (mod) => {
+  return (inkLoading ||= import("./ink/index.js?v=ink-shell-20261214").then(async (mod) => {
     inkModule = mod;
     inkRouter = await mod.mountInk(inkContext(), { overlayOpened });
     return inkRouter;

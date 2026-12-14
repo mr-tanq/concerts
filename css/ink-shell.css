@@ -28,6 +28,10 @@ html.ink-shell body {
   background: var(--grain) repeat, var(--charcoal-0);
   padding-bottom: calc(150px + env(safe-area-inset-bottom));
 }
+/* The one token both systems name differently: the classic screens keep
+   their letter-spacing (filters and switches are sized for it); the 2.0
+   surfaces (Today, the pages) set .ink-strata themselves and get the wide one. */
+html.ink-shell body.ink-strata { --track-label: .14em; }
 html.ink-shell ::selection { background: var(--accent-deep); color: var(--ink); }
 html.ink-shell :focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 2px !important; }
 html.ink-shell .settings-dot.live { box-shadow: 0 0 0 2px var(--charcoal-0); }
