@@ -1,0 +1,209 @@
+/* Ink & Strata — Story, its pages and the printable artifacts.
+ *
+ * Loaded with the Story tab or the first Story page, only in Ink & Strata.
+ * Data marks (the ridge, bars, points) are drawn in --ink and --accent at
+ * full strength; the engraving (ix-art) sits apart and carries no data.
+ * Nothing animates on its own.
+ */
+
+/* The Story tab ---------------------------------------------------------- */
+.ink-story { padding: 0 0 var(--s-7); }
+.ink-story > .ink-section { padding-left: var(--gutter); padding-right: var(--gutter); }
+.ink-story__plate { margin: var(--s-2) var(--gutter) 0; min-height: 300px; display: flex; flex-direction: column; justify-content: flex-end; gap: var(--s-2); padding-top: 150px; background: var(--charcoal-1); }
+.ink-story__plate .ix-plate__art, .ink-tm__plate .ix-plate__art, .ink-track__plate .ix-plate__art, .ink-atlas__plate .ix-plate__art, .ink-discover__plate .ix-plate__art { --art-bg: var(--charcoal-1); inset: 0 0 auto 0; height: 170px; }
+.ink-story__plate .ix-plate__art::after, .ink-story-page .ix-plate .ix-plate__art::after { content: ""; position: absolute; inset: auto 0 0 0; height: 45%; background: linear-gradient(transparent, var(--charcoal-1)); }
+.ink-story__title { margin: 0; font: 400 var(--fs-title)/1.08 var(--serif); text-wrap: balance; }
+.ink-story__counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-2); margin: var(--s-3) 0 0; padding: var(--s-3) 0 0; border-top: 1px solid var(--hair); }
+.ink-story__counts div { display: grid; gap: 2px; }
+.ink-story__counts dt { font: 500 10px/1.2 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--ink-faint); }
+.ink-story__counts dd { margin: 0; font: 400 26px/1 var(--serif); color: var(--ink); font-variant-numeric: lining-nums; }
+
+/* The Listening Landscape -------------------------------------------------- */
+.ink-land { margin: 0; display: grid; gap: var(--s-2); }
+.ink-land__svg { width: 100%; height: auto; display: block; touch-action: pan-y; cursor: crosshair; border-radius: var(--r-art); }
+.ink-land__svg:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.ink-land__ridge { fill: none; stroke: var(--ink); stroke-width: 1.4; stroke-linejoin: round; }
+.ink-land__fill { fill: none; stroke: var(--accent-deep); stroke-width: .7; }
+.ink-land__base { stroke: var(--hair-strong); stroke-width: .8; }
+.ink-land__ground { stroke: var(--ink-faint); stroke-width: 1.2; stroke-dasharray: 1.5 3; }
+.ink-land__unknown { fill: url(#ink-hatch); }
+.ink-land__hatch { stroke: var(--ink-faint); stroke-width: .8; opacity: .5; }
+.ink-land__night { fill: var(--accent); stroke: var(--charcoal-0); stroke-width: .8; }
+.ink-land__tick { stroke: var(--hair-strong); }
+.ink-land__year { fill: var(--ink-faint); font: 500 8.5px/1 var(--sans); letter-spacing: .06em; }
+.ink-land__cursor { stroke: var(--accent-soft); stroke-width: .8; stroke-dasharray: 2 2; }
+.ink-land__chapter { cursor: pointer; }
+.ink-land__chapter rect { fill: var(--charcoal-2); stroke: var(--hair-strong); stroke-width: .6; }
+.ink-land__chapter.is-alt rect { fill: var(--charcoal-1); }
+.ink-land__chapter text { fill: var(--ink-dim); font: 400 9px/1 var(--serif); text-anchor: middle; pointer-events: none; }
+.ink-land__chapter:hover rect, .ink-land__chapter:focus-visible rect { stroke: var(--accent); }
+.ink-land__chapter:focus-visible { outline: none; }
+.ink-land__readout { min-height: 2.6em; font: 400 var(--fs-meta)/1.4 var(--sans); color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+.ink-land__detail { display: grid; gap: var(--s-1); padding: var(--s-2) var(--s-3); border-left: 1px solid var(--accent); }
+.ink-land__detail .ink-plain-list { margin: 0; }
+
+/* Chapters ------------------------------------------------------------------ */
+.ink-chapters { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-4); }
+.ink-chapter-card { display: grid; gap: var(--s-2); color: inherit; text-decoration: none; }
+.ink-chapter-card__facts { font: 500 11px/1.3 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--ink-faint); }
+.ink-chapter-card__line { font: italic 400 var(--fs-body)/1.45 var(--serif-text); color: var(--ink-dim); }
+.ink-chapter-card:hover .ink-cover, .ink-chapter-card:focus-visible .ink-cover { border-color: var(--accent); }
+
+.ink-cover { position: relative; overflow: hidden; isolation: isolate; display: grid; align-content: end; gap: 4px; min-height: 150px; padding: var(--s-4); border: 1px solid var(--hair); border-radius: var(--r-plate); background: var(--charcoal-1); }
+.ink-cover__art { position: absolute; inset: 0; z-index: -1; aspect-ratio: auto; --art-bg: var(--charcoal-1); --art-pos: right bottom; opacity: .85; }
+.ink-cover__art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--charcoal-1) 22%, transparent 75%); }
+.ink-cover.is-lived .ink-cover__art, .ink-cover.is-unknown .ink-cover__art { opacity: .45; }
+.ink-cover__num { position: absolute; top: var(--s-2); right: var(--s-4); font: 400 54px/1 var(--serif); color: var(--accent); opacity: .9; }
+.ink-cover__years { font: 500 11px/1.2 var(--sans); letter-spacing: .24em; color: var(--ink-faint); }
+.ink-cover__title { font: 400 var(--fs-heading)/1.12 var(--serif); color: var(--ink); max-width: 78%; text-wrap: balance; }
+.ink-cover__sub { font: italic 400 var(--fs-meta)/1.35 var(--serif-text); color: var(--ink-dim); max-width: 78%; }
+.ink-cover--page { min-height: 260px; border-radius: 0; border-width: 0 0 1px; }
+.ink-cover--page .ink-cover__num { font-size: 96px; top: auto; bottom: var(--s-3); }
+.ink-cover--page .ink-cover__years, .ink-cover--page .ink-cover__title, .ink-cover--page .ink-cover__sub { display: none; }
+.ink-chapter-card.is-wide .ink-cover { min-height: 120px; }
+.ink-cover-row { display: grid; gap: var(--s-3); }
+
+.ink-chapter__head { margin-top: calc(-1 * (var(--touch) + var(--s-2) + env(safe-area-inset-top, 0px))); }
+.ink-chapter__caption { display: grid; gap: var(--s-2); padding: var(--s-4) var(--gutter) 0; }
+.ink-chapter__title { margin: 0; text-wrap: balance; }
+.ink-rename { display: grid; gap: var(--s-2); }
+.ink-input, .ink-tm__date { min-height: var(--touch); padding: 0 var(--s-3); border: 1px solid var(--hair-strong); border-radius: 10px; background: var(--charcoal-1); color: var(--ink); font: 400 var(--fs-body)/1 var(--sans); color-scheme: dark; }
+.ink-input { width: 100%; }
+.ink-input:focus, .ink-tm__date:focus { border-color: var(--accent); }
+.ink-liner { margin: 0; padding: 0 0 0 1.2em; display: grid; gap: var(--s-2); font: 400 var(--fs-lede)/1.5 var(--serif-text); color: var(--ink); }
+.ink-liner li::marker { color: var(--accent); font: 400 12px var(--sans); }
+.ink-names { columns: 2; column-gap: var(--s-4); }
+.ink-names li { break-inside: avoid; }
+.ink-names-inline { margin: 0; font: 400 var(--fs-body)/1.7 var(--serif-text); color: var(--ink-dim); }
+.ink-names-inline a, .ink-names a, .ink-weekly a, .ink-plain-list a { color: var(--ink); text-decoration: underline 1px var(--hair-strong); text-underline-offset: 3px; }
+.ink-names-inline small { color: var(--ink-faint); font: 400 11px var(--sans); }
+
+/* Poster lineup: type size follows plays (legend underneath). */
+.ink-poster { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 2px 10px; text-align: center; text-transform: uppercase; }
+.ink-poster__name { color: var(--ink); text-decoration: none; font-family: var(--poster); font-weight: 800; line-height: .98; letter-spacing: .01em; }
+.ink-poster__name.t1 { font-size: clamp(30px, 9vw, 44px); }
+.ink-poster__name.t2 { font-size: clamp(21px, 6vw, 28px); color: var(--accent-soft); }
+.ink-poster__name.t3 { font-size: 16px; color: var(--ink-dim); font-weight: 700; }
+.ink-poster__name:hover, .ink-poster__name:focus-visible { color: var(--accent); }
+.ink-poster__dot { color: var(--accent-deep); font-size: 18px; }
+
+/* Pager */
+.ink-pager { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
+.ink-pager__link { display: grid; gap: 4px; padding: var(--s-3) 0; min-height: var(--touch); border-top: 1px solid var(--hair); color: inherit; text-decoration: none; font: 400 var(--fs-body)/1.3 var(--serif-text); }
+.ink-pager__link .ix-kicker { display: inline-flex; align-items: center; gap: 4px; }
+.ink-pager__link .ix-icon { width: 14px; height: 14px; }
+.ink-pager__link.is-next { text-align: right; justify-items: end; grid-column: 2; }
+
+/* Time Machine ---------------------------------------------------------------- */
+.ink-tm { display: grid; gap: var(--s-2); }
+.ink-tm__plate, .ink-track__plate, .ink-atlas__plate, .ink-discover__plate { margin: var(--s-2) var(--gutter) 0; min-height: 260px; display: flex; flex-direction: column; justify-content: flex-end; gap: var(--s-1); padding-top: 140px; background: var(--charcoal-1); }
+.ink-tm__plate .ix-title, .ink-track__plate .ix-title, .ink-atlas__plate .ix-title, .ink-discover__plate .ix-title { margin: 0; text-wrap: balance; }
+.ink-tm__state[data-state="unknown"], .ink-tm__state[data-state="before"] { color: var(--ink-dim); font-style: italic; }
+.ink-weekly { margin: 0; padding: 0; list-style: none; display: grid; }
+.ink-weekly li { display: flex; justify-content: space-between; gap: var(--s-3); min-height: 40px; align-items: center; border-bottom: 1px solid var(--hair); font: 400 var(--fs-body)/1.3 var(--serif-text); }
+.ink-weekly li span { font: 400 var(--fs-meta)/1 var(--sans); color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+.ink-years { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.ink-years li > a, .ink-years li { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 2px var(--s-3); color: inherit; text-decoration: none; }
+.ink-years li > a { min-height: 40px; grid-column: 1 / -1; }
+.ink-years li > a > span:last-child, .ink-years li > span:last-child { grid-column: 2; font: 400 12px/1.2 var(--sans); color: var(--ink-faint); }
+.ink-years b { font: 400 var(--fs-body)/1 var(--serif); grid-row: span 2; }
+.ink-years__bar { height: 6px; width: var(--w, 0); min-width: 2px; background: var(--accent); border-radius: 1px; }
+.ink-years__bar.is-unknown { width: 100%; background: repeating-linear-gradient(45deg, var(--hair-strong) 0 1px, transparent 1px 5px); }
+.ink-years__bar.is-empty { width: 2px; background: var(--hair-strong); }
+
+/* Venue ------------------------------------------------------------------------ */
+.ink-venue__head { position: relative; display: grid; align-items: end; min-height: 230px; overflow: hidden; isolation: isolate; margin-top: calc(-1 * (var(--touch) + var(--s-2) + env(safe-area-inset-top, 0px))); }
+.ink-venue__head.has-photo { min-height: 340px; }
+.ink-venue__photo { position: absolute; inset: 0; margin: 0; z-index: -1; }
+.ink-venue__photo img { width: 100%; height: 100%; object-fit: cover; display: block; -webkit-mask-image: linear-gradient(#000 40%, transparent 96%); mask-image: linear-gradient(#000 40%, transparent 96%); }
+.ink-venue__caption { display: grid; gap: var(--s-1); padding: calc(var(--touch) + var(--s-6)) var(--gutter) var(--s-4); background: linear-gradient(transparent, rgb(29 28 26 / .8) 60%); }
+.ink-venue__name { margin: 0; font: 800 clamp(40px, 12vw, 64px)/.92 var(--poster); text-transform: uppercase; letter-spacing: .01em; color: var(--ink); overflow-wrap: anywhere; }
+.ink-vyears { list-style: none; margin: 0; padding: 0; display: flex; align-items: flex-end; gap: 3px; height: 96px; overflow-x: auto; }
+.ink-vyears li { flex: 1 0 14px; display: grid; grid-template-rows: 1fr auto auto; height: 100%; text-align: center; }
+.ink-vyears__bar { align-self: end; height: var(--h); min-height: 1px; background: var(--accent); border-radius: 1px 1px 0 0; }
+.ink-vyears li.is-empty .ink-vyears__bar { background: var(--hair); }
+.ink-vyears__n { font: 400 10px/1.4 var(--sans); color: var(--ink-dim); }
+.ink-vyears b { font: 500 9px/1.4 var(--sans); color: var(--ink-faint); }
+
+/* Track ------------------------------------------------------------------------ */
+.ink-lived-nights { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
+.ink-track__name small { display: block; font: 400 12px/1.3 var(--sans); color: var(--ink-faint); }
+
+/* Atlas -------------------------------------------------------------------------- */
+.ink-atlas { margin: 0; display: grid; gap: var(--s-2); }
+.ink-atlas.is-inset { padding-top: var(--s-3); border-top: 1px solid var(--hair); }
+.ink-atlas__svg { width: 100%; height: auto; display: block; max-height: 520px; }
+.ink-atlas__grat line { stroke: var(--hair); stroke-width: .5; }
+.ink-atlas__route path { fill: none; stroke: var(--accent-soft); stroke-width: .9; stroke-dasharray: 3 2.5; opacity: .75; }
+.ink-atlas__cities circle { fill: var(--accent); fill-opacity: .8; stroke: var(--charcoal-0); stroke-width: .8; }
+.ink-atlas__cities text { fill: var(--ink); font: 400 9px/1 var(--serif-text); }
+.ink-atlas__cities tspan { fill: var(--ink-faint); font-family: var(--sans); font-size: 8px; }
+.ink-cities { list-style: none; margin: 0; padding: 0; display: grid; }
+.ink-cities li { display: grid; gap: var(--s-1); padding: var(--s-3) 0; border-bottom: 1px solid var(--hair); }
+.ink-cities__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--s-3); }
+.ink-cities__head b { font: 400 var(--fs-heading)/1.1 var(--serif); font-weight: 400; }
+.ink-cities__head span { font: 400 12px/1.3 var(--sans); color: var(--ink-faint); }
+.ink-table { width: 100%; border-collapse: collapse; font: 400 var(--fs-meta)/1.4 var(--sans); font-variant-numeric: tabular-nums; }
+.ink-table th, .ink-table td { padding: var(--s-2) var(--s-1); border-bottom: 1px solid var(--hair); text-align: right; }
+.ink-table th[scope="row"], .ink-table thead th:first-child { text-align: left; font: 400 var(--fs-body)/1.3 var(--serif-text); }
+.ink-table thead th { font: 500 10px/1.2 var(--sans); letter-spacing: .18em; text-transform: uppercase; color: var(--ink-faint); }
+
+/* Discover ------------------------------------------------------------------------ */
+.ink-hole__row { display: grid; grid-template-columns: minmax(0, 1fr) var(--touch); align-items: stretch; }
+.ink-hole__artist { display: grid; place-items: center; color: var(--ink-faint); border-bottom: 1px solid var(--hair); }
+.ink-hole__artist:hover, .ink-hole__artist:focus-visible { color: var(--accent); }
+
+/* Year and book ---------------------------------------------------------------------- */
+.ink-year__head { display: grid; gap: var(--s-2); padding: var(--s-5) var(--gutter) 0; }
+.ink-year__num { margin: 0; font: 800 clamp(88px, 30vw, 150px)/.85 var(--poster); color: var(--ink); letter-spacing: -.01em; }
+.ink-year__half { border-top: 1px solid var(--hair); margin-top: var(--s-5); }
+.ink-year__h { margin: var(--s-3) 0 0; font: 500 var(--fs-label)/1.3 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ink-faint); }
+.ink-year__facts { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+.ink-book { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-4); }
+.ink-book__spread { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: var(--s-3); padding-bottom: var(--s-4); border-bottom: 1px solid var(--hair); }
+.ink-book__year { color: inherit; text-decoration: none; display: grid; align-content: start; }
+.ink-book__year b { font: 800 40px/.9 var(--poster); }
+.ink-book__year small { font: 400 11px var(--sans); color: var(--ink-faint); }
+.ink-book__cols { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
+.ink-book__cols p { margin: 4px 0 0; font: 400 var(--fs-meta)/1.4 var(--sans); color: var(--ink-dim); }
+
+/* Passport ---------------------------------------------------------------------------- */
+.ink-passport__cover { display: grid; gap: var(--s-3); justify-items: center; text-align: center; margin: var(--s-2) var(--gutter) 0; padding: var(--s-6) var(--s-4) var(--s-5); border: 1px solid var(--hair-strong); border-radius: var(--r-plate); background: var(--charcoal-1); }
+.ink-passport__title { margin: 0; font: 400 var(--fs-display)/1 var(--serif); color: var(--ink); }
+.ink-passport__title::after { content: ""; display: block; width: 46px; height: 1px; margin: var(--s-3) auto 0; background: var(--accent); }
+.ink-passport__id { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-2); width: 100%; margin: 0; }
+.ink-passport__id dt { font: 500 10px/1.2 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--ink-faint); }
+.ink-passport__id dd { margin: 4px 0 0; font: 400 var(--fs-heading)/1 var(--serif); }
+.ink-stamps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: var(--s-3) var(--s-2); }
+.ink-stamp > a, .ink-stamp > span { display: grid; place-content: center; justify-items: center; gap: 3px; aspect-ratio: 1; padding: var(--s-2); border: 1.5px solid var(--accent); border-radius: 50%; outline: 1px solid var(--accent-deep); outline-offset: -6px; color: var(--accent-soft); text-align: center; text-decoration: none; transform: rotate(var(--tilt, 0deg)); }
+.ink-stamp--city > span { border-radius: 14px; border-style: dashed; }
+.ink-stamp--venue > a { border-radius: 10px; color: var(--ink); border-color: var(--ink-dim); outline-color: var(--hair-strong); }
+.ink-stamp b { font: 800 13px/1 var(--poster); text-transform: uppercase; letter-spacing: .04em; overflow-wrap: anywhere; }
+.ink-stamp span span { font: 400 10px/1.3 var(--sans); color: var(--ink-dim); }
+.ink-stamp a span { font: 400 10px/1.3 var(--sans); color: var(--ink-dim); }
+.ink-stamp small { font: 500 9px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-faint); }
+.ink-stamp > a:hover, .ink-stamp > a:focus-visible { border-color: var(--accent); }
+
+/* Printing: dark ink on paper, no chrome. ------------------------------------------- */
+@media print {
+  html.ink-open, html.ink-open body { overflow: visible !important; }
+  body > :not(#ink-root) { display: none !important; }
+  .ink-root { position: static !important; overflow: visible !important; background: #fff !important; }
+  .ink-root, .ink-root * { color: #1b1a18 !important; box-shadow: none !important; text-shadow: none !important; }
+  .ink-bar, .ink-print, .ink-pager, .ink-rename, [data-rename], .ix-art, .ink-land__readout, .ink-land__detail, .ink-chapter__tracks, .ink-hole__artist, button { display: none !important; }
+  .ink-page { max-width: none; padding: 0; }
+  .ink-section { padding: 10pt 0 0; break-inside: avoid; }
+  .ink-cover, .ink-passport__cover, .ix-plate { background: #fff !important; border-color: #999 !important; }
+  .ink-chapter__head, .ink-venue__head { margin-top: 0; }
+  .ink-land__ridge { stroke: #1b1a18; }
+  .ink-land__fill { stroke: #6b8e98; }
+  .ink-land__night, .ink-atlas__cities circle, .ink-years__bar, .ink-vyears__bar { fill: #3e7484; background: #3e7484 !important; }
+  .ink-stamp > a, .ink-stamp > span { border-color: #3e7484 !important; outline-color: #9bb !important; }
+  .ink-book__spread { break-inside: avoid; break-after: page; }
+  .ink-book__part { break-before: page; }
+  a { text-decoration: none !important; }
+  .ix-tickets, .ink-tickets { display: block; }
+}
+
+/* `hidden` wins over the display of any Story block. */
+.ink-story [hidden] { display: none !important; }

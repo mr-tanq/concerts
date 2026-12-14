@@ -10,7 +10,45 @@ import { renderArtistPage } from "./artist-page.js";
 import { renderNightPage } from "./night-page.js";
 export { mountUnfinished } from "./unfinished-island.js";
 
-import { loadInkStyles } from "./styles.js";
+import { loadInkStyles, INK_V } from "./styles.js";
+import { node, pageBar, wireBar } from "./ui.js";
+
+// Story, the artifacts and Discover load on first use, so an Artist or a
+// Night page costs no more than before.
+const LAZY = {
+  chapter: ["./story-routes.js", "renderChapterPage"],
+  time: ["./story-routes.js", "renderTimePage"],
+  venue: ["./story-routes.js", "renderVenuePage"],
+  track: ["./story-routes.js", "renderTrackPage"],
+  atlas: ["./story-routes.js", "renderAtlasPage"],
+  year: ["./artifacts.js", "renderYearPage"],
+  book: ["./artifacts.js", "renderBookPage"],
+  passport: ["./artifacts.js", "renderPassportPage"],
+  discover: ["./discover.js", "renderDiscoverPage"],
+};
+export const STORY_CSS = [["css/ink-story.css", "ink-story-css"]];
+
+/** A page whose module arrives later: a holder the router keeps, filled once it has loaded. */
+function lazyPage(route, ctx, nav, doc) {
+  const [path, fn] = LAZY[route.kind];
+  const holder = doc.createElement("div");
+  holder.className = "ink-lazy";
+  const wait = node(doc, `<article class="ink-page" aria-busy="true">${pageBar("Story")}<p class="ix-faint ink-note" role="status">Opening…</p></article>`);
+  wireBar(wait, nav);
+  holder.append(wait);
+  let view = null, gone = false;
+  Promise.all([import(`${path}?v=${INK_V}`), ctx.storyNames?.() ?? {}, loadInkStyles(doc, STORY_CSS)])
+    .then(([mod, names]) => {
+      if (gone) return;
+      view = mod[fn](route.id, { ...ctx, names: names || {} }, nav);
+      if (!view?.node) { wait.querySelector(".ink-note").textContent = "This page could not be found."; wait.removeAttribute("aria-busy"); return; }
+      holder.replaceChildren(view.node);
+      if (view.title && holder.isConnected) doc.title = `${view.title} · Listening Mirror`;
+      try { view.node.querySelector("[data-ink-focus]")?.focus({ preventScroll: true }); } catch { /* ignore */ }
+    })
+    .catch((err) => { console.error(err); if (!gone) { wait.querySelector(".ink-note").textContent = "This page could not load. Check the connection and try again."; wait.removeAttribute("aria-busy"); } });
+  return { node: holder, title: "Story", titleOf: () => view?.title || "Story", dispose() { gone = true; try { view?.dispose?.(); } catch (err) { console.error(err); } } };
+}
 
 function viewTransition(doc) {
   const reduce = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
@@ -49,6 +87,7 @@ export async function mountInk(ctx, { overlayOpened, doc = document } = {}) {
     render(route, nav) {
       if (route.kind === "artist") return renderArtistPage(route.id, ctx, nav);
       if (route.kind === "night") return renderNightPage(route.id, ctx, nav);
+      if (LAZY[route.kind]) return lazyPage(route, ctx, nav, doc);
       return null;
     },
   });

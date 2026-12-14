@@ -52,7 +52,7 @@ export function applyInkPreviewFromHash(loc = globalThis.location, history = glo
 // Only the entities this build can open are recognised; any other address is
 // ignored (never an error page). Keys and ids are URI-encoded single segments.
 
-export const ROUTE_KINDS = Object.freeze(["artist", "night"]);
+export const ROUTE_KINDS = Object.freeze(["artist", "night", "chapter", "time", "venue", "track", "atlas", "year", "book", "passport", "discover"]);
 
 export function parseRoute(hash) {
   const m = /^#\/([a-z]+)\/([^/?#]+)$/.exec(String(hash || ""));

@@ -51,12 +51,13 @@ test("the preview is off by default, set by Settings or once by #ink=on/off, and
   assert.equal(readInkPreview({ getItem: () => { throw new Error("blocked"); } }), false);
 });
 
-test("only artist and night addresses are recognised; keys round-trip through the address", () => {
+test("only the known page kinds are recognised; keys round-trip through the address", () => {
   assert.deepEqual(parseRoute("#/artist/mono"), { kind: "artist", id: "mono" });
   assert.deepEqual(parseRoute(routeHash({ kind: "artist", id: "sólstafir" })), { kind: "artist", id: "sólstafir" });
   assert.deepEqual(parseRoute(routeHash({ kind: "night", id: "archived-x/y" })), { kind: "night", id: "archived-x/y" });
-  for (const bad of ["", "#", "#/venue/x", "#/artist/", "#/artist/a/b", "#lde=on", "#/artist/%E0%A4%A", `#/artist/${"x".repeat(201)}`]) assert.equal(parseRoute(bad), null, bad);
-  assert.throws(() => routeHash({ kind: "venue", id: "x" }));
+  for (const bad of ["", "#", "#/stage/x", "#/artist/", "#/artist/a/b", "#lde=on", "#/artist/%E0%A4%A", `#/artist/${"x".repeat(201)}`]) assert.equal(parseRoute(bad), null, bad);
+  for (const kind of ["chapter", "time", "venue", "track", "atlas", "year", "book", "passport", "discover"]) assert.deepEqual(parseRoute(routeHash({ kind, id: "a|b c" })), { kind, id: "a|b c" });
+  assert.throws(() => routeHash({ kind: "stage", id: "x" }));
 });
 
 // ---------------------------------------------------------------- router
