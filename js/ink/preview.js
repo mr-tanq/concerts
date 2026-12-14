@@ -1,13 +1,16 @@
-// preview.js — the "Ink & Strata preview" switch and the entity addresses.
+// preview.js — the Appearance setting (Classic Mirror or Ink & Strata) and
+// the entity addresses.
 //
-// Listening Mirror 2.0 stays behind this switch until the owner approves it.
-// Off (the default): nothing of the new experience is loaded, and the app is
-// exactly as before. On: names in the current screens gain a door to the new
-// entity pages (#/artist/<key>, #/night/<id>), which open over the app.
+// Both experiences are permanent and share every piece of data and service;
+// the setting only chooses how the app looks. Classic Mirror (the default):
+// nothing of Ink & Strata is loaded. Ink & Strata: the TODAY · LIVE · STORY
+// shell and the entity pages (#/artist/<key>, #/night/<id>, …).
 //
 // The value is a preference, not data, so it lives in localStorage, like the
-// LDE flag. It can be set in Settings, or once with a URL fragment
-// (#ink=on, #ink=off), which is removed from the address afterwards.
+// LDE flag. The key keeps its first name ("lm_ink_preview" = "on") so a choice
+// saved during the preview carries over unchanged. It can be set in Settings,
+// from the ⋮ menu, or once with a URL fragment (#ink=on, #ink=off), which is
+// removed from the address afterwards.
 //
 // This file is loaded with the app, so it stays tiny and has no imports.
 
@@ -28,6 +31,11 @@ export function writeInkPreview(on, storage = safeStorage()) {
   } catch { /* storage unavailable: readInkPreview reads off */ }
   return readInkPreview(storage);
 }
+
+export const APPEARANCES = Object.freeze(["classic", "ink"]);
+/** "ink" or "classic" (the default). */
+export const readAppearance = (storage = safeStorage()) => (readInkPreview(storage) ? "ink" : "classic");
+export const writeAppearance = (value, storage = safeStorage()) => (writeInkPreview(value === "ink", storage) ? "ink" : "classic");
 
 /** Apply a #ink=on / #ink=off fragment once. Returns whether the preview is on. */
 export function applyInkPreviewFromHash(loc = globalThis.location, history = globalThis.history, storage = safeStorage()) {

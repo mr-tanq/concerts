@@ -59,7 +59,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", 
  * @param {() => void} app.stopMirrorPolling
  * @param {(close: () => void) => () => void} app.overlayOpened
  * @param {(host: Element) => void} app.renderToday
- * @param {() => void} app.classic           turn the preview off (reloads)
+ * @param {() => void} app.classic           switch the Appearance to Classic Mirror (reloads)
  */
 // The Mirror's seek control is drawn as an engraved waveform. It is not the
 // song's sound (no Web API gives that, Master Spec §11.4): it is a fixed shape
@@ -172,7 +172,7 @@ export async function mountShell(app, doc = document) {
         <button type="button" role="menuitemradio" aria-checked="${start === "today"}" data-m="start-today">Today</button>
         <button type="button" role="menuitemradio" aria-checked="${start === "deciding"}" data-m="start-deciding">Deciding</button>
       </div>
-      <button type="button" role="menuitem" data-m="classic">Back to the classic layout</button>`;
+      <button type="button" role="menuitem" data-m="classic">Switch to Classic Mirror</button>`;
   };
   const closeMenu = (focus = false) => {
     if (menu.hidden) return;
@@ -319,6 +319,8 @@ export async function mountShell(app, doc = document) {
     closeMirror,
     refreshToday() { if (todayDrawn) app.renderToday(today); },
     get mirrorOpen() { return html.classList.contains("ink-mirror-open"); },
+    startOn: () => readStartOn(),
+    setStartOn: (v) => writeStartOn(v),
     reasons: (c, ctx, esc) => reasonsHTML(decisionReasons(c, ctx), esc),
     player,
   };

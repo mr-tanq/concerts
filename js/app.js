@@ -46,7 +46,7 @@ import { initIdentity, renderHero, renderExplore as renderIdentityExplore, openA
 import { initRealm, renderRealm } from "./realm.js";
 import { computeListeningLife, selectEditorialMoments, renderListeningLife, renderEditorialMoments } from "./self-timeline.js?v=self-20261004-rotation";
 import { applyLdeModeFromHash } from "./listening-data/flags.js";
-import { applyInkPreviewFromHash, writeInkPreview, parseRoute } from "./ink/preview.js";
+import { applyInkPreviewFromHash, writeInkPreview, writeAppearance, parseRoute } from "./ink/preview.js";
 import { captureVaultAuthCallback, landingStatus, sweepHandoff, CALLBACK_TEXT, HANDOFF_TTL_MS } from "./lde/auth-callback.js";
 
 // Listening Vault Magic Link landing: strip the one-time code (and any auth
@@ -155,12 +155,13 @@ let archiveViewData = null;
 let listeningData = null;
 let vaultStartFailed = false;
 const ldeMode = applyLdeModeFromHash();
-// Listening Mirror 2.0 (Ink & Strata) stays behind a preview setting until it
-// is approved. Off: nothing of it loads. On: entity pages (#/artist, #/night)
-// open over the app. A deep link is taken off the address now and opened
-// once the data it needs has loaded (only with the preview on).
+// Appearance (Settings): Classic Mirror or Ink & Strata (js/ink/preview.js;
+// the variable keeps its first name). Classic: nothing of Ink & Strata loads.
+// Ink & Strata: entity pages (#/artist, #/night, …) open over the app. A deep
+// link is taken off the address now and opened once the data it needs has
+// loaded (only in Ink & Strata).
 let inkPreview = applyInkPreviewFromHash();
-// With the preview on, the 2.0 shell (TODAY · LIVE · STORY, mini-player,
+// In Ink & Strata, the shell (TODAY · LIVE · STORY, mini-player,
 // full-screen Mirror) replaces the rail; it is decided once, at start.
 const inkShellOn = inkPreview;
 if (inkShellOn) document.documentElement.classList.add("ink-shell");
@@ -3564,12 +3565,9 @@ function inkContext() {
       }
       return inkSimilarity.p;
     },
-    // The Setlist You Lived needs a new read-only vault reading per artist
-    // and night (separate migration, awaiting approval, Master Spec §8.6). Until then: no reading, and
-    // the setlist is shown without marks.
-    // Setlist You Lived: the vault reading of songs around a night. Answers
-    // null when the read RPC is not deployed (it needs a separate approval),
-    // when signed out, or on any error: the page then shows no marks.
+    // Setlist You Lived: the vault reading of songs around a night
+    // (the deployed read RPC, through the app bridge). Answers null when signed out or
+    // on any error: the page then shows the setlist without marks.
     tracksAround: (artists, date) => {
       if (inkListening().state !== "ready" || typeof listeningData?.tracksAround !== "function") return Promise.resolve(null);
       return Promise.resolve().then(() => listeningData.tracksAround(artists.slice(0, 8), date)).catch(() => null);
@@ -3655,7 +3653,7 @@ function openInk(route) {
   const root = document.getElementById("settings-modal-root");
   const go = () => loadInk().then((router) => router.open(route)).catch((err) => {
     console.error(err);
-    showFatalError("The Ink & Strata preview could not load.");
+    showFatalError("Ink & Strata could not load.");
   });
   if (!root.childElementCount) { go(); return; }
   const close = root.querySelector(".sheet-close, #set-close, [data-dismiss]");
@@ -3788,11 +3786,17 @@ function openSettings() {
           <p class="whisper">Listening Vault</p>
           <div id="vault-settings-box"></div>
         </div>` : ""}
-        <div class="settings-section">
-          <p class="whisper">Listening Mirror 2.0</p>
-          <label class="settings-toggle"><input type="checkbox" id="set-ink" ${inkPreview ? "checked" : ""}> Ink &amp; Strata preview</label>
-          <p class="footnote">The new artist and night pages, before approval. Off: the app is exactly as before. Applies to screens you open from now on.</p>
-        </div>
+        <fieldset class="settings-section settings-appearance">
+          <legend class="whisper">Appearance</legend>
+          <label class="settings-toggle"><input type="radio" name="set-appearance" value="classic" ${inkPreview ? "" : "checked"}> <span><b>Classic Mirror</b><br><span class="footnote">Mirror, Realm, Live, Self and Archive, as they have always been.</span></span></label>
+          <label class="settings-toggle"><input type="radio" name="set-appearance" value="ink" ${inkPreview ? "checked" : ""}> <span><b>Ink &amp; Strata</b><br><span class="footnote">Today, Live and Story in engraved ink, with the Mirror one tap away.</span></span></label>
+          <p class="footnote">Both show the same data: your settings, sign-ins, listening history and concert decisions stay as they are. Switch back at any time.</p>
+          ${inkPreview ? `<p class="whisper" id="set-start-label">Open the app on</p>
+          <div class="settings-start" role="radiogroup" aria-labelledby="set-start-label">
+            <label class="settings-toggle"><input type="radio" name="set-start" value="today"> Today</label>
+            <label class="settings-toggle"><input type="radio" name="set-start" value="deciding"> Deciding</label>
+          </div>` : ""}
+        </fieldset>
         <div class="settings-relay">
           <p class="whisper">Android companion</p>
           <p class="footnote">
@@ -3846,13 +3850,21 @@ function openSettings() {
       if (listeningData) mountVaultSettings(vaultBox, { el, esc, data: listeningData });
     }).catch(() => { vaultBox.textContent = "The Listening Vault preview could not load."; });
   }
-  veil.querySelector("#set-ink").addEventListener("change", (e) => {
-    inkPreview = writeInkPreview(e.target.checked);
+  for (const r of veil.querySelectorAll('input[name="set-appearance"]')) r.addEventListener("change", (e) => {
+    if (!e.target.checked) return;
+    inkPreview = writeAppearance(e.target.value) === "ink";
     if (!inkPreview) inkRouter?.closeAll();
-    // The 2.0 shell is set up once, at start: reload to switch layouts.
+    // The shell is set up once, at start: reload to switch experiences.
     if (inkPreview !== inkShellOn) { location.reload(); return; }
     if (archiveViewData && archiveConcerts.length) refreshArchiveViews({ concerts: archiveConcerts });
   });
+  if (inkShell) {
+    const startOn = inkShell.startOn();
+    for (const r of veil.querySelectorAll('input[name="set-start"]')) {
+      r.checked = r.value === startOn;
+      r.addEventListener("change", (e) => { if (e.target.checked) inkShell.setStartOn(e.target.value); });
+    }
+  }
   veil.querySelector("#set-close").addEventListener("click", () => { root.innerHTML = ""; });
   veil.addEventListener("click", (e) => { if (e.target === veil) root.innerHTML = ""; });
   const summary = veil.querySelector(".settings-summary");
