@@ -3551,7 +3551,13 @@ function inkContext() {
     // The Setlist You Lived needs a new read-only vault reading per artist
     // and night (separate migration, awaiting approval, Master Spec §8.6). Until then: no reading, and
     // the setlist is shown without marks.
-    tracksAround: () => Promise.resolve(null),
+    // Setlist You Lived: the vault reading of songs around a night. Answers
+    // null when the read RPC is not deployed (it needs a separate approval),
+    // when signed out, or on any error: the page then shows no marks.
+    tracksAround: (artists, date) => {
+      if (inkListening().state !== "ready" || typeof listeningData?.tracksAround !== "function") return Promise.resolve(null);
+      return Promise.resolve().then(() => listeningData.tracksAround(artists.slice(0, 8), date)).catch(() => null);
+    },
     refreshSchedule: (planned) => refreshGoingSchedule(planned, null),
     mount: {
       warmup: (host, planned) => mountWarmup(host, planned),

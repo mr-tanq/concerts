@@ -13,7 +13,7 @@ import { echoFor, echoSentence, weekOfNight, oneSourceCovers, echoGeometry, ECHO
 import { strataModel, strataGeometry } from "../js/ink/strata.js";
 import { upcomingFor, unfinishedBusiness, listeningRanks } from "../js/ink/unfinished.js";
 import { relatedFor } from "../js/ink/related.js";
-import { titleKey, livedMarks, trustedSetlists } from "../js/ink/setlist-lived.js";
+import { titleKey, livedMarks, trustedSetlists, historyCompleteBefore } from "../js/ink/setlist-lived.js";
 import { nightMoment } from "../js/ink/night-page.js";
 import { nightPhotoPath, fitScale } from "../js/ink/night-photo.js";
 import { scheduleRows, scheduleMarkup } from "../js/concert-schedule.js";
@@ -418,4 +418,17 @@ test("Ink pages never mention Last.fm outside details, and never recolour photos
   }
   const css = fs.readFileSync(new URL("../css/ink-pages.css", import.meta.url), "utf8");
   assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ""), /img[^{]*\{[^}]*filter/, "no filter on photos");
+});
+
+test("Setlist You Lived: whole prior history from one declared source; truncated readings never claim 'no earlier plays'", () => {
+  const ts = (spans, weekStarts = ["2010-01-03", "2010-01-10", "2024-03-03"]) => ({ meta: { weekStarts, sourceSpans: spans } });
+  const all = [{ source: "lastfm_export", from: "2009-12-27T12:00:00Z", to: "2026-12-06T12:00:00Z" }];
+  assert.equal(historyCompleteBefore(ts(all), "2024-03-06"), true);
+  assert.equal(historyCompleteBefore(ts([{ source: "spotify_extended", from: "2015-01-04T12:00:00Z", to: "2026-12-06T12:00:00Z" }]), "2024-03-06"), false, "a source that starts later does not cover the early years");
+  assert.equal(historyCompleteBefore(ts([]), "2024-03-06"), false);
+  assert.equal(historyCompleteBefore(ts(all, []), "2024-03-06"), false);
+  assert.equal(historyCompleteBefore(ts(all), "2009-06-01"), false, "a night before the first week has no history to speak of");
+  const reading = { available: true, history_complete: true, weeks_after: 8, tracks: [{ title: "Fjara", plays_before: 2, plays_window_before: 0, plays_after: 5 }] };
+  assert.deepEqual(livedMarks(["Fjara", "Ótta"], reading).rows.map((r) => r.mark), ["before", "none-before"]);
+  assert.deepEqual(livedMarks(["Fjara", "Ótta"], { ...reading, truncated: true }).rows.map((r) => r.mark), ["before", null]);
 });

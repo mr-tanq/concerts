@@ -31,7 +31,7 @@
 import { RELAY_URL, RELAY_ANON_KEY } from "../relay-config.js";
 import { ownerAuth } from "./owner-auth.js";
 
-export const READ_RPCS = Object.freeze(["lde_projection_status", "lde_stats", "lde_top", "lde_coverage_report", "lde_weekly_artist_series", "lde_listening_history", "lde_wrapped", "lde_similarity_read", "lde_similarity_hidden_read"]);
+export const READ_RPCS = Object.freeze(["lde_projection_status", "lde_stats", "lde_top", "lde_coverage_report", "lde_weekly_artist_series", "lde_listening_history", "lde_wrapped", "lde_similarity_read", "lde_similarity_hidden_read", "lde_artist_tracks_around"]);
 const ALLOWED = new Set(READ_RPCS);
 
 export class OwnerClientError extends Error {
@@ -144,6 +144,13 @@ export function createOwnerClient({
      */
     wrapped: (year = null, { fresh = false, projection = null } = {}) =>
       api.call("lde_wrapped", { p_year: year ?? null }, { fresh, projection }),
+    /**
+     * LM 2.0 Setlist You Lived: counted plays of the songs of these artists
+     * (at most 8 names) before, around and after one night. Cached in memory
+     * like the other reads; bound to `projection` only through the build.
+     */
+    tracksAround: (artists, night, limit = 300) =>
+      api.call("lde_artist_tracks_around", { p_artists: artists, p_night: night, p_limit: limit }),
     /** Fresh owner-only derived similarity cache; no browser writes. */
     similarityEntries: () => api.call("lde_similarity_read", {}, { fresh: true }),
     hiddenSuggestions: () => api.call("lde_similarity_hidden_read", {}, { fresh: true }),
