@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-12-14T00:40:51.743Z",
+    "lastUpdated": "2026-12-14T00:56:05.396Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -5340,8 +5340,83 @@
         "ticketBought": true
       },
       "schedule": {
+        "version": 1,
         "date": "2027-06-08",
-        "refreshRequestedAt": "2026-12-14T00:55:42.075Z"
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [],
+        "main": {
+          "name": "CAKE",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": "01:30",
+          "dayOffset": 1,
+          "status": "confirmed",
+          "sourceUrl": "https://www.doornroosje.nl/event/cake/",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-14T00:56:01.694Z",
+          "evidence": "endDate: 2027-06-08T23:30:00+00:00",
+          "at": "2027-06-08T23:30:00.000Z"
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/504554/CAKE/Doornroosje/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-14T00:56:01.694Z"
+          },
+          {
+            "url": "https://www.doornroosje.nl/event/cake/",
+            "kind": "official",
+            "label": "doornroosje.nl",
+            "checkedAt": "2026-12-14T00:56:01.694Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-14T00:56:01.694Z",
+        "lastAttemptAt": "2026-12-14T00:56:01.694Z",
+        "checks": {
+          "manual": "2026-12-14T00:56:01.694Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": "2026-12-14T00:55:42.075Z",
+        "lastOfficialCheckedAt": "2026-12-14T00:56:01.694Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/504554/CAKE/Doornroosje/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://doornroosje.nl/programma/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.doornroosje.nl/event/cake/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.doornroosje.nl/event/cake/",
+              "status": "verified"
+            }
+          ],
+          "configured": [
+            "doornroosje.nl"
+          ],
+          "requests": 3
+        },
+        "availability": "published"
       }
     },
     {
