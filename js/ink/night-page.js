@@ -329,12 +329,12 @@ function setlistSections(doc, ctx, c, today, ts) {
         legend.textContent = "● you'd played it before · ○ no earlier plays recorded in your whole history before the night" + (sum.weeksAfter >= 4 ? " · ↑ played more in the weeks since than in the same weeks before" : "") + ". Songs without a mark could not be matched with certainty.";
       } else {
         strip.hidden = true;
-        legend.textContent = reference ? "Marks are only given for the confirmed setlist of your night." : "Marks for the songs you'd played before need a reading of your listening that is not switched on yet.";
+        legend.textContent = reference ? "Marks are only given for the confirmed setlist of your night." : "Marks for the songs you'd played before appear when your listening can be read from the Listening Vault.";
       }
     };
     draw(null);
-    // The vault reading of this artist's songs around the night (needs the
-    // approved read RPC; null until then). Whether the history before the
+    // The vault reading of this artist's songs around the night
+    // (null when signed out or on error). Whether the history before the
     // night is complete is decided here, from the declared source spans.
     if (!reference && ts) {
       ctx.tracksAround(artistKeys(r.artist), c.date)
