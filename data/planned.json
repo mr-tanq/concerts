@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-12-14T00:37:17.862Z",
+    "lastUpdated": "2026-12-14T00:39:59.782Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -479,129 +479,6 @@
       },
       "practical": {
         "ticketBought": true
-      }
-    },
-    {
-      "id": "planned-podiuminfo-484468",
-      "source": "podiuminfo",
-      "sourceId": "484468",
-      "artist": "Bonobo",
-      "lineup": [
-        "Bonobo"
-      ],
-      "supportingArtists": [],
-      "date": "2027-02-04",
-      "time": null,
-      "venue": "Stadsschouwburg Utrecht",
-      "city": "Utrecht",
-      "country": "NL",
-      "isFestival": false,
-      "image": "https://www.festivalinfo.nl/img/artist/66546/100_Flip_Noorman_1.jpg",
-      "ticketUrl": null,
-      "sourceUrl": "https://www.podiuminfo.nl/concert/484468/Bonobo-Flip-Noorman/Stadsschouwburg-Utrecht/",
-      "recommendationId": "rec-podiuminfo-484468",
-      "planning": {
-        "plannedAt": "2026-08-03T16:34:00.784Z",
-        "originalScore": 48
-      },
-      "schedule": {
-        "version": 1,
-        "date": "2027-02-04",
-        "timeZone": "Europe/Amsterdam",
-        "doors": {
-          "name": "DOORS",
-          "time": null
-        },
-        "start": {
-          "name": "PROGRAMME START",
-          "time": null
-        },
-        "support": [],
-        "main": {
-          "name": "Bonobo",
-          "time": null
-        },
-        "end": {
-          "name": "END",
-          "time": null
-        },
-        "sources": [],
-        "lastCheckedAt": null,
-        "lastAttemptAt": "2026-12-13T00:27:32.302Z",
-        "checks": {},
-        "lastError": "No matching source could be checked",
-        "noSupport": null,
-        "refreshRequestedAt": null,
-        "lastOfficialCheckedAt": null,
-        "checkStatus": "failed",
-        "discovery": {
-          "version": 2,
-          "attempts": [
-            {
-              "url": "https://www.podiuminfo.nl/concert/484468/Bonobo-Flip-Noorman/Stadsschouwburg-Utrecht/",
-              "status": "fetched"
-            },
-            {
-              "url": "https://stadsschouwburg-utrecht.nl/agenda",
-              "status": "fetched"
-            },
-            {
-              "url": "https://stadsschouwburg-utrecht.nl/agenda?page=1",
-              "status": "fetched"
-            },
-            {
-              "url": "https://stadsschouwburg-utrecht.nl/agenda?page=2",
-              "status": "fetched"
-            },
-            {
-              "url": "https://stadsschouwburg-utrecht.nl/agenda?page=3",
-              "status": "fetched"
-            },
-            {
-              "url": "https://stadsschouwburg-utrecht.nl/agenda?page=13",
-              "status": "fetched"
-            },
-            {
-              "url": "https://stadsschouwburg-utrecht.nl/agenda?page=4",
-              "status": "fetched"
-            },
-            {
-              "url": "https://stadsschouwburg-utrecht.nl/agenda/seizoen-2026-2027/bonobo-flip-noorman",
-              "status": "fetched"
-            },
-            {
-              "url": "https://stadsschouwburg-utrecht.nl/agenda/seizoen-2026-2027/bonobo-flip-noorman",
-              "status": "identity-unverified"
-            },
-            {
-              "url": "https://stadsschouwburg-utrecht.nl/agenda?page=12",
-              "status": "fetched"
-            },
-            {
-              "url": "https://stadsschouwburg-utrecht.nl/agenda?page=10",
-              "status": "fetched"
-            },
-            {
-              "url": "https://stadsschouwburg-utrecht.nl/sitemap.xml",
-              "status": "fetched"
-            },
-            {
-              "url": "https://stadsschouwburg-utrecht.nl/sitemap_index.xml",
-              "status": "fetch-failed",
-              "reason": "HTTP 404"
-            },
-            {
-              "url": "https://stadsschouwburg-utrecht.nl/wp-sitemap.xml",
-              "status": "fetch-failed",
-              "reason": "HTTP 404"
-            }
-          ],
-          "configured": [
-            "stadsschouwburg-utrecht.nl"
-          ],
-          "requests": 13
-        },
-        "availability": "official-unverified"
       }
     },
     {
