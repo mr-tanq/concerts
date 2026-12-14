@@ -10,20 +10,7 @@ import { renderArtistPage } from "./artist-page.js";
 import { renderNightPage } from "./night-page.js";
 export { mountUnfinished } from "./unfinished-island.js";
 
-const V = "ink-core-20261213";
-const FONT_URL = "https://fonts.googleapis.com/css2?family=Libre+Caslon+Display&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Big+Shoulders+Display:wght@700;800&family=Fira+Sans+Extra+Condensed:wght@700&display=swap";
-
-function addStylesheet(doc, href, id) {
-  if (doc.getElementById(id)) return Promise.resolve();
-  return new Promise((resolve) => {
-    const link = doc.createElement("link");
-    link.rel = "stylesheet";
-    link.href = href;
-    link.id = id;
-    link.onload = link.onerror = () => resolve();
-    doc.head.append(link);
-  });
-}
+import { loadInkStyles } from "./styles.js";
 
 function viewTransition(doc) {
   const reduce = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
@@ -36,11 +23,7 @@ function viewTransition(doc) {
 export async function mountInk(ctx, { overlayOpened, doc = document } = {}) {
   // The layout needs the design system before the first page is drawn;
   // fonts swap in when they arrive.
-  void addStylesheet(doc, FONT_URL, "ink-fonts");
-  await Promise.all([
-    addStylesheet(doc, `css/ink-strata.css?v=${V}`, "ink-strata-css"),
-    addStylesheet(doc, `css/ink-pages.css?v=${V}`, "ink-pages-css"),
-  ]);
+  await loadInkStyles(doc);
 
   let root = doc.getElementById("ink-root");
   if (!root) {
@@ -54,7 +37,7 @@ export async function mountInk(ctx, { overlayOpened, doc = document } = {}) {
     doc.body.append(root);
   }
 
-  const behind = () => [...doc.querySelectorAll("body > header.masthead, body > main, body > nav.rail")];
+  const behind = () => [...doc.querySelectorAll("body > header.masthead, body > main, body > nav.rail, body > nav.ink-nav, body > #ink-mini, body > #ink-lenses")];
   const router = createRouter({
     root,
     overlayOpened,

@@ -36,6 +36,7 @@ html.ink-open, html.ink-open body { overflow: hidden; }
 .ink-section { display: grid; gap: var(--s-3); padding: var(--s-6) var(--gutter) 0; }
 .ink-section__label { display: flex; align-items: center; gap: var(--s-3); color: var(--ink-dim); }
 .ink-section__label::before { content: ""; width: 22px; height: 1px; background: var(--accent); }
+.ink-section__label::after { display: none; }   /* the rule leads the label; no second one trailing it */
 .ink-legend { margin: 0; font: 400 12px/1.45 var(--sans); color: var(--ink-faint); }
 .ink-note { margin: 0; }
 .ink-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
