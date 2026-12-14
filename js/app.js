@@ -160,6 +160,11 @@ const ldeMode = applyLdeModeFromHash();
 // open over the app. A deep link is taken off the address now and opened
 // once the data it needs has loaded (only with the preview on).
 let inkPreview = applyInkPreviewFromHash();
+// With the preview on, the 2.0 shell (TODAY · LIVE · STORY, mini-player,
+// full-screen Mirror) replaces the rail; it is decided once, at start.
+const inkShellOn = inkPreview;
+if (inkShellOn) document.documentElement.classList.add("ink-shell");
+let inkShell = null;          // the shell's API once mounted (js/ink/shell.js)
 const inkDeepLink = (() => {
   const route = parseRoute(location.hash);
   if (route) { try { history.replaceState(history.state, "", location.pathname + location.search); } catch {} }
@@ -188,6 +193,7 @@ function onVaultListeningChange() {
   for (const section of document.querySelectorAll(".night-warmup")) updateWarmupListening(section);
   refreshPrivateDiscovery(true);
   inkRouter?.refresh();
+  inkTodayRefresh();
 }
 async function startListeningData() {
   if (ldeMode === "off" || listeningData || !archiveViewData) return;
@@ -891,6 +897,7 @@ function renderSaving() {
 
 function refreshArchiveViews(archiveData) {
   renderArchive(archiveData);
+  inkTodayRefresh();
   if (!archiveViewData) return;
   renderSelfPanel();
   renderRealmPanel();
@@ -1032,6 +1039,8 @@ function renderArchive(archiveData) {
   archiveConcerts = archiveData.concerts || [];
   const visitNotice = document.querySelector("#panel-concerts .stage .festival-visit-notice");
   if (visitNotice) visitNotice.style.display = hasVisitedFestival(deckQueue[0], archiveConcerts) ? "" : "none";
+  const inkReasons = document.querySelector("#panel-concerts .stage .ink-reasons");
+  if (inkReasons && deckQueue[0]) inkReasons.outerHTML = inkStageReasons(deckQueue[0]);
   archiveView = buildArchiveView(archiveConcerts, new Date(dutchToday() + "T12:00:00"));
   const root = document.getElementById("panel-archive");
   root.innerHTML = "";
@@ -2137,6 +2146,7 @@ function renderConcerts(recsData, plannedData, historyData) {
   discoveryMeta = recsData.meta || null;
   deckQueue = filterStaleRecommendations(recsData.concerts || [], historyData);
   plannedConcerts = [...(plannedData.concerts || [])];
+  inkTodayRefresh();
   const savedDismissed = [...(historyData?.dismissed || [])];
   const snapshotIds = new Set(savedDismissed.map((d) => d.id));
   const today = dutchToday();
@@ -2270,6 +2280,7 @@ function stageCard(c) {
         ${added.length ? `<div class="festival-revisit-notice" role="note"><strong>BACK IN DECIDING · LINEUP UPDATED</strong><span>New since you passed: ${esc(newNames)}</span></div>` : ""}
         ${stageSupport.length ? `<div class="stage-with">${c.isFestival ? "Your matches:" : "with"} ${esc(stageSupport.slice(0, 3).join(", "))}${stageSupport.length > 3 ? ` +${stageSupport.length - 3}` : ""}</div>` : ""}
         <div class="stage-venue">${esc(placeLine(c, displayPlannedArtist(c.artist, c)))}</div>
+        ${inkStageReasons(c)}
         <div class="stage-foot">${workDayBadge(c)}${c.ticketUrl ? `<a class="stage-tickets-link" target="_blank" rel="noopener">Tickets ↗</a>` : ""}</div>
       </div>
     </div>
@@ -2432,6 +2443,11 @@ function stageCard(c) {
 
 // The one line that answers "why is this here?", in plain words. Replaces
 // the algorithm's score ("32 POSSIBLE MATCH"), which helps nobody decide.
+// Preview shell only: the reasons, in words, on the ticket stub.
+function inkStageReasons(c) {
+  return inkShell ? inkShell.reasons(c, { primary: stageReason(c), archive: archiveConcerts, seenOf: actuallySeenArtistsOf, today: dutchToday() }, esc) : "";
+}
+
 function stageReason(c) {
   if (c.manualSearch) return "Added by you";
   const m = c.match || {};
@@ -3670,6 +3686,42 @@ function mountInkUnfinished(body) {
   });
 }
 
+// The 2.0 shell's bridge to the app (js/ink/shell.js).
+function inkShellApp() {
+  return {
+    setActiveTab,
+    activeTab: () => ["today", ...TABS].find((t) => document.getElementById(`panel-${t}`)?.classList.contains("active")) || null,
+    openSettings: () => openSettings(),
+    renderMirror: (panel) => renderMirror(panel),
+    stopMirrorPolling: () => stopMirrorPolling(),
+    overlayOpened,
+    renderToday: (host) => renderInkToday(host),
+    classic: () => { writeInkPreview(false); location.reload(); },
+  };
+}
+
+// Today (Master Spec §4.1): drawn from the same data as every other view.
+let inkTodayTimer = null;
+function inkTodayRefresh() {
+  if (!inkShell) return;
+  clearTimeout(inkTodayTimer);
+  inkTodayTimer = setTimeout(() => inkShell?.refreshToday(), 250);
+}
+function renderInkToday(host) {
+  import("./ink/today.js?v=ink-shell-20261214").then(({ renderToday }) => renderToday(host, {
+    ...inkContext(),
+    ready: () => ({ planned: concertsShellReady(), archive: archiveConcerts.length > 0 }),
+    openRoute: (route) => openInk(route),
+    openLive: (view) => { setActiveTab("concerts", { record: true }); if (view && concertsShellReady()) renderConcertsShell(view); },
+    openSheet: (c) => openSheet(c),
+    deciding: () => deckQueue.length,
+    loadInk: () => loadInk(),
+  })).catch((err) => {
+    console.error(err);
+    host.textContent = "Today could not load.";
+  });
+}
+
 // ==========================================================================
 // SETTINGS
 // ==========================================================================
@@ -3791,6 +3843,8 @@ function openSettings() {
   veil.querySelector("#set-ink").addEventListener("change", (e) => {
     inkPreview = writeInkPreview(e.target.checked);
     if (!inkPreview) inkRouter?.closeAll();
+    // The 2.0 shell is set up once, at start: reload to switch layouts.
+    if (inkPreview !== inkShellOn) { location.reload(); return; }
     if (archiveViewData && archiveConcerts.length) refreshArchiveViews({ concerts: archiveConcerts });
   });
   veil.querySelector("#set-close").addEventListener("click", () => { root.innerHTML = ""; });
@@ -3995,27 +4049,35 @@ function storageIsPersistent() {
 // ==========================================================================
 
 // The masthead names where you are; panels no longer repeat it.
-const TAB_TITLES = { mirror: "Mirror", realm: "Realm", concerts: "Live", identity: "Self", archive: "Archive" };
+const TAB_TITLES = { mirror: "Mirror", realm: "Realm", concerts: "Live", identity: "Self", archive: "Archive", today: "Today" };
 
 function setActiveTab(name, { record = false } = {}) {
-  const current = TABS.find((t) => document.getElementById(`panel-${t}`)?.classList.contains("active"));
+  // In the 2.0 shell the Mirror is a full-screen layer over the current tab.
+  if (inkShell && name === "mirror") { inkShell.openMirror(); return; }
+  const tabs = inkShell ? ["today", ...TABS] : TABS;
+  const current = tabs.find((t) => document.getElementById(`panel-${t}`)?.classList.contains("active"));
   if (record && current && current !== name) pageChanged({ tab: name });
   const title = document.querySelector(".masthead-name");
   if (title) title.textContent = TAB_TITLES[name] || "Listening Mirror";
-  TABS.forEach((t) => {
-    document.getElementById(`panel-${t}`).classList.toggle("active", t === name);
-    document.getElementById(`nav-${t}`).classList.toggle("active", t === name);
-    if (t === name) document.getElementById(`nav-${t}`).setAttribute("aria-current", "page");
-    else document.getElementById(`nav-${t}`).removeAttribute("aria-current");
+  tabs.forEach((t) => {
+    document.getElementById(`panel-${t}`)?.classList.toggle("active", t === name);
+    const nav = document.getElementById(`nav-${t}`);
+    if (!nav) return;
+    nav.classList.toggle("active", t === name);
+    if (t === name) nav.setAttribute("aria-current", "page");
+    else nav.removeAttribute("aria-current");
   });
+  inkShell?.tabChanged(name);
   window.scrollTo({ top: 0, behavior: "instant" });
 
   // Polling only runs while the tab is actually on screen — leaving it
   // stops the interval outright rather than relying solely on the
   // visibility API, which only covers the whole page being backgrounded,
   // not switching to a different in-app tab.
+  // In the preview shell the Mirror is a layer, not a tab: it stops its own
+  // polling when it closes, and the provider may be the mini-player's.
   if (name === "mirror") renderMirror(document.getElementById("panel-mirror"));
-  else stopMirrorPolling();
+  else if (!inkShell) stopMirrorPolling();
   syncScheduleClock();
   if (name === "concerts") {
     const host = document.querySelector("#panel-concerts .schedule-host");
@@ -4117,8 +4179,23 @@ async function init() {
   // active by default; if that round-trip is in progress, land on Mirror
   // so the person sees the result immediately instead of Concerts.
   const loginParams = new URLSearchParams(location.search);
-  const firstTab = loginParams.has("code") || (loginParams.has("error") && loginParams.get("state") === "mirror") ? "mirror" : "concerts";
+  const spotifyReturn = loginParams.has("code") || (loginParams.has("error") && loginParams.get("state") === "mirror");
+  let firstTab = spotifyReturn ? "mirror" : "concerts";
+  if (inkShellOn) {
+    // The shell first: its Today panel and navigation must exist before the
+    // first tab is chosen. If it cannot load, the classic layout carries on.
+    try {
+      const shellMod = await import("./ink/shell.js?v=ink-shell-20261214");
+      inkShell = await shellMod.mountShell(inkShellApp());
+      firstTab = shellMod.firstShellTab(shellMod.readStartOn());
+    } catch (err) {
+      console.error(err);
+      document.documentElement.classList.remove("ink-shell");
+      inkShell = null;
+    }
+  }
   setActiveTab(firstTab);
+  if (inkShell && spotifyReturn) inkShell.openMirror();
   // Phone Back: overlays close first, then earlier tabs / Live views.
   watchSheetRoot(document.getElementById("settings-modal-root"));
   initSheetGestures();
