@@ -333,7 +333,7 @@ function setlistSections(doc, ctx, c, today) {
       }
     };
     draw(null);
-    if (!reference) ctx.tracksAround(r.artist, c.date).then((reading) => { if (s.isConnected && reading) draw(reading); }).catch(() => {});
+    if (!reference) ctx.tracksAround(r.artist, c.date).then((reading) => { if (reading) draw(reading); }).catch(() => {});
     const actions = s.querySelector(".ink-lived__actions");
     let source = null;
     try { const u = new URL(r.sourceUrl); if (u.protocol === "https:" && ["setlist.fm", "www.setlist.fm"].includes(u.hostname)) source = u.href; } catch { /* ignore */ }
