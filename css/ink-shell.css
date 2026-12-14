@@ -1,0 +1,274 @@
+/* ink-shell.css — Listening Mirror 2.0 shell (preview only).
+ *
+ * Loaded only with the preview on, after css/ink-strata.css. Three parts:
+ *   1. the classic screens re-inked: their own tokens (--black, --bone,
+ *      --ember, --ice, --serif) take the Ink & Strata values, so Live, Self,
+ *      Archive and Realm keep every function and gain the palette and type;
+ *   2. the shell: TODAY · LIVE · STORY, mini-player, ⋮ menu, Story lenses;
+ *   3. screens: Today, the Mirror (full screen) and Live / Deciding.
+ * Battery: no continuous animation anywhere in this file.
+ */
+
+/* 1. Classic tokens, re-inked ------------------------------------------ */
+html.ink-shell {
+  --black: #1d1c1a;          /* = --charcoal-0 */
+  --black-2: #262523;        /* = --charcoal-1 */
+  --bone: #e6dacb;           /* = --ink */
+  --bone-dim: #b8ab9b;       /* = --ink-dim */
+  --bone-faint: #a39787;     /* = --ink-faint */
+  --ember: #7cc2d2;          /* the single accent: ice blue */
+  --ice: #7cc2d2;
+  --bone-soft: #cfc3b3;
+  --hair: rgb(230 218 203 / .16);
+  --hair-soft: rgb(230 218 203 / .08);
+  --serif: "Libre Caslon Display", "EB Garamond", "Times New Roman", serif;
+  background: #1d1c1a;
+}
+html.ink-shell body {
+  background: var(--grain) repeat, var(--charcoal-0);
+  padding-bottom: calc(150px + env(safe-area-inset-bottom));
+}
+html.ink-shell ::selection { background: var(--accent-deep); color: var(--ink); }
+html.ink-shell :focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 2px !important; }
+html.ink-shell .settings-dot.live { box-shadow: 0 0 0 2px var(--charcoal-0); }
+html.ink-shell .masthead {
+  background: linear-gradient(to bottom, var(--charcoal-0) 62%, transparent);
+}
+html.ink-shell .masthead-name {
+  font: 500 var(--fs-meta)/1 var(--sans);
+  letter-spacing: .34em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+html.ink-shell .tab-panel.active { animation: none; }
+
+/* 2. Shell -------------------------------------------------------------- */
+.ink-nav {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  padding: 6px max(8px, calc(var(--gutter) - 10px)) calc(6px + env(safe-area-inset-bottom));
+  background: var(--charcoal-0);
+  border-top: 1px solid var(--hair);
+}
+.ink-nav button {
+  min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  color: var(--ink-faint);
+  font: 500 var(--fs-label)/1 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase;
+}
+.ink-nav button .ix-icon { width: 22px; height: 22px; }
+.ink-nav button.active { color: var(--accent); }
+.ink-nav button.active span { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; }
+
+.ink-mini {
+  position: fixed; left: 0; right: 0; z-index: 40;
+  bottom: calc(64px + env(safe-area-inset-bottom));
+  padding: 0 var(--s-3) var(--s-2);
+  background: linear-gradient(to top, var(--charcoal-0) 60%, transparent);
+}
+.ink-mini__open {
+  width: 100%; max-width: 696px; margin: 0 auto;
+  display: grid; grid-template-columns: 44px minmax(0, 1fr) auto auto; align-items: center; gap: var(--s-3);
+  min-height: 60px; padding: 8px 12px 8px 8px;
+  background: var(--charcoal-2); border: 1px solid var(--hair); border-radius: var(--r-ticket);
+  color: var(--ink); text-align: left;
+}
+.ink-mini__art {
+  width: 44px; height: 44px; border-radius: var(--r-art);
+  background: var(--charcoal-1) center / cover no-repeat;   /* the real cover, untouched */
+  border: 1px solid var(--hair);
+}
+.ink-mini__art.is-empty {
+  background: url("../assets/ink/art/moon.webp") center / 70% no-repeat, var(--charcoal-1);
+  opacity: .85;
+}
+.ink-mini__text { display: grid; min-width: 0; }
+.ink-mini__title { font: 400 17px/1.15 var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ink-mini__detail { font: 400 var(--fs-meta)/1.3 var(--sans); color: var(--ink-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ink-mini__pulse { width: 6px; height: 6px; border-radius: 50%; background: transparent; }
+.ink-mini.is-playing .ink-mini__pulse { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-wash); }
+.ink-mini__open > .ix-icon { transform: rotate(-90deg); color: var(--ink-faint); }
+html.ink-open .ink-mini, html.ink-open .ink-nav { visibility: hidden; }
+
+.ink-lenses {
+  position: sticky; top: calc(64px + env(safe-area-inset-top)); z-index: 29;
+  display: flex; gap: var(--s-2); max-width: 720px; margin: -6px auto 6px; padding: 0 var(--gutter) var(--s-2);
+  background: var(--charcoal-0);
+}
+.ink-lenses[hidden] { display: none; }
+.ink-lenses button {
+  min-height: 36px; padding: 0 var(--s-4);
+  border: 1px solid var(--hair); border-radius: var(--r-pill);
+  color: var(--ink-dim); font: 500 var(--fs-label)/1 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase;
+}
+.ink-lenses button.active { border-color: var(--accent); color: var(--accent); background: var(--accent-wash); }
+
+.ink-more .ix-icon { width: 22px; height: 22px; }
+.ink-menu {
+  position: absolute; right: var(--gutter); top: calc(56px + env(safe-area-inset-top)); z-index: 60;
+  min-width: 230px; padding: var(--s-2);
+  background: var(--charcoal-2); border: 1px solid var(--hair-strong); border-radius: var(--r-ticket);
+  box-shadow: 0 18px 40px rgb(0 0 0 / .45);
+}
+.ink-menu[hidden] { display: none; }
+.ink-menu button {
+  display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: var(--touch);
+  padding: 0 var(--s-3); border-radius: 8px; color: var(--ink); font: 400 var(--fs-body)/1.2 var(--sans); text-align: left;
+}
+.ink-menu button:hover { background: var(--accent-wash); }
+.ink-menu [role="menuitemradio"][aria-checked="true"]::after { content: "✓"; color: var(--accent); }
+.ink-menu [role="group"] { padding-left: var(--s-3); border-bottom: 1px solid var(--hair); margin-bottom: var(--s-1); padding-bottom: var(--s-1); }
+.ink-menu__label { margin: var(--s-2) var(--s-3) 0; font: 500 var(--fs-label)/1.3 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ink-faint); }
+
+/* 3a. Today ------------------------------------------------------------- */
+.ink-today__inner { background: transparent; padding: 0 var(--gutter) var(--s-6); }
+.ink-today__head { padding: var(--s-2) 0 var(--s-4); border-bottom: 1px solid var(--hair); margin-bottom: var(--s-5); }
+.ink-today__status { margin: var(--s-2) 0 0; font: 400 var(--fs-title)/1.1 var(--serif); color: var(--ink); }
+.ink-today__blocks { display: grid; gap: var(--s-6); }
+.ink-today__block > .ink-section__label { margin-bottom: var(--s-3); }
+.ink-today__plate { min-height: 340px; display: flex; flex-direction: column; justify-content: flex-end; background: var(--charcoal-1); }
+/* The engraving is a band across the top of the plate; the words sit below it, never on it. */
+.ink-today__plate { padding-top: 168px; }
+.ink-today__plate .ix-plate__art { inset: 0 0 auto 0; height: 190px; }
+.ink-today__plate .ix-plate__art::after { content: ""; position: absolute; inset: auto 0 0 0; height: 40%; background: linear-gradient(to bottom, transparent, var(--charcoal-1)); }
+.ink-today__plate-copy { display: grid; gap: var(--s-2); justify-items: start; }
+.ink-today__title { margin: 0; font: 400 var(--fs-display)/1 var(--serif); color: var(--ink); overflow-wrap: anywhere; }
+.ink-today__place { margin: 0; font: italic 400 var(--fs-lede)/1.3 var(--serif-text); color: var(--ink-dim); }
+.ink-today__run { list-style: none; margin: var(--s-2) 0; padding: 0; width: 100%; }
+.ink-today__run li { display: flex; justify-content: space-between; gap: var(--s-3); padding: 6px 0; border-bottom: 1px solid var(--hair); font: italic 400 var(--fs-body)/1.3 var(--serif-text); }
+.ink-today__time { font: 400 var(--fs-body)/1.3 var(--sans); font-variant-numeric: tabular-nums; color: var(--ink); font-style: normal; }
+.ink-today__tickets { display: grid; gap: var(--s-3); }
+.ink-today__ticket { grid-template-columns: 64px minmax(0, 1fr) 56px; text-decoration: none; }
+.ink-today__date { display: grid; justify-items: center; align-content: center; gap: 2px; border-right: 1px dashed var(--paper-dim); }
+.ink-today__wd, .ink-today__m { font: 600 10px/1 var(--sans); letter-spacing: .2em; }
+.ink-today__d { font: 400 30px/1 var(--serif); }
+.ink-today__when { font: 500 var(--fs-label)/1.4 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--paper-dim); }
+.ink-today__memory { display: grid; gap: var(--s-3); color: inherit; text-decoration: none; }
+.ink-today__photo { position: relative; display: block; aspect-ratio: 3 / 2; overflow: hidden; border-radius: var(--r-art); border: 1px solid var(--hair); background: var(--charcoal-1); }
+.ink-today__photo img { width: 100%; height: 100%; object-fit: cover; display: block; }   /* real photos are never recoloured */
+.ink-today__memory-copy { display: grid; gap: 2px; }
+.ink-today__memory .ink-today__title { font-size: var(--fs-title); }
+.ink-today__memory .ink-today__when { color: var(--ink-faint); }
+.ink-today__decide .ink-related__door { width: 100%; text-align: left; }
+.ink-today__loading { margin: 0; }
+
+/* 3b. The Mirror, full screen ------------------------------------------ */
+html.ink-shell #panel-mirror { display: none; }
+html.ink-mirror-open #panel-mirror {
+  display: block; position: fixed; inset: 0; z-index: 44; overflow-y: auto; overscroll-behavior: contain;
+  background: var(--grain) repeat, var(--charcoal-0);
+  padding: env(safe-area-inset-top) 0 calc(20vh + env(safe-area-inset-bottom));
+}
+html.ink-mirror-open body { overflow: hidden; }
+.ink-mirror-bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: var(--s-2); min-height: 56px; padding: 0 var(--s-3); background: linear-gradient(to bottom, var(--charcoal-0) 70%, transparent); }
+.ink-mirror-bar .ix-bar__btn { width: var(--touch); height: var(--touch); display: grid; place-items: center; color: var(--ink); }
+.ink-mirror-bar__title { font: 500 var(--fs-meta)/1 var(--sans); letter-spacing: .34em; text-transform: uppercase; color: var(--ink-dim); }
+.ink-mirror-land { position: fixed; left: 0; right: 0; bottom: 0; height: 20vh; z-index: -1; pointer-events: none; opacity: .5; aspect-ratio: auto; background: transparent; --art-size: 100% auto; --art-pos: center bottom; }
+#panel-mirror.ink-mirror .mirror-stage { position: relative; z-index: 1; max-width: 560px; margin: 0 auto; }
+#panel-mirror.ink-mirror .whisper { font: 500 var(--fs-label)/1 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--accent); text-align: center; }
+#panel-mirror.ink-mirror .mirror-art { max-width: 300px; border-radius: var(--r-art); box-shadow: 0 24px 60px rgb(0 0 0 / .5); }
+#panel-mirror.ink-mirror .mirror-art::before { animation: none; inset: 0; }   /* the real cover, still: no breathing loop */
+#panel-mirror.ink-mirror .mirror-track { font: 400 var(--fs-body)/1.4 var(--sans); }
+#panel-mirror.ink-mirror .mirror-track-name { display: block; font: 400 var(--fs-title)/1.1 var(--serif); color: var(--ink); margin-bottom: 4px; }
+#panel-mirror.ink-mirror .mirror-track-artist { color: var(--ink-dim); }
+#panel-mirror.ink-mirror .mirror-lyric {
+  font: italic 400 clamp(24px, 6.4vw, 34px)/1.25 var(--lyric); color: var(--ink);
+  margin-top: var(--s-6); min-height: 2.6em; text-wrap: balance;
+}
+#panel-mirror.ink-mirror .mirror-lyric::before, #panel-mirror.ink-mirror .mirror-lyric::after { color: var(--accent); }
+#panel-mirror.ink-mirror .mirror-lyric.is-empty { font: 400 var(--fs-meta)/1.4 var(--sans); color: var(--ink-faint); min-height: 0; }
+/* Seek: a fixed engraved waveform, seeded per track (Master Spec §4.10:
+   a control, not the song's sound). The played part is the accent. */
+#panel-mirror.ink-mirror .mirror-progress { max-width: 360px; }
+#panel-mirror.ink-mirror .mirror-progress-line {
+  height: 28px; background: var(--hair-strong);
+  -webkit-mask: var(--ink-wave, url("../assets/ink/waveform.svg")) center / 100% 100% no-repeat;
+          mask: var(--ink-wave, url("../assets/ink/waveform.svg")) center / 100% 100% no-repeat;
+}
+/* No easing between ticks: the bars are discrete, and a running transition
+   re-styles the page every frame for as long as a song plays. */
+#panel-mirror.ink-mirror .mirror-progress-fill { height: 100%; background: var(--accent); transition: none; }
+#panel-mirror.ink-mirror .mirror-progress-thumb { width: 2px; height: 34px; border-radius: 1px; background: var(--ink); transform: translate(-50%, -50%) scaleY(0); transition: none; }
+#panel-mirror.ink-mirror .mirror-progress.is-dragging .mirror-progress-thumb,
+#panel-mirror.ink-mirror .mirror-progress.is-seekable:focus-visible .mirror-progress-thumb { transform: translate(-50%, -50%) scaleY(1); }
+#panel-mirror.ink-mirror .mirror-controls { gap: var(--s-3); }
+#panel-mirror.ink-mirror .mirror-controls .plain-act {
+  display: inline-flex; align-items: center; justify-content: center; padding: 0 var(--s-4);
+  background: var(--charcoal-0);
+  min-width: 76px; min-height: var(--touch); border: 1px solid var(--hair-strong); border-radius: var(--r-pill);
+  font: 500 var(--fs-label)/1 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ink);
+}
+#panel-mirror.ink-mirror .mirror-controls .plain-act[data-a="playpause"] { border-color: var(--accent); color: var(--accent); }
+#panel-mirror.ink-mirror .mirror-idle-next { border-radius: var(--r-ticket); }
+
+/* 3c. Live and Deciding ------------------------------------------------- */
+/* The deck card becomes a ticket: the real photo above, a paper stub
+   below with the date, the place and the reasons. The ranking stays hidden. */
+html.ink-shell #panel-concerts .stage {
+  border-radius: var(--r-ticket);
+  border: 1px solid var(--hair-strong);
+}
+html.ink-shell #panel-concerts .stage-photo { transform: none; }
+html.ink-shell #panel-concerts .stage-veil {
+  background: linear-gradient(to bottom, rgb(29 28 26 / .5), transparent 22%);
+}
+/* The stub grows with its content (festival notices included), so nothing is clipped. */
+html.ink-shell #panel-concerts .stage-copy {
+  left: 0; right: 0; bottom: 0; padding: 18px 20px 16px;
+  background: var(--paper-grain), var(--paper); color: var(--paper-ink);
+  border-top: 2px dashed rgb(36 34 31 / .35);
+}
+html.ink-shell #panel-concerts .stage-copy * { text-shadow: none; }
+html.ink-shell #panel-concerts .stage-copy::before, html.ink-shell #panel-concerts .stage-copy::after {
+  content: ""; position: absolute; top: -11px; width: 20px; height: 20px; border-radius: 50%; background: var(--charcoal-0);
+}
+html.ink-shell #panel-concerts .stage-copy::before { left: -11px; }
+html.ink-shell #panel-concerts .stage-copy::after { right: -11px; }
+html.ink-shell #panel-concerts .stage-when { color: var(--paper-dim); font: 600 var(--fs-label)/1.3 var(--sans); letter-spacing: .2em; margin-bottom: 6px; }
+html.ink-shell #panel-concerts .stage-artist { color: var(--paper-ink); font-family: var(--serif); font-size: clamp(30px, 9vw, 44px); margin-bottom: 6px; }
+html.ink-shell #panel-concerts .stage-venue, html.ink-shell #panel-concerts .stage-with { color: var(--paper-dim); font-family: var(--serif-text); font-style: italic; }
+/* The reasons live on the stub (.ink-reasons); the floating label goes. */
+html.ink-shell #panel-concerts .stage-score { display: none; }
+html.ink-shell #panel-concerts .stage {
+  height: calc(100svh - 318px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  background: var(--charcoal-2);
+}
+/* No photo: an engraved range instead of an empty frame. A photo, when it
+   loads, covers it completely and is never tinted. */
+html.ink-shell #panel-concerts .stage::before {
+  content: ""; position: absolute; inset: 0 0 30% 0; background: var(--ink-faint); opacity: .55;
+  -webkit-mask: url("../assets/ink/art/header-mountain-ink.webp") center 35% / cover no-repeat;
+          mask: url("../assets/ink/art/header-mountain-ink.webp") center 35% / cover no-repeat;
+}
+html.ink-shell #panel-concerts .stage-photo { background-color: transparent; }
+html.ink-shell #panel-concerts .stage-tickets-link, html.ink-shell #panel-concerts .stage-foot a { color: #2f6b7b; }
+html.ink-shell #panel-concerts .verdict { font-family: var(--sans); letter-spacing: var(--track-label); }
+html.ink-shell #panel-concerts .verdict.yes { color: var(--accent); border-color: var(--accent); }
+.ink-reasons { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 2px; }
+.ink-reasons li { font: 400 var(--fs-meta)/1.35 var(--sans); color: var(--paper-ink); }
+.ink-reasons li::before { content: "— "; color: #2f6b7b; }
+html.ink-shell #panel-concerts .upcoming-row, html.ink-shell #panel-concerts .aside-row, html.ink-shell #panel-concerts .season-row {
+  border-color: var(--hair);
+}
+
+/* "Before the headliner": the same ticket, smaller. */
+html.ink-shell .discovery-card {
+  border-radius: var(--r-ticket); border: 1px solid var(--hair-strong); background: var(--charcoal-2);
+}
+html.ink-shell .discovery-card:not(.has-photo) .discovery-photo {
+  background: url("../assets/ink/art/header-mountain-ink.webp") center 30% / cover no-repeat;
+  opacity: .5;
+}
+html.ink-shell .discovery-veil { display: none; }
+html.ink-shell .discovery-copy {
+  left: 0; right: 0; bottom: 0;
+  background: var(--paper-grain), var(--paper); color: var(--paper-ink);
+  border-top: 2px dashed rgb(36 34 31 / .35); padding: 16px 18px 18px;
+}
+html.ink-shell .discovery-when, html.ink-shell .discovery-name { text-shadow: none; }
+html.ink-shell .discovery-name { font-size: clamp(32px, 9vw, 44px); }
+html.ink-shell .discovery-when { color: var(--paper-dim); }
+html.ink-shell .discovery-name { color: var(--paper-ink); font-family: var(--serif); }
+html.ink-shell .discovery-for, html.ink-shell .discovery-place { color: var(--paper-dim); }
+html.ink-shell .discovery-for b { color: var(--paper-ink); }
+html.ink-shell .discovery-listen { background: var(--paper-ink); color: var(--paper); }
+html.ink-shell .discovery-night { border-color: var(--paper-ink); color: var(--paper-ink); }
