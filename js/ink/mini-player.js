@@ -9,15 +9,18 @@
 // two never run together: the shell stops the mini-player before opening
 // the Mirror and starts it again after closing it.
 
+import { mirrorMetadata } from "../mirror-metadata.js";
+
 export const MINI = Object.freeze({ everyMs: 30_000, burstMs: 6_000, settleMs: 1_200 });
 
 /** What the mini-player says for a listening state (pure, tested). */
 export function miniLabel(state) {
   if (!state || !state.track) return { idle: true, title: "Mirror", detail: "Nothing playing right now", artwork: null, playing: false };
+  const metadata = mirrorMetadata(state);
   return {
     idle: false,
-    title: String(state.track),
-    detail: String(state.artist || state.primaryArtist || ""),
+    title: metadata.track,
+    detail: metadata.artist || metadata.primaryArtist,
     artwork: typeof state.artwork === "string" && /^https:\/\//.test(state.artwork) ? state.artwork : null,
     playing: state.isPlaying !== false,
   };

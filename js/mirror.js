@@ -36,6 +36,7 @@ import { getSyncedLyrics, currentLine } from "./lyrics.js?v=lyrics-match-2026121
 import { mountAmbientControl, stopAmbientControl } from "./ambient-control.js";
 import { renderSourceIcon } from "./mirror-source-icon.js";
 import { findArtwork } from "./artwork-lookup.js";
+import { mirrorMetadata } from "./mirror-metadata.js";
 
 // How often the lyric line re-checks itself against elapsed time. The
 // active provider is only asked for a fresh state occasionally (5s for
@@ -348,14 +349,15 @@ async function handleListeningState(body, state) {
     body.dataset.idle = "";
     currentLyricLines = undefined;
     currentLyricResult = undefined;
+    const metadata = mirrorMetadata(state);
     body.innerHTML = "";
     body.appendChild(el(`
       <div class="mirror-now">
         <div class="mirror-art ${state.artwork ? "" : "is-empty"}"></div>
         <div class="mirror-line" id="mirror-line"></div>
         <div class="mirror-track">
-          <span class="mirror-track-name">${esc(state.track)}</span>
-          <span class="mirror-track-artist"> — ${esc(state.artist)}</span>
+          <span class="mirror-track-name">${esc(metadata.track)}</span>
+          ${metadata.artist ? `<span class="mirror-track-artist"> — ${esc(metadata.artist)}</span>` : ""}
         </div>
         <div class="mirror-progress${state.controlsSupported ? " is-seekable" : ""}"${state.controlsSupported ? ' role="slider" tabindex="0" aria-label="Playback position" aria-valuemin="0"' : ""}>
           <div class="mirror-progress-line"><div class="mirror-progress-fill" id="mirror-progress-fill"></div><div class="mirror-progress-thumb"></div></div>
@@ -372,7 +374,10 @@ async function handleListeningState(body, state) {
       </div>
     `));
     if (state.artwork) setArt(body, state.artwork);
-    else fillMissingArtwork(body, state, key);
+    else {
+      showMissingArtwork(body);
+      fillMissingArtwork(body, { ...state, ...metadata }, key);
+    }
     if (state.controlsSupported) { wireControls(body); wireSeek(body); }
 
     // The existing lyrics lookup has always searched on the primary
@@ -380,8 +385,8 @@ async function handleListeningState(body, state) {
     // preserved exactly via state.primaryArtist rather than state.artist.
     const requestKey = key; // which track identity started this lookup
     const signature={
-      artist: state.primaryArtist || state.artist,
-      track: state.track,
+      artist: metadata.primaryArtist || metadata.artist,
+      track: metadata.track,
       album: state.album,
       durationSec: isValidPlaybackNumber(state.durationMs) ? state.durationMs / 1000 : undefined,
     };
@@ -549,6 +554,25 @@ function setArt(body, url) {
   if (!art || !url) return;
   art.style.backgroundImage = `url("${String(url).replace(/"/g, "%22")}")`;
   art.classList.remove("is-empty");
+  art.style.display = "";
+  art.removeAttribute("role");
+  art.removeAttribute("aria-label");
+  art.removeAttribute("title");
+}
+
+// A decorative fallback is not a real album cover. Classic avoids loading
+// Ink assets; it simply omits the empty square until artwork is found.
+function showMissingArtwork(body) {
+  const art = body.querySelector(".mirror-art");
+  if (!art) return;
+  if (!document.documentElement.classList.contains("ink-shell")) {
+    art.style.display = "none";
+    return;
+  }
+  art.style.backgroundImage = 'url("assets/ink/art/moon.webp")';
+  art.setAttribute("role", "img");
+  art.setAttribute("aria-label", "Decorative artwork — cover unavailable");
+  art.title = "Decorative artwork — cover unavailable";
 }
 
 // YouTube (and other sources that only expose a bitmap) arrive without
