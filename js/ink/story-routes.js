@@ -299,7 +299,7 @@ export function renderTrackPage(id, ctx, nav) {
     </header>
     <section class="ink-section" aria-labelledby="ink-tl-h">${sectionLabel("Listened", "ink-tl-h")}<div class="ink-track__listened"><p class="ix-faint" role="status">${ts ? "Reading your rankings…" : esc(listeningNote(listening.state))}</p></div></section>
     <section class="ink-section" aria-labelledby="ink-tv-h">${sectionLabel("Lived", "ink-tv-h")}
-      ${lived.length ? `<ol class="ink-lived-nights">${lived.map(({ c, pos, of }) => `<li data-night-id="${esc(c.id)}">${nightTicket(c, { label: `song ${pos} of ${of}` })}<p class="ink-legend ink-lived-nights__around"></p></li>`).join("")}</ol>
+      ${lived.length ? `<ol class="ink-lived-nights">${lived.map(({ c, pos, of }) => `<li data-night-id="${esc(c.id)}">${nightTicket(c, { label: `song ${pos} of ${of}`, lead: "venue" })}<p class="ink-legend ink-lived-nights__around"></p></li>`).join("")}</ol>
         <p class="ink-legend">From the confirmed setlists in your Archive.</p>`
         : `<p class="ix-faint">Not in the setlist of any night in your Archive${past.some((c) => (ctx.seenOf(c) || []).some(sameArtist)) ? "" : `: you have not seen ${esc(t.artist)} live yet`}.</p>`}
     </section>`, "ink-trackpage");

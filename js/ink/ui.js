@@ -56,16 +56,29 @@ export function wireBar(page, nav) {
   page.querySelector("[data-ink-close]")?.addEventListener("click", () => nav.closeAll());
 }
 
-/** A compact dark ticket for a night (Live appearances). */
-export function nightTicket(c, { first = false, label = "", title = "" } = {}) {
+/**
+ * A compact dark ticket for a night. Its first line follows the context:
+ *   lead "act" (default)  who played (the festival, or the artist), then
+ *                         venue and city, then the date: pages that mix
+ *                         artists (Year, Chapter, Time Machine, places).
+ *   lead "venue"          the venue first, the city under it: pages where
+ *                         the artist is already known (Artist, Track).
+ * `title` replaces the act's name (a planned night's display name).
+ * Names wrap to two lines instead of being cut short.
+ */
+export function nightTicket(c, { first = false, label = "", title = "", lead = "act" } = {}) {
   const d = shortDate(c.date);
-  const venue = title || (c.isFestival && c.festivalName ? c.festivalName : c.venue);
-  return `<a class="ix-ticket ix-ticket--compact ink-ticket" href="#/night/${encodeURIComponent(c.id)}" data-night="${esc(c.id)}">
+  const festival = c.isFestival && c.festivalName ? c.festivalName : "";
+  const date = `${d.day} ${d.month} ${d.year}${label ? ` · ${esc(label)}` : ""}`;
+  const lines = lead === "venue"
+    ? [festival || c.venue || "", c.city || ""]
+    : [title || festival || c.artist || c.venue || "", [c.venue, c.city].filter(Boolean).join(", ")];
+  return `<a class="ix-ticket ix-ticket--compact ink-ticket ink-ticket--${lead === "venue" ? "venue" : "act"}" href="#/night/${encodeURIComponent(c.id)}" data-night="${esc(c.id)}">
     ${first ? `<span class="ix-flag">First time</span>` : ""}
     <span class="ix-ticket__main">
-      <span class="ix-ticket__venue">${esc(venue)}</span>
-      <span class="ix-ticket__city">${esc(c.city || "")}</span>
-      <span class="ix-ticket__date">${d.day} ${d.month} ${d.year}${label ? ` · ${esc(label)}` : ""}</span>
+      <span class="ix-ticket__venue">${esc(lines[0])}</span>
+      <span class="ix-ticket__city">${esc(lines[1])}</span>
+      <span class="ix-ticket__date">${date}</span>
     </span>
     <span class="ix-ticket__stub">${icon("ticket")}</span>
   </a>`;

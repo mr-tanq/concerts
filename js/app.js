@@ -3807,7 +3807,7 @@ async function inkOpenWrapped(year) {
 let inkModule = null;
 let inkStoryNames = null;
 function loadInk() {
-  return (inkLoading ||= import("./ink/index.js?v=ink-pages-20261215").then(async (mod) => {
+  return (inkLoading ||= import("./ink/index.js?v=ink-live-20261216").then(async (mod) => {
     inkModule = mod;
     inkRouter = await mod.mountInk(inkContext(), { overlayOpened });
     return inkRouter;
@@ -3892,7 +3892,7 @@ function inkTodayRefresh() {
   inkTodayTimer = setTimeout(() => inkShell?.refreshToday(), 250);
 }
 function renderInkToday(host) {
-  import("./ink/today.js?v=ink-pages-20261215").then(({ renderToday }) => renderToday(host, {
+  import("./ink/today.js?v=ink-live-20261216").then(({ renderToday }) => renderToday(host, {
     ...inkContext(),
     ready: () => ({ planned: concertsShellReady(), archive: archiveConcerts.length > 0 }),
     openRoute: (route) => openInk(route),
@@ -3908,7 +3908,7 @@ function renderInkToday(host) {
 
 // Story › Time: the Landscape, Chapters, the Time Machine and the years.
 function renderInkStory(host) {
-  Promise.all([import("./ink/story-page.js?v=ink-pages-20261215"), inkContext().storyNames()]).then(([{ renderStory }, names]) => renderStory(host, {
+  Promise.all([import("./ink/story-page.js?v=ink-live-20261216"), inkContext().storyNames()]).then(([{ renderStory }, names]) => renderStory(host, {
     ...inkContext(),
     names,
     ready: () => ({ archive: archiveConcerts.length > 0 }),
@@ -4421,7 +4421,7 @@ async function init() {
     // The shell first: its Today panel and navigation must exist before the
     // first tab is chosen. If it cannot load, the classic layout carries on.
     try {
-      const shellMod = await import("./ink/shell.js?v=ink-pages-20261215");
+      const shellMod = await import("./ink/shell.js?v=ink-live-20261216");
       inkShell = await shellMod.mountShell(inkShellApp());
       if (!spotifyReturn) firstTab = shellMod.firstShellTab(shellMod.readStartOn());
     } catch (err) {
