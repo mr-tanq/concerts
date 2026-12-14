@@ -9,7 +9,9 @@
 //   after            the night in the Archive: your rating, line and photo,
 //                    the Setlist You Lived, the Echo, who you saw
 // Every write goes through the app's existing repository writer (mutate),
-// like today's notes. Rare actions stay in the classic sheet, one tap away.
+// like today's notes. The page holds everything the classic sheet did (who
+// you saw, the note, the listing photo, removing a night, sharing, a change
+// of plan), through the same functions; rare tools start folded.
 
 import { venueKey } from "../archive-stats.js";
 import { scheduleRows, scheduleCountdown, artistLabel } from "../concert-schedule.js";
@@ -71,11 +73,13 @@ export function renderNightPage(id, ctx, nav) {
       <p class="ix-subtitle">${venueKey(c) ? `<a class="ink-plate-link" ${routeAttrs("venue", venueKey(c))}>${esc(c.venue)}</a>` : esc(c.venue || "")}${c.city ? `, ${esc(c.city)}` : ""}</p>
       <p class="ix-meta ink-night__date">${esc(longDate(c.date))}${c.isFestival && c.endDate && c.endDate !== c.date ? ` → ${esc(longDate(c.endDate))}` : ""}</p>
       <p class="ix-meta ink-night__live" role="timer" aria-live="off" hidden></p>
+      <div class="ink-night__facts"></div>
     </header>
     <div class="ink-night__body"></div>
   </article>`);
   wireBar(page, nav);
   const body = page.querySelector(".ink-night__body");
+  plateFacts(doc, page.querySelector(".ink-night__facts"), ctx.nightFacts?.(found.c) || {});
   const listening = ctx.listening();
   const ts = listening.state === "ready" ? listening.timeseries : null;
 
@@ -143,6 +147,16 @@ export function renderNightPage(id, ctx, nav) {
     body.append(tix);
 
     if (moment === "today") body.append(node(doc, `<blockquote class="ix-quote ink-night__close">Close your phone.<span class="ix-quote__next">Remember the night.</span></blockquote>`));
+
+    if (ctx.mount.share && planned.date >= today) {
+      // Next to the work-day badge, so the plate keeps its height.
+      const share = node(doc, `<span class="ink-night__share"></span>`);
+      ctx.mount.share(share, planned);
+      const facts = page.querySelector(".ink-night__facts");
+      facts.append(share);
+      facts.hidden = false;
+    }
+    body.append(changeOfPlan(doc, ctx, planned, nav));
   }
 
   if (moment === "morning") {
@@ -182,26 +196,19 @@ export function renderNightPage(id, ctx, nav) {
     body.append(...setlistSections(doc, ctx, c, today, ts));
     const echo = echoSection(doc, ctx, c, ts, listening, today);
     if (echo) body.append(echo);
-    body.append(whoYouSaw(doc, ctx, c));
+    body.append(whoYouSaw(doc, ctx, found.c));
     body.append(node(doc, `<section class="ink-section" aria-labelledby="ink-thread-h">${sectionLabel("Follow the thread", "ink-thread-h")}<ul class="ink-related">
       ${venueKey(c) ? `<li><a class="ink-related__door" ${routeAttrs("venue", venueKey(c))}><span class="ink-related__name">${esc(venueKey(c))}</span><span class="ink-related__why">Every night at this venue</span>${icon("arrow")}</a></li>` : ""}
       <li><a class="ink-related__door" ${routeAttrs("time", c.date)}><span class="ink-related__name">That week</span><span class="ink-related__why">What you played around the night, and its chapter</span>${icon("arrow")}</a></li>
       <li><a class="ink-related__door" ${routeAttrs("year", c.date.slice(0, 4))}><span class="ink-related__name">${esc(c.date.slice(0, 4))}</span><span class="ink-related__why">The year in record and live</span>${icon("arrow")}</a></li>
     </ul></section>`));
-    const more = node(doc, `<section class="ink-section ink-more"><button type="button" class="ix-btn ix-btn--quiet">More for this night ${icon("chevron")}</button>
-      <p class="ink-legend">Who you saw, the photo of the listing, removing the night: in the classic sheet.</p></section>`);
-    more.querySelector("button").addEventListener("click", () => ctx.openClassic(c));
-    body.append(more);
-  } else if (moment !== "morning") {
-    const more = node(doc, `<section class="ink-section ink-more"><button type="button" class="ix-btn ix-btn--quiet">All options ${icon("chevron")}</button>
-      <p class="ink-legend">Sharing, a change of plan: in the classic sheet.</p></section>`);
-    more.querySelector("button").addEventListener("click", () => ctx.openClassic(c));
-    body.append(more);
+    body.append(editNight(doc, ctx, found.c, nav));
   }
 
   wireDoors(page, nav.open);
 
-  return { node: page, title, dispose() { for (const d of disposers) { try { d?.(); } catch { /* ignore */ } } } };
+  return { node: page, title, fold: { closed: ["Edit this night", "Change of plan", "Warm-up", "The Echo", "Follow the thread"] },
+    dispose() { for (const d of disposers) { try { d?.(); } catch { /* ignore */ } } } };
 }
 
 function notFound(doc, nav) {
@@ -234,9 +241,9 @@ function yourNight(doc, ctx, get, set, today) {
   const s = node(doc, `<section class="ink-section ink-yours" aria-labelledby="ink-yours-h">${sectionLabel(recent ? "The morning after" : "Your night", "ink-yours-h")}
     <div class="ink-yours__rate"><span class="ix-label ix-label--bare" id="ink-rate-l">Rating <i>(optional)</i></span>
       <div class="ix-rating" role="group" aria-labelledby="ink-rate-l">${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="ix-icon-btn" data-rate="${n}" aria-label="${n} of 5" aria-pressed="${(c.rating || 0) >= n}">${icon("star")}</button>`).join("")}</div></div>
-    <form class="ink-yours__note"><label class="ix-label ix-label--bare" for="ink-note-in">One line</label>
-      <div class="ink-input-row"><input id="ink-note-in" type="text" maxlength="280" autocomplete="off" placeholder="What stays with you">
-      <button type="submit" class="ix-btn ix-btn--accent">Save</button></div></form>
+    <form class="ink-yours__note"><label class="ix-label ix-label--bare" for="ink-note-in">Note</label>
+      <textarea id="ink-note-in" class="ink-input ink-note-field" rows="3" autocomplete="off" placeholder="What do you remember?"></textarea>
+      <div class="ink-row"><button type="submit" class="ix-btn ix-btn--accent">Save</button></div></form>
     <div class="ink-yours__photo"><span class="ix-label ix-label--bare">Photo <i>(optional)</i></span>
       <figure class="ink-photo" hidden><img alt="Your photo of the night" decoding="async"></figure>
       <label class="ix-btn ink-photo__pick">${icon("plus")} <span>Add a photo</span><input type="file" accept="image/*" hidden></label></div>
@@ -268,8 +275,8 @@ function yourNight(doc, ctx, get, set, today) {
     if (!guard()) return;
     const text = input.value.trim();
     say("Saving…");
-    try { set({ ...get(), ...(await ctx.write.note(get(), text)) }); say(text ? "Saved." : "Line removed."); }
-    catch (err) { say(`${err.message}. Your line is still here; try again.`); }
+    try { set({ ...get(), ...(await ctx.write.note(get(), text)) }); say(text ? "Saved." : "Note removed."); }
+    catch (err) { say(`${err.message}. Your note is still here; try again.`); }
   });
   s.querySelector("input[type=file]").addEventListener("change", async (e) => {
     const file = e.target.files?.[0];
@@ -300,6 +307,7 @@ function setlistSections(doc, ctx, c, today, ts) {
     const s = node(doc, `<section class="ink-section ink-lived" aria-label="The Setlist You Lived${results.length > 1 ? `: ${esc(r.artist)}` : ""}">
       ${sectionLabel(reference ? "Likely setlist" : "The Setlist You Lived")}
       ${results.length > 1 || reference ? `<p class="ix-meta">${esc(r.artist)}${reference ? " · a reference from another show, not your night's confirmed setlist" : ""}</p>` : ""}
+      ${reference ? referenceNote(r) : r.matchType === "unverified" ? `<p class="ix-faint">Saved setlist, not yet confirmed for this night.</p>` : ""}
       <div class="ix-strip ink-lived__strip" hidden><span><span class="ix-strip__title">Your history</span><span class="ix-strip__detail"></span></span></div>
       <ol class="ink-setlist"></ol>
       <p class="ink-legend ink-lived__legend"></p>
@@ -399,14 +407,81 @@ function echoSection(doc, ctx, c, ts, listening, today) {
   return s;
 }
 
+// ---- after: who you saw, and the lineup to correct it (the classic picker)
 function whoYouSaw(doc, ctx, c) {
-  const seen = ctx.seenOf(c) || [];
-  const s = node(doc, `<section class="ink-section" aria-labelledby="ink-who-h">${sectionLabel("Who you saw", "ink-who-h")}<ul class="ink-people"></ul></section>`);
+  const s = node(doc, `<section class="ink-section" aria-labelledby="ink-who-h">${sectionLabel("Who you saw", "ink-who-h")}<ul class="ink-people"></ul>
+    <details class="ink-details ink-lineup"><summary>Correct the lineup</summary><div class="ink-legacy"></div><p class="status" role="status" aria-live="polite"></p></details></section>`);
   const ul = s.querySelector(".ink-people");
-  for (const name of seen) {
-    const key = artistKeys(name)[0];
-    ul.append(node(doc, `<li><a class="ink-person" href="#/artist/${encodeURIComponent(key)}" data-artist="${esc(key)}"><span class="ink-person__name">${esc(artistLabel(name))}</span>${icon("chevron")}</a></li>`));
-  }
-  if (!seen.length) ul.append(node(doc, `<li class="ix-faint">Not recorded yet.</li>`));
+  const draw = () => {
+    ul.replaceChildren();
+    const seen = ctx.seenOf(c) || [];
+    for (const name of seen) {
+      const key = artistKeys(name)[0];
+      ul.append(node(doc, `<li><a class="ink-person" href="#/artist/${encodeURIComponent(key)}" data-artist="${esc(key)}"><span class="ink-person__name">${esc(artistLabel(name))}</span>${icon("chevron")}</a></li>`));
+    }
+    if (!seen.length) ul.append(node(doc, `<li class="ix-faint">Not recorded yet.</li>`));
+  };
+  draw();
+  const status = s.querySelector(".ink-lineup .status");
+  if (ctx.mount.lineup) {
+    ctx.mount.lineup(s.querySelector(".ink-lineup .ink-legacy"), status, c);
+    // A saved change (or an added name) redraws the list above.
+    new MutationObserver(draw).observe(status, { childList: true, characterData: true, subtree: true });
+  } else s.querySelector(".ink-lineup").remove();
   return s;
+}
+
+// ---- the plate: what the classic sheet said under the date
+function plateFacts(doc, host, f) {
+  const lines = [];
+  if (f.seen) lines.push(`<p class="ix-meta ink-night__seen">${f.seen}</p>`);
+  if (f.partOf) lines.push(`<p class="ix-meta">Part of ${esc(f.partOf)}</p>`);
+  if (f.workDay) lines.push(`<span class="ix-meta ink-night__work">${f.workDay}</span>`);
+  if (f.tribute) lines.push(`<p class="ix-meta ink-night__tribute" role="note">Tribute billing: the original artist is not confirmed. Check the event before booking.</p>`);
+  host.innerHTML = lines.join("");
+  host.hidden = !lines.length;
+}
+
+// ---- before: "Not going after all"
+function changeOfPlan(doc, ctx, planned, nav) {
+  const s = node(doc, `<section class="ink-section ink-plan" aria-labelledby="ink-plan-h">${sectionLabel("Change of plan", "ink-plan-h")}
+    <div class="ink-row"><button type="button" class="ix-btn">Not going after all</button></div>
+    <p class="ink-legend" role="status" aria-live="polite"></p></section>`);
+  const btn = s.querySelector("button"), status = s.querySelector("[role=status]");
+  if (!ctx.write.unplan) { s.remove(); return s; }
+  btn.addEventListener("click", async () => {
+    if (!ctx.write.canWrite()) { status.textContent = "Connect GitHub in Settings to change your plans."; ctx.write.connect(); return; }
+    btn.disabled = true; status.textContent = "Removing…";
+    try { await ctx.write.unplan(planned); status.textContent = "Removed. It is back in Deciding."; nav.back(); }
+    catch (err) { btn.disabled = false; status.textContent = `${err.message}. Still on your list, nothing lost.`; }
+  });
+  return s;
+}
+
+// ---- after: the listing photo, and removing the night
+function editNight(doc, ctx, c, nav) {
+  const s = node(doc, `<section class="ink-section ink-edit" aria-labelledby="ink-edit-h">${sectionLabel("Edit this night", "ink-edit-h")}
+    <div class="ink-legacy">
+      <span class="ix-label ix-label--bare">Photo of the listing</span>
+      <div class="sheet-photo ink-edit__photo is-empty" role="img" aria-label="The photo of the listing"></div>
+      <div class="ink-edit__fix"></div>
+      <div class="ink-edit__remove"></div>
+    </div></section>`);
+  if (ctx.mount.photoFix) ctx.mount.photoFix(s.querySelector(".ink-edit__fix"), s.querySelector(".ink-edit__photo"), c);
+  if (ctx.mount.removal) ctx.mount.removal(s.querySelector(".ink-edit__remove"), c, () => nav.back());
+  return s;
+}
+
+// A likely setlist: which show it comes from, and why it stands in for yours.
+function referenceNote(r) {
+  const source = r.sourceEvent || {};
+  const place = [source.date, source.venue, source.city].filter(Boolean).join(" · ");
+  const partial = r.exactPartial;
+  const noted = partial?.sets?.flatMap((set) => set.songs || []).filter(Boolean) || [];
+  const similar = r.matchType === "similar-show";
+  const summary = partial ? `Your night has only ${partial.songCount} song${partial.songCount === 1 ? "" : "s"} noted` : similar ? "A similar show on a nearby date" : "Another show of the same tour";
+  return `<details class="ink-details"><summary>${esc(summary)}</summary>
+    ${place ? `<p>${esc(place)}${source.tour ? `<br>Tour: ${esc(source.tour)}` : ""}</p>` : ""}
+    ${partial ? `<p>Noted for your night: ${noted.map(esc).join(", ")}.</p>` : ""}
+    <p>It is replaced when the setlist of your night is complete.</p></details>`;
 }

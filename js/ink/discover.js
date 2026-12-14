@@ -15,7 +15,7 @@ import { relatedFor } from "./related.js";
 import { upcomingFor, seenKeys } from "./unfinished.js";
 import { mountUnfinished } from "./unfinished-island.js";
 import { artistKeys, resolveArtist, seriesFor } from "./artist-identity.js";
-import { esc, node, icon, sectionLabel, landscapeArt, pageBar, wireBar, wireDoors, routeAttrs, plural, listeningNote, shortDate } from "./ui.js";
+import { esc, node, icon, sectionLabel, landscapeArt, pageBar, wireBar, wireDoors, routeAttrs, plural, listeningNote, shortDate, finishPage } from "./ui.js";
 
 const DISCOVER = Object.freeze({ seeds: 25, fewPlays: 20, rows: 12, lapsedMinPlays: 50, lapsedYears: 2, upcoming: 8 });
 
@@ -75,7 +75,7 @@ const door = (r, why) => `<li class="ink-hole__row"><a class="ink-related__door"
   <a class="ink-hole__artist" href="#/artist/${encodeURIComponent(r.key)}" data-artist="${esc(r.key)}" aria-label="${esc(r.name)}: artist page">${icon("people")}</a></li>`;
 
 const closeWhy = (r) => `Related to ${r.via.slice(0, 2).join(" and ")}${r.via.length > 2 ? ` and ${r.via.length - 2} more` : ""} · ${r.plays ? `you've played them ${plural(r.plays, "time")}` : "not in your listening yet"}`;
-const sectionOf = (doc) => (title, idh, inner, legend = "") => node(doc, `<section class="ink-section" aria-labelledby="${idh}">${sectionLabel(title, idh)}${inner}${legend ? `<p class="ink-legend">${legend}</p>` : ""}</section>`);
+const sectionOf = (doc) => (title, idh, inner, legend = "") => finishPage(node(doc, `<div><section class="ink-section" aria-labelledby="${idh}">${sectionLabel(title, idh)}${inner}${legend ? `<p class="ink-legend">${legend}</p>` : ""}</section></div>`), { sectionsToo: false }).firstElementChild;
 
 /** Self › Discover: music close to what you play, and what you used to play. */
 export function renderMusicDiscover(host, ctx) {

@@ -42,7 +42,7 @@ import { overlayOpened, pageChanged, startPage, watchSheetRoot } from "./back-na
 import { initSheetGestures } from "./sheet-gestures.js";
 import { initMirror, renderMirror, stopPolling as stopMirrorPolling } from "./mirror.js?v=lyrics-match-20261212";
 import { makePlayable, playSong } from "./spotify-play.js";
-import { initIdentity, renderHero, renderExplore as renderIdentityExplore, openArtistSheet } from "./identity.js";
+import { initIdentity, renderHero, renderExplore as renderIdentityExplore, openArtistSheet, artistPortrait } from "./identity.js";
 import { initRealm, renderRealm } from "./realm.js";
 import { computeListeningLife, selectEditorialMoments, renderListeningLife, renderEditorialMoments } from "./self-timeline.js?v=self-20261004-rotation";
 import { applyLdeModeFromHash } from "./listening-data/flags.js";
@@ -906,7 +906,9 @@ function refreshArchiveViews(archiveData) {
 
 function renderSelfPanel() {
   const { identityData, timeseriesData } = selfData();
-  initIdentity({ el, esc, openArtistPage: inkPreview ? (name) => openInk(inkArtistRoute(name)) : null }, artistImages, archiveConcerts);
+  initIdentity({ el, esc, openArtistPage: inkPreview ? (name) => openInk(inkArtistRoute(name)) : null,
+    // Ink & Strata: an artist opens their page instead of the sheet.
+    artistPage: (name) => { if (!inkShell || !name) return false; openInk(inkArtistRoute(name)); return true; } }, artistImages, archiveConcerts);
   const selfPanel = document.getElementById("panel-identity");
   selfPanel.innerHTML = "";
 
@@ -964,7 +966,8 @@ function arrangeInkSelf(selfPanel, hasIdentity) {
     return g;
   };
   const explore = selfPanel.querySelector("#self-explore-root");
-  const overview = [...selfPanel.children].filter((n) => n !== explore && n !== selfHistoryRoot);
+  // The Year in Record plays from Story's Years here (Self keeps it in Classic).
+  const overview = [...selfPanel.children].filter((n) => n !== explore && n !== selfHistoryRoot && n !== selfWrappedRoot);
   const views = [group("overview", overview)];
   if (explore) views.push(group("artists", [explore]));
   if (selfHistoryRoot) views.push(group("history", [selfHistoryRoot]));
@@ -1015,13 +1018,14 @@ function mountSelfHistory(selfPanel) {
 // flag on (Compare only or Vault); Self's own statistics are untouched. The
 // element persists across Self re-renders, like the history.
 let selfWrappedRoot = null;
+let selfWrappedReady = null;   // the Wrapped view's API (open a year's deck), once loaded
 const WRAPPED_HOME = "GR";
 function mountSelfWrapped(selfPanel) {
   if (ldeMode === "off") return;
   if (!selfWrappedRoot) {
     selfWrappedRoot = el(`<section id="self-wrapped-root" class="wrapped" aria-labelledby="wrapped-heading"></section>`);
     // The same local thumbnails as the history (public catalog, this site only).
-    Promise.all([import("./listening-data/app-bridge.js"), historyArtwork ? null : loadHistoryArtwork(), import("./artwork-lookup.js")])
+    selfWrappedReady = Promise.all([import("./listening-data/app-bridge.js"), historyArtwork ? null : loadHistoryArtwork(), import("./artwork-lookup.js")])
       .then(([{ mountWrapped }, artwork, lookup]) => {
         if (!historyArtwork && artwork) historyArtwork = artwork;
         // Album and song covers come from the public catalogues (iTunes, then
@@ -1030,10 +1034,10 @@ function mountSelfWrapped(selfPanel) {
         // Song facts (a 30-second preview, the release year) and artist
         // countries, from the same public catalogues. "Home" in Home and away
         // is Greece, the owner's country (not config.json's map location).
-        mountWrapped(selfWrappedRoot, { el, esc, artworkFor: localHistoryArtwork, coverFor, live: wrappedLiveData,
+        return mountWrapped(selfWrappedRoot, { el, esc, artworkFor: localHistoryArtwork, coverFor, live: wrappedLiveData,
           songFor: lookup.findSongInfo, playSong, countryFor: lookup.findArtistCountry, home: WRAPPED_HOME });
       })
-      .catch(() => { selfWrappedRoot.innerHTML = ""; });
+      .catch(() => { selfWrappedRoot.innerHTML = ""; return null; });
   }
   selfPanel.appendChild(selfWrappedRoot);
 }
@@ -1160,11 +1164,11 @@ function anniversaryLine(view) {
       ${titleCase(spell(c.yearsAgo))} year${c.yearsAgo === 1 ? "" : "s"} ago tonight —
       ${esc(c.festivalName || displayPlannedArtist(c.artist, c))}<span>, ${esc(venueKey({ venue: c.venue }))}</span>
     </p>`);
-    line.addEventListener("click", () => openSheet(c));
+    line.addEventListener("click", () => openNight(c));
     line.addEventListener("keydown", (event) => {
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
-        openSheet(c);
+        openNight(c);
       }
     });
     node.appendChild(line);
@@ -1199,7 +1203,7 @@ function forgottenMemoryLine() {
       </p>
     </div>
   `);
-  node.addEventListener("click", () => openSheet(c));
+  node.addEventListener("click", () => openNight(c));
   return node;
 }
 
@@ -1443,7 +1447,7 @@ function archiveEntry(c) {
     </article>
   `);
   setPhoto(node.querySelector(".entry-photo"), imageFor(c), c);
-  node.addEventListener("click", () => openSheet(c));
+  node.addEventListener("click", () => openNight(c));
   return node;
 }
 
@@ -1494,7 +1498,7 @@ function openArchivePalette() {
 
   const choose = (option) => {
     close();
-    if (option.kind === "night") { openSheet(option.concert); return; }
+    if (option.kind === "night") { openNight(option.concert); return; }
     setArchiveFilter(option.kind, option.name);
     document.getElementById("explore-root")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
@@ -1594,6 +1598,13 @@ function timesSeenStatement(c) {
 function isFirstTimeSeeing(c) {
   const all = concertsForSubject(c);
   return all.length > 0 && all[0].id === c.id;
+}
+
+// Ink & Strata: a night opens its page, which holds everything the sheet
+// does. Classic (and a night that is in neither list) keeps the sheet.
+function openNight(c) {
+  if (inkShell && c?.id && inkFindNight(c.id)) { openInk({ kind: "night", id: c.id }); return; }
+  openSheet(c);
 }
 
 function openSheet(c) {
@@ -2540,7 +2551,7 @@ function mountVaultSupport(host) {
     countsComplete: identityData?.meta?.artistCountsComplete === true,
     imageFor,
     formatDate: fullDate,
-    openConcert: openSheet,
+    openConcert: openNight,
   });
 }
 function caughtUp() {
@@ -2802,7 +2813,7 @@ function renderGoingCalendar(body) {
         <strong>${esc(displayPlannedArtist(c.artist, c))}${ticketMark(c)}</strong>
         <span>${esc(c.venue)} · ${esc(c.city)}${c.time ? ` · ${esc(c.time)}` : ""}</span>
       </button>`);
-      row.addEventListener("click", () => openSheet(c));
+      row.addEventListener("click", () => openNight(c));
       agenda.appendChild(row);
     }
   } else {
@@ -2888,7 +2899,7 @@ function nextNight(concert) {
     <p class="next-night-live" role="timer" aria-live="off" hidden></p>
   </section>`);
   setPhoto(node.querySelector('.next-night-photo'), imageFor(concert), concert);
-  node.querySelectorAll('button').forEach(button => button.addEventListener('click', () => openSheet(concert)));
+  node.querySelectorAll('button').forEach(button => button.addEventListener('click', () => openNight(concert)));
   const tick = () => {
     if (!node.isConnected) { clearNextNightClock(); return; }
     if (document.hidden || !document.getElementById('panel-concerts')?.classList.contains('active')) return;
@@ -3045,7 +3056,7 @@ function renderUpcoming(body) {
           </div>
         </button>
       `);
-      row.addEventListener("click", () => openSheet(c));
+      row.addEventListener("click", () => openNight(c));
       list.appendChild(row);
     }
     results.appendChild(list);
@@ -3636,6 +3647,7 @@ function inkContext() {
     artistPhoto: (key) => artistImages.get(normalizeKey(key)) || bundledArtistPhoto(normalizeKey(key)) || null,
     imageFor,
     seenOf: actuallySeenArtistsOf,
+    portrait: (name) => artistPortrait(name),
     displayArtist: (c) => displayPlannedArtist(c.artist, c),
     playable: makePlayable,
     catalogue: () => (inkCatalogue ||= loadJSON("data/neutral-concert-catalogue.json").catch(() => { inkCatalogue = null; return null; })),
@@ -3674,6 +3686,35 @@ function inkContext() {
           return practical;
         });
       },
+      // The classic sheet's tools, inside the Night page (the same functions,
+      // so the same writes): who you saw, the listing photo, removing a night,
+      // sharing a coming night.
+      lineup: (host, status, c) => renderLineupPicker(host, status, c, artistsOf(c)),
+      photoFix: (host, photoNode, c) => { setPhoto(photoNode, imageFor(c), c); mountPhotoFix(host, photoNode, c); },
+      removal: (host, c, removed) => mountArchiveRemoval(host, c, {
+        connected: () => !!getGithubConfig(),
+        connect: openSettings,
+        remove: () => enqueue(async () => {
+          const path = "data/archive.json";
+          const result = await mutate([path], (files) => { removeArchiveRecord(files[path], c.id); }, `chore: remove archive entry ${c.id} (app)`);
+          return result[path];
+        }),
+        saved: (archive) => { refreshArchiveViews(archive); removed?.(); },
+      }),
+      share: (host, planned) => host.append(shareConcertImage({ ...planned, artist: displayPlannedArtist(planned.artist, planned) }, fullDate(planned.date), imageFor(planned))),
+    },
+    // The Year in Record (Wrapped) lives in the Years: a year's deck, or all years.
+    wrapped: { available: () => ldeMode !== "off", open: (year) => inkOpenWrapped(year) },
+    // What the classic sheet says about a night, for the Night page.
+    nightFacts: (c) => {
+      const planned = plannedConcerts.some((p) => p.id === c.id);
+      const room = venueKey(c);
+      return {
+        seen: planned ? "" : timesSeenStatement(c),
+        partOf: !planned && room && room !== venueKey({ venue: c.venue }) ? room : "",
+        workDay: planned ? workDayBadge(c) : "",
+        tribute: planned && isTributeBilling(c),
+      };
     },
     playlist: async (result, c, reference) => {
       const names = setlistTrackNames(result.sets);
@@ -3695,6 +3736,20 @@ function inkContext() {
         plannedConcerts = plannedConcerts.filter((c) => c.id !== planned.id);
         if (concertsShellReady()) renderConcertsShell(activeConcertView() || "going");
         return saved.concerts.find((c) => c.importedFromPlannedId === planned.id) || null;
+      },
+      // "Not going after all": the same steps as the classic sheet.
+      unplan: async (planned) => {
+        const recId = await inkWrite(() => unplanConcertRemote(planned));
+        plannedConcerts = plannedConcerts.filter((x) => x.id !== planned.id);
+        if (!deckQueue.some((d) => d.id === recId)) {
+          deckQueue.push({
+            ...planned, id: recId,
+            match: { score: planned.planning?.originalScore ?? 50, label: "Strong match",
+                     reason: `Known artist: ${planned.artist}`, matchedArtists: [planned.artist] },
+          });
+        }
+        if (concertsShellReady()) renderConcertsShell(activeConcertView() || "going");
+        inkTodayRefresh();
       },
       notAttended: async (planned) => {
         await inkWrite(() => notAttendedConcertRemote(planned));
@@ -3731,17 +3786,28 @@ function inkContext() {
         return { row: { nightPhoto: path }, preview: URL.createObjectURL(blob) };
       },
     },
-    openClassic: (c) => openSheet(c),
     // The page bar's "back to": the section and view the first page opened from.
     origin: () => inkShell?.origin() || "",
     redirect: (route) => inkRedirect(route),
   };
 }
 
+// The same Wrapped view as Classic's Self, played from a Year (Ink & Strata).
+// Its index loads first; a deck opened before then would have no record.
+async function inkOpenWrapped(year) {
+  if (ldeMode === "off") return false;
+  if (!selfWrappedRoot) mountSelfWrapped(document.createElement("div"));
+  const api = await selfWrappedReady;
+  if (!api) return false;
+  for (let i = 0; i < 60 && ["idle", "loading"].includes(api.state.phase); i++) await new Promise((r) => setTimeout(r, 150));
+  api.open(year === "all" ? "all" : Number(year));
+  return true;
+}
+
 let inkModule = null;
 let inkStoryNames = null;
 function loadInk() {
-  return (inkLoading ||= import("./ink/index.js?v=ink-ia-20261214").then(async (mod) => {
+  return (inkLoading ||= import("./ink/index.js?v=ink-pages-20261215").then(async (mod) => {
     inkModule = mod;
     inkRouter = await mod.mountInk(inkContext(), { overlayOpened });
     return inkRouter;
@@ -3826,12 +3892,12 @@ function inkTodayRefresh() {
   inkTodayTimer = setTimeout(() => inkShell?.refreshToday(), 250);
 }
 function renderInkToday(host) {
-  import("./ink/today.js?v=ink-ia-20261214").then(({ renderToday }) => renderToday(host, {
+  import("./ink/today.js?v=ink-pages-20261215").then(({ renderToday }) => renderToday(host, {
     ...inkContext(),
     ready: () => ({ planned: concertsShellReady(), archive: archiveConcerts.length > 0 }),
     openRoute: (route) => openInk(route),
     openLive: (view) => { setActiveTab("concerts", { record: true }); if (view && concertsShellReady()) renderConcertsShell(view); },
-    openSheet: (c) => openSheet(c),
+    openSheet: (c) => openNight(c),
     deciding: () => deckQueue.length,
     loadInk: () => loadInk(),
   })).catch((err) => {
@@ -3842,7 +3908,7 @@ function renderInkToday(host) {
 
 // Story › Time: the Landscape, Chapters, the Time Machine and the years.
 function renderInkStory(host) {
-  Promise.all([import("./ink/story-page.js?v=ink-ia-20261214"), inkContext().storyNames()]).then(([{ renderStory }, names]) => renderStory(host, {
+  Promise.all([import("./ink/story-page.js?v=ink-pages-20261215"), inkContext().storyNames()]).then(([{ renderStory }, names]) => renderStory(host, {
     ...inkContext(),
     names,
     ready: () => ({ archive: archiveConcerts.length > 0 }),
@@ -4341,7 +4407,7 @@ async function init() {
         place: placeLine(c, title),
         countdown: countdownWord(c.date),
         image: imageFor(c),
-        open: () => openSheet(c),
+        open: () => openNight(c),
       };
     },
   });
@@ -4355,7 +4421,7 @@ async function init() {
     // The shell first: its Today panel and navigation must exist before the
     // first tab is chosen. If it cannot load, the classic layout carries on.
     try {
-      const shellMod = await import("./ink/shell.js?v=ink-ia-20261214");
+      const shellMod = await import("./ink/shell.js?v=ink-pages-20261215");
       inkShell = await shellMod.mountShell(inkShellApp());
       if (!spotifyReturn) firstTab = shellMod.firstShellTab(shellMod.readStartOn());
     } catch (err) {

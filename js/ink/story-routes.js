@@ -1,7 +1,7 @@
 // story-routes.js — the pages behind Story (Master Spec §4.5, §4.7, §4.8, §8.1):
 //   #/chapter/<first year>   a Chapter: cover, Liner Notes, poster lineup, nights, discoveries
 //   #/time/<YYYY-MM-DD>      the Time Machine for one day
-//   #/venue/<venue>          a Venue Journey
+//   #/venue/<venue>, #/city/<city|country>, #/country/<country>   a Place
 //   #/track/<artist>|<title> a Track Journey (lived from setlists, listened from rankings)
 //   (the lived atlas is Story › Places: livedAtlas, musicOrigins below)
 // Loaded on first use. Every number is read from the Archive or the
@@ -130,7 +130,7 @@ export function renderChapterPage(id, ctx, nav) {
   form.querySelector("[data-reset]").addEventListener("click", () => save(""));
   form.addEventListener("submit", (e) => { e.preventDefault(); const v = input.value.trim(); if (v) save(v); });
   wirePrint(page);
-  return { node: page, title: ch.title, dispose() { alive = false; } };
+  return { node: page, title: ch.title, fold: { closed: ["Discoveries", "Seen live for the first time"] }, dispose() { alive = false; } };
 }
 
 // ---------------------------------------------------------------- Time Machine
@@ -176,19 +176,31 @@ export function renderTimePage(id, ctx, nav) {
       <a class="ink-pager__link" ${routeAttrs("time", prevW)}><span class="ix-kicker">${icon("chevron", "ink-flip")} Week before</span><span>${esc(dayMonthYear(weekOf(prevW)))}</span></a>
       ${nextW <= today ? `<a class="ink-pager__link is-next" ${routeAttrs("time", nextW)}><span class="ix-kicker">Week after ${icon("chevron")}</span><span>${esc(dayMonthYear(weekOf(nextW)))}</span></a>` : ""}
     </nav>`, "ink-time");
-  return { node: page, title: longDate(date) };
+  return { node: page, title: longDate(date), fold: { closed: ["The same week, other years", "Nights on these days, other years"] } };
 }
 
-// ---------------------------------------------------------------- Venue Journey
-export function renderVenuePage(id, ctx, nav) {
+// ---------------------------------------------------------------- Places: venue, city, country
+// One page for every kind of place: the same plate, facts, journey, nights
+// and people, with the places inside it (a city's venues, a country's cities)
+// and the place around it.
+export const cityId = (c) => (c?.city ? `${c.city}|${countryName(c.country)}` : "");
+const PLACE = {
+  venue: { label: "Venue", of: (c) => venueKey(c) },
+  city: { label: "City", of: cityId },
+  country: { label: "Country", of: (c) => countryName(c.country) },
+};
+
+function renderPlacePage(mode, id, ctx, nav) {
   const doc = document;
   const { past, today } = storyState(ctx);
-  const nights = past.filter((c) => venueKey(c) === id);
-  const coming = ctx.planned().filter((c) => c?.date && (c.endDate || c.date) >= today && venueKey(c) === id).sort((a, b) => a.date.localeCompare(b.date));
+  const of = PLACE[mode].of;
+  const nights = past.filter((c) => of(c) === id);
+  const coming = ctx.planned().filter((c) => c?.date && (c.endDate || c.date) >= today && of(c) === id).sort((a, b) => a.date.localeCompare(b.date));
   if (!nights.length && !coming.length) return null;
   const any = nights[0] || coming[0];
+  const name = mode === "city" ? any.city : id;
   // The rooms of the venue, without its own name ("Grote Zaal, TivoliVredenburg" → "Grote Zaal").
-  const halls = [...new Set(nights.map((c) => String(c.venue || "").replace(id, "").replace(/^[\s,–-]+|[\s,–-]+$/g, "")).filter(Boolean))];
+  const halls = mode !== "venue" ? [] : [...new Set(nights.map((c) => String(c.venue || "").replace(id, "").replace(/^[\s,–-]+|[\s,–-]+$/g, "")).filter(Boolean))];
   const photoNight = nights.slice().reverse().find((c) => typeof c.nightPhoto === "string" && c.nightPhoto);
   const seen = new Map();
   for (const c of nights) for (const n of ctx.seenOf(c) || []) {
@@ -203,14 +215,24 @@ export function renderVenuePage(id, ctx, nav) {
   const y0 = nights.length ? Number(nights[0].date.slice(0, 4)) : null, yN = nights.length ? Number(nights.at(-1).date.slice(0, 4)) : null;
   const maxY = Math.max(1, ...byYear.values());
   const byAct = (c) => (c.isFestival && c.festivalName ? c.festivalName : ctx.displayArtist(c));
-  const cityVenues = [...new Set(past.filter((c) => c.city === any.city && venueKey(c) && venueKey(c) !== id).map(venueKey))].slice(0, 8);
+  const tally = (keyOf) => {
+    const m = new Map();
+    for (const c of nights) { const k = keyOf(c); if (k) m.set(k, (m.get(k) || 0) + 1); }
+    return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  };
+  // The places inside this one, and around it.
+  const inside = mode === "city" ? tally(venueKey).map(([v, n]) => ({ kind: "venue", id: v, name: v, n }))
+    : mode === "country" ? tally(cityId).map(([k, n]) => ({ kind: "city", id: k, name: k.split("|")[0], n })) : [];
+  const nearby = mode === "venue" ? [...new Set(past.filter((c) => c.city === any.city && venueKey(c) && venueKey(c) !== id).map(venueKey))].slice(0, 8) : [];
+  const kicker = mode === "venue" ? [any.city, countryName(any.country)].filter(Boolean).join(" · ") : mode === "city" ? countryName(any.country) : "Country";
+  const insideLabel = mode === "city" ? "Venues" : "Cities";
 
-  const page = shell(doc, nav, "Venue", `
+  const page = shell(doc, nav, PLACE[mode].label, `
     <header class="ink-venue__head${photoNight ? " has-photo" : ""}">
       ${photoNight ? `<figure class="ink-venue__photo"><img alt="Your photo from ${esc(ctx.displayArtist(photoNight))}, ${esc(dayMonthYear(photoNight.date))}" decoding="async" src="${esc(photoNight.nightPhoto)}"></figure>` : ""}
       <div class="ink-venue__caption">
-        <span class="ix-kicker">${esc([any.city, countryName(any.country)].filter(Boolean).join(" · "))}</span>
-        <h1 class="ink-venue__name" id="ink-venue-name" tabindex="-1" data-ink-focus>${esc(id)}</h1>
+        <span class="ix-kicker">${esc(kicker)}</span>
+        <h1 class="ink-venue__name" id="ink-venue-name" tabindex="-1" data-ink-focus>${esc(name)}</h1>
         ${halls.length ? `<p class="ix-subtitle">${halls.length === 1 ? "Room" : "Rooms"}: ${esc(halls.join(", "))}</p>` : ""}
       </div>
     </header>
@@ -218,18 +240,26 @@ export function renderVenuePage(id, ctx, nav) {
       <div class="ink-fact"><dt>Nights</dt><dd>${nights.length ? plural(nights.length, "night") : "None yet"}</dd></div>
       ${nights.length ? `<div class="ink-fact"><dt>First visit</dt><dd>${artistLinkNight(nights[0], ctx)}</dd></div>` : ""}
       ${nights.length > 1 ? `<div class="ink-fact"><dt>Last visit</dt><dd>${artistLinkNight(nights.at(-1), ctx)}</dd></div>` : ""}
+      ${inside.length > 1 ? `<div class="ink-fact"><dt>${insideLabel}</dt><dd>${inside.length}</dd></div>` : ""}
       ${seen.size ? `<div class="ink-fact"><dt>Artists seen here</dt><dd>${seen.size}</dd></div>` : ""}
     </dl></section>
     ${nights.length > 1 ? `<section class="ink-section" aria-labelledby="ink-vj-h">${sectionLabel("The journey", "ink-vj-h")}
-      <ol class="ink-vyears">${Array.from({ length: yN - y0 + 1 }, (_, k) => String(y0 + k)).map((y) => `<li${byYear.get(y) ? "" : ' class="is-empty"'}><span class="ink-vyears__bar" style="--h:${((byYear.get(y) || 0) / maxY * 100).toFixed(0)}%"></span><span class="ink-vyears__n">${byYear.get(y) || ""}</span><b>${y.slice(2)}</b></li>`).join("")}</ol>
-      <p class="ink-legend">Nights per year at ${esc(id)}, ${y0}–${yN}. Years without a bar had no nights here.</p></section>` : ""}
+      <ol class="ink-vyears" tabindex="0" aria-label="Nights per year, ${y0} to ${yN}">${Array.from({ length: yN - y0 + 1 }, (_, k) => String(y0 + k)).map((y) => `<li${byYear.get(y) ? "" : ' class="is-empty"'}><span class="ink-vyears__bar" style="--h:${((byYear.get(y) || 0) / maxY * 100).toFixed(0)}%"></span><span class="ink-vyears__n">${byYear.get(y) || ""}</span><b>${y.slice(2)}</b></li>`).join("")}</ol>
+      <p class="ink-legend">Nights per year, ${y0}–${yN}. Years without a bar had no nights here.</p></section>` : ""}
     ${coming.length ? `<section class="ink-section" aria-labelledby="ink-vc-h">${sectionLabel("Coming nights", "ink-vc-h")}${tickets(coming, byAct)}</section>` : ""}
-    ${nights.length ? `<section class="ink-section" aria-labelledby="ink-vn-h">${sectionLabel("Every night", "ink-vn-h")}${tickets(nights.slice().reverse(), byAct)}</section>` : ""}
+    ${nights.length ? `<section class="ink-section" aria-labelledby="ink-vn-h">${sectionLabel(`Every night · ${nights.length}`, "ink-vn-h")}${tickets(nights.slice().reverse(), byAct)}</section>` : ""}
+    ${inside.length ? `<section class="ink-section" aria-labelledby="ink-vi-h">${sectionLabel(insideLabel, "ink-vi-h")}<ul class="ink-related">${inside.map((p) => `<li><a class="ink-related__door" ${routeAttrs(p.kind, p.id)}><span class="ink-related__name">${esc(p.name)}</span><span class="ink-related__why">${plural(p.n, "night")}</span>${icon("arrow")}</a></li>`).join("")}</ul></section>` : ""}
     ${seen.size ? `<section class="ink-section" aria-labelledby="ink-vs-h">${sectionLabel("Who you saw here", "ink-vs-h")}<p class="ink-names-inline">${[...seen.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name)).map((s) => artistLink(s.name, s.n > 1 ? ` <small>×${s.n}</small>` : "")).join(`<span aria-hidden="true"> · </span>`)}</p></section>` : ""}
-    ${cityVenues.length ? `<section class="ink-section" aria-labelledby="ink-vo-h">${sectionLabel(`Other venues in ${esc(any.city)}`, "ink-vo-h")}<ul class="ink-related">${cityVenues.map((v) => `<li><a class="ink-related__door" ${routeAttrs("venue", v)}><span class="ink-related__name">${esc(v)}</span>${icon("arrow")}</a></li>`).join("")}</ul></section>` : ""}
-    <section class="ink-section"><a class="ink-door" ${routeAttrs("atlas", "lived")}>All places ${icon("arrow")}</a></section>`, "ink-venue");
-  return { node: page, title: id };
+    ${nearby.length ? `<section class="ink-section" aria-labelledby="ink-vo-h">${sectionLabel(`Other venues in ${esc(any.city)}`, "ink-vo-h")}<ul class="ink-related">${nearby.map((v) => `<li><a class="ink-related__door" ${routeAttrs("venue", v)}><span class="ink-related__name">${esc(v)}</span>${icon("arrow")}</a></li>`).join("")}</ul></section>` : ""}
+    <section class="ink-section"><p class="ink-row">
+      ${mode === "venue" && any.city ? `<a class="ink-door" ${routeAttrs("city", cityId(any))}>${esc(any.city)} ${icon("arrow")}</a>` : ""}
+      ${mode !== "country" && any.country ? `<a class="ink-door" ${routeAttrs("country", countryName(any.country))}>${esc(countryName(any.country))} ${icon("arrow")}</a>` : ""}
+      <a class="ink-door" ${routeAttrs("atlas", "lived")}>All places ${icon("arrow")}</a></p></section>`, `ink-venue ink-place--${mode}`);
+  return { node: page, title: name, fold: { closed: ["Who you saw here", "Other venues in", mode === "venue" ? "" : "Every night"].filter(Boolean) } };
 }
+export const renderVenuePage = (id, ctx, nav) => renderPlacePage("venue", id, ctx, nav);
+export const renderCityPage = (id, ctx, nav) => renderPlacePage("city", id, ctx, nav);
+export const renderCountryPage = (id, ctx, nav) => renderPlacePage("country", id, ctx, nav);
 function artistLinkNight(c, ctx) {
   return `<a href="#/night/${encodeURIComponent(c.id)}" data-night="${esc(c.id)}">${esc(c.isFestival && c.festivalName ? c.festivalName : ctx.displayArtist(c))}</a>, ${esc(dayMonthYear(c.date))}`;
 }
@@ -421,11 +451,11 @@ export function livedAtlas(ctx) {
     ${frame ? `<section class="ink-section" aria-labelledby="ink-map-h">${sectionLabel("The route", "ink-map-h")}
       <figure class="ink-atlas">${atlasSvg(cities, route, { ...frame, label: "Cities with nights, placed by their real coordinates, joined in the order you went" })}</figure>
       ${nl.length > 2 ? `<figure class="ink-atlas is-inset"><figcaption class="ix-kicker">The Netherlands, closer</figcaption>${atlasSvg(cities, route, { lat0: 50.7, lat1: 53.5, lon0: 3.3, lon1: 7.2, label: "Cities with nights in the Netherlands", all: true })}</figure>` : ""}
-      <p class="ink-legend">Each point is a city, placed by its real coordinates on a 5° grid (1° in the close-up); its size follows the number of nights, and each country is named by its busiest city. Arcs join the places in the order you first went there: countries on the whole map, cities in the close-up. No coastline is drawn: the atlas engraving waits for a real map source.</p>
+      <p class="ink-legend">Each point is a city at its real coordinates (grid: 5°, 1° in the close-up), sized by its nights. Arcs join places in the order you first went there. No coastline is drawn yet.</p>
       ${cities.length > placed.length ? `<p class="ink-legend">Not placed (no coordinates yet): ${esc(cities.filter((c) => !c.at).map((c) => c.city).join(", "))}.</p>` : ""}
     </section>` : ""}
     <section class="ink-section" aria-labelledby="ink-cities-h">${sectionLabel("Cities", "ink-cities-h")}
-      ${cities.length ? `<ol class="ink-cities">${cities.sort((a, b) => b.n - a.n || a.first.localeCompare(b.first)).map((c) => `<li><div class="ink-cities__head"><b>${esc(c.city)}</b><span>${esc(c.country)} · ${plural(c.n, "night")} · ${esc(yearsOf(c.first.slice(0, 4), c.last.slice(0, 4)))}</span></div>
+      ${cities.length ? `<ol class="ink-cities">${cities.sort((a, b) => b.n - a.n || a.first.localeCompare(b.first)).map((c) => `<li><div class="ink-cities__head"><a ${routeAttrs("city", c.key)}><b>${esc(c.city)}</b></a><span>${esc(c.country)} · ${plural(c.n, "night")} · ${esc(yearsOf(c.first.slice(0, 4), c.last.slice(0, 4)))}</span></div>
         <p class="ink-names-inline">${[...c.venues.entries()].sort((a, b) => b[1] - a[1]).map(([v, n]) => `<a ${routeAttrs("venue", v)}>${esc(v)}</a>${n > 1 ? ` <small>×${n}</small>` : ""}`).join(`<span aria-hidden="true"> · </span>`)}</p></li>`).join("")}</ol>` : `<p class="ix-faint">No nights in the Archive yet.</p>`}
     </section>`;
   return { html, nights: past.length, cities: cities.length, countries: countries.size };

@@ -2,12 +2,13 @@
 //
 // The Listening Landscape (your real plays per month, unknown time left
 // unknown, the years before any listening as bare ground, nights as points,
-// chapters as named regions), the Chapters, the Time Machine and the years.
+// chapters as named regions), the Chapters, the Time Machine and the years
+// (each year holds its Year in Record; the annual book prints them all).
 // Archive and Places are the other two views of Story.
 
 import { chaptersOf, linerNotes } from "./story-model.js";
 import { landscapePoints, renderLandscape, chapterCover, LAND_LEGEND, roman } from "./story-ui.js";
-import { esc, node, icon, sectionLabel, landscapeArt, plural, routeAttrs, wireDoors, listeningNote, dayMonthYear } from "./ui.js";
+import { esc, node, icon, sectionLabel, landscapeArt, plural, routeAttrs, wireDoors, listeningNote, dayMonthYear, finishPage } from "./ui.js";
 import { loadInkStyles } from "./styles.js";
 
 const STORY_CSS = [["css/ink-story.css", "ink-story-css"]];
@@ -56,7 +57,7 @@ export function renderStory(host, ctx) {
     </header>
     <section class="ink-section ink-story__land" aria-labelledby="ink-land-h">${sectionLabel("The Listening Landscape", "ink-land-h")}</section>
     <section class="ink-section" aria-labelledby="ink-ch-h">${sectionLabel("Chapters", "ink-ch-h")}<ol class="ink-chapters"></ol>
-      <p class="ink-legend">Chapters are proposed from your data: a move to another country in the Archive, a lasting change in who you play, the start of unknown time. Open one to rename it.</p></section>
+      <p class="ink-legend">Proposed from your data: a move abroad, a lasting change in who you play, the start of unknown time. Open one to rename it.</p></section>
     <section class="ink-section" aria-labelledby="ink-tm-h">${sectionLabel("Time Machine", "ink-tm-h")}
       <form class="ink-tm" novalidate>
         <label class="ix-label ix-label--bare" for="ink-tm-date">Go to a day</label>
@@ -66,10 +67,10 @@ export function renderStory(host, ctx) {
       <p class="ink-row"><a class="ink-door" ${routeAttrs("time", today)}>This week, every year ${icon("arrow")}</a></p>
     </section>
     <section class="ink-section" aria-labelledby="ink-years-h">${sectionLabel("Years", "ink-years-h")}
+      <p class="ink-row"><a class="ink-door" ${routeAttrs("year", yearList[0])}>${esc(yearList[0])} so far ${icon("arrow")}</a>
+        ${ctx.wrapped?.available?.() ? `<button type="button" class="ix-btn ix-btn--quiet" data-wrapped-all>All years, on record</button>` : ""}</p>
       <ol class="ink-yearlist">${yearList.map((y) => `<li><a ${routeAttrs("year", y)}>${esc(y)}</a></li>`).join("")}</ol>
-      <ul class="ink-related">
-        <li><a class="ink-related__door" ${routeAttrs("book", "all")}><span class="ink-related__name">The annual book</span><span class="ink-related__why">Every year on its own page, ready to print</span>${icon("arrow")}</a></li>
-      </ul>
+      <p class="ink-row"><a class="ink-door ink-print-door" ${routeAttrs("book", "all")}>${icon("note")} Print the annual book</a></p>
     </section>
   </div>`);
 
@@ -114,6 +115,9 @@ export function renderStory(host, ctx) {
     if (/^\d{4}-\d{2}-\d{2}$/.test(v) && v <= today) ctx.openRoute({ kind: "time", id: v });
   });
 
+  page.querySelector("[data-wrapped-all]")?.addEventListener("click", () => ctx.wrapped.open("all"));
+
   wireDoors(page, ctx.openRoute);
+  finishPage(page, { sectionsToo: false });
   host.replaceChildren(page);
 }

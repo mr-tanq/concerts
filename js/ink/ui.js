@@ -100,6 +100,61 @@ export function posterLineup(rows, { label = "plays", max = 12 } = {}) {
   if (!top.length) return "";
   const hi = top[0].plays, lo = top.at(-1).plays;
   const tier = (p) => (hi === lo ? 1 : p >= hi * 0.66 ? 1 : p >= hi * 0.33 ? 2 : 3);
-  return `<p class="ink-poster" role="list">${top.map((r) => `<a class="ink-poster__name t${tier(r.plays)}" role="listitem" href="#/artist/${encodeURIComponent(r.key)}" data-artist="${esc(r.key)}">${esc(r.name)}<span class="sr-only"> · ${Number(r.plays).toLocaleString("en-GB")} ${label}</span></a>`).join(`<span class="ink-poster__dot" aria-hidden="true">·</span>`)}</p>
+  return `<p class="ink-poster" role="list">${top.map((r) => `<span role="listitem"><a class="ink-poster__name t${tier(r.plays)}" href="#/artist/${encodeURIComponent(r.key)}" data-artist="${esc(r.key)}">${esc(r.name)}<span class="sr-only"> · ${Number(r.plays).toLocaleString("en-GB")} ${label}</span></a></span>`).join(`<span class="ink-poster__dot" aria-hidden="true">·</span>`)}</p>
     <p class="ink-legend">Type size follows ${label}: largest from ${Math.ceil(hi * 0.66).toLocaleString("en-GB")}, middle from ${Math.ceil(hi * 0.33).toLocaleString("en-GB")}, smallest below. Most ${label}: ${Number(hi).toLocaleString("en-GB")}.</p>`;
+}
+
+/**
+ * Unified pages (Master Spec §13.7): sections fold, and the explanations
+ * behind a number fold under "How to read this". Runs once on a drawn page.
+ * The <section> elements stay where they are (code that kept a reference to
+ * one still finds its children); a fold is a <details> inside each.
+ * `sectionsToo: false` folds only the explanations (the section panels).
+ * `closed`: section labels (or their start, "Nights" for "Nights · 12") that
+ * start folded. Sections marked data-nofold, pagers and sections without a
+ * label are left as they are.
+ */
+export function finishPage(page, { closed = [], sectionsToo = true } = {}) {
+  if (!page?.querySelectorAll) return page;
+  const doc = page.ownerDocument;
+  for (const s of page.querySelectorAll("section.ink-section")) {
+    if (s.closest("[data-nofold]")) continue;
+    const legends = [...s.querySelectorAll("p.ink-legend:not([role])")].filter((p) => !p.closest("details") && !p.closest("[data-nofold]"));
+    if (!legends.length) continue;
+    const how = doc.createElement("details");
+    how.className = "ink-howto";
+    how.innerHTML = `<summary>How to read this</summary>`;
+    for (const p of legends) how.append(p);
+    s.append(how);
+  }
+  if (!sectionsToo) return page;
+  for (const s of page.querySelectorAll("section.ink-section")) {
+    if (s.hasAttribute("data-nofold") || s.classList.contains("ink-pager") || s.querySelector(":scope > details.ink-fold")) continue;
+    const h = s.querySelector(":scope > h2.ink-section__label");
+    if (!h) continue;
+    const label = h.textContent.trim();
+    const fold = doc.createElement("details");
+    fold.className = "ink-fold";
+    fold.open = !closed.some((c) => label === c || label.startsWith(`${c} `));
+    const summary = doc.createElement("summary");
+    summary.className = "ink-fold__summary";
+    const body = doc.createElement("div");
+    body.className = "ink-fold__body";
+    body.append(...[...s.childNodes].filter((n) => n !== h));
+    summary.append(h);
+    summary.insertAdjacentHTML("beforeend", icon("chevron", "ink-fold__chev"));
+    fold.append(summary, body);
+    s.append(fold);
+  }
+  return page;
+}
+
+/** Printing shows every fold open, then puts them back as they were. */
+export function printOpen(root, win = globalThis) {
+  let opened = [];
+  win.addEventListener?.("beforeprint", () => {
+    opened = [...root.querySelectorAll("details:not([open])")];
+    for (const d of opened) d.open = true;
+  });
+  win.addEventListener?.("afterprint", () => { for (const d of opened) d.open = false; opened = []; });
 }
