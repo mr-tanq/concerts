@@ -11,7 +11,7 @@ import { mutateJSONFiles } from "./github-transaction.js?v=atomic-concerts-20261
 import { isTributeBilling, normalizeSupportNames } from "./artist-lineup.js";
 import { bundledArtistPhoto, mountSupportDiscovery } from "./concert-discovery.js?v=support-all-20261213";
 import { shareConcertImage } from "./concert-share.js?v=share-photos-20261028";
-import { mountTicketSwap } from "./concert-ticketswap.js?v=premium-ticket-intelligence";
+import { mountTicketSwap, ticketSwapHint, mountTicketSwapCheck } from "./concert-ticketswap.js?v=premium-ticket-intelligence";
 import { seasonSummary, listeningWindow } from "./going-season.js?v=season-20261021";
 
 function mountConcertShare(heading, concert) {
@@ -945,6 +945,48 @@ function renderSelfPanel() {
 
   // The long view ends where it is most detailed: every play, newest first.
   mountSelfHistory(selfPanel);
+  if (inkShell) arrangeInkSelf(selfPanel, hasIdentity);
+}
+
+// Ink & Strata: Self in four views, the same parts as above, one view at a
+// time (Overview · Artists & Tracks · History · Discover). Classic keeps
+// the single long page.
+let inkSelfHas = { artists: false };
+let inkSelfDiscoverRoot = null;
+function inkSelfAvailable() {
+  return ["overview", inkSelfHas.artists && "artists", ldeMode !== "off" && "history", ldeMode !== "off" && "discover"].filter(Boolean);
+}
+function arrangeInkSelf(selfPanel, hasIdentity) {
+  inkSelfHas = { artists: !!hasIdentity };
+  const group = (id, nodes) => {
+    const g = el(`<div class="ink-self-view" data-self-view="${id}"></div>`);
+    for (const n of nodes) if (n) g.appendChild(n);
+    return g;
+  };
+  const explore = selfPanel.querySelector("#self-explore-root");
+  const overview = [...selfPanel.children].filter((n) => n !== explore && n !== selfHistoryRoot);
+  const views = [group("overview", overview)];
+  if (explore) views.push(group("artists", [explore]));
+  if (selfHistoryRoot) views.push(group("history", [selfHistoryRoot]));
+  if (ldeMode !== "off") views.push(group("discover", [inkSelfDiscoverRoot ||= el(`<div class="ink-self-discover"></div>`)]));
+  selfPanel.replaceChildren(...views);
+  showInkSelf(inkShell.selfSegment());
+  inkShell.segmentsChanged();
+}
+function showInkSelf(id) {
+  const panel = document.getElementById("panel-identity");
+  const have = inkSelfAvailable();
+  const want = have.includes(id) ? id : "overview";
+  for (const v of panel.querySelectorAll(":scope > .ink-self-view")) v.hidden = v.dataset.selfView !== want;
+  if (want === "discover") renderInkSelfDiscover();
+}
+// Music discovery, from the listening and the similarity cache in the vault.
+function renderInkSelfDiscover() {
+  const host = inkSelfDiscoverRoot;
+  if (!host) return;
+  loadInk().then(() => import("./ink/discover.js")).then(({ renderMusicDiscover }) => {
+    if (host.isConnected) renderMusicDiscover(host, { ...inkContext(), openRoute: (route) => openInk(route) });
+  }).catch((err) => { console.error(err); host.textContent = "Discover could not load."; });
 }
 
 // LDE.6c: the owner's listening history, play by play, from the vault. Only
@@ -2178,6 +2220,7 @@ function renderConcertsShell(view = "stage") {
       <button data-v="stage" class="${view === "stage" ? "on" : ""}">Deciding${deckQueue.length ? `<i class="switch-new">${deckQueue.length}</i>` : ""}</button>
       <button data-v="going" class="${view === "going" ? "on" : ""}" aria-label="Going: ${ticketedUpcoming().length} with tickets, ${plannedConcerts.length} planned">Going</button>
       <button data-v="aside" class="${view === "aside" ? "on" : ""}" aria-label="Set aside: ${aside}">Set aside</button>
+      ${inkShell ? `<button data-v="discover" class="${view === "discover" ? "on" : ""}">Discover</button>` : ""}
     </div>
   `);
   root.appendChild(bar);
@@ -2194,7 +2237,9 @@ function renderConcertsShell(view = "stage") {
 
   if (view === "stage") renderStage(body);
   else if (view === "going") renderUpcoming(body);
+  else if (view === "discover" && inkShell) renderInkLiveDiscover(body);
   else renderAside(body);
+  inkShell?.segmentsChanged();
 }
 
 function privateSessionCurrent() {
@@ -2242,9 +2287,30 @@ function renderStage(body) {
   body.innerHTML = "";
   if (deckQueue.length === 0) body.appendChild(caughtUp());
   else body.appendChild(stageCard(deckQueue[0]));
-  mountInkUnfinished(body);
   refreshPrivateDiscovery();
 }
+// Ink & Strata: TicketSwap on a suggestion, as a helper only. A quiet line
+// when the saved snapshot already knows the event, and a manual check
+// (the Going request queue, by hand only). Never on a private suggestion:
+// a check writes the concert into the public request queue.
+function mountInkTicketSwap(stage, c) {
+  if (c.privateDiscovery) return;
+  if (![c.id, c.artist, c.date, c.venue, c.city, c.country].every((v) => typeof v === "string" && v.trim())) return;
+  const host = el(`<div class="ink-swap"><p class="ink-swap__hint" hidden></p><div class="ink-swap__check"></div></div>`);
+  stage.querySelector(".stage-copy")?.appendChild(host);
+  host.addEventListener("pointerdown", (e) => e.stopPropagation());
+  const hint = host.querySelector(".ink-swap__hint");
+  const draw = async () => {
+    const h = await ticketSwapHint(c);
+    if (!host.isConnected || !h) return;
+    const what = h.available ? `${h.available}${h.complete ? "" : "+"} available` : "none available";
+    hint.innerHTML = `TicketSwap · ${esc(what)}${h.checkedAt ? ` · checked ${esc(h.checkedAt)}` : ""}${h.url ? ` <a href="${esc(h.url)}" target="_blank" rel="noopener noreferrer">Open ↗</a>` : ""}`;
+    hint.hidden = false;
+  };
+  void draw();
+  mountTicketSwapCheck(host.querySelector(".ink-swap__check"), c, draw);
+}
+
 function privateCardImage(c) {
   // Avoid even an incidental external image request for an unacted-on match.
   try {const image=imageFor(c);if(!image)return null;const url=new URL(image,document.baseURI);return url.origin===location.origin?url.href:null;}catch{return null;}
@@ -2287,6 +2353,7 @@ function stageCard(c) {
     </div>
   `);
   setPhoto(stage.querySelector(".stage-photo"), c.privateDiscovery ? privateCardImage(c) : imageFor(c), c.privateDiscovery ? null : c);
+  if (inkShell) mountInkTicketSwap(stage, c);
   const ticketsLink = stage.querySelector(".stage-tickets-link");
   if (ticketsLink) {
     ticketsLink.href = c.ticketUrl;
@@ -3665,24 +3732,43 @@ function inkContext() {
       },
     },
     openClassic: (c) => openSheet(c),
-    openLens: (tab) => { if (inkShell) setActiveTab(tab, { record: true }); },
+    // The page bar's "back to": the section and view the first page opened from.
+    origin: () => inkShell?.origin() || "",
+    redirect: (route) => inkRedirect(route),
   };
 }
 
 let inkModule = null;
 let inkStoryNames = null;
 function loadInk() {
-  return (inkLoading ||= import("./ink/index.js?v=ink-final-20261215").then(async (mod) => {
+  return (inkLoading ||= import("./ink/index.js?v=ink-ia-20261214").then(async (mod) => {
     inkModule = mod;
     inkRouter = await mod.mountInk(inkContext(), { overlayOpened });
     return inkRouter;
   }).catch((err) => { inkLoading = null; throw err; }));
 }
 
+// Two collections are now views of the sections: the lived atlas is
+// Story › Places, personal discovery is Self › Discover. Their old addresses
+// (and any door to them) still lead there. True when the route was one.
+function inkRedirect(route) {
+  if (!inkShell || !route) return false;
+  const atlas = route.kind === "atlas";
+  if (!atlas && !(route.kind === "discover" && route.id === "me")) return false;
+  // Pages close with Back steps of their own (history.back, which settles
+  // later): a new step is recorded only when no page was open.
+  const record = !(inkRouter?.depth() > 0);
+  inkRouter?.closeAll();
+  if (!atlas) inkShell.setSelfSegment("discover");
+  setActiveTab(atlas ? "places" : "identity", { record });
+  return true;
+}
+
 // Open an entity page. A sheet on top closes first, and its Back step is
 // released before the page takes its own (back-nav keeps one per overlay).
 function openInk(route) {
   if (!inkPreview || !route) return;
+  if (inkRedirect(route)) return;
   const root = document.getElementById("settings-modal-root");
   const go = () => loadInk().then((router) => router.open(route)).catch((err) => {
     console.error(err);
@@ -3707,34 +3793,28 @@ function inkDoor(label, route) {
   return b;
 }
 
-// Unfinished Business in Live (Deciding): artists you play a lot and have
-// never seen live, with their coming nights.
-function mountInkUnfinished(body) {
-  if (!inkPreview) return;
-  const host = el(`<section class="ink-island-host" aria-label="Unfinished business"></section>`);
-  body.appendChild(host);
-  // Only once the listening view is there, and when the phone is idle: the
-  // first screen never waits for it.
-  if (inkListening().state !== "ready") return;
-  const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1200));
-  idle(() => {
-    if (!host.isConnected) return;
-    loadInk().then(() => inkModule?.mountUnfinished(host, inkContext(), inkRouter)).catch(() => host.remove());
-  });
-}
-
-// The 2.0 shell's bridge to the app (js/ink/shell.js).
+// The Ink & Strata shell's bridge to the app (js/ink/shell.js).
 function inkShellApp() {
+  const liveBar = () => document.querySelector("#panel-concerts > .switch");
   return {
     setActiveTab,
-    activeTab: () => ["today", "story", ...TABS].find((t) => document.getElementById(`panel-${t}`)?.classList.contains("active")) || null,
-    openSettings: () => openSettings(),
     renderMirror: (panel) => renderMirror(panel),
     stopMirrorPolling: () => stopMirrorPolling(),
-    overlayOpened,
     renderToday: (host) => renderInkToday(host),
     renderStory: (host) => renderInkStory(host),
-    classic: () => { writeInkPreview(false); location.reload(); },
+    renderPlaces: (host) => renderInkPlaces(host),
+    // Live keeps its own switch (it records the view for Back); the shell's
+    // segment bar reads it and presses it.
+    liveSegments: () => [...(liveBar()?.querySelectorAll("button[data-v]") || [])].map((b) => ({
+      id: b.dataset.v,
+      label: [...b.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join("").trim(),
+      badge: Number(b.querySelector(".switch-new")?.textContent) || 0,
+      aria: b.getAttribute("aria-label") || "",
+    })),
+    liveView: () => activeConcertView() || "stage",
+    showLive: (id) => liveBar()?.querySelector(`button[data-v="${CSS.escape(id)}"]`)?.click(),
+    selfAvailable: () => inkSelfAvailable(),
+    showSelf: (id) => showInkSelf(id),
   };
 }
 
@@ -3746,7 +3826,7 @@ function inkTodayRefresh() {
   inkTodayTimer = setTimeout(() => inkShell?.refreshToday(), 250);
 }
 function renderInkToday(host) {
-  import("./ink/today.js?v=ink-final-20261215").then(({ renderToday }) => renderToday(host, {
+  import("./ink/today.js?v=ink-ia-20261214").then(({ renderToday }) => renderToday(host, {
     ...inkContext(),
     ready: () => ({ planned: concertsShellReady(), archive: archiveConcerts.length > 0 }),
     openRoute: (route) => openInk(route),
@@ -3760,20 +3840,42 @@ function renderInkToday(host) {
   });
 }
 
-// Story (Master Spec §4.6–4.7): the Landscape, Chapters, the Time Machine
-// and the doors to the collections; the classic Self, Archive and Realm stay
-// as lenses beside it.
+// Story › Time: the Landscape, Chapters, the Time Machine and the years.
 function renderInkStory(host) {
-  Promise.all([import("./ink/story-page.js?v=ink-final-20261215"), inkContext().storyNames()]).then(([{ renderStory }, names]) => renderStory(host, {
+  Promise.all([import("./ink/story-page.js?v=ink-ia-20261214"), inkContext().storyNames()]).then(([{ renderStory }, names]) => renderStory(host, {
     ...inkContext(),
     names,
     ready: () => ({ archive: archiveConcerts.length > 0 }),
     openRoute: (route) => openInk(route),
-    openLens: (tab) => setActiveTab(tab, { record: true }),
   })).catch((err) => {
     console.error(err);
     host.textContent = "Story could not load.";
   });
+}
+
+// Story › Places: the lived atlas and the Realm, one place with two layers.
+// The Realm is the same panel Classic draws (renderRealmPanel), moved here.
+function renderInkPlaces(host) {
+  Promise.all([loadInk(), inkContext().storyNames()]).then(([, names]) => import("./ink/places.js").then(({ renderPlaces }) => renderPlaces(host, {
+    ...inkContext(),
+    names,
+    realm: document.getElementById("panel-realm"),
+    ready: () => ({ archive: archiveConcerts.length > 0 }),
+    openRoute: (route) => openInk(route),
+  }))).catch((err) => {
+    console.error(err);
+    host.textContent = "Places could not load.";
+  });
+}
+
+// Live › Discover: concerts to discover. Unfinished business (artists you
+// play a lot and have never seen live) and the coming nights of the artists
+// close to what you play and the ones you have seen.
+function renderInkLiveDiscover(body) {
+  body.appendChild(el(`<p class="ink-note-classic footnote" role="status">Reading your concerts…</p>`));
+  loadInk().then(() => import("./ink/discover.js")).then(({ renderConcertDiscover }) => {
+    if (body.isConnected) renderConcertDiscover(body, { ...inkContext(), openRoute: (route) => openInk(route) });
+  }).catch((err) => { console.error(err); body.textContent = "Discover could not load."; });
 }
 
 // ==========================================================================
@@ -3839,7 +3941,7 @@ function openSettings() {
         <fieldset class="settings-section settings-appearance">
           <legend class="whisper">Appearance</legend>
           <label class="settings-toggle"><input type="radio" name="set-appearance" value="classic" ${inkPreview ? "" : "checked"}> <span><b>Classic Mirror</b><br><span class="footnote">Mirror, Realm, Live, Self and Archive, as they have always been.</span></span></label>
-          <label class="settings-toggle"><input type="radio" name="set-appearance" value="ink" ${inkPreview ? "checked" : ""}> <span><b>Ink &amp; Strata</b><br><span class="footnote">Today, Live and Story in engraved ink, with the Mirror one tap away.</span></span></label>
+          <label class="settings-toggle"><input type="radio" name="set-appearance" value="ink" ${inkPreview ? "checked" : ""}> <span><b>Ink &amp; Strata</b><br><span class="footnote">Today, Live, Mirror, Self and Story in engraved ink.</span></span></label>
           <p class="footnote">Both show the same data: your settings, sign-ins, listening history and concert decisions stay as they are. Switch back at any time.</p>
           ${inkPreview ? `<p class="whisper" id="set-start-label">Open the app on</p>
           <div class="settings-start" role="radiogroup" aria-labelledby="set-start-label">
@@ -4117,12 +4219,12 @@ function storageIsPersistent() {
 // ==========================================================================
 
 // The masthead names where you are; panels no longer repeat it.
-const TAB_TITLES = { mirror: "Mirror", realm: "Realm", concerts: "Live", identity: "Self", archive: "Archive", today: "Today", story: "Story" };
+const TAB_TITLES = { mirror: "Mirror", realm: "Realm", concerts: "Live", identity: "Self", archive: "Archive", today: "Today", story: "Story", places: "Story" };
 
 function setActiveTab(name, { record = false } = {}) {
-  // In the 2.0 shell the Mirror is a full-screen layer over the current tab.
-  if (inkShell && name === "mirror") { inkShell.openMirror(); return; }
-  const tabs = inkShell ? ["today", "story", ...TABS] : TABS;
+  // Ink & Strata: the Realm lives in Story › Places, with the lived atlas.
+  if (inkShell && name === "realm") name = "places";
+  const tabs = inkShell ? ["today", "story", "places", ...TABS] : TABS;
   const current = tabs.find((t) => document.getElementById(`panel-${t}`)?.classList.contains("active"));
   if (record && current && current !== name) pageChanged({ tab: name });
   const title = document.querySelector(".masthead-name");
@@ -4142,8 +4244,8 @@ function setActiveTab(name, { record = false } = {}) {
   // stops the interval outright rather than relying solely on the
   // visibility API, which only covers the whole page being backgrounded,
   // not switching to a different in-app tab.
-  // In the preview shell the Mirror is a layer, not a tab: it stops its own
-  // polling when it closes, and the provider may be the mini-player's.
+  // In Ink & Strata the shell stops the Mirror's polling when you leave it
+  // (tabChanged, above) and hands the reading back to the mini-player.
   if (name === "mirror") renderMirror(document.getElementById("panel-mirror"));
   else if (!inkShell) stopMirrorPolling();
   syncScheduleClock();
@@ -4253,9 +4355,9 @@ async function init() {
     // The shell first: its Today panel and navigation must exist before the
     // first tab is chosen. If it cannot load, the classic layout carries on.
     try {
-      const shellMod = await import("./ink/shell.js?v=ink-final-20261215");
+      const shellMod = await import("./ink/shell.js?v=ink-ia-20261214");
       inkShell = await shellMod.mountShell(inkShellApp());
-      firstTab = shellMod.firstShellTab(shellMod.readStartOn());
+      if (!spotifyReturn) firstTab = shellMod.firstShellTab(shellMod.readStartOn());
     } catch (err) {
       console.error(err);
       document.documentElement.classList.remove("ink-shell");
@@ -4263,7 +4365,6 @@ async function init() {
     }
   }
   setActiveTab(firstTab);
-  if (inkShell && spotifyReturn) inkShell.openMirror();
   // Phone Back: overlays close first, then earlier tabs / Live views.
   watchSheetRoot(document.getElementById("settings-modal-root"));
   initSheetGestures();

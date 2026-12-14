@@ -28,11 +28,19 @@ html.ink-open, html.ink-open body { overflow: hidden; }
 /* Top bar: back, page name, close. */
 .ink-bar {
   position: sticky; top: 0; z-index: 5;
-  display: grid; grid-template-columns: var(--touch) 1fr var(--touch); align-items: center; gap: var(--s-2);
+  display: grid; grid-template-columns: minmax(0, 1fr) var(--touch); align-items: center; gap: var(--s-2);
   padding: calc(env(safe-area-inset-top, 0px) + var(--s-1)) var(--s-2) var(--s-1);
   background: linear-gradient(var(--charcoal-0) 60%, transparent);
 }
-.ink-bar__name { text-align: center; color: var(--ink-dim); }
+.ink-bar__back {
+  justify-self: start; display: inline-flex; align-items: center; gap: var(--s-2); max-width: 100%;
+  min-height: var(--touch); padding: 0 var(--s-3) 0 var(--s-2); border-radius: var(--r-pill); color: var(--ink);
+}
+.ink-bar__back .ix-icon { flex: none; width: 20px; height: 20px; }
+.ink-bar__name {
+  min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  font: 500 var(--fs-label)/1 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ink-dim);
+}
 
 /* Sections ----------------------------------------------------------- */
 .ink-section { display: grid; gap: var(--s-3); padding: var(--s-6) var(--gutter) 0; }

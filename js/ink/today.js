@@ -16,7 +16,7 @@ import { echoFor, echoSentence, renderEcho, ECHO_LABEL } from "./echo.js";
 import { unfinishedBusiness } from "./unfinished.js";
 import { esc, node, icon, sectionLabel, landscapeArt, longDate, shortDate, plural, dayMonthYear } from "./ui.js";
 
-export const TODAY = Object.freeze({ weekDays: 7, morningDays: 7, anniversaryDays: 3, echoMinDays: 14, echoMaxDays: 180, unfinished: 3 });
+export const TODAY = Object.freeze({ weekDays: 7, morningDays: 7, anniversaryDays: 3, echoMinDays: 14, echoMaxDays: 180, unfinished: 5 });   // unfinished: the same five as Live › Discover
 const ECHO_NEWS = new Set(["rise", "sustained", "return", "discovered"]);
 const DAY = 86_400_000;
 
@@ -147,11 +147,11 @@ function weekTickets(list, label, ctx, today) {
   </section>`;
 }
 
-function archiveBlock({ c, label }, ctx) {
+function archiveItem({ c, label }, ctx) {
   const title = ctx.displayArtist(c);
   const photo = (typeof c.nightPhoto === "string" && /^assets\/nights\/[A-Za-z0-9._-]+\.jpg$/.test(c.nightPhoto) ? c.nightPhoto : null) || ctx.imageFor(c);
-  return `<section class="ink-today__block" aria-label="From the archive">
-    ${sectionLabel(label)}
+  return `<div class="ink-today__item" aria-label="${esc(label)}">
+    <p class="ix-kicker ink-today__kicker">${esc(label)}</p>
     <a class="ink-today__memory" href="#/night/${encodeURIComponent(c.id)}" data-night="${esc(c.id)}">
       ${photo ? `<span class="ink-today__photo"><img src="${esc(photo)}" alt="" loading="lazy" decoding="async"></span>` : `<span class="ink-today__photo is-empty">${landscapeArt()}</span>`}
       <span class="ink-today__memory-copy">
@@ -160,32 +160,23 @@ function archiveBlock({ c, label }, ctx) {
         <span class="ink-today__when">${esc(longDate(c.date))}</span>
       </span>
     </a>
-  </section>`;
+  </div>`;
 }
 
-function echoBlock(doc, { c, name, e }, ctx) {
-  const s = node(doc, `<section class="ink-today__block" aria-label="The Echo">
-    ${sectionLabel("The Echo")}
+function echoItem(doc, { c, name, e }) {
+  const s = node(doc, `<div class="ink-today__item" aria-label="The Echo">
+    <p class="ix-kicker ink-today__kicker">The Echo</p>
     <p class="ink-echo-item__head"><a href="#/night/${encodeURIComponent(c.id)}" data-night="${esc(c.id)}">${esc(name)} · ${esc(dayMonthYear(c.date))}</a>
       <span class="ix-chip ink-echo-item__cat">${esc(ECHO_LABEL[e.category])}${e.provisional ? " · so far" : ""}</span></p>
-  </section>`);
+  </div>`);
   s.append(renderEcho(doc, e, { label: name, compact: true }));
   s.append(node(doc, `<p class="ix-lede ink-echo-item__line">${esc(echoSentence(e))}</p>`));
   return s;
 }
 
-function unfinishedBlock(list) {
-  return `<section class="ink-today__block" aria-label="Unfinished business">
-    ${sectionLabel("Unfinished business")}
-    <ul class="ink-related">${list.map((a) => {
-      const next = a.upcoming[0], d = shortDate(next.date);
-      const where = next.isFestival && next.festivalName ? next.festivalName : next.venue;
-      return `<li><a class="ink-related__door" href="#/artist/${encodeURIComponent(a.key)}" data-artist="${esc(a.key)}">
-        <span class="ink-related__name">${esc(a.name)}</span>
-        <span class="ink-related__why">${d.day} ${d.month} ${d.year} · ${esc(where)}${next.city ? `, ${esc(next.city)}` : ""}<br>${esc(a.reason)}</span>${icon("arrow")}</a></li>`;
-    }).join("")}</ul>
-  </section>`;
-}
+/** One line that leads into Live: what waits there. */
+const liveDoor = (view, name, why) => `<button type="button" class="ink-related__door" data-live="${view}">
+  <span class="ink-related__name">${esc(name)}</span><span class="ink-related__why">${esc(why)}</span>${icon("arrow")}</button>`;
 
 /** Draw Today into `host`. `ctx` is app.js's inkContext() plus Today's doors. */
 export function renderToday(host, ctx) {
@@ -212,29 +203,43 @@ export function renderToday(host, ctx) {
   const blocks = page.querySelector(".ink-today__blocks");
   const add = (html) => { if (html) blocks.append(typeof html === "string" ? node(doc, html) : html); };
 
+  // 1. Tonight and the morning after, when they are there.
   for (const c of m.morning) add(morningBlock(c, ctx));
   for (const c of m.tonight) add(tonightBlock(c, ctx));
+  // 2. This week (or the next night).
   if (m.week.length) add(weekTickets(m.week, nights > m.week.length ? "Later this week" : "This week", ctx, today));
   if (m.next) add(weekTickets([m.next], "Coming up", ctx, today));
-  if (decide > 0) add(`<section class="ink-today__block ink-today__decide"><button type="button" class="ink-related__door" data-live="stage">
-      <span class="ink-related__name">${esc(plural(decide, "night"))} to decide</span><span class="ink-related__why">In Live, Deciding</span>${icon("arrow")}</button></section>`);
-  if (m.fromArchive) add(archiveBlock(m.fromArchive, ctx));
-  if (m.echo) add(echoBlock(doc, m.echo, ctx));
+  // 3. Memories: a night from the archive (an anniversary first) and the Echo.
+  if (m.fromArchive || m.echo) {
+    const memories = node(doc, `<section class="ink-today__block ink-today__memories" aria-labelledby="ink-today-mem">${sectionLabel("Memories", "ink-today-mem")}</section>`);
+    if (m.fromArchive) memories.append(node(doc, archiveItem(m.fromArchive, ctx)));
+    if (m.echo) memories.append(echoItem(doc, m.echo));
+    add(memories);
+  }
+  // 4. In Live: the nights to decide, and Unfinished business (Live › Discover).
+  const inLive = node(doc, `<section class="ink-today__block ink-today__live" aria-labelledby="ink-today-live">${sectionLabel("In Live", "ink-today-live")}<div class="ink-today__doors"></div></section>`);
+  const doors = inLive.querySelector(".ink-today__doors");
+  if (decide > 0) doors.append(node(doc, liveDoor("stage", `${plural(decide, "night")} to decide`, "Live · Deciding")));
+  if (decide > 0) add(inLive);
   if (!ready.archive || !ready.planned) add(`<p class="ix-faint ink-today__loading" role="status">Your nights are still loading…</p>`);
 
   // Unfinished business needs the concert listings (large): only with the
   // listening view ready, and when the phone is idle.
-  const unfinishedHost = doc.createElement("div");
-  blocks.append(unfinishedHost);
   if (listening.state === "ready") {
     const idle = globalThis.requestIdleCallback || ((fn) => setTimeout(fn, 1200));
     idle(async () => {
-      if (!unfinishedHost.isConnected) return;
+      if (!page.isConnected && !inLive.isConnected) return;
       const catalogue = await ctx.catalogue();
-      if (!unfinishedHost.isConnected) return;
+      if (!page.isConnected && !inLive.isConnected) return;
       const list = unfinishedBusiness({ timeseries: listening.timeseries, archive: ctx.archive(), seenOf: ctx.seenOf,
         planned: ctx.planned(), catalogue, today, limit: TODAY.unfinished });
-      if (list.length) unfinishedHost.replaceWith(node(doc, unfinishedBlock(list)));
+      if (!list.length) return;
+      const names = list.slice(0, 2).map((a) => a.name).join(", ");
+      doors.append(node(doc, liveDoor("discover", "Unfinished business", `${names}${list.length > 2 ? ` and ${list.length - 2} more` : ""} · Live · Discover`)));
+      if (!inLive.isConnected) {
+        const loading = blocks.querySelector(".ink-today__loading");
+        if (loading) loading.before(inLive); else blocks.append(inLive);
+      }
     });
   }
 

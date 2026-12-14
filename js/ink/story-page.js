@@ -1,10 +1,9 @@
-// story-page.js — STORY, the Landscape lens (Master Spec §4.6, §4.7).
+// story-page.js — Story › Time (Master Spec §4.6, §4.7).
 //
 // The Listening Landscape (your real plays per month, unknown time left
 // unknown, the years before any listening as bare ground, nights as points,
-// chapters as named regions), the Chapters, the Time Machine, and the doors
-// to the collections: the lived atlas, the years, the book, the Passport and
-// Discover. Self, Archive and Realm stay one tap away in the lens bar.
+// chapters as named regions), the Chapters, the Time Machine and the years.
+// Archive and Places are the other two views of Story.
 
 import { chaptersOf, linerNotes } from "./story-model.js";
 import { landscapePoints, renderLandscape, chapterCover, LAND_LEGEND, roman } from "./story-ui.js";
@@ -40,7 +39,8 @@ export function renderStory(host, ctx) {
   const first = [past[0]?.date, ts ? land.points.find((p) => p.kind === "listened")?.id : null].filter(Boolean).sort()[0] || today;
   const years = Number(today.slice(0, 4)) - Number(first.slice(0, 4)) + 1;
   const artists = ts ? Object.keys(ts.artists || {}).length : null;
-  const latestFull = String(Number(today.slice(0, 4)) - (today.slice(5) < "12-01" ? 1 : 0));
+  // Every year from the first night or play to this one, newest first.
+  const yearList = Array.from({ length: years }, (_, i) => String(Number(today.slice(0, 4)) - i));
 
   const page = node(doc, `<div class="ink-story">
     <header class="ix-plate ink-story__plate">
@@ -65,13 +65,10 @@ export function renderStory(host, ctx) {
       </form>
       <p class="ink-row"><a class="ink-door" ${routeAttrs("time", today)}>This week, every year ${icon("arrow")}</a></p>
     </section>
-    <section class="ink-section" aria-labelledby="ink-col-h">${sectionLabel("Collections", "ink-col-h")}
-      <ul class="ink-related ink-collections">
-        <li><a class="ink-related__door" ${routeAttrs("atlas", "lived")}><span class="ink-related__name">The lived atlas</span><span class="ink-related__why">Realm 2.0 · your cities and venues in the order you reached them, and where your music comes from</span>${icon("arrow")}</a></li>
-        <li><a class="ink-related__door" ${routeAttrs("year", latestFull)}><span class="ink-related__name">${esc(latestFull)} in record and live</span><span class="ink-related__why">One year: what you played and the nights you lived</span>${icon("arrow")}</a></li>
+    <section class="ink-section" aria-labelledby="ink-years-h">${sectionLabel("Years", "ink-years-h")}
+      <ol class="ink-yearlist">${yearList.map((y) => `<li><a ${routeAttrs("year", y)}>${esc(y)}</a></li>`).join("")}</ol>
+      <ul class="ink-related">
         <li><a class="ink-related__door" ${routeAttrs("book", "all")}><span class="ink-related__name">The annual book</span><span class="ink-related__why">Every year on its own page, ready to print</span>${icon("arrow")}</a></li>
-        <li><a class="ink-related__door" ${routeAttrs("passport", "me")}><span class="ink-related__name">Concert Passport</span><span class="ink-related__why">A stamp for every country, city and venue</span>${icon("arrow")}</a></li>
-        <li><a class="ink-related__door" ${routeAttrs("discover", "me")}><span class="ink-related__name">Discover</span><span class="ink-related__why">The rabbit hole: related artists and the nights coming up for them</span>${icon("arrow")}</a></li>
       </ul>
     </section>
   </div>`);

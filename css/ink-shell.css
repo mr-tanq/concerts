@@ -4,8 +4,9 @@
  *   1. the classic screens re-inked: their own tokens (--black, --bone,
  *      --ember, --ice, --serif) take the Ink & Strata values, so Live, Self,
  *      Archive and Realm keep every function and gain the palette and type;
- *   2. the shell: TODAY · LIVE · STORY, mini-player, ⋮ menu, Story lenses;
- *   3. screens: Today, the Mirror (full screen) and Live / Deciding.
+ *   2. the shell: TODAY · LIVE · ◉ MIRROR · SELF · STORY, the segment bar,
+ *      and a mini-player that appears only while something plays;
+ *   3. screens: Today, the Mirror and Live / Deciding.
  * Battery: no continuous animation anywhere in this file.
  */
 
@@ -26,8 +27,9 @@ html.ink-shell {
 }
 html.ink-shell body {
   background: var(--grain) repeat, var(--charcoal-0);
-  padding-bottom: calc(150px + env(safe-area-inset-bottom));
+  padding-bottom: calc(88px + env(safe-area-inset-bottom));
 }
+html.ink-shell.ink-mini-on body { padding-bottom: calc(160px + env(safe-area-inset-bottom)); }
 /* The one token both systems name differently: the classic screens keep
    their letter-spacing (filters and switches are sized for it); the 2.0
    surfaces (Today, the pages) set .ink-strata themselves and get the wide one. */
@@ -47,10 +49,11 @@ html.ink-shell .masthead-name {
 html.ink-shell .tab-panel.active { animation: none; }
 
 /* 2. Shell -------------------------------------------------------------- */
+/* Five places; the Mirror in the middle, drawn as a ring of its own. */
 .ink-nav {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
-  display: grid; grid-template-columns: repeat(3, 1fr);
-  padding: 6px max(8px, calc(var(--gutter) - 10px)) calc(6px + env(safe-area-inset-bottom));
+  display: grid; grid-template-columns: repeat(5, 1fr); align-items: end;
+  padding: 6px max(4px, calc(var(--gutter) - 14px)) calc(6px + env(safe-area-inset-bottom));
   background: var(--charcoal-0);
   border-top: 1px solid var(--hair);
 }
@@ -62,6 +65,12 @@ html.ink-shell .tab-panel.active { animation: none; }
 .ink-nav button .ix-icon { width: 22px; height: 22px; }
 .ink-nav button.active { color: var(--accent); }
 .ink-nav button.active span { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; }
+.ink-nav .ink-nav__mirror .ix-icon {
+  width: 40px; height: 40px; padding: 8px; margin-top: -14px;
+  border: 1px solid var(--hair-strong); border-radius: 50%;
+  background: var(--charcoal-2); color: var(--ink);
+}
+.ink-nav .ink-nav__mirror.active .ix-icon { border-color: var(--accent); color: var(--accent); background: var(--accent-wash); }
 
 .ink-mini {
   position: fixed; left: 0; right: 0; z-index: 40;
@@ -69,6 +78,7 @@ html.ink-shell .tab-panel.active { animation: none; }
   padding: 0 var(--s-3) var(--s-2);
   background: linear-gradient(to top, var(--charcoal-0) 60%, transparent);
 }
+.ink-mini[hidden] { display: none; }
 .ink-mini__open {
   width: 100%; max-width: 696px; margin: 0 auto;
   display: grid; grid-template-columns: 44px minmax(0, 1fr) auto auto; align-items: center; gap: var(--s-3);
@@ -93,35 +103,36 @@ html.ink-shell .tab-panel.active { animation: none; }
 .ink-mini__open > .ix-icon { transform: rotate(-90deg); color: var(--ink-faint); }
 html.ink-open .ink-mini, html.ink-open .ink-nav { visibility: hidden; }
 
-.ink-lenses {
+/* One segment bar for Live, Self and Story: same place, same look. */
+.ink-seg {
   position: sticky; top: calc(64px + env(safe-area-inset-top)); z-index: 29;
-  display: flex; gap: var(--s-2); max-width: 720px; margin: -6px auto 6px; padding: 0 var(--gutter) var(--s-2);
+  max-width: 720px; margin: -6px auto 6px; padding: 0 var(--gutter) var(--s-2);
   background: var(--charcoal-0);
 }
-.ink-lenses[hidden] { display: none; }
-.ink-lenses button {
-  min-height: 36px; padding: 0 var(--s-4);
+.ink-seg[hidden] { display: none; }
+.ink-seg__track {
+  display: flex; gap: 2px; padding: 3px;
   border: 1px solid var(--hair); border-radius: var(--r-pill);
-  color: var(--ink-dim); font: 500 var(--fs-label)/1 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase;
+  overflow-x: auto; scrollbar-width: none;
 }
-.ink-lenses button.active { border-color: var(--accent); color: var(--accent); background: var(--accent-wash); }
-
-.ink-more .ix-icon { width: 22px; height: 22px; }
-.ink-menu {
-  position: absolute; right: var(--gutter); top: calc(56px + env(safe-area-inset-top)); z-index: 60;
-  min-width: 230px; padding: var(--s-2);
-  background: var(--charcoal-2); border: 1px solid var(--hair-strong); border-radius: var(--r-ticket);
-  box-shadow: 0 18px 40px rgb(0 0 0 / .45);
+.ink-seg__track::-webkit-scrollbar { display: none; }
+/* Four views fit a 360px phone: tighter tracking than the other labels. */
+.ink-seg button {
+  position: relative; flex: 1 1 auto; min-height: 36px; padding: 0 clamp(5px, 1.8vw, 10px);
+  border-radius: var(--r-pill); white-space: nowrap;
+  color: var(--ink-dim); font: 500 var(--fs-label)/1 var(--sans); letter-spacing: .03em; text-transform: uppercase;
 }
-.ink-menu[hidden] { display: none; }
-.ink-menu button {
-  display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: var(--touch);
-  padding: 0 var(--s-3); border-radius: 8px; color: var(--ink); font: 400 var(--fs-body)/1.2 var(--sans); text-align: left;
+@media (max-width: 400px) { .ink-seg { padding-left: 12px; padding-right: 12px; } }
+@media (max-width: 370px) { .ink-seg button { letter-spacing: 0; padding: 0 6px; } }
+.ink-seg button.active { color: var(--charcoal-0); background: var(--accent); }
+.ink-seg__badge {
+  display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-left: 6px; padding: 0 5px;
+  border-radius: 9px; background: var(--accent-wash); color: var(--accent);
+  font: 600 11px/1 var(--sans); letter-spacing: 0; font-style: normal;
 }
-.ink-menu button:hover { background: var(--accent-wash); }
-.ink-menu [role="menuitemradio"][aria-checked="true"]::after { content: "✓"; color: var(--accent); }
-.ink-menu [role="group"] { padding-left: var(--s-3); border-bottom: 1px solid var(--hair); margin-bottom: var(--s-1); padding-bottom: var(--s-1); }
-.ink-menu__label { margin: var(--s-2) var(--s-3) 0; font: 500 var(--fs-label)/1.3 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ink-faint); }
+.ink-seg button.active .ink-seg__badge { background: var(--charcoal-0); color: var(--accent); }
+/* Live's own switch gives way to the segment bar (it still records the view). */
+html.ink-shell #panel-concerts > .switch { display: none; }
 
 /* 3a. Today ------------------------------------------------------------- */
 .ink-today__inner { background: transparent; padding: 0 var(--gutter) var(--s-6); }
@@ -152,21 +163,16 @@ html.ink-open .ink-mini, html.ink-open .ink-nav { visibility: hidden; }
 .ink-today__memory-copy { display: grid; gap: 2px; }
 .ink-today__memory .ink-today__title { font-size: var(--fs-title); }
 .ink-today__memory .ink-today__when { color: var(--ink-faint); }
-.ink-today__decide .ink-related__door { width: 100%; text-align: left; }
+.ink-today__memories { display: grid; gap: var(--s-5); }
+.ink-today__item { display: grid; gap: var(--s-2); }
+.ink-today__kicker { margin: 0; }
+.ink-today__doors { display: grid; }
+.ink-today__doors .ink-related__door { width: 100%; text-align: left; }
 .ink-today__loading { margin: 0; }
 
-/* 3b. The Mirror, full screen ------------------------------------------ */
-html.ink-shell #panel-mirror { display: none; }
-html.ink-mirror-open #panel-mirror {
-  display: block; position: fixed; inset: 0; z-index: 44; overflow-y: auto; overscroll-behavior: contain;
-  background: var(--grain) repeat, var(--charcoal-0);
-  padding: env(safe-area-inset-top) 0 calc(20vh + env(safe-area-inset-bottom));
-}
-html.ink-mirror-open body { overflow: hidden; }
-.ink-mirror-bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: var(--s-2); min-height: 56px; padding: 0 var(--s-3); background: linear-gradient(to bottom, var(--charcoal-0) 70%, transparent); }
-.ink-mirror-bar .ix-bar__btn { width: var(--touch); height: var(--touch); display: grid; place-items: center; color: var(--ink); }
-.ink-mirror-bar__title { font: 500 var(--fs-meta)/1 var(--sans); letter-spacing: .34em; text-transform: uppercase; color: var(--ink-dim); }
-.ink-mirror-land { position: fixed; left: 0; right: 0; bottom: 0; height: 20vh; z-index: -1; pointer-events: none; opacity: .5; aspect-ratio: auto; background: transparent; --art-size: 100% auto; --art-pos: center bottom; }
+/* 3b. The Mirror, a section ------------------------------------------ */
+#panel-mirror.ink-mirror { position: relative; isolation: isolate; min-height: calc(100svh - 160px); }
+.ink-mirror-land { position: absolute; left: 0; right: 0; bottom: 0; height: 20vh; z-index: -1; pointer-events: none; opacity: .5; aspect-ratio: auto; background: transparent; --art-size: 100% auto; --art-pos: center bottom; }
 #panel-mirror.ink-mirror .mirror-stage { position: relative; z-index: 1; max-width: 560px; margin: 0 auto; }
 #panel-mirror.ink-mirror .whisper { font: 500 var(--fs-label)/1 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--accent); text-align: center; }
 #panel-mirror.ink-mirror .mirror-art { max-width: 300px; border-radius: var(--r-art); box-shadow: 0 24px 60px rgb(0 0 0 / .5); }
@@ -276,3 +282,19 @@ html.ink-shell .discovery-for, html.ink-shell .discovery-place { color: var(--pa
 html.ink-shell .discovery-for b { color: var(--paper-ink); }
 html.ink-shell .discovery-listen { background: var(--paper-ink); color: var(--paper); }
 html.ink-shell .discovery-night { border-color: var(--paper-ink); color: var(--paper-ink); }
+
+/* Deciding: TicketSwap as a helper, small and quiet on the stub. */
+html.ink-shell #panel-concerts .ink-swap { display: grid; gap: 2px; margin-top: 8px; }
+html.ink-shell #panel-concerts .ink-swap__hint { margin: 0; font: 400 var(--fs-meta)/1.35 var(--sans); color: var(--paper-dim); }
+html.ink-shell #panel-concerts .ink-swap__hint a { color: #2f6b7b; }
+html.ink-shell #panel-concerts .ink-swap__check { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s-3); }
+html.ink-shell #panel-concerts .ink-swap__check .plain-act {
+  min-height: 32px; padding: 0; border: 0; background: none; color: #2f6b7b;
+  font: 500 var(--fs-meta)/1.2 var(--sans); text-decoration: underline 1px; text-underline-offset: 3px;
+}
+html.ink-shell #panel-concerts .ink-swap__check .footnote { margin: 0; color: var(--paper-dim); font-size: var(--fs-meta); }
+html.ink-shell #panel-concerts .ink-swap__check .footnote:empty { display: none; }
+
+/* Story › Archive: the search row fits a 360px phone (it pushed the page
+   wider and the phone zoomed out). Classic keeps its own layout. */
+html.ink-shell #panel-archive .explore > .archive-search-row { flex: 1 1 100%; min-width: 0; }

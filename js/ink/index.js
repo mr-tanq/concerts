@@ -20,7 +20,6 @@ const LAZY = {
   time: ["./story-routes.js", "renderTimePage"],
   venue: ["./story-routes.js", "renderVenuePage"],
   track: ["./story-routes.js", "renderTrackPage"],
-  atlas: ["./story-routes.js", "renderAtlasPage"],
   year: ["./artifacts.js", "renderYearPage"],
   book: ["./artifacts.js", "renderBookPage"],
   passport: ["./artifacts.js", "renderPassportPage"],
@@ -44,6 +43,7 @@ function lazyPage(route, ctx, nav, doc) {
       view = mod[fn](route.id, { ...ctx, names: names || {} }, nav);
       if (!view?.node) { wait.querySelector(".ink-note").textContent = "This page could not be found."; wait.removeAttribute("aria-busy"); return; }
       holder.replaceChildren(view.node);
+      nav.relabel?.(holder);
       if (view.title && holder.isConnected) doc.title = `${view.title} · Listening Mirror`;
       try { view.node.querySelector("[data-ink-focus]")?.focus({ preventScroll: true }); } catch { /* ignore */ }
     })
@@ -55,7 +55,12 @@ function viewTransition(doc) {
   const reduce = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
   return (fn) => {
     if (reduce || typeof doc.startViewTransition !== "function" || doc.hidden) { fn(); return; }
-    try { doc.startViewTransition(fn); } catch { fn(); }
+    // A newer transition (closing several pages at once) skips this one:
+    // the DOM change still happens, so the skipped promises are not errors.
+    try {
+      const t = doc.startViewTransition(fn);
+      for (const p of [t?.ready, t?.finished, t?.updateCallbackDone]) p?.catch?.(() => {});
+    } catch { fn(); }
   };
 }
 
@@ -76,16 +81,18 @@ export async function mountInk(ctx, { overlayOpened, doc = document } = {}) {
     doc.body.append(root);
   }
 
-  const behind = () => [...doc.querySelectorAll("body > header.masthead, body > main, body > nav.rail, body > nav.ink-nav, body > #ink-mini, body > #ink-lenses")];
+  const behind = () => [...doc.querySelectorAll("body > header.masthead, body > main, body > nav.rail, body > nav.ink-nav, body > #ink-mini, body > #ink-seg")];
   const router = createRouter({
     root,
     overlayOpened,
     transition: viewTransition(doc),
+    origin: () => ctx.origin?.() || "",
     onShown(shown) {
       for (const node of behind()) node.inert = shown;
       doc.documentElement.classList.toggle("ink-open", shown);
     },
     render(route, nav) {
+      if (ctx.redirect?.(route)) return null;
       if (route.kind === "artist") return renderArtistPage(route.id, ctx, nav);
       if (route.kind === "night") return renderNightPage(route.id, ctx, nav);
       if (LAZY[route.kind]) return lazyPage(route, ctx, nav, doc);

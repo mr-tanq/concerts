@@ -3,7 +3,7 @@
 //   #/time/<YYYY-MM-DD>      the Time Machine for one day
 //   #/venue/<venue>          a Venue Journey
 //   #/track/<artist>|<title> a Track Journey (lived from setlists, listened from rankings)
-//   #/atlas/lived            the lived atlas (Realm 2.0)
+//   (the lived atlas is Story › Places: livedAtlas, musicOrigins below)
 // Loaded on first use. Every number is read from the Archive or the
 // listening history; what cannot be read is said, never filled in.
 
@@ -227,7 +227,7 @@ export function renderVenuePage(id, ctx, nav) {
     ${nights.length ? `<section class="ink-section" aria-labelledby="ink-vn-h">${sectionLabel("Every night", "ink-vn-h")}${tickets(nights.slice().reverse(), byAct)}</section>` : ""}
     ${seen.size ? `<section class="ink-section" aria-labelledby="ink-vs-h">${sectionLabel("Who you saw here", "ink-vs-h")}<p class="ink-names-inline">${[...seen.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name)).map((s) => artistLink(s.name, s.n > 1 ? ` <small>×${s.n}</small>` : "")).join(`<span aria-hidden="true"> · </span>`)}</p></section>` : ""}
     ${cityVenues.length ? `<section class="ink-section" aria-labelledby="ink-vo-h">${sectionLabel(`Other venues in ${esc(any.city)}`, "ink-vo-h")}<ul class="ink-related">${cityVenues.map((v) => `<li><a class="ink-related__door" ${routeAttrs("venue", v)}><span class="ink-related__name">${esc(v)}</span>${icon("arrow")}</a></li>`).join("")}</ul></section>` : ""}
-    <section class="ink-section"><a class="ink-door" ${routeAttrs("atlas", "lived")}>The lived atlas ${icon("arrow")}</a></section>`, "ink-venue");
+    <section class="ink-section"><a class="ink-door" ${routeAttrs("atlas", "lived")}>All places ${icon("arrow")}</a></section>`, "ink-venue");
   return { node: page, title: id };
 }
 function artistLinkNight(c, ctx) {
@@ -404,19 +404,39 @@ function atlasSvg(cities, route, { lat0, lat1, lon0, lon1, label, all = false })
   return `<svg class="ink-atlas__svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}"><g class="ink-atlas__grat">${grat.join("")}</g><g class="ink-atlas__route">${lines.join("")}</g><g class="ink-atlas__cities">${dots.join("")}</g></svg>`;
 }
 
-export function renderAtlasPage(id, ctx, nav) {
-  if (id !== "lived") return null;
-  const doc = document;
-  const { past, ts } = storyState(ctx);
+/**
+ * Story › Places, "Where you've been": the route of first visits on the map,
+ * and every city with its venues. Markup only; places.js lays it out.
+ */
+export function livedAtlas(ctx) {
+  const { past } = storyState(ctx);
   const { cities, route } = livedCities(past);
   const placed = cities.filter((c) => c.at);
   const lats = placed.map((c) => c.at[0]), lons = placed.map((c) => c.at[1]);
   const pad = 1.2;
   const frame = placed.length ? { lat0: Math.min(...lats) - pad, lat1: Math.max(...lats) + pad, lon0: Math.min(...lons) - pad * 1.6, lon1: Math.max(...lons) + pad * 1.6 } : null;
   const nl = placed.filter((c) => c.country === "Netherlands");
-  const countries = new Map();
-  for (const c of cities) countries.set(c.country, (countries.get(c.country) || 0) + c.n);
-  // Where the music comes from: origins of the artists you played and saw.
+  const countries = new Set(cities.map((c) => c.country));
+  const html = `
+    ${frame ? `<section class="ink-section" aria-labelledby="ink-map-h">${sectionLabel("The route", "ink-map-h")}
+      <figure class="ink-atlas">${atlasSvg(cities, route, { ...frame, label: "Cities with nights, placed by their real coordinates, joined in the order you went" })}</figure>
+      ${nl.length > 2 ? `<figure class="ink-atlas is-inset"><figcaption class="ix-kicker">The Netherlands, closer</figcaption>${atlasSvg(cities, route, { lat0: 50.7, lat1: 53.5, lon0: 3.3, lon1: 7.2, label: "Cities with nights in the Netherlands", all: true })}</figure>` : ""}
+      <p class="ink-legend">Each point is a city, placed by its real coordinates on a 5° grid (1° in the close-up); its size follows the number of nights, and each country is named by its busiest city. Arcs join the places in the order you first went there: countries on the whole map, cities in the close-up. No coastline is drawn: the atlas engraving waits for a real map source.</p>
+      ${cities.length > placed.length ? `<p class="ink-legend">Not placed (no coordinates yet): ${esc(cities.filter((c) => !c.at).map((c) => c.city).join(", "))}.</p>` : ""}
+    </section>` : ""}
+    <section class="ink-section" aria-labelledby="ink-cities-h">${sectionLabel("Cities", "ink-cities-h")}
+      ${cities.length ? `<ol class="ink-cities">${cities.sort((a, b) => b.n - a.n || a.first.localeCompare(b.first)).map((c) => `<li><div class="ink-cities__head"><b>${esc(c.city)}</b><span>${esc(c.country)} · ${plural(c.n, "night")} · ${esc(yearsOf(c.first.slice(0, 4), c.last.slice(0, 4)))}</span></div>
+        <p class="ink-names-inline">${[...c.venues.entries()].sort((a, b) => b[1] - a[1]).map(([v, n]) => `<a ${routeAttrs("venue", v)}>${esc(v)}</a>${n > 1 ? ` <small>×${n}</small>` : ""}`).join(`<span aria-hidden="true"> · </span>`)}</p></li>`).join("")}</ol>` : `<p class="ix-faint">No nights in the Archive yet.</p>`}
+    </section>`;
+  return { html, nights: past.length, cities: cities.length, countries: countries.size };
+}
+
+/**
+ * Story › Places, "Where the music comes from": under the Realm, the
+ * countries by artists, plays and nights (only artists whose origin is known).
+ */
+export function musicOrigins(ctx) {
+  const { past, ts } = storyState(ctx);
   const origins = ctx.origins() || {};
   const seenSet = new Set();
   for (const c of past) for (const n of ctx.seenOf(c) || []) for (const k of artistKeys(n)) seenSet.add(k);
@@ -432,29 +452,9 @@ export function renderAtlasPage(id, ctx, nav) {
     from.set(o.countryName, row);
   }
   const fromRows = [...from.values()].sort((a, b) => b.plays - a.plays || b.seen - a.seen).slice(0, 16);
-
-  const page = shell(doc, nav, "Atlas", `
-    <header class="ix-plate ink-atlas__plate">
-      ${landscapeArt(false)}
-      <span class="ix-kicker">Realm · the lived atlas</span>
-      <h1 class="ix-title" id="ink-atlas-title" tabindex="-1" data-ink-focus>Where the nights were</h1>
-      <p class="ix-subtitle">${plural(past.length, "night")} in ${plural(cities.length, "city", "cities")} and ${plural(countries.size, "country", "countries")}</p>
-    </header>
-    ${frame ? `<section class="ink-section" aria-labelledby="ink-map-h">${sectionLabel("The route", "ink-map-h")}
-      <figure class="ink-atlas">${atlasSvg(cities, route, { ...frame, label: "Cities with nights, placed by their real coordinates, joined in the order you went" })}</figure>
-      ${nl.length > 2 ? `<figure class="ink-atlas is-inset"><figcaption class="ix-kicker">The Netherlands, closer</figcaption>${atlasSvg(cities, route, { lat0: 50.7, lat1: 53.5, lon0: 3.3, lon1: 7.2, label: "Cities with nights in the Netherlands", all: true })}</figure>` : ""}
-      <p class="ink-legend">Each point is a city, placed by its real coordinates on a 5° grid (1° in the close-up); its size follows the number of nights, and each country is named by its busiest city. Arcs join the places in the order you first went there: countries on the whole map, cities in the close-up. No coastline is drawn: the atlas engraving waits for a real map source.</p>
-      ${cities.length > placed.length ? `<p class="ink-legend">Not placed (no coordinates yet): ${esc(cities.filter((c) => !c.at).map((c) => c.city).join(", "))}.</p>` : ""}
-    </section>` : ""}
-    <section class="ink-section" aria-labelledby="ink-cities-h">${sectionLabel("Cities", "ink-cities-h")}
-      <ol class="ink-cities">${cities.sort((a, b) => b.n - a.n || a.first.localeCompare(b.first)).map((c) => `<li><div class="ink-cities__head"><b>${esc(c.city)}</b><span>${esc(c.country)} · ${plural(c.n, "night")} · ${esc(yearsOf(c.first.slice(0, 4), c.last.slice(0, 4)))}</span></div>
-        <p class="ink-names-inline">${[...c.venues.entries()].sort((a, b) => b[1] - a[1]).map(([v, n]) => `<a ${routeAttrs("venue", v)}>${esc(v)}</a>${n > 1 ? ` <small>×${n}</small>` : ""}`).join(`<span aria-hidden="true"> · </span>`)}</p></li>`).join("")}</ol>
-    </section>
-    ${fromRows.length ? `<section class="ink-section" aria-labelledby="ink-from-h">${sectionLabel("Where the music comes from", "ink-from-h")}
+  if (!fromRows.length) return "";
+  return `<section class="ink-section" aria-labelledby="ink-from-h">${sectionLabel("By country", "ink-from-h")}
       <table class="ink-table"><thead><tr><th scope="col">Country</th><th scope="col">Artists</th>${ts ? `<th scope="col">Plays</th>` : ""}<th scope="col">Seen live</th></tr></thead>
       <tbody>${fromRows.map((r) => `<tr><th scope="row">${esc(r.country)}</th><td>${r.artists}</td>${ts ? `<td>${r.plays.toLocaleString("en-GB")}</td>` : ""}<td>${r.seen}</td></tr>`).join("")}</tbody></table>
-      <p class="ink-legend">Only artists whose country of origin is known (${Object.keys(origins).length.toLocaleString("en-GB")} artists so far)${ts ? "" : "; plays appear when your listening can be read"}.</p></section>` : ""}
-    <section class="ink-section"><button type="button" class="ix-btn ix-btn--quiet" data-classic-realm>The classic Realm ${icon("chevron")}</button></section>`, "ink-atlaspage");
-  page.querySelector("[data-classic-realm]").addEventListener("click", () => { nav.closeAll(); ctx.openLens?.("realm"); });
-  return { node: page, title: "The lived atlas" };
+      <p class="ink-legend">Only artists whose country of origin is known (${Object.keys(origins).length.toLocaleString("en-GB")} artists so far)${ts ? "" : "; plays appear when your listening can be read"}.</p></section>`;
 }
