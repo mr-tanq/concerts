@@ -515,4 +515,4 @@ Expected advisor change: `authenticated_security_definer_function_executable` fo
 
 **Rollback:** `supabase/ops/lm2-tracks-around-rollback.sql` (drops the function only; tested in `scripts/lde/db/tracks-around.test.mjs`).
 
-**Note on `lde-deploy-verify.sql`:** its function-count check is outdated before this migration. Production already has 44 `lde_*` functions because of the similarity migrations, while the script's latest stage expects 40. This migration adds one more function. Updating that script is a separate task and is not part of this migration.
+**`lde-deploy-verify.sql`:** the script detects the new stage `lm2t` (41 `lde_*` RPCs from the prepared migrations) and is tested at that stage in the deploy rehearsal and the cross-version backup test. Note: production already has 44 public `lde_*` functions, more than the prepared migrations create. The extra functions come from the similarity migrations, which were applied outside this list. So the function-count row can fail on production regardless of this migration. Reconciling that is a separate task.
