@@ -208,3 +208,24 @@
 
 /* `hidden` wins over the display of any Story block. */
 .ink-story [hidden] { display: none !important; }
+
+/* Story › Time: the years, each a door to its page. */
+.ink-yearlist { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.ink-yearlist a {
+  display: inline-grid; place-items: center; min-width: 64px; min-height: var(--touch); padding: 0 var(--s-3);
+  border: 1px solid var(--hair); border-radius: var(--r-pill);
+  font: 400 var(--fs-body)/1 var(--serif); color: var(--ink); text-decoration: none; font-variant-numeric: tabular-nums;
+}
+.ink-yearlist a:hover { border-color: var(--accent); }
+
+/* Story › Places: two layers of one place. */
+.ink-places__layers { display: flex; flex-wrap: wrap; gap: var(--s-2); padding: var(--s-5) var(--gutter) 0; }
+.ink-places__layer {
+  min-height: var(--touch); padding: 0 var(--s-4);
+  border: 1px solid var(--hair); border-radius: var(--r-pill);
+  color: var(--ink-dim); font: 500 var(--fs-label)/1.2 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase;
+}
+.ink-places__layer[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: var(--accent-wash); }
+.ink-places [data-layer-body][hidden] { display: none; }
+.ink-places__realm { padding-top: var(--s-4); }
+.ink-places__realm-panel { display: block; }

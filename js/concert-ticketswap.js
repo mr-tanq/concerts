@@ -459,3 +459,30 @@ export function mountTicketSwap(host, concert, artwork) {
   });
   host.replaceChildren(button);
 }
+
+// Ink & Strata, Live › Deciding: what the saved TicketSwap snapshot already
+// says about a suggestion (no request of its own: the same snapshot file the
+// dashboard reads, through the same cache), or null when it says nothing.
+export async function ticketSwapHint(concert) {
+  try {
+    const { data } = await resaleCache.load();
+    const entry = data?.entries?.[concert.id];
+    if (!entry || entry.identity !== identity(concert) || entry.status !== 'ok' || !knownAmount(entry.availableTickets)) return null;
+    return {
+      available: entry.availableTickets,
+      complete: entry.complete === true,
+      checkedAt: validDate(entry.checkedAt) ? checkedTime.format(Date.parse(entry.checkedAt)) : null,
+      url: entry.event?.url && ticketSwapURL(entry.event.url) ? entry.event.url : null,
+    };
+  } catch { return null; }
+}
+
+// The manual check, by hand only: the same request queue as Going (the
+// refresh job checks at most three requested concerts a run). The result
+// goes into the same cache, so the hint above updates from it.
+export function mountTicketSwapCheck(host, concert, onResult) {
+  attachTicketSwapCheck(host, concert, async data => {
+    resaleCache.publish(data);
+    await onResult?.();
+  });
+}

@@ -19,12 +19,38 @@ globalThis.sessionStorage ??= memStorage();
 const shell = await import("../js/ink/shell.js");
 
 // ---------------------------------------------------------------- shell
-test("shell: the three sections cover every classic tab", () => {
+test("shell: five sections, the Mirror in the middle, and every classic tab has one", () => {
+  assert.deepEqual(shell.SECTIONS.map(([s]) => s), ["today", "live", "mirror", "self", "story"]);
   assert.equal(shell.sectionOf("today"), "today");
   assert.equal(shell.sectionOf("concerts"), "live");
-  for (const tab of ["story", "identity", "archive", "realm"]) assert.equal(shell.sectionOf(tab), "story");
-  // The Landscape first, then the conventional views, unchanged.
-  assert.deepEqual(shell.LENSES.map(([tab]) => tab), ["story", "identity", "archive", "realm"]);
+  assert.equal(shell.sectionOf("mirror"), "mirror");
+  assert.equal(shell.sectionOf("identity"), "self");
+  for (const tab of ["archive", "story", "places", "realm"]) assert.equal(shell.sectionOf(tab), "story");
+  assert.deepEqual(shell.SELF_SEGMENTS.map(([s]) => s), ["overview", "artists", "history", "discover"]);
+  assert.deepEqual(shell.STORY_SEGMENTS.map(([s, , tab]) => [s, tab]), [["archive", "archive"], ["time", "story"], ["places", "places"]]);
+});
+
+test("shell: Self and Story remember their view; Story opens on the Archive", () => {
+  const s = memStorage();
+  assert.deepEqual(shell.readSegments(s), { self: "overview", story: "archive" });
+  shell.writeSegment("self", "history", s);
+  shell.writeSegment("story", "places", s);
+  assert.deepEqual(shell.readSegments(s), { self: "history", story: "places" });
+  shell.writeSegment("self", "nonsense", s);
+  shell.writeSegment("story", "realm", s);
+  assert.deepEqual(shell.readSegments(s), { self: "history", story: "places" }, "unknown views are ignored");
+  assert.equal(shell.storyTab("time"), "story");
+  assert.equal(shell.storyTab("unknown"), "archive");
+});
+
+test("shell: the earlier Story lens is carried over once", () => {
+  for (const [lens, story] of [["story", "time"], ["archive", "archive"], ["realm", "places"], ["identity", "archive"]]) {
+    const s = memStorage();
+    s.setItem("lm_ink_lens", lens);
+    assert.equal(shell.readSegments(s).story, story, lens);
+    assert.equal(s.getItem("lm_ink_lens"), null, "the old key is gone");
+    assert.equal(JSON.parse(s.getItem(shell.SEG_KEY)).story, story);
+  }
 });
 
 test("shell: the app opens on Today, or straight into Deciding when chosen", () => {

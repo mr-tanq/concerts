@@ -13,6 +13,18 @@ if (!Number.isInteger(limit) || limit < 1 || limit > 3) {
 const planned = JSON.parse(await readFile('data/planned.json', 'utf8'));
 if (!Array.isArray(planned.concerts)) throw new Error('Invalid Going data');
 
+// Deciding's public suggestions (data/recommendations.json), minus any
+// already in Going. A missing or invalid file only means none.
+async function readSuggestions(going) {
+  try {
+    const recs = JSON.parse(await readFile('data/recommendations.json', 'utf8'));
+    const ids = new Set(going.map(c => c.id));
+    return Array.isArray(recs.concerts) ? recs.concerts.filter(c => c && !ids.has(c.id)) : [];
+  } catch {
+    return [];
+  }
+}
+
 let snapshot;
 try {
   snapshot = JSON.parse(await readFile('data/ticketswap.json', 'utf8'));
@@ -41,8 +53,14 @@ if (requestedMode) {
   }
   requests = queue.requests;
 }
+// A check by hand may also be for a suggestion in Deciding (Ink & Strata):
+// only the requested ones, still at most three a run. The scheduled refresh
+// stays with Going.
+const candidates = requestedMode
+  ? [...planned.concerts, ...await readSuggestions(planned.concerts)]
+  : planned.concerts;
 const selected = requestedMode
-  ? selectRequestedConcerts(planned.concerts, snapshot.entries, requests, now)
+  ? selectRequestedConcerts(candidates, snapshot.entries, requests, now)
   : selectConcerts(planned.concerts, snapshot.entries, now, limit);
 
 console.table(selected.map(c => ({

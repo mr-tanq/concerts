@@ -764,6 +764,47 @@ Custom SVG σε ενιαίο ύφος γραμμής (stroke 1.5, στρογγυ
 3. **Από το PR 2 (παραμένουν προαιρετικά):** `mirror-horizon.webp` και `ticket-engraving.webp` (§13.3).
 4. **Όχι generated:** ο βασικός χάρτης του Realm θα αποδοθεί από δεδομένα Natural Earth (public domain) σε επόμενο βήμα (§7 H, §11.3).
 
+### 13.6 Κατάσταση: Νέα αρχιτεκτονική πληροφορίας, PR 1 (πλοήγηση και ενότητες)
+
+Ισχύει μόνο για το Ink & Strata. Το Classic Mirror μένει ανέγγιχτο: κάθε αλλαγή στο `js/app.js` μπαίνει πίσω από το `inkShell`. Καμία αλλαγή στη βάση, στο LDE, στο Friends ή στο Paperworld.
+
+**Κάτω μπάρα:** Today · Live · Mirror (κέντρο) · Self · Story.
+- Η μπάρα μένει ορατή και μέσα στο Mirror. Το Mirror είναι πλέον κανονική ενότητα, όχι overlay.
+- Το mini-player εμφανίζεται μόνο όταν παίζει κάτι και δεν είμαστε στο Mirror.
+- Το μενού ⋮ αφαιρέθηκε. Οι Ρυθμίσεις ανοίγουν από το γρανάζι. Η επιλογή «Open the app on» μένει στο Settings → Appearance.
+
+**Τμήματα (segments).** Κάθε ενότητα θυμάται το τελευταίο τμήμα (`lm_ink_seg`). Το παλιό `lm_ink_lens` μεταφέρεται μία φορά.
+- **Live:** Deciding · Going · Set aside · Discover. Το Deciding μένει τράπουλα, μία κάρτα κάθε φορά. Το Discover έχει το Unfinished business και τα Coming nights.
+- **Self:** Overview · Artists & Tracks · History · Discover. Το Discover εδώ είναι ανακάλυψη μουσικής: Close to what you play και Back in your record.
+- **Story:** Archive (ανοίγει πρώτο, με τις συναυλίες κατευθείαν) · Time · Places.
+- **Places:** ένα μόνο Realm. Το πάνελ του Realm μετακινείται μέσα στο Places, μαζί με τον Atlas (Where you've been) και πίνακα «By country» (Where the music comes from).
+
+**Today:** Tonight και This week, μετά Memories (Archive, Echo), μετά «In Live» με δύο πόρτες: Deciding και Unfinished business.
+
+**Προσανατολισμός.** Κάθε σελίδα δείχνει από πού ήρθε («← Story · Time»). Το × επιστρέφει αμέσως στην ενότητα. Τα παλιά links `#/atlas` και `#/discover/me` ανακατευθύνονται στο Places και στο Self › Discover.
+
+**Taps από την αρχική οθόνη:**
+
+| Προορισμός | Taps |
+|---|---|
+| Mirror | 1 |
+| Deciding, Archive, Self Overview | 1 (είναι τα προεπιλεγμένα τμήματα) |
+| Going, Live Discover, History, Self Discover, Story Time, Places | 2 (ή 1 αν ήταν το τελευταίο τμήμα) |
+
+**TicketSwap στο Deciding.** Είναι βοηθητικό.
+- Μια διακριτική γραμμή εμφανίζεται μόνο αν υπάρχουν ήδη δεδομένα στο `data/ticketswap.json`.
+- Υπάρχει και χειροκίνητο κουμπί «Check TicketSwap». Χρησιμοποιεί την υπάρχουσα ουρά αιτημάτων, με όριο 3 ελέγχους ανά εκτέλεση.
+- Δεν γίνονται αυτόματοι ή μαζικοί έλεγχοι. Η προγραμματισμένη εκτέλεση ελέγχει μόνο το Going, όπως πριν.
+- Οι ιδιωτικές προτάσεις (vault) δεν έχουν κουμπί, γιατί ο έλεγχος γράφει σε δημόσιο αρχείο.
+
+**Για το PR 2:**
+- Ενιαίες σελίδες καλλιτέχνη, βραδιάς, τόπου και περιόδου, με αναδιπλούμενες ενότητες. Μέχρι τότε, από το Self και το Archive ανοίγουν τα κλασικά sheets με τις πόρτες τους.
+- Το Wrapped μεταφέρεται στα Years. Μέχρι τότε μένει στο Self Overview.
+- Τα Artifacts μετονομάζονται σε Print.
+- Ενότητες «How to read this».
+- Περικοπές κειμένων.
+- Τελικός έλεγχος (QA).
+
 ---
 
 ## 14. Πρώτο λειτουργικό prototype: Artist Journey

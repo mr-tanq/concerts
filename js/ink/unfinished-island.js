@@ -1,6 +1,6 @@
-// unfinished-island.js — Unfinished Business inside Live (Deciding), as an
-// Ink & Strata island. Shown only when there is at least one artist you
-// play a lot, have never seen live, and who has a coming night.
+// unfinished-island.js — Unfinished Business in Live › Discover. Shown only
+// when there is at least one artist you play a lot, have never seen live,
+// and who has a coming night. `router` is anything with open(route).
 
 import { unfinishedBusiness } from "./unfinished.js";
 import { esc, node, icon, sectionLabel, shortDate } from "./ui.js";

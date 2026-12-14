@@ -406,8 +406,10 @@ test("with the preview off nothing of Ink & Strata loads: one tiny static import
   const preview = fs.readFileSync(new URL("../js/ink/preview.js", import.meta.url), "utf8");
   assert.doesNotMatch(preview, /^import /m);
   // Every entry point is behind the setting.
-  for (const door of ['inkDoor("Night page"', 'inkDoor("Artist Journey"', "mountInkUnfinished(body)", 'id="p-ink"']) assert.ok(app.includes(door), door);
-  assert.match(app, /if \(!inkPreview\) return;\n  const host = el\(`<section class="ink-island-host"/);
+  for (const door of ['inkDoor("Night page"', 'inkDoor("Artist Journey"', 'id="p-ink"', "if (inkShell) mountInkTicketSwap(stage, c);", "if (inkShell) arrangeInkSelf(selfPanel, hasIdentity);"]) assert.ok(app.includes(door), door);
+  // Live › Discover exists only in the shell; Classic's switch keeps its three views.
+  assert.match(app, /\$\{inkShell \? `<button data-v="discover"/);
+  assert.match(app, /else if \(view === "discover" && inkShell\) renderInkLiveDiscover\(body\);/);
   assert.match(app, /openArtistPage: inkPreview \?/);
 });
 

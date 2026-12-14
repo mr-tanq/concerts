@@ -39,11 +39,14 @@ export function headerKind(key) {
 }
 export const headerArt = (kind) => `<span class="ix-art__layer ix-art__layer--ink ix-h-${kind}-ink"></span><span class="ix-art__layer ix-art__layer--accent ix-h-${kind}-accent"></span>`;
 
-/** The page's top bar: back, and the masthead mark. */
-export function pageBar(label) {
+/**
+ * The page's top bar: back, naming where it goes ("Story · Archive", or the
+ * page below), and close, straight back to that section. The router writes
+ * the names when the page is shown; `label` is only the fallback.
+ */
+export function pageBar(label = "") {
   return `<div class="ink-bar">
-    <button type="button" class="ix-icon-btn ink-bar__back" data-ink-back aria-label="Back">${icon("chevron", "ink-flip")}</button>
-    <span class="ix-masthead__name ink-bar__name">${esc(label)}</span>
+    <button type="button" class="ink-bar__back" data-ink-back>${icon("chevron", "ink-flip")}<span class="ink-bar__name"><span class="ink-sr">Back to </span><span data-ink-from>${esc(label || "the app")}</span></span></button>
     <button type="button" class="ix-icon-btn ink-bar__close" data-ink-close aria-label="Close and return to the app">${icon("close")}</button>
   </div>`;
 }

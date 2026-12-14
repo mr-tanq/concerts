@@ -22,7 +22,7 @@ import { routeHash, sameRoute } from "./preview.js";
  * @param {(shown: boolean) => void} [o.onShown]   the layer appeared / went away
  * @param {(fn: () => void) => void} [o.transition] DOM swap wrapper (View Transitions)
  */
-export function createRouter({ root, render, overlayOpened, onShown = () => {}, transition = (fn) => fn(),
+export function createRouter({ root, render, overlayOpened, onShown = () => {}, transition = (fn) => fn(), origin = () => "",
   history = globalThis.history, location = globalThis.location, doc = globalThis.document }) {
   const stack = [];
   let returnFocus = null;
@@ -30,7 +30,18 @@ export function createRouter({ root, render, overlayOpened, onShown = () => {}, 
   const top = () => stack[stack.length - 1] || null;
   const baseUrl = () => `${location.pathname}${location.search}`;
 
+  const titleOfEntry = (e) => e?.titleOf?.() || e?.title || "";
+
+  /** The bar names where Back goes (the page below, or the section) and where Close returns. */
+  function labelBar(entry) {
+    const from = entry.node.querySelector?.("[data-ink-from]");
+    if (from && entry.from) from.textContent = entry.from;
+    const home = stack[0]?.from;
+    if (home) entry.node.querySelector?.("[data-ink-close]")?.setAttribute("aria-label", `Close and return to ${home}`);
+  }
+
   function show(entry) {
+    labelBar(entry);
     root.append(entry.node);
     root.scrollTop = entry.scrollTop || 0;
     const title = entry.titleOf?.() || entry.title;
@@ -53,7 +64,9 @@ export function createRouter({ root, render, overlayOpened, onShown = () => {}, 
     if (sameRoute(top()?.route, route)) return top();
     const view = render(route, api);
     if (!view?.node) return null;
-    const entry = { route, node: view.node, title: view.title || "", titleOf: view.titleOf, dispose: view.dispose, refresh: view.refresh, scrollTop: 0, closed: null };
+    const below = top();
+    const entry = { route, node: view.node, title: view.title || "", titleOf: view.titleOf, dispose: view.dispose, refresh: view.refresh, scrollTop: 0, closed: null,
+      from: below ? titleOfEntry(below) : (origin() || "the app") };
     if (!stack.length) {
       returnFocus = doc?.activeElement || null;
       setShown(true);
@@ -103,6 +116,7 @@ export function createRouter({ root, render, overlayOpened, onShown = () => {}, 
     try { entry.dispose?.(); } catch (err) { console.error(err); }
     entry.node.replaceWith(view.node);
     Object.assign(entry, { node: view.node, title: view.title || entry.title, titleOf: view.titleOf, dispose: view.dispose, refresh: view.refresh });
+    labelBar(entry);
     root.scrollTop = scroll;
   }
 
@@ -113,6 +127,7 @@ export function createRouter({ root, render, overlayOpened, onShown = () => {}, 
     const view = render(route, api);
     if (!view?.node) return null;
     try { entry.dispose?.(); } catch (err) { console.error(err); }
+    labelBar({ ...entry, node: view.node });
     transition(() => { entry.node.replaceWith(view.node); });
     Object.assign(entry, { route, node: view.node, title: view.title || "", titleOf: view.titleOf, dispose: view.dispose, refresh: view.refresh });
     root.scrollTop = 0;
@@ -120,6 +135,12 @@ export function createRouter({ root, render, overlayOpened, onShown = () => {}, 
     return entry;
   }
 
-  const api = { open, back: () => back(false), closeAll, refresh, replace, depth: () => stack.length, current: () => top()?.route || null };
+  /** A page whose content arrived later (a lazy page): name its new bar. */
+  function relabel(node) {
+    const entry = stack.find((e) => e.node === node || e.node.contains?.(node));
+    if (entry) labelBar(entry);
+  }
+
+  const api = { open, back: () => back(false), closeAll, refresh, replace, relabel, depth: () => stack.length, current: () => top()?.route || null };
   return api;
 }
