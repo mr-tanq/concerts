@@ -47,6 +47,9 @@ test("classic stays as it was: nights and artists open their pages only in the I
   const app = read("js/app.js");
   assert.match(fnBody(app, "function openNight(c)"), /if \(inkShell && c\?\.id && inkFindNight\(c\.id\)\) \{ openInk\(\{ kind: "night", id: c\.id \}\); return; \}\s*openSheet\(c\);/);
   assert.match(app, /artistPage: \(name\) => \{ if \(!inkShell \|\| !name\) return false;/);
+  // Support Discovery opens nights the same way.
+  assert.match(app, /openConcert: openNight,/);
+  assert.doesNotMatch(app, /openConcert: openSheet/);
   const identity = read("js/identity.js");
   assert.match(fnBody(identity, "export function openArtistSheet(artistName)"), /^export function openArtistSheet\(artistName\) \{\s*\/\/[^\n]*\n\s*if \(renderDeps\?\.artistPage\?\.\(artistName\)\) return;/);
   // The classic sheet itself is untouched: its tools are still mounted there.

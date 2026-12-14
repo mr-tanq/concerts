@@ -2551,7 +2551,7 @@ function mountVaultSupport(host) {
     countsComplete: identityData?.meta?.artistCountsComplete === true,
     imageFor,
     formatDate: fullDate,
-    openConcert: openSheet,
+    openConcert: openNight,
   });
 }
 function caughtUp() {
