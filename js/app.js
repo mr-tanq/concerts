@@ -3647,7 +3647,10 @@ function inkContext() {
       chapterName: async (id, title) => {
         const name = String(title || "").replace(/\s+/g, " ").trim().slice(0, 80);
         await inkWrite(() => saveChapterNameRemote(id, name));
-        inkStoryNames = Promise.resolve({ ...(await inkContext().storyNames()), [id]: name || undefined });
+        const names = { ...(await inkContext().storyNames()) };
+        if (name) names[id] = name; else delete names[id];
+        inkStoryNames = Promise.resolve(names);
+        inkTodayRefresh();   // the Story tab redraws with the new title
         return name;
       },
       nightPhoto: async (c, file, say) => {

@@ -1,7 +1,7 @@
 // story-ui.js — shared pieces of the Story pages: the Listening Landscape
 // (data, drawn as an engraved ridge) and the chapter cover (art, no data).
 
-import { storyWeeks, storyMonths, ridgeGeometry, weekOf } from "./story-model.js";
+import { storyWeeks, storyMonths, ridgeGeometry, weekOf, chaptersOf } from "./story-model.js";
 import { esc, plural, headerArt } from "./ui.js";
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -195,9 +195,26 @@ export function chapterCover(ch, { size = "card" } = {}) {
   const y0 = ch.start.slice(0, 4), y1 = String(Number(ch.end.slice(0, 4)) - (ch.end.endsWith("-01-01") ? 1 : 0));
   return `<div class="ink-cover ink-cover--${size}${ch.kind !== "listened" ? ` is-${ch.kind}` : ""}">
     <div class="ix-art ink-cover__art" aria-hidden="true">${headerArt(kind)}</div>
-    <span class="ink-cover__num" aria-hidden="true">${roman(ch.number)}</span>
+    <span class="ink-cover__num" data-num="${roman(ch.number)}" aria-hidden="true"></span>
     <span class="ink-cover__years">${y0 === y1 ? y0 : `${y0}–${y1}`}</span>
     <span class="ink-cover__title">${esc(ch.title)}</span>
     ${ch.subtitle ? `<span class="ink-cover__sub">${esc(ch.subtitle)}</span>` : ""}
   </div>`;
+}
+
+/** What every Story page reads: listening, the Archive, the chapters. */
+// Computed once per change of the data (the chapters take tens of
+// milliseconds on a full history), not once per page.
+let stateMemo = null;
+export function storyState(ctx) {
+  const listening = ctx.listening();
+  const ts = listening.state === "ready" ? listening.timeseries : null;
+  const today = ctx.today();
+  const archive = ctx.archive();
+  const key = [ts, archive, archive.length, today, JSON.stringify(ctx.names || {})];
+  if (stateMemo && stateMemo.key.every((v, i) => v === key[i])) return { ...stateMemo.value, listening };
+  const past = archive.filter((c) => c?.date && c.date <= today).sort((a, b) => a.date.localeCompare(b.date));
+  const chapters = chaptersOf({ ts, archive, seenOf: ctx.seenOf, today, names: ctx.names || {} });
+  stateMemo = { key, value: { ts, today, archive, past, chapters } };
+  return { listening, ...stateMemo.value };
 }

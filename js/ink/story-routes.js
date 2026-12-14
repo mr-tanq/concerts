@@ -7,8 +7,9 @@
 // Loaded on first use. Every number is read from the Archive or the
 // listening history; what cannot be read is said, never filled in.
 
-import { chaptersOf, linerNotes, timeMachine, weekOf, countryName } from "./story-model.js";
-import { landscapePoints, renderLandscape, chapterCover, LAND_LEGEND, roman } from "./story-ui.js";
+import { linerNotes, timeMachine, weekOf, countryName } from "./story-model.js";
+import { landscapePoints, renderLandscape, chapterCover, LAND_LEGEND, roman, storyState } from "./story-ui.js";
+export { storyState };
 import { artistKeys, seriesFor } from "./artist-identity.js";
 import { titleKey, trustedSetlists } from "./setlist-lived.js";
 import { upcomingFor } from "./unfinished.js";
@@ -19,17 +20,6 @@ import { esc, node, icon, sectionLabel, landscapeArt, pageBar, wireBar, wireDoor
 const DAY = 86_400_000;
 const addDays = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
 const yearsOf = (a, b) => (a === b ? a : `${a}–${b}`);
-
-/** What every Story page reads: listening, the Archive, the chapters. */
-export function storyState(ctx) {
-  const listening = ctx.listening();
-  const ts = listening.state === "ready" ? listening.timeseries : null;
-  const today = ctx.today();
-  const archive = ctx.archive();
-  const past = archive.filter((c) => c?.date && c.date <= today).sort((a, b) => a.date.localeCompare(b.date));
-  const chapters = chaptersOf({ ts, archive, seenOf: ctx.seenOf, today, names: ctx.names || {} });
-  return { listening, ts, today, archive, past, chapters };
-}
 
 function shell(doc, nav, label, inner, cls = "") {
   const page = node(doc, `<article class="ink-page ink-story-page ${cls}">${pageBar(label)}${inner}</article>`);

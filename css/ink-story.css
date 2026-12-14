@@ -53,6 +53,7 @@
 .ink-cover__art { position: absolute; inset: 0; z-index: -1; aspect-ratio: auto; --art-bg: var(--charcoal-1); --art-pos: right bottom; opacity: .85; }
 .ink-cover__art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--charcoal-1) 22%, transparent 75%); }
 .ink-cover.is-lived .ink-cover__art, .ink-cover.is-unknown .ink-cover__art { opacity: .45; }
+.ink-cover__num::before { content: attr(data-num); }   /* the numeral is decoration: the years and the title say which chapter it is */
 .ink-cover__num { position: absolute; top: var(--s-2); right: var(--s-4); font: 400 54px/1 var(--serif); color: var(--accent); opacity: .9; }
 .ink-cover__years { font: 500 11px/1.2 var(--sans); letter-spacing: .24em; color: var(--ink-faint); }
 .ink-cover__title { font: 400 var(--fs-heading)/1.12 var(--serif); color: var(--ink); max-width: 78%; text-wrap: balance; }

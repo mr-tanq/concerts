@@ -10,7 +10,7 @@ import { renderArtistPage } from "./artist-page.js";
 import { renderNightPage } from "./night-page.js";
 export { mountUnfinished } from "./unfinished-island.js";
 
-import { loadInkStyles, INK_V } from "./styles.js";
+import { loadInkStyles } from "./styles.js";
 import { node, pageBar, wireBar } from "./ui.js";
 
 // Story, the artifacts and Discover load on first use, so an Artist or a
@@ -37,7 +37,8 @@ function lazyPage(route, ctx, nav, doc) {
   wireBar(wait, nav);
   holder.append(wait);
   let view = null, gone = false;
-  Promise.all([import(`${path}?v=${INK_V}`), ctx.storyNames?.() ?? {}, loadInkStyles(doc, STORY_CSS)])
+  // Same address as the static imports between these modules (no ?v=), so each loads once.
+  Promise.all([import(path), ctx.storyNames?.() ?? {}, loadInkStyles(doc, STORY_CSS)])
     .then(([mod, names]) => {
       if (gone) return;
       view = mod[fn](route.id, { ...ctx, names: names || {} }, nav);
