@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-12-14T00:28:12.620Z",
+    "lastUpdated": "2026-12-14T00:36:34.866Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -6833,6 +6833,36 @@
           "requests": 1
         },
         "availability": "unsupported-venue"
+      }
+    },
+    {
+      "id": "planned-podiuminfo-501993",
+      "source": "podiuminfo",
+      "sourceId": "501993",
+      "artist": "She Wants Revenge",
+      "lineup": [
+        "She Wants Revenge"
+      ],
+      "supportingArtists": [],
+      "date": "2027-02-04",
+      "time": null,
+      "venue": "De Helling",
+      "city": "Utrecht",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/18652/100_She_Wants_Revenge_1.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/144792/cd/She-Wants-Revenge-extra-show/De-Helling/",
+      "sourceUrl": "https://www.podiuminfo.nl/concert/501993/She-Wants-Revenge/De-Helling/",
+      "manualSearch": {
+        "artist": "",
+        "place": "",
+        "checkedAt": "2026-12-13T20:54:00.461Z",
+        "addedAt": "2026-12-14T00:34:58.830Z"
+      },
+      "recommendationId": "rec-podiuminfo-501993",
+      "planning": {
+        "plannedAt": "2026-12-14T00:36:34.865Z",
+        "originalScore": 0
       }
     }
   ]
