@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-12-14T00:39:59.782Z",
+    "lastUpdated": "2026-12-14T00:40:51.743Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -133,6 +133,128 @@
       "planning": {
         "plannedAt": "2026-07-27T15:11:30.231Z",
         "originalScore": 85
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-02-18",
+        "timeZone": "Europe/Brussels",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [],
+        "main": {
+          "name": "MONO",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://botanique.be/nl/artiest/mono",
+            "kind": "official",
+            "label": "botanique.be",
+            "checkedAt": "2026-12-14T00:40:21.444Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-14T00:40:21.444Z",
+        "lastAttemptAt": "2026-12-14T00:40:21.444Z",
+        "checks": {
+          "initial": "2026-12-14T00:40:21.444Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-14T00:40:21.444Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://botanique.be/en/concerts",
+              "status": "fetched"
+            },
+            {
+              "url": "https://botanique.be/en/concerts?year=2026&page=1",
+              "status": "fetched"
+            },
+            {
+              "url": "https://botanique.be/en/concerts?year=2026&page=2",
+              "status": "fetched"
+            },
+            {
+              "url": "https://botanique.be/en/concerts?year=2026&page=3",
+              "status": "fetched"
+            },
+            {
+              "url": "https://botanique.be/en/concerts?year=2026&page=4",
+              "status": "fetched"
+            },
+            {
+              "url": "https://botanique.be/en/concerts?year=2026&page=5",
+              "status": "fetched"
+            },
+            {
+              "url": "https://botanique.be/en/concerts?year=2026&page=6",
+              "status": "fetched"
+            },
+            {
+              "url": "https://botanique.be/en/concerts?year=2026&page=7",
+              "status": "fetched"
+            },
+            {
+              "url": "https://botanique.be/sitemap.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://botanique.be/sitemap.xml?page=1",
+              "status": "fetched"
+            },
+            {
+              "url": "https://botanique.be/sitemap.xml?page=2",
+              "status": "fetched"
+            },
+            {
+              "url": "https://botanique.be/sitemap.xml?page=3",
+              "status": "fetched"
+            },
+            {
+              "url": "https://botanique.be/sitemap.xml?page=4",
+              "status": "fetched"
+            },
+            {
+              "url": "https://botanique.be/sitemap.xml?page=5",
+              "status": "fetched"
+            },
+            {
+              "url": "https://botanique.be/fr/artiste/mono",
+              "status": "fetched"
+            },
+            {
+              "url": "https://botanique.be/fr/artiste/mono",
+              "status": "identity-unverified"
+            },
+            {
+              "url": "https://botanique.be/nl/artiest/mono",
+              "status": "fetched"
+            },
+            {
+              "url": "https://botanique.be/nl/artiest/mono",
+              "status": "verified-no-times"
+            }
+          ],
+          "configured": [
+            "botanique.be"
+          ],
+          "requests": 16
+        },
+        "availability": "not-published"
       }
     },
     {
@@ -1183,11 +1305,26 @@
         "timeZone": "Europe/Amsterdam",
         "doors": {
           "name": "DOORS",
-          "time": null
+          "time": "17:30",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.tivolivredenburg.nl/agenda/76210792/enslaved-solstafir-gaahls-wyrd-20-02-2027",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-14T00:40:21.444Z",
+          "evidence": "Deuren open 17:30",
+          "at": "2027-02-20T16:30:00.000Z"
         },
         "start": {
           "name": "PROGRAMME START",
-          "time": null
+          "time": "18:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.tivolivredenburg.nl/agenda/76210792/enslaved-solstafir-gaahls-wyrd-20-02-2027",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-14T00:40:21.444Z",
+          "evidence": "Aanvang 18:00",
+          "at": "2027-02-20T17:00:00.000Z",
+          "unassigned": true
         },
         "support": [
           {
@@ -1205,17 +1342,33 @@
         },
         "end": {
           "name": "END",
-          "time": null
+          "time": "22:29",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.tivolivredenburg.nl/agenda/76210792/enslaved-solstafir-gaahls-wyrd-20-02-2027",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-14T00:40:21.444Z",
+          "evidence": "endDate: 2027-02-20T22:29",
+          "at": "2027-02-20T21:29:00.000Z"
         },
-        "sources": [],
-        "lastCheckedAt": null,
-        "lastAttemptAt": "2026-10-19T17:56:03.830Z",
-        "checks": {},
-        "lastError": "No matching source could be checked",
+        "sources": [
+          {
+            "url": "https://www.tivolivredenburg.nl/agenda/76210792/enslaved-solstafir-gaahls-wyrd-20-02-2027",
+            "kind": "official",
+            "label": "tivolivredenburg.nl",
+            "checkedAt": "2026-12-14T00:40:21.444Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-14T00:40:21.444Z",
+        "lastAttemptAt": "2026-12-14T00:40:21.444Z",
+        "checks": {
+          "initial": "2026-12-14T00:40:21.444Z"
+        },
+        "lastError": null,
         "noSupport": null,
         "refreshRequestedAt": "2026-10-19T17:55:22.704Z",
-        "lastOfficialCheckedAt": null,
-        "checkStatus": "failed",
+        "lastOfficialCheckedAt": "2026-12-14T00:40:21.444Z",
+        "checkStatus": "official",
         "discovery": {
           "version": 2,
           "attempts": [
@@ -1265,36 +1418,24 @@
               "status": "fetched"
             },
             {
-              "url": "https://www.tivolivredenburg.nl/event-sitemap.xml",
+              "url": "https://www.tivolivredenburg.nl/seo-feed/sf-production-sitemap-xml",
               "status": "fetched"
             },
             {
-              "url": "https://www.tivolivredenburg.nl/event_category-sitemap.xml",
+              "url": "https://www.tivolivredenburg.nl/agenda/76210792/enslaved-solstafir-gaahls-wyrd-20-02-2027",
               "status": "fetched"
             },
             {
-              "url": "https://www.tivolivredenburg.nl/page-sitemap.xml",
-              "status": "fetched"
-            },
-            {
-              "url": "https://www.tivolivredenburg.nl/sf_venue_room-sitemap.xml",
-              "status": "fetched"
-            },
-            {
-              "url": "https://www.tivolivredenburg.nl/sf_genre-sitemap.xml",
-              "status": "fetched"
-            },
-            {
-              "url": "https://www.tivolivredenburg.nl/page-categories-sitemap.xml",
-              "status": "fetched"
+              "url": "https://www.tivolivredenburg.nl/agenda/76210792/enslaved-solstafir-gaahls-wyrd-20-02-2027",
+              "status": "verified"
             }
           ],
           "configured": [
             "tivolivredenburg.nl"
           ],
-          "requests": 17
+          "requests": 13
         },
-        "availability": "official-unverified"
+        "availability": "published"
       }
     },
     {
@@ -1639,6 +1780,83 @@
       "planning": {
         "plannedAt": "2026-10-01T15:11:37.851Z",
         "originalScore": 45
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-02-21",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [
+          {
+            "name": "Smokemaster",
+            "time": null
+          }
+        ],
+        "main": {
+          "name": "Colour Haze",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/496788/Colour-Haze-Smokemaster/Baroeg/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-14T00:40:21.444Z"
+          },
+          {
+            "url": "https://baroeg.nl/productie/riffsniffer-presents-colour-haze-smokemaster/",
+            "kind": "official",
+            "label": "baroeg.nl",
+            "checkedAt": "2026-12-14T00:40:21.444Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-14T00:40:21.444Z",
+        "lastAttemptAt": "2026-12-14T00:40:21.444Z",
+        "checks": {
+          "initial": "2026-12-14T00:40:21.444Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-14T00:40:21.444Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/496788/Colour-Haze-Smokemaster/Baroeg/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://baroeg.nl/agenda/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://baroeg.nl/productie/riffsniffer-presents-colour-haze-smokemaster/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://baroeg.nl/productie/riffsniffer-presents-colour-haze-smokemaster/",
+              "status": "verified-no-times"
+            }
+          ],
+          "configured": [
+            "baroeg.nl"
+          ],
+          "requests": 3
+        },
+        "availability": "not-published"
       }
     },
     {
@@ -1666,6 +1884,90 @@
       "planning": {
         "plannedAt": "2026-10-01T17:11:21.364Z",
         "originalScore": 52
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-02-19",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [
+          {
+            "name": "Enslaved",
+            "time": null
+          }
+        ],
+        "main": {
+          "name": "Sólstafir",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": "00:30",
+          "dayOffset": 1,
+          "status": "confirmed",
+          "sourceUrl": "https://www.doornroosje.nl/event/enslaved-solstafir/",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-14T00:40:21.444Z",
+          "evidence": "endDate: 2027-02-19T23:30:00+00:00",
+          "at": "2027-02-19T23:30:00.000Z"
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/495742/Enslaved-Solstafir/Doornroosje/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-14T00:40:21.444Z"
+          },
+          {
+            "url": "https://www.doornroosje.nl/event/enslaved-solstafir/",
+            "kind": "official",
+            "label": "doornroosje.nl",
+            "checkedAt": "2026-12-14T00:40:21.444Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-14T00:40:21.444Z",
+        "lastAttemptAt": "2026-12-14T00:40:21.444Z",
+        "checks": {
+          "initial": "2026-12-14T00:40:21.444Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-14T00:40:21.444Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/495742/Enslaved-Solstafir/Doornroosje/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://doornroosje.nl/programma/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.doornroosje.nl/event/enslaved-solstafir/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.doornroosje.nl/event/enslaved-solstafir/",
+              "status": "verified"
+            }
+          ],
+          "configured": [
+            "doornroosje.nl"
+          ],
+          "requests": 3
+        },
+        "availability": "published"
       }
     },
     {
@@ -4756,6 +5058,105 @@
       "planning": {
         "plannedAt": "2026-11-24T17:08:33.729Z",
         "originalScore": 34
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-02-20",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": "19:30",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://patronaat.nl/event/born-from-pain-inherited-20-02-27/",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-14T00:40:21.444Z",
+          "evidence": "Deuren: 19:30",
+          "at": "2027-02-20T18:30:00.000Z"
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": "20:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://patronaat.nl/event/born-from-pain-inherited-20-02-27/",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-14T00:40:21.444Z",
+          "evidence": "Start: 20:00",
+          "at": "2027-02-20T19:00:00.000Z"
+        },
+        "support": [
+          {
+            "name": "Inherited",
+            "time": "20:00",
+            "dayOffset": 0,
+            "status": "confirmed",
+            "sourceUrl": "https://patronaat.nl/event/born-from-pain-inherited-20-02-27/",
+            "sourceKind": "official",
+            "checkedAt": "2026-12-14T00:40:21.444Z",
+            "evidence": "Start: 20:00",
+            "at": "2027-02-20T19:00:00.000Z",
+            "derivedFrom": "programme-start"
+          }
+        ],
+        "main": {
+          "name": "Born From Pain",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/504007/Born-From-Pain/Patronaat/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-14T00:40:21.444Z"
+          },
+          {
+            "url": "https://patronaat.nl/event/born-from-pain-inherited-20-02-27/",
+            "kind": "official",
+            "label": "patronaat.nl",
+            "checkedAt": "2026-12-14T00:40:21.444Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-14T00:40:21.444Z",
+        "lastAttemptAt": "2026-12-14T00:40:21.444Z",
+        "checks": {
+          "initial": "2026-12-14T00:40:21.444Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-14T00:40:21.444Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/504007/Born-From-Pain/Patronaat/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://patronaat.nl/programma/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://patronaat.nl/event/born-from-pain-inherited-20-02-27/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://patronaat.nl/event/born-from-pain-inherited-20-02-27/",
+              "status": "verified"
+            }
+          ],
+          "configured": [
+            "patronaat.nl"
+          ],
+          "requests": 3
+        },
+        "availability": "published"
       }
     },
     {
