@@ -156,7 +156,12 @@ test("LDE.6: Self through the vault provider on a real database (synthetic histo
     assert.ok(first.capabilities.has("weeklyArtistSeries"));
     const ts = first.timeseries;
     assert.deepEqual(ts.meta.weekStarts, snap.timeseries.meta.weekStarts, "Sunday 12:00 UTC weeks, every covered Sunday");
-    assert.deepEqual(ts.artists, snap.timeseries.artists, "per artist, per week, exactly the scrobbles");
+    // The vault adds the sources of each artist's first week (firstSources);
+    // the weeks themselves must be exactly the scrobbles.
+    const withoutFirst = (artists) => Object.fromEntries(Object.entries(artists).map(([k, { firstSources, ...a }]) => [k, a]));
+    assert.deepEqual(withoutFirst(ts.artists), snap.timeseries.artists, "per artist, per week, exactly the scrobbles");
+    assert.ok(Object.values(ts.artists).every((a) => Array.isArray(a.firstSources) && a.firstSources.length > 0 && a.firstSources.every((s) => s === "lastfm_export")),
+      "every artist's first week names its source");
     assert.equal(ts.meta.lastUpdated, first.quality.provenance.computedAt);
     // The run froze the declared period of its build: from the first to the last scrobble, complete.
     const page = a.call("lde_weekly_artist_series", 0, 1);

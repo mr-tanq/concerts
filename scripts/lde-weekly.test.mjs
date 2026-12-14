@@ -146,12 +146,22 @@ test("legacy weeks: Sunday 12:00 UTC to Sunday 12:00 UTC, keyed by the Sunday, w
   }
 });
 
+const withoutFirstSources = (artists) => Object.fromEntries(Object.entries(artists).map(([k, { firstSources, ...rest }]) => [k, rest]));
+
 test("the adapter rebuilds the snapshot's shape exactly: same weeks, same per-artist counts, spellings merged", () => {
   const listens = syntheticListens();
   const oracle = oracleTimeseries(listens);
   const { timeseries, info } = weeklyToTimeseries(pagesFrom(listens), { computedAt: "2026-12-08T10:00:00.000Z" });
   assert.deepEqual(timeseries.meta.weekStarts, oracle.meta.weekStarts);
-  assert.deepEqual(timeseries.artists, oracle.artists);
+  assert.deepEqual(withoutFirstSources(timeseries.artists), oracle.artists);
+  // The only addition to the snapshot's shape: the source(s) of each
+  // artist's first week with plays (for "First recorded week" details).
+  for (const [key, a] of Object.entries(timeseries.artists)) {
+    const first = Object.keys(a.weeks).filter((w) => a.weeks[w] > 0).sort()[0];
+    const mask = listens.filter((l) => normalizeArtistKey(l.name) === key && legacyWeekOf(new Date(l.t).toISOString()) === first)
+      .reduce((m, l) => m | l.src, 0);
+    assert.deepEqual(a.firstSources, SOURCES.filter((_, i) => mask & (1 << i)), key);
+  }
   assert.equal(timeseries.meta.source, "lde");
   assert.equal(timeseries.meta.artistsComplete, true);
   assert.equal(info.artists, NAMES.length + 1, "one vault entity per spelling");
@@ -161,8 +171,8 @@ test("the adapter rebuilds the snapshot's shape exactly: same weeks, same per-ar
   assert.equal(timeseries.artists[normalizeArtistKey(NAMES[0])].weeks["2020-06-07"] >= 2, true);
   assert.equal(timeseries.artists[normalizeArtistKey(NAMES[1])].weeks["2020-12-27"] >= 1, true);
   // Page size does not change the result.
-  assert.deepEqual(weeklyToTimeseries(pagesFrom(listens, { limit: 1 })).timeseries.artists, oracle.artists);
-  assert.deepEqual(weeklyToTimeseries(pagesFrom(listens, { limit: 50 })).timeseries.artists, oracle.artists);
+  assert.deepEqual(withoutFirstSources(weeklyToTimeseries(pagesFrom(listens, { limit: 1 })).timeseries.artists), oracle.artists);
+  assert.deepEqual(withoutFirstSources(weeklyToTimeseries(pagesFrom(listens, { limit: 50 })).timeseries.artists), oracle.artists);
 });
 
 test("the Listening Timeline, editorial moments and Insights read the vault series exactly as the snapshot-shaped oracle", () => {

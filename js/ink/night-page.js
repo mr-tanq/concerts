@@ -1,0 +1,404 @@
+// night-page.js — a Night, #/night/<id> (Master Spec §4.3, §4.4).
+//
+// One page, three moments:
+//   before / today   Concert Day: Tonight, running order (announced times
+//                    only), support, warm-up, your history, tickets and
+//                    practical details, "Close your phone. Remember the night."
+//   the morning after  "I was there", an optional rating, one line, an
+//                    optional photo; the setlist fills in by itself
+//   after            the night in the Archive: your rating, line and photo,
+//                    the Setlist You Lived, the Echo, who you saw
+// Every write goes through the app's existing repository writer (mutate),
+// like today's notes. Rare actions stay in the classic sheet, one tap away.
+
+import { scheduleRows, scheduleCountdown, artistLabel } from "../concert-schedule.js";
+import { attachScheduleRefresh } from "../schedule-refresh.js";
+import { artistKeys, seriesFor } from "./artist-identity.js";
+import { echoFor, echoSentence, renderEcho, ECHO_LABEL, ECHO_LEGEND } from "./echo.js";
+import { livedMarks, trustedSetlists } from "./setlist-lived.js";
+import { esc, node, icon, sectionLabel, landscapeArt, pageBar, wireBar, longDate, dayMonthYear, plural, shortDate, listeningNote } from "./ui.js";
+
+const DAY = 86400000;
+const daysBetween = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / DAY);
+export const MORNING_AFTER_DAYS = 7;
+
+/** before | today | morning | after, from where the night is kept and today's date. */
+export function nightMoment(found, today) {
+  if (!found) return null;
+  const c = found.c, end = c.endDate || c.date;
+  if (found.kind === "archive") return "after";
+  if (end < today) return "morning";
+  if (c.date <= today && today <= end) return "today";
+  return "before";
+}
+
+const RUN_ICON = { doors: "doors", support: "mic", main: "stage", break: "clock", end: "clock" };
+
+function runningOrder(c) {
+  const { rows, explanation, checked, sources, advertisedStart, timeZone } = scheduleRows(c);
+  const label = (r) => r.kind === "doors" ? "Doors" : r.kind === "end" ? "End" : r.kind === "break" ? "Break" : artistLabel(r.label);
+  const role = (r) => r.kind === "support" ? "Support" : r.kind === "main" ? (r.role.includes("SET") ? r.role.replace("MAIN ACT · ", "").toLowerCase().replace(/^set/, "Set") : "Headliner") : "";
+  const time = (r) => !r.time ? `<dd class="is-unknown">time not announced</dd>`
+    : `<dd>${esc(r.time)}${r.endTime ? `–${esc(r.endTime)}` : ""}${r.dayOffset || r.endDayOffset ? ` <small>+1 day</small>` : ""}${r.expected ? ` <small>expected</small>` : ""}</dd>`;
+  return `<dl class="ix-run ink-run">${rows.map((r) => `<div class="ix-run__row${r.kind === "main" ? " ix-run__row--head" : ""}" data-kind="${r.kind}">${icon(RUN_ICON[r.kind] || "clock")}<dt>${esc(label(r))}${role(r) ? ` <small>${esc(role(r))}</small>` : ""}</dt>${time(r)}</div>`).join("")}</dl>
+    ${advertisedStart ? `<p class="ink-legend">Published show start: ${esc(advertisedStart)}. Separate act times have not been confirmed.</p>` : ""}
+    <details class="ink-details"><summary>${esc(checked)}</summary>
+      <p>${esc(explanation)} All times are local to the venue (${esc(timeZone)}).</p>
+      ${sources.length ? `<ul class="ink-plain-list">${sources.map((x) => { let host = ""; try { host = new URL(x.url).hostname; } catch { /* ignore */ } return `<li><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.label || host)}</a>${x.kind === "official" ? " · official" : " · secondary"}</li>`; }).join("")}</ul>` : ""}
+    </details>`;
+}
+
+export function renderNightPage(id, ctx, nav) {
+  const doc = document;
+  const found = ctx.findNight(id);
+  if (!found) return notFound(doc, nav);
+  let c = found.c;
+  const today = ctx.today();
+  const moment = nightMoment(found, today);
+  const title = c.isFestival && c.festivalName ? c.festivalName : ctx.displayArtist(c);
+  const days = daysBetween(today, c.date);
+  const kicker = moment === "today" ? "Tonight" : moment === "before" ? (days === 1 ? "Tomorrow" : `In ${days} days`)
+    : moment === "morning" ? "The morning after" : daysBetween(c.date, today) <= MORNING_AFTER_DAYS ? "The morning after" : "Your night";
+  const disposers = [];
+
+  const page = node(doc, `<article class="ink-page ink-night ink-night--${moment}" aria-labelledby="ink-night-title">
+    ${pageBar("Night")}
+    <header class="ix-plate ix-plate--tall ink-night__plate">
+      ${landscapeArt(true)}
+      <span class="ix-kicker">${esc(kicker)}</span>
+      <h1 class="ix-title ink-night__title" id="ink-night-title" tabindex="-1" data-ink-focus>${esc(title)}</h1>
+      <p class="ix-subtitle">${esc([c.venue, c.city].filter(Boolean).join(", "))}</p>
+      <p class="ix-meta ink-night__date">${esc(longDate(c.date))}${c.isFestival && c.endDate && c.endDate !== c.date ? ` → ${esc(longDate(c.endDate))}` : ""}</p>
+      <p class="ix-meta ink-night__live" role="timer" aria-live="off" hidden></p>
+    </header>
+    <div class="ink-night__body"></div>
+  </article>`);
+  wireBar(page, nav);
+  const body = page.querySelector(".ink-night__body");
+  const listening = ctx.listening();
+  const ts = listening.state === "ready" ? listening.timeseries : null;
+
+  const playsOf = (name) => {
+    if (!ts) return null;
+    const s = seriesFor(ts, name);
+    return s ? Object.entries(s.weeks).filter(([w]) => w < c.date).reduce((a, [, n]) => a + (Number(n) || 0), 0) : 0;
+  };
+  const seenBefore = (name) => ctx.archive().some((x) => x.date < c.date && (ctx.seenOf(x) || []).some((n) => artistKeys(n).some((k) => artistKeys(name).includes(k))));
+
+  if (moment === "before" || moment === "today") {
+    const planned = c;
+    // ---- running order (announced times only; refresh as today's sheet does)
+    const run = node(doc, `<section class="ink-section" aria-labelledby="ink-run-h">${sectionLabel("Running order", "ink-run-h")}<div class="ink-run-host"></div>
+      <div class="ink-row"><button type="button" class="ix-btn ix-btn--quiet" data-refresh-schedule>Refresh times</button></div>
+      <p class="ink-legend" data-refresh-status role="status" aria-live="polite"></p></section>`);
+    const drawRun = () => { run.querySelector(".ink-run-host").innerHTML = runningOrder({ ...planned, artist: ctx.displayArtist(planned) }); };
+    drawRun();
+    disposers.push(attachScheduleRefresh(run, planned, (fresh) => { Object.assign(planned, fresh); drawRun(); }));
+    ctx.refreshSchedule(planned).then(() => { if (run.isConnected) drawRun(); }).catch(() => {});
+    body.append(run);
+
+    // A live line on the day itself, every 30 s while the page is visible.
+    if (moment === "today") {
+      const live = page.querySelector(".ink-night__live");
+      const tick = () => {
+        if (!live.isConnected || doc.hidden) return;
+        const text = scheduleCountdown(planned);
+        live.textContent = text ? text.toLowerCase().replace(/^\w/, (m) => m.toUpperCase()) : "";
+        live.hidden = !text;
+      };
+      tick();
+      const timer = setInterval(tick, 30_000);
+      const vis = () => tick();
+      doc.addEventListener("visibilitychange", vis);
+      disposers.push(() => { clearInterval(timer); doc.removeEventListener("visibilitychange", vis); });
+    }
+
+    // ---- support: first time only if not in the Archive; "worth arriving early" only with real plays
+    const support = (planned.supportingArtists || []).filter(Boolean);
+    if (support.length) {
+      const s = node(doc, `<section class="ink-section" aria-labelledby="ink-sup-h">${sectionLabel("Support", "ink-sup-h")}<ul class="ink-people"></ul></section>`);
+      const ul = s.querySelector(".ink-people");
+      for (const name of support) {
+        const plays = playsOf(name);
+        const notes = [];
+        if (!seenBefore(name)) notes.push("First time seeing them");
+        if (plays > 0) notes.push(`Worth arriving early · you've played them ${plural(plays, "time")}`);
+        ul.append(node(doc, `<li><a class="ink-person" href="#/artist/${encodeURIComponent(artistKeys(name)[0])}" data-artist="${esc(artistKeys(name)[0])}"><span class="ink-person__name">${esc(artistLabel(name))}</span>${notes.length ? `<span class="ink-person__why">${esc(notes.join(" · "))}</span>` : ""}${icon("chevron")}</a></li>`));
+      }
+      body.append(s);
+    }
+
+    // ---- warm-up: the existing likely setlist and one-tap playlist
+    const warm = node(doc, `<section class="ink-section" aria-labelledby="ink-warm-h">${sectionLabel("Warm-up", "ink-warm-h")}<div class="ink-legacy"></div></section>`);
+    ctx.mount.warmup(warm.querySelector(".ink-legacy"), planned);
+    body.append(warm);
+
+    // ---- your history with the headliner
+    body.append(historyBlock(doc, ctx, planned, playsOf, listening));
+
+    // ---- tickets and practical details (the existing modules)
+    const tix = node(doc, `<section class="ink-section" aria-labelledby="ink-tix-h">${sectionLabel("Tickets and practical", "ink-tix-h")}<div class="ink-legacy ink-practical"></div><div class="ink-legacy ink-swap"></div></section>`);
+    ctx.mount.practical(tix.querySelector(".ink-practical"), planned, tix.querySelector(".ink-swap"));
+    body.append(tix);
+
+    if (moment === "today") body.append(node(doc, `<blockquote class="ix-quote ink-night__close">Close your phone.<span class="ix-quote__next">Remember the night.</span></blockquote>`));
+  }
+
+  if (moment === "morning") {
+    const s = node(doc, `<section class="ink-section ink-morning" aria-labelledby="ink-was-h">${sectionLabel("Were you there?", "ink-was-h")}
+      <div class="ink-row"><button type="button" class="ix-btn ix-btn--solid" data-went>I was there</button><button type="button" class="ix-btn" data-missed>I didn't go</button></div>
+      <p class="ink-legend" role="status" aria-live="polite"></p></section>`);
+    const status = s.querySelector("[role=status]");
+    const buttons = [...s.querySelectorAll("button")];
+    const answer = async (went) => {
+      if (!ctx.write.canWrite()) { status.textContent = "Connect GitHub in Settings to save your nights."; ctx.write.connect(); return; }
+      buttons.forEach((b) => { b.disabled = true; });
+      status.textContent = went ? "Adding the night to your Archive…" : "Removing it from your list…";
+      try {
+        if (went) {
+          const rec = await ctx.write.attended(c);
+          nav.replace({ kind: "night", id: rec?.id || c.id });
+        } else {
+          await ctx.write.notAttended(c);
+          status.textContent = "Removed from your list. Nothing else changed.";
+        }
+      } catch (err) {
+        status.textContent = `${err.message}. Still in your list, nothing lost.`;
+        buttons.forEach((b) => { b.disabled = false; });
+      }
+    };
+    s.querySelector("[data-went]").addEventListener("click", () => answer(true));
+    s.querySelector("[data-missed]").addEventListener("click", () => answer(false));
+    body.append(s);
+    // In place of the mock-up's seismograph: what the night was meant to be.
+    const run = node(doc, `<section class="ink-section">${sectionLabel("The running order")}<div></div></section>`);
+    run.querySelector("div").innerHTML = runningOrder({ ...c, artist: ctx.displayArtist(c) });
+    body.append(run);
+  }
+
+  if (moment === "after") {
+    body.append(yourNight(doc, ctx, () => c, (next) => { c = next; }, today));
+    body.append(...setlistSections(doc, ctx, c, today));
+    const echo = echoSection(doc, ctx, c, ts, listening, today);
+    if (echo) body.append(echo);
+    body.append(whoYouSaw(doc, ctx, c));
+    const more = node(doc, `<section class="ink-section ink-more"><button type="button" class="ix-btn ix-btn--quiet">More for this night ${icon("chevron")}</button>
+      <p class="ink-legend">Who you saw, the photo of the listing, removing the night: in the classic sheet.</p></section>`);
+    more.querySelector("button").addEventListener("click", () => ctx.openClassic(c));
+    body.append(more);
+  } else if (moment !== "morning") {
+    const more = node(doc, `<section class="ink-section ink-more"><button type="button" class="ix-btn ix-btn--quiet">All options ${icon("chevron")}</button>
+      <p class="ink-legend">Sharing, a change of plan: in the classic sheet.</p></section>`);
+    more.querySelector("button").addEventListener("click", () => ctx.openClassic(c));
+    body.append(more);
+  }
+
+  page.addEventListener("click", (e) => {
+    const a = e.target.closest?.("a[data-night], a[data-artist]");
+    if (!a) return;
+    e.preventDefault();
+    if (a.dataset.night) nav.open({ kind: "night", id: a.dataset.night });
+    else nav.open({ kind: "artist", id: a.dataset.artist });
+  });
+
+  return { node: page, title, dispose() { for (const d of disposers) { try { d?.(); } catch { /* ignore */ } } } };
+}
+
+function notFound(doc, nav) {
+  const page = node(doc, `<article class="ink-page" aria-labelledby="ink-nf">${pageBar("Night")}
+    <div class="ink-section"><h1 class="ix-title" id="ink-nf" tabindex="-1" data-ink-focus>Night not found</h1>
+    <p class="ix-faint">This night is not in your lists or your Archive.</p></div></article>`);
+  wireBar(page, nav);
+  return { node: page, title: "Night" };
+}
+
+function historyBlock(doc, ctx, c, playsOf, listening) {
+  const head = c.isFestival ? null : c.artist;
+  const s = node(doc, `<section class="ink-section" aria-labelledby="ink-hist-h">${sectionLabel("Your history", "ink-hist-h")}</section>`);
+  if (!head) { s.append(node(doc, `<p class="ix-faint">A festival: every act on the bill has its own page.</p>`)); return s; }
+  const key = artistKeys(head)[0];
+  const before = ctx.archive().filter((x) => x.date < c.date && (ctx.seenOf(x) || []).some((n) => artistKeys(n).includes(key)));
+  const plays = playsOf(head);
+  const lines = [];
+  lines.push(before.length ? `You've seen ${esc(ctx.displayArtist(c))} ${plural(before.length, "time")}, first on ${esc(dayMonthYear(before[0].date))}.` : `The first time you'll see ${esc(ctx.displayArtist(c))} live.`);
+  if (plays != null) lines.push(plays ? `${plural(plays, "play")} recorded before this night.` : "No plays recorded before this night.");
+  s.append(node(doc, `<div><p class="ix-lede">${lines.join(" ")}</p>${plays == null ? `<p class="ix-faint ink-note">${esc(listeningNote(listening.state))}</p>` : ""}
+    <a class="ink-door" href="#/artist/${encodeURIComponent(key)}" data-artist="${esc(key)}">Artist Journey ${icon("arrow")}</a></div>`));
+  return s;
+}
+
+// ---- after: your rating, line and photo
+function yourNight(doc, ctx, get, set, today) {
+  const c = get();
+  const recent = daysBetween(c.date, today) <= MORNING_AFTER_DAYS;
+  const s = node(doc, `<section class="ink-section ink-yours" aria-labelledby="ink-yours-h">${sectionLabel(recent ? "The morning after" : "Your night", "ink-yours-h")}
+    <div class="ink-yours__rate"><span class="ix-label ix-label--bare" id="ink-rate-l">Rating <i>(optional)</i></span>
+      <div class="ix-rating" role="group" aria-labelledby="ink-rate-l">${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="ix-icon-btn" data-rate="${n}" aria-label="${n} of 5" aria-pressed="${(c.rating || 0) >= n}">${icon("star")}</button>`).join("")}</div></div>
+    <form class="ink-yours__note"><label class="ix-label ix-label--bare" for="ink-note-in">One line</label>
+      <div class="ink-input-row"><input id="ink-note-in" type="text" maxlength="280" autocomplete="off" placeholder="What stays with you">
+      <button type="submit" class="ix-btn ix-btn--accent">Save</button></div></form>
+    <div class="ink-yours__photo"><span class="ix-label ix-label--bare">Photo <i>(optional)</i></span>
+      <figure class="ink-photo" hidden><img alt="Your photo of the night" decoding="async"></figure>
+      <label class="ix-btn ink-photo__pick">${icon("plus")} <span>Add a photo</span><input type="file" accept="image/*" hidden></label></div>
+    <p class="ink-legend" role="status" aria-live="polite"></p>
+    ${recent ? `<p class="ink-legend">The setlist fills in by itself once it is published.</p>` : ""}
+  </section>`);
+  const status = s.querySelector("[role=status]");
+  const input = s.querySelector("#ink-note-in");
+  input.value = c.notes || "";
+  const fig = s.querySelector(".ink-photo"), img = fig.querySelector("img");
+  const showPhoto = (src) => { if (!src) return; img.src = src; fig.hidden = false; s.querySelector(".ink-photo__pick span").textContent = "Replace the photo"; };
+  showPhoto(c.nightPhoto);
+  const guard = () => { if (ctx.write.canWrite()) return true; status.textContent = "Connect GitHub in Settings to save this."; ctx.write.connect(); return false; };
+  const say = (t) => { status.textContent = t; };
+
+  s.querySelector(".ix-rating").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-rate]");
+    if (!b || !guard()) return;
+    const n = Number(b.dataset.rate);
+    const next = get().rating === n ? null : n;   // tapping the current rating clears it
+    const paint = (v) => s.querySelectorAll("[data-rate]").forEach((x) => x.setAttribute("aria-pressed", String((v || 0) >= Number(x.dataset.rate))));
+    paint(next);
+    say("Saving…");
+    try { set({ ...get(), ...(await ctx.write.rating(get(), next)) }); say(next ? `Rated ${next} of 5.` : "Rating cleared."); }
+    catch (err) { paint(get().rating); say(`${err.message}. Nothing changed.`); }
+  });
+  s.querySelector("form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!guard()) return;
+    const text = input.value.trim();
+    say("Saving…");
+    try { set({ ...get(), ...(await ctx.write.note(get(), text)) }); say(text ? "Saved." : "Line removed."); }
+    catch (err) { say(`${err.message}. Your line is still here; try again.`); }
+  });
+  s.querySelector("input[type=file]").addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !guard()) return;
+    say("Preparing the photo…");
+    try {
+      const { row, preview } = await ctx.write.nightPhoto(get(), file, say);
+      set({ ...get(), ...row });
+      showPhoto(preview);
+      say("Photo saved. It can take a minute before it shows on other devices.");
+    } catch (err) { say(`${err.message}. Nothing changed.`); }
+  });
+  return s;
+}
+
+// ---- after: the Setlist You Lived
+function setlistSections(doc, ctx, c, today) {
+  const seen = ctx.seenOf(c) || [];
+  const results = trustedSetlists(ctx.setlist(c.id), c, seen, (n) => artistKeys(n)[0]);
+  if (!results.length) {
+    if (daysBetween(c.date, today) > MORNING_AFTER_DAYS) return [];
+    return [node(doc, `<section class="ink-section">${sectionLabel("The Setlist You Lived")}<p class="ix-faint">No setlist yet. It fills in by itself once it is published.</p></section>`)];
+  }
+  return results.map((r) => {
+    const songs = r.sets.flatMap((set) => set.songs || []).filter(Boolean);
+    const reference = r.matchType === "similar-show" || r.matchType === "tour-reference";
+    const s = node(doc, `<section class="ink-section ink-lived" aria-label="The Setlist You Lived${results.length > 1 ? `: ${esc(r.artist)}` : ""}">
+      ${sectionLabel(reference ? "Likely setlist" : "The Setlist You Lived")}
+      ${results.length > 1 || reference ? `<p class="ix-meta">${esc(r.artist)}${reference ? " · a reference from another show, not your night's confirmed setlist" : ""}</p>` : ""}
+      <div class="ix-strip ink-lived__strip" hidden><span><span class="ix-strip__title">Your history</span><span class="ix-strip__detail"></span></span></div>
+      <ol class="ink-setlist"></ol>
+      <p class="ink-legend ink-lived__legend"></p>
+      <div class="ink-row ink-lived__actions"></div>
+    </section>`);
+    const draw = (reading) => {
+      const marks = reference ? livedMarks(songs, null) : livedMarks(songs, reading);
+      const ol = s.querySelector(".ink-setlist");
+      ol.replaceChildren();
+      let i = 0;
+      for (const set of r.sets) {
+        if (r.sets.length > 1 || /encore/i.test(set.name)) ol.append(node(doc, `<li class="ink-setlist__set" aria-hidden="true">${esc(set.name)}</li>`));
+        for (const song of set.songs || []) {
+          const m = marks.rows[i++] || {};
+          const mark = m.mark === "before" ? `<span class="ink-mark ink-mark--before" title="You'd played it before">●<span class="ink-sr">You'd played it before</span></span>`
+            : m.mark === "none-before" ? `<span class="ink-mark ink-mark--none" title="No earlier plays recorded">○<span class="ink-sr">No earlier plays recorded</span></span>` : `<span class="ink-mark" aria-hidden="true"></span>`;
+          const li = node(doc, `<li class="ink-setlist__song">${mark}<span class="ink-setlist__name">${esc(song)}</span>${m.moreSince ? `<span class="ink-mark ink-mark--more" title="Played more since">↑<span class="ink-sr">Played more since</span></span>` : ""}</li>`);
+          ctx.playable(li, song, r.artist);
+          ol.append(li);
+        }
+      }
+      const strip = s.querySelector(".ink-lived__strip"), legend = s.querySelector(".ink-lived__legend");
+      if (marks.available) {
+        const sum = marks.summary;
+        strip.hidden = false;
+        strip.querySelector(".ix-strip__detail").textContent = `${sum.before} you'd played before · ${sum.noneBefore} with no earlier plays recorded${sum.weeksAfter >= 4 ? ` · ${sum.moreSince} played more since` : ""}`;
+        legend.textContent = "● you'd played it before · ○ no earlier plays recorded in your whole history before the night" + (sum.weeksAfter >= 4 ? " · ↑ played more in the weeks since than in the same weeks before" : "") + ". Songs without a mark could not be matched with certainty.";
+      } else {
+        strip.hidden = true;
+        legend.textContent = reference ? "Marks are only given for the confirmed setlist of your night." : "Marks for the songs you'd played before need a reading of your listening that is not switched on yet.";
+      }
+    };
+    draw(null);
+    if (!reference) ctx.tracksAround(r.artist, c.date).then((reading) => { if (reading) draw(reading); }).catch(() => {});
+    const actions = s.querySelector(".ink-lived__actions");
+    let source = null;
+    try { const u = new URL(r.sourceUrl); if (u.protocol === "https:" && ["setlist.fm", "www.setlist.fm"].includes(u.hostname)) source = u.href; } catch { /* ignore */ }
+    if (source) actions.append(node(doc, `<a class="ix-btn ix-btn--quiet" href="${esc(source)}" target="_blank" rel="noopener noreferrer">Source ${icon("arrow")}</a>`));
+    if (songs.length) {
+      const btn = node(doc, `<button type="button" class="ix-btn ix-btn--accent">Spotify playlist</button>`);
+      const status = node(doc, `<p class="ink-legend" role="status" aria-live="polite"></p>`);
+      btn.addEventListener("click", async () => {
+        btn.disabled = true; status.textContent = "Creating Spotify playlist…";
+        try { status.textContent = await ctx.playlist(r, c, reference); }
+        catch (err) { status.textContent = err.message; }
+        finally { btn.disabled = false; }
+      });
+      actions.append(btn);
+      s.append(status);
+    }
+    return s;
+  });
+}
+
+// ---- after: the Echo of each artist you saw
+function echoSection(doc, ctx, c, ts, listening, today) {
+  const seen = ctx.seenOf(c) || [];
+  if (!seen.length) return null;
+  const s = node(doc, `<section class="ink-section" aria-labelledby="ink-necho-h">${sectionLabel("The Echo", "ink-necho-h")}</section>`);
+  if (!ts) { s.append(node(doc, `<p class="ix-faint ink-note">${esc(listeningNote(listening.state))}</p>`)); return s; }
+  let any = false;
+  const pending = [];
+  const quiet = [], unknown = [];
+  for (const name of seen) {
+    const role = !c.isFestival && artistKeys(c.artist).some((k) => artistKeys(name).includes(k)) ? "headliner"
+      : (c.supportingArtists || []).some((n) => artistKeys(n).some((k) => artistKeys(name).includes(k))) ? "support" : "festival";
+    const e = echoFor(ts, seriesFor(ts, name), c.date, { today, role });
+    if (e.state === "pending") { pending.push(e); continue; }
+    if (e.state === "ready" && e.quiet) { quiet.push(artistLabel(name)); continue; }
+    if (e.state !== "ready") { unknown.push(artistLabel(name)); continue; }
+    any = true;
+    const item = node(doc, `<div class="ink-echo-item"><p class="ink-echo-item__head"><a href="#/artist/${encodeURIComponent(artistKeys(name)[0])}" data-artist="${esc(artistKeys(name)[0])}">${esc(artistLabel(name))}</a>
+      <span class="ix-chip ink-echo-item__cat">${esc(ECHO_LABEL[e.category])}${e.provisional ? " · so far" : ""}</span></p></div>`);
+    item.append(renderEcho(doc, e, { label: name, compact: seen.length > 2 }));
+    item.append(node(doc, `<p class="ix-lede ink-echo-item__line">${esc(echoSentence(e))}</p>`));
+    s.append(item);
+  }
+  if (any) s.append(node(doc, `<p class="ink-legend">${esc(ECHO_LEGEND)}</p>`));
+  if (any && quiet.length) s.append(node(doc, `<p class="ix-faint ink-note">No Echo for ${esc(quiet.join(", "))}: no plays in the weeks around the night.</p>`));
+  if (any && unknown.length) s.append(node(doc, `<p class="ix-faint ink-note">No Echo for ${esc(unknown.join(", "))}: your listening record around the night is incomplete.</p>`));
+  if (!any) {
+    if (quiet.length || unknown.length) {
+      if (quiet.length) s.append(node(doc, `<p class="ix-faint ink-note">No Echo for ${esc(quiet.join(", "))}: no plays in the weeks around the night.</p>`));
+      if (unknown.length) s.append(node(doc, `<p class="ix-faint ink-note">No Echo for ${esc(unknown.join(", "))}: your listening record around the night is incomplete.</p>`));
+      if (pending.length) s.append(node(doc, `<p class="ix-faint">The Echo appears from ${esc(dayMonthYear(pending[0].readyFrom))}, two weeks after the night, comparing the same number of weeks before and after.</p>`));
+    } else if (pending.length) s.append(node(doc, `<p class="ix-faint">The Echo appears from ${esc(dayMonthYear(pending[0].readyFrom))}, two weeks after the night, comparing the same number of weeks before and after.</p>`));
+    else return null;
+  }
+  return s;
+}
+
+function whoYouSaw(doc, ctx, c) {
+  const seen = ctx.seenOf(c) || [];
+  const s = node(doc, `<section class="ink-section" aria-labelledby="ink-who-h">${sectionLabel("Who you saw", "ink-who-h")}<ul class="ink-people"></ul></section>`);
+  const ul = s.querySelector(".ink-people");
+  for (const name of seen) {
+    const key = artistKeys(name)[0];
+    ul.append(node(doc, `<li><a class="ink-person" href="#/artist/${encodeURIComponent(key)}" data-artist="${esc(key)}"><span class="ink-person__name">${esc(artistLabel(name))}</span>${icon("chevron")}</a></li>`));
+  }
+  if (!seen.length) ul.append(node(doc, `<li class="ix-faint">Not recorded yet.</li>`));
+  return s;
+}

@@ -1,0 +1,176 @@
+/* Ink & Strata — the entity pages of Listening Mirror 2.0 (preview).
+ *
+ * Page layout on top of css/ink-strata.css (tokens and ix- components).
+ * Loaded only when the "Ink & Strata preview" setting is on; every rule is
+ * scoped to the page layer (.ink-root) or to the html.ink-open state, so
+ * the current app is unchanged with the preview off.
+ */
+
+html.ink-open, html.ink-open body { overflow: hidden; }
+
+.ink-root {
+  position: fixed; inset: 0; z-index: 45;
+  overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  background: var(--grain) repeat, var(--charcoal-0);
+}
+.ink-root[hidden] { display: none; }
+.ink-root :where(a) { color: inherit; }
+/* The app's one focus ring is !important (style.css); inside the pages it is the accent. */
+.ink-root :focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 2px !important; }
+.ink-root [data-ink-focus]:focus-visible { outline: none !important; }
+
+.ink-page { max-width: 640px; margin: 0 auto; padding: 0 0 calc(var(--s-7) + env(safe-area-inset-bottom, 0px)); view-transition-name: ink-page; }
+.ink-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ink-flip { transform: rotate(180deg); }
+
+/* Top bar: back, page name, close. */
+.ink-bar {
+  position: sticky; top: 0; z-index: 5;
+  display: grid; grid-template-columns: var(--touch) 1fr var(--touch); align-items: center; gap: var(--s-2);
+  padding: calc(env(safe-area-inset-top, 0px) + var(--s-1)) var(--s-2) var(--s-1);
+  background: linear-gradient(var(--charcoal-0) 60%, transparent);
+}
+.ink-bar__name { text-align: center; color: var(--ink-dim); }
+
+/* Sections ----------------------------------------------------------- */
+.ink-section { display: grid; gap: var(--s-3); padding: var(--s-6) var(--gutter) 0; }
+.ink-section__label { display: flex; align-items: center; gap: var(--s-3); color: var(--ink-dim); }
+.ink-section__label::before { content: ""; width: 22px; height: 1px; background: var(--accent); }
+.ink-legend { margin: 0; font: 400 12px/1.45 var(--sans); color: var(--ink-faint); }
+.ink-note { margin: 0; }
+.ink-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
+.ink-plain-list { margin: var(--s-2) 0 0; padding-left: 1.1em; color: var(--ink-dim); font: 400 var(--fs-meta)/1.5 var(--sans); }
+.ink-details { font: 400 var(--fs-meta)/1.5 var(--sans); color: var(--ink-dim); }
+.ink-details summary { cursor: pointer; min-height: 32px; display: inline-flex; align-items: center; color: var(--ink-faint); text-decoration: underline 1px var(--hair-strong); text-underline-offset: 4px; }
+.ink-details summary::-webkit-details-marker { display: none; }
+.ink-details p { margin: var(--s-2) 0 0; }
+.ink-door { display: inline-flex; align-items: center; gap: var(--s-2); min-height: var(--touch); color: var(--accent); text-decoration: none; font: 500 12px/1 var(--sans); letter-spacing: .22em; text-transform: uppercase; }
+.ink-door .ix-icon { width: 16px; height: 16px; }
+
+/* Artist header ------------------------------------------------------ */
+.ink-artist__head { position: relative; margin-top: calc(-1 * (var(--touch) + var(--s-2) + env(safe-area-inset-top, 0px))); min-height: 340px; display: grid; align-items: end; overflow: hidden; isolation: isolate; }
+.ink-artist__art { position: absolute; inset: 0; aspect-ratio: auto; z-index: -1; --art-bg: var(--charcoal-0); }
+/* The real photo is shown as it is (never recoloured), fading into the page. */
+.ink-artist__photo { position: absolute; inset: 0; z-index: -1; }
+.ink-artist__photo img { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; display: block;
+  -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent 98%); mask-image: linear-gradient(to bottom, #000 45%, transparent 98%); }
+.ink-artist__caption { display: grid; gap: var(--s-1); padding: var(--s-7) var(--gutter) var(--s-4); background: linear-gradient(transparent, rgb(29 28 26 / .72) 55%); }
+.ink-artist__name { font-size: clamp(38px, 11vw, 60px); text-wrap: balance; }
+
+.ink-facts { padding: var(--s-4) var(--gutter) 0; display: grid; gap: var(--s-2); }
+.ink-facts__list { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: var(--s-4); }
+.ink-fact { display: grid; gap: 4px; align-content: start; }
+.ink-fact dt { font: 500 var(--fs-label)/1.3 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ink-faint); }
+.ink-fact dd { margin: 0; font: 400 var(--fs-heading)/1.2 var(--serif); color: var(--ink); font-variant-numeric: lining-nums; }
+.ink-fact .ink-details { margin-top: 2px; font-family: var(--sans); font-size: 12px; }
+
+/* The Strata --------------------------------------------------------- */
+.ink-strata-chart { margin: 0; display: grid; gap: var(--s-2); }
+.ink-strata-chart__plot { position: relative; height: 168px; touch-action: pan-y; cursor: crosshair; border-bottom: 1px solid var(--hair); }
+.ink-strata-chart__svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.ink-strata-chart__line { fill: none; stroke: var(--ink); stroke-width: 1.4; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.ink-strata-chart__fill { fill: none; stroke: var(--accent); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: calc(.62 - var(--k) * .1); }
+.ink-strata-chart__base { stroke: var(--hair-strong); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.ink-strata-chart__year { stroke: var(--hair); stroke-width: 1; vector-effect: non-scaling-stroke; stroke-dasharray: 2 4; }
+.ink-strata-chart__night { stroke: var(--accent); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: .7; }
+.ink-strata-chart__dot { fill: var(--accent); }
+.ink-strata-chart__cursor { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--ink-dim); pointer-events: none; }
+.ink-strata-chart__axis { position: relative; height: 16px; font: 400 11px/1 var(--sans); color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+.ink-strata-chart__axis span { position: absolute; top: 0; transform: translateX(-2px); }
+.ink-strata-chart__read { display: block; min-height: 22px; font: italic 400 var(--fs-body)/1.4 var(--serif-text); color: var(--ink); }
+
+/* The Echo ----------------------------------------------------------- */
+.ink-echo-item { display: grid; gap: var(--s-2); padding-bottom: var(--s-4); border-bottom: 1px solid var(--hair); }
+.ink-echo-item:last-of-type { border-bottom: 0; }
+.ink-echo-more[open] { display: grid; gap: var(--s-3); }
+.ink-echo-more > .ink-echo-item { margin-top: var(--s-3); }
+.ink-echo-item__head { margin: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2); font: 400 var(--fs-lede)/1.3 var(--serif); }
+.ink-echo-item__head a { text-decoration: underline 1px var(--hair-strong); text-underline-offset: 4px; }
+.ink-echo-item__cat { min-height: 28px; cursor: default; color: var(--accent); border-color: var(--accent-deep); }
+.ink-echo-item__line { font-size: var(--fs-lede); }
+.ink-echo { margin: 0; display: grid; gap: var(--s-2); }
+.ink-echo__svg { width: 100%; height: auto; display: block; }
+.ink-echo__axis { stroke: var(--hair-strong); stroke-width: .6; }
+.ink-echo__zero { stroke: var(--ink-faint); stroke-width: 1; }
+.ink-echo__band { fill: var(--accent-wash); stroke: var(--accent-deep); stroke-width: .6; stroke-dasharray: 3 3; }
+.ink-echo__pulse { stroke-width: .8; }
+.ink-echo__pulse--before { stroke: var(--ink-dim); }
+.ink-echo__pulse--after { stroke: var(--ink); }
+.ink-echo__hatch { stroke: var(--ink-dim); stroke-width: .5; }
+.ink-echo__night { stroke: var(--accent); stroke-width: 1.4; }
+.ink-table { width: 100%; border-collapse: collapse; margin-top: var(--s-2); font: 400 12px/1.4 var(--sans); color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+.ink-table th, .ink-table td { text-align: left; padding: 4px 6px 4px 0; border-bottom: 1px solid var(--hair); }
+.ink-table th { color: var(--ink-faint); font-weight: 500; }
+
+/* Tickets, tracks, doors -------------------------------------------- */
+.ink-tickets { grid-auto-columns: minmax(170px, 62%); }
+.ink-tickets__item { display: grid; }
+.ink-tickets__item > .ix-ticket { height: 100%; }
+.ink-ticket { text-decoration: none; }
+.ink-tracks { margin: 0; padding: 0; list-style: none; counter-reset: t; display: grid; }
+.ink-track { counter-increment: t; display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: var(--s-3); min-height: 48px; border-bottom: 1px solid var(--hair); cursor: pointer; }
+.ink-track::before { content: counter(t, decimal-leading-zero); font: 400 12px/1 var(--sans); color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+.ink-track__name { font: 400 var(--fs-lede)/1.25 var(--serif); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ink-track__plays { font: 400 var(--fs-meta)/1 var(--sans); color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+.ink-upcoming, .ink-related, .ink-people { margin: 0; padding: 0; list-style: none; display: grid; }
+.ink-upcoming__row, .ink-related__door, .ink-person {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s-3);
+  min-height: 56px; padding: var(--s-2) 0; border-bottom: 1px solid var(--hair); text-decoration: none; color: var(--ink);
+}
+.ink-upcoming__row { grid-template-columns: 92px minmax(0, 1fr) auto; }
+.ink-upcoming__date { font: 500 12px/1.2 var(--sans); letter-spacing: .12em; color: var(--ink-dim); }
+.ink-upcoming__date b { display: inline; font: 400 22px/1 var(--serif); letter-spacing: 0; color: var(--ink); margin-right: 4px; }
+.ink-upcoming__where { font: italic 400 var(--fs-body)/1.35 var(--serif-text); }
+.ink-upcoming__where em { display: block; font: 500 11px/1.4 var(--sans); font-style: normal; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); }
+.ink-related__door { grid-template-columns: minmax(0, 1fr) auto; }
+.ink-related__name, .ink-person__name { font: 400 var(--fs-lede)/1.25 var(--serif); }
+.ink-related__why, .ink-person__why { grid-column: 1; font: italic 400 var(--fs-meta)/1.35 var(--serif-text); color: var(--ink-dim); }
+.ink-related__door .ix-icon, .ink-person .ix-icon, .ink-upcoming__row .ix-icon { grid-row: 1 / span 2; grid-column: -2; color: var(--ink-dim); width: 18px; height: 18px; }
+@media (hover: hover) { .ink-upcoming__row:hover, .ink-related__door:hover, .ink-person:hover { border-bottom-color: var(--ink-dim); } }
+
+/* Night -------------------------------------------------------------- */
+.ink-night__plate { background: var(--charcoal-1); margin: var(--s-2) var(--gutter) 0; min-height: 360px; justify-content: flex-end; gap: var(--s-1); }
+/* The engraving fills the upper part; the text sits on plain charcoal below it. */
+.ink-night__plate .ix-plate__art { --art-bg: var(--charcoal-1); bottom: 46%; }
+.ink-night__plate .ix-plate__art::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 28%; background: linear-gradient(transparent, var(--charcoal-1)); }
+.ink-night__title { font-size: clamp(36px, 10vw, 54px); text-wrap: balance; }
+.ink-night__date { margin: var(--s-2) 0 0; color: var(--ink-dim); }
+.ink-night__live { margin: 0; color: var(--accent); font-weight: 500; letter-spacing: .08em; }
+.ink-run dt small { display: block; font: 500 10px/1.3 var(--sans); font-style: normal; letter-spacing: .2em; text-transform: uppercase; color: var(--ink-faint); }
+.ink-run dd small { font: 400 11px/1 var(--sans); color: var(--ink-faint); }
+.ink-night__close { margin: var(--s-7) var(--gutter) 0; }
+.ink-yours { gap: var(--s-4); }
+.ink-yours__rate, .ink-yours__note, .ink-yours__photo { display: grid; gap: var(--s-2); }
+.ink-yours i { font-style: normal; color: var(--ink-faint); letter-spacing: .1em; text-transform: none; }
+.ink-input-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-2); }
+.ink-input-row input {
+  min-height: var(--touch); padding: 0 var(--s-4); border: 1px solid var(--hair-strong); border-radius: 10px;
+  background: var(--charcoal-1); color: var(--ink); font: italic 400 var(--fs-lede)/1.2 var(--serif-text);
+}
+.ink-input-row input::placeholder { color: var(--ink-faint); }
+.ink-photo { margin: 0; border-radius: var(--r-art); overflow: hidden; border: 1px solid var(--hair); }
+.ink-photo img { width: 100%; max-height: 70vh; object-fit: contain; display: block; background: var(--charcoal-1); }
+.ink-photo__pick { justify-self: start; }
+.ink-photo__pick .ix-icon { width: 16px; height: 16px; }
+.ink-lived__strip { min-height: 64px; }
+.ink-lived__strip[hidden] { display: none; }
+.ink-setlist { margin: 0; padding: 0; list-style: none; display: grid; }
+.ink-setlist__set { padding: var(--s-3) 0 var(--s-1); font: 500 var(--fs-label)/1.3 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ink-faint); }
+.ink-setlist__song { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: var(--s-2); min-height: 44px; border-bottom: 1px solid var(--hair); cursor: pointer; }
+.ink-setlist__name { font: 400 var(--fs-lede)/1.25 var(--serif); }
+.ink-mark { color: var(--accent); font: 400 15px/1 var(--sans); text-align: center; }
+.ink-mark--none { color: var(--ink-dim); }
+.ink-more { padding-bottom: var(--s-4); }
+.ink-more .ix-icon { width: 16px; height: 16px; }
+
+/* Existing modules shown inside a page (warm-up, practical, TicketSwap)
+   keep their behaviour; only their type and colours follow the page. */
+.ink-legacy { font: 400 var(--fs-body)/1.5 var(--sans); color: var(--ink-dim); }
+.ink-legacy :where(strong, b) { color: var(--ink); font-weight: 500; }
+.ink-legacy :where(.plain-act, .text-btn) { color: var(--accent); }
+.ink-legacy :where(.footnote, .whisper) { color: var(--ink-faint); }
+.ink-legacy :where(a) { color: var(--accent); }
+
+/* Unfinished business inside Live: an island of the new design. */
+.ink-island { display: grid; gap: var(--s-3); margin: var(--s-6) 0 var(--s-4); padding: var(--s-5); border: 1px solid var(--hair); border-radius: var(--r-plate); }
+.ink-island :where(a) { color: inherit; }

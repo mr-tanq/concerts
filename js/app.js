@@ -32,7 +32,7 @@ function mountConcertShare(heading, concert) {
 import { mountPractical, updatePractical } from "./concert-practical.js?v=night-details-20261025";
 import { mountSchedule, clearScheduleClock, syncScheduleClock, scheduleCountdown, artistLabel } from "./concert-schedule.js?v=013-sets-20261103";
 import { buildArchiveView, filterConcerts, searchArchiveConcerts, artistsOf, actuallySeenArtistsOf, venueKey, venueSearchNames } from "./archive-stats.js?v=archive-search-20261016";
-import { getGithubConfig, saveGithubConfig, getFile, putFile, testConnection, isConflictError } from "./github-api.js";
+import { getGithubConfig, saveGithubConfig, getFile, putFile, putBinaryFile, testConnection, isConflictError } from "./github-api.js";
 import { getReadSecret, saveReadSecret, clearReadSecret } from "./relay-config.js";
 import { getSpotifyConfig, saveSpotifyConfig, isSpotifyConnected, beginSpotifyLogin, disconnectSpotify } from "./spotify-auth.js";
 import { fetchRelayState } from "./relay-client.js";
@@ -46,6 +46,7 @@ import { initIdentity, renderHero, renderExplore as renderIdentityExplore, openA
 import { initRealm, renderRealm } from "./realm.js";
 import { computeListeningLife, selectEditorialMoments, renderListeningLife, renderEditorialMoments } from "./self-timeline.js?v=self-20261004-rotation";
 import { applyLdeModeFromHash } from "./listening-data/flags.js";
+import { applyInkPreviewFromHash, writeInkPreview, parseRoute } from "./ink/preview.js";
 import { captureVaultAuthCallback, landingStatus, sweepHandoff, CALLBACK_TEXT, HANDOFF_TTL_MS } from "./lde/auth-callback.js";
 
 // Listening Vault Magic Link landing: strip the one-time code (and any auth
@@ -154,6 +155,16 @@ let archiveViewData = null;
 let listeningData = null;
 let vaultStartFailed = false;
 const ldeMode = applyLdeModeFromHash();
+// Listening Mirror 2.0 (Ink & Strata) stays behind a preview setting until it
+// is approved. Off: nothing of it loads. On: entity pages (#/artist, #/night)
+// open over the app. A deep link is taken off the address now and opened
+// once the data it needs has loaded (only with the preview on).
+let inkPreview = applyInkPreviewFromHash();
+const inkDeepLink = (() => {
+  const route = parseRoute(location.hash);
+  if (route) { try { history.replaceState(history.state, "", location.pathname + location.search); } catch {} }
+  return route;
+})();
 function selfData() {
   if (ldeMode === "lde") return vaultConcertData();
   return { identityData: archiveViewData?.identityData, timeseriesData: archiveViewData?.timeseriesData };
@@ -176,6 +187,7 @@ function onVaultListeningChange() {
   // Remove private values from an already-open sheet on sign-out as well.
   for (const section of document.querySelectorAll(".night-warmup")) updateWarmupListening(section);
   refreshPrivateDiscovery(true);
+  inkRouter?.refresh();
 }
 async function startListeningData() {
   if (ldeMode === "off" || listeningData || !archiveViewData) return;
@@ -184,12 +196,14 @@ async function startListeningData() {
     listeningData = createAppListeningData({ mode: ldeMode, onChange: onVaultListeningChange });
     listeningData.setSnapshot(archiveViewData.identityData, archiveViewData.timeseriesData);
     listeningData.maybeRefresh();
+    inkRouter?.refresh();
   } catch (err) {
     // Personal views remain unavailable; only a code-free message is logged.
     console.warn("Listening Vault unavailable");
     listeningData = null;
     vaultStartFailed = true;
     if (archiveViewData) renderSelfPanel();
+    inkRouter?.refresh();
   }
 }
 let exploreFilter = { mode: "all", value: null };
@@ -884,7 +898,7 @@ function refreshArchiveViews(archiveData) {
 
 function renderSelfPanel() {
   const { identityData, timeseriesData } = selfData();
-  initIdentity({ el, esc }, artistImages, archiveConcerts);
+  initIdentity({ el, esc, openArtistPage: inkPreview ? (name) => openInk(inkArtistRoute(name)) : null }, artistImages, archiveConcerts);
   const selfPanel = document.getElementById("panel-identity");
   selfPanel.innerHTML = "";
 
@@ -1245,6 +1259,11 @@ function archiveYearSummary(concerts, year) {
 }
 
 function archiveArtistSummary(concerts, artist) {
+  const summary = archiveArtistSummaryNode(concerts, artist);
+  if (inkPreview) summary.appendChild(inkDoor("Artist Journey", inkArtistRoute(artist)));
+  return summary;
+}
+function archiveArtistSummaryNode(concerts, artist) {
   const { overview, milestones } = buildArchiveView(concerts);
   const { totalConcerts, venues, cities } = overview;
   const place = concert =>
@@ -1593,6 +1612,7 @@ function openSheet(c) {
     </div>
   `);
   root.appendChild(sheet);
+  if (inkPreview && inkFindNight(c.id)) sheet.querySelector(".sheet-head")?.appendChild(inkDoor("Night page", { kind: "night", id: c.id }));
 
   // Unplan is reachable from any planned concert, not just whichever one
   // happens to be next — a mistake buried three deep still has to be undoable.
@@ -2211,6 +2231,7 @@ function renderStage(body) {
   body.innerHTML = "";
   if (deckQueue.length === 0) body.appendChild(caughtUp());
   else body.appendChild(stageCard(deckQueue[0]));
+  mountInkUnfinished(body);
   refreshPrivateDiscovery();
 }
 function privateCardImage(c) {
@@ -3398,6 +3419,7 @@ function askAboutPast(queue) {
           <button class="plain-act" id="p-no">No, I missed it</button>
           <button class="plain-act" id="p-later">Later</button>
         </div>
+        ${inkPreview ? `<div class="act-row" style="padding-left:0;padding-right:0"><button class="plain-act" id="p-ink">Open the morning after →</button></div>` : ""}
       </div>
     </div>
   `);
@@ -3432,6 +3454,220 @@ function askAboutPast(queue) {
   yes.addEventListener("click", () => answer(true));
   no.addEventListener("click", () => answer(false));
   veil.querySelector("#p-later").addEventListener("click", next);
+  veil.querySelector("#p-ink")?.addEventListener("click", () => openInk({ kind: "night", id: rec.id }));
+}
+
+// ==========================================================================
+// LISTENING MIRROR 2.0 — Ink & Strata preview (entity pages)
+// ==========================================================================
+//
+// Everything below runs only with the preview setting on. js/ink/ is loaded
+// on first use; the app passes it one bridge object (inkContext), so the new
+// pages read the same data and write through the same writer (mutate) as
+// the current screens. With the preview off none of this is reached.
+
+let inkRouter = null;
+let inkLoading = null;
+let inkCatalogue = null;
+let inkSimilarity = null;
+
+function inkListening() {
+  if (ldeMode === "off") return { state: "off" };
+  const v = vaultConcertData();
+  if (v.timeseriesData) return { state: "ready", identity: v.identityData, timeseries: v.timeseriesData };
+  if (!listeningData) return { state: vaultStartFailed ? "unavailable" : "loading" };
+  if (!listeningData.auth?.isSignedIn?.()) return { state: "signed-out" };
+  return { state: listeningData.vaultState === "error" ? "unavailable" : "loading" };
+}
+
+// Saving feedback and error reporting, as every other write in the app.
+async function inkWrite(task) {
+  pendingWrites++; renderSaving();
+  try { return await enqueue(task); }
+  catch (err) { console.error(err); syncError = err.message; renderSaving(); throw err; }
+  finally { pendingWrites--; renderSaving(); }
+}
+
+async function saveConcertRatingRemote(concert, rating) {
+  if (rating !== null && !(Number.isInteger(rating) && rating >= 1 && rating <= 5)) throw new Error("A rating is 1 to 5");
+  const ARCH = "data/archive.json";
+  const saved = await mutate([ARCH], (f) => {
+    const archive = f[ARCH];
+    const row = archive.concerts.find((x) => x.id === concert.id);
+    if (!row) throw new Error("Concert not found in the archive");
+    row.rating = rating;
+    if (archive.meta) archive.meta.lastUpdated = new Date().toISOString();
+  }, `chore: ${rating ? "rate" : "clear rating of"} ${concert.id} (app)`);
+  return saved[ARCH];
+}
+
+// The Morning After photo: its own file under assets/nights/ and its own
+// field (nightPhoto). It never replaces the listing photo (image) or the
+// artist's photo, which saveConcertPhotoRemote manages.
+async function saveNightPhotoRemote(concert, path, base64) {
+  const config = getGithubConfig();
+  if (!config) throw new Error("Connect GitHub in Settings first");
+  await putBinaryFile(config, path, base64, `chore: photo of ${concert.id} (app)`);
+  const ARCH = "data/archive.json";
+  const saved = await mutate([ARCH], (f) => {
+    const archive = f[ARCH];
+    const row = archive.concerts.find((x) => x.id === concert.id);
+    if (!row) throw new Error("Concert not found in the archive");
+    row.nightPhoto = path;
+    if (archive.meta) archive.meta.lastUpdated = new Date().toISOString();
+  }, `chore: set photo of ${concert.id} (app)`);
+  return saved[ARCH];
+}
+
+function inkFindNight(id) {
+  const planned = plannedConcerts.find((c) => c.id === id);
+  if (planned) return { kind: "planned", c: planned };
+  const archived = archiveConcerts.find((c) => c.id === id) || archiveConcerts.find((c) => c.importedFromPlannedId === id);
+  return archived ? { kind: "archive", c: archived } : null;
+}
+
+function inkContext() {
+  return {
+    today: dutchToday,
+    archive: () => archiveConcerts,
+    planned: () => plannedConcerts,
+    setlist: (id) => setlists.get(id) || null,
+    findNight: inkFindNight,
+    listening: inkListening,
+    origins: () => archiveViewData?.originsData?.artists || {},
+    artistPhoto: (key) => artistImages.get(normalizeKey(key)) || bundledArtistPhoto(normalizeKey(key)) || null,
+    imageFor,
+    seenOf: actuallySeenArtistsOf,
+    displayArtist: (c) => displayPlannedArtist(c.artist, c),
+    playable: makePlayable,
+    catalogue: () => (inkCatalogue ||= loadJSON("data/neutral-concert-catalogue.json").catch(() => { inkCatalogue = null; return null; })),
+    similarity: () => {
+      if (!listeningData?.auth?.isSignedIn?.()) return Promise.resolve(null);
+      if (!inkSimilarity || Date.now() - inkSimilarity.at > 5 * 60_000) {
+        inkSimilarity = { at: Date.now(), p: Promise.resolve().then(() => listeningData.similarityEntries()).catch(() => null) };
+      }
+      return inkSimilarity.p;
+    },
+    // The Setlist You Lived needs a new read-only vault reading per artist
+    // and night (separate migration, awaiting approval, Master Spec §8.6). Until then: no reading, and
+    // the setlist is shown without marks.
+    tracksAround: () => Promise.resolve(null),
+    refreshSchedule: (planned) => refreshGoingSchedule(planned, null),
+    mount: {
+      warmup: (host, planned) => mountWarmup(host, planned),
+      practical: (host, planned, swapHost) => {
+        mountTicketSwap(swapHost, planned, imageFor(planned));
+        mountPractical(host, planned, async (changes) => {
+          const practical = await saveConcertPractical(planned, changes);
+          planned.practical = practical;
+          swapHost.replaceChildren();
+          mountTicketSwap(swapHost, planned, imageFor(planned));
+          return practical;
+        });
+      },
+    },
+    playlist: async (result, c, reference) => {
+      const names = setlistTrackNames(result.sets);
+      const place = [c.venue, c.city].filter(Boolean).join(", ");
+      const day = c.date ? fullDate(c.date) : "";
+      const r = await createSetlistPlaylist(names, result.artist, fetch, {
+        name: `${result.artist} – ${[place, day].filter(Boolean).join(" · ")}`.slice(0, 100),
+        description: `${reference ? "Likely setlist" : "Setlist"} of ${result.artist}${place ? " at " + place : ""}${day ? ", " + day : ""}.`.slice(0, 300),
+      });
+      if (r.url) window.open(r.url, "_blank", "noopener");
+      return `Playlist created with ${r.added} of ${names.length} songs.`;
+    },
+    write: {
+      canWrite: () => !!getGithubConfig(),
+      connect: () => openSettings(),
+      attended: async (planned) => {
+        const saved = await inkWrite(() => attendedConcertRemote(planned));
+        refreshArchiveViews(saved);
+        plannedConcerts = plannedConcerts.filter((c) => c.id !== planned.id);
+        if (concertsShellReady()) renderConcertsShell(activeConcertView() || "going");
+        return saved.concerts.find((c) => c.importedFromPlannedId === planned.id) || null;
+      },
+      notAttended: async (planned) => {
+        await inkWrite(() => notAttendedConcertRemote(planned));
+        plannedConcerts = plannedConcerts.filter((c) => c.id !== planned.id);
+        if (concertsShellReady()) renderConcertsShell(activeConcertView() || "going");
+      },
+      note: async (c, text) => {
+        const saved = await inkWrite(() => saveConcertNoteRemote(c, text));
+        refreshArchiveViews(saved);
+        return { notes: text || null };
+      },
+      rating: async (c, rating) => {
+        const saved = await inkWrite(() => saveConcertRatingRemote(c, rating));
+        refreshArchiveViews(saved);
+        return { rating };
+      },
+      nightPhoto: async (c, file, say) => {
+        const { compressNightPhoto, blobToBase64, nightPhotoPath } = await import("./ink/night-photo.js");
+        const { blob } = await compressNightPhoto(file);
+        say?.(`Saving the photo (${Math.round(blob.size / 1024)} KB)…`);
+        const path = nightPhotoPath(c.id);
+        const base64 = await blobToBase64(blob);
+        const saved = await inkWrite(() => saveNightPhotoRemote(c, path, base64));
+        refreshArchiveViews(saved);
+        return { row: { nightPhoto: path }, preview: URL.createObjectURL(blob) };
+      },
+    },
+    openClassic: (c) => openSheet(c),
+  };
+}
+
+let inkModule = null;
+function loadInk() {
+  return (inkLoading ||= import("./ink/index.js?v=ink-core-20261213").then(async (mod) => {
+    inkModule = mod;
+    inkRouter = await mod.mountInk(inkContext(), { overlayOpened });
+    return inkRouter;
+  }).catch((err) => { inkLoading = null; throw err; }));
+}
+
+// Open an entity page. A sheet on top closes first, and its Back step is
+// released before the page takes its own (back-nav keeps one per overlay).
+function openInk(route) {
+  if (!inkPreview || !route) return;
+  const root = document.getElementById("settings-modal-root");
+  const go = () => loadInk().then((router) => router.open(route)).catch((err) => {
+    console.error(err);
+    showFatalError("The Ink & Strata preview could not load.");
+  });
+  if (!root.childElementCount) { go(); return; }
+  const close = root.querySelector(".sheet-close, #set-close, [data-dismiss]");
+  if (close) close.click();
+  if (root.childElementCount) root.innerHTML = "";
+  let done = false;
+  const once = () => { if (done) return; done = true; window.removeEventListener("popstate", once); setTimeout(go, 0); };
+  window.addEventListener("popstate", once);
+  setTimeout(once, 700);
+}
+
+const inkArtistRoute = (name) => ({ kind: "artist", id: normalizeKey(name) });
+
+// The door from today's sheets and summaries to an entity page.
+function inkDoor(label, route) {
+  const b = el(`<button type="button" class="plain-act ink-door-classic">${esc(label)} →</button>`);
+  b.addEventListener("click", (e) => { e.stopPropagation(); openInk(route); });
+  return b;
+}
+
+// Unfinished Business in Live (Deciding): artists you play a lot and have
+// never seen live, with their coming nights.
+function mountInkUnfinished(body) {
+  if (!inkPreview) return;
+  const host = el(`<section class="ink-island-host" aria-label="Unfinished business"></section>`);
+  body.appendChild(host);
+  // Only once the listening view is there, and when the phone is idle: the
+  // first screen never waits for it.
+  if (inkListening().state !== "ready") return;
+  const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1200));
+  idle(() => {
+    if (!host.isConnected) return;
+    loadInk().then(() => inkModule?.mountUnfinished(host, inkContext(), inkRouter)).catch(() => host.remove());
+  });
 }
 
 // ==========================================================================
@@ -3494,6 +3730,11 @@ function openSettings() {
           <p class="whisper">Listening Vault</p>
           <div id="vault-settings-box"></div>
         </div>` : ""}
+        <div class="settings-section">
+          <p class="whisper">Listening Mirror 2.0</p>
+          <label class="settings-toggle"><input type="checkbox" id="set-ink" ${inkPreview ? "checked" : ""}> Ink &amp; Strata preview</label>
+          <p class="footnote">The new artist and night pages, before approval. Off: the app is exactly as before. Applies to screens you open from now on.</p>
+        </div>
         <div class="settings-relay">
           <p class="whisper">Android companion</p>
           <p class="footnote">
@@ -3547,6 +3788,11 @@ function openSettings() {
       if (listeningData) mountVaultSettings(vaultBox, { el, esc, data: listeningData });
     }).catch(() => { vaultBox.textContent = "The Listening Vault preview could not load."; });
   }
+  veil.querySelector("#set-ink").addEventListener("change", (e) => {
+    inkPreview = writeInkPreview(e.target.checked);
+    if (!inkPreview) inkRouter?.closeAll();
+    if (archiveViewData && archiveConcerts.length) refreshArchiveViews({ concerts: archiveConcerts });
+  });
   veil.querySelector("#set-close").addEventListener("click", () => { root.innerHTML = ""; });
   veil.addEventListener("click", (e) => { if (e.target === veil) root.innerHTML = ""; });
   const summary = veil.querySelector(".settings-summary");
@@ -4014,6 +4260,7 @@ async function init() {
       askAboutPast(pastPlannedConcerts(historyData));
     }
     if (archiveReady) void startListeningData();
+    if (archiveReady && inkDeepLink && inkPreview) openInk(inkDeepLink);
   } catch (err) {
     console.error(err);
     showTabLoadError(["archive", "identity", "realm"], "your concert archive");
