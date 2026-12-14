@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-12-14T00:36:52.405Z",
+    "lastUpdated": "2026-12-14T00:36:58.797Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -39,7 +39,7 @@
           "status": "confirmed",
           "sourceUrl": "https://www.tivolivredenburg.nl/agenda/38718465/mono-17-02-2027",
           "sourceKind": "official",
-          "checkedAt": "2026-11-25T02:31:55.301Z",
+          "checkedAt": "2026-12-14T00:36:51.725Z",
           "evidence": "Deuren open 19:00",
           "at": "2027-02-17T18:00:00.000Z"
         },
@@ -55,7 +55,7 @@
           "status": "confirmed",
           "sourceUrl": "https://www.tivolivredenburg.nl/agenda/38718465/mono-17-02-2027",
           "sourceKind": "official",
-          "checkedAt": "2026-11-25T02:31:55.301Z",
+          "checkedAt": "2026-12-14T00:36:51.725Z",
           "evidence": "Aanvang 20:00",
           "at": "2027-02-17T19:00:00.000Z"
         },
@@ -66,7 +66,7 @@
           "status": "confirmed",
           "sourceUrl": "https://www.tivolivredenburg.nl/agenda/38718465/mono-17-02-2027",
           "sourceKind": "official",
-          "checkedAt": "2026-11-25T02:31:55.301Z",
+          "checkedAt": "2026-12-14T00:36:51.725Z",
           "evidence": "endDate: 2027-02-17T22:29",
           "at": "2027-02-17T21:29:00.000Z"
         },
@@ -75,72 +75,28 @@
             "url": "https://www.tivolivredenburg.nl/agenda/38718465/mono-17-02-2027",
             "kind": "official",
             "label": "tivolivredenburg.nl",
-            "checkedAt": "2026-11-25T02:31:55.301Z"
+            "checkedAt": "2026-12-14T00:36:51.725Z"
           }
         ],
-        "lastCheckedAt": "2026-11-25T02:31:55.301Z",
-        "lastAttemptAt": "2026-11-25T02:31:55.301Z",
+        "lastCheckedAt": "2026-12-14T00:36:51.725Z",
+        "lastAttemptAt": "2026-12-14T00:36:51.725Z",
         "checks": {
-          "manual": "2026-11-25T02:31:55.301Z"
+          "manual": "2026-11-25T02:31:55.301Z",
+          "periodic": "2026-12-14T00:36:51.725Z"
         },
         "lastError": null,
         "noSupport": {
           "url": "https://www.tivolivredenburg.nl/agenda/38718465/mono-17-02-2027",
           "kind": "official",
           "label": "tivolivredenburg.nl",
-          "checkedAt": "2026-11-25T02:31:55.301Z"
+          "checkedAt": "2026-12-14T00:36:51.725Z"
         },
         "refreshRequestedAt": "2026-11-25T02:31:38.169Z",
-        "lastOfficialCheckedAt": "2026-11-25T02:31:55.301Z",
+        "lastOfficialCheckedAt": "2026-12-14T00:36:51.725Z",
         "checkStatus": "official",
         "discovery": {
           "version": 2,
           "attempts": [
-            {
-              "url": "https://tivolivredenburg.nl/agenda/",
-              "status": "fetched"
-            },
-            {
-              "url": "https://www.tivolivredenburg.nl/agenda/page/2/",
-              "status": "fetched"
-            },
-            {
-              "url": "https://tivolivredenburg.nl/agenda/page/2/",
-              "status": "fetched"
-            },
-            {
-              "url": "https://tivolivredenburg.nl/agenda/page/3/",
-              "status": "fetched"
-            },
-            {
-              "url": "https://tivolivredenburg.nl/agenda/page/4/",
-              "status": "fetched"
-            },
-            {
-              "url": "https://tivolivredenburg.nl/agenda/page/5/",
-              "status": "fetched"
-            },
-            {
-              "url": "https://tivolivredenburg.nl/agenda/page/6/",
-              "status": "fetched"
-            },
-            {
-              "url": "https://tivolivredenburg.nl/agenda/page/7/",
-              "status": "fetched"
-            },
-            {
-              "url": "https://tivolivredenburg.nl/sitemap.xml",
-              "status": "fetch-failed",
-              "reason": "HTTP 404"
-            },
-            {
-              "url": "https://tivolivredenburg.nl/sitemap_index.xml",
-              "status": "fetched"
-            },
-            {
-              "url": "https://www.tivolivredenburg.nl/seo-feed/sf-production-sitemap-xml",
-              "status": "fetched"
-            },
             {
               "url": "https://www.tivolivredenburg.nl/agenda/38718465/mono-17-02-2027",
               "status": "fetched"
@@ -153,7 +109,7 @@
           "configured": [
             "tivolivredenburg.nl"
           ],
-          "requests": 12
+          "requests": 1
         },
         "availability": "published"
       }
@@ -1176,6 +1132,93 @@
       "planning": {
         "plannedAt": "2026-09-19T15:25:40.445Z",
         "originalScore": 48
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-02-16",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": "20:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://dbstudio.nl/event/dbs-tivolivredenburg-present-get-well-soon-de/",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-14T00:36:51.725Z",
+          "evidence": "20:00 Aanvang",
+          "unassigned": true,
+          "at": "2027-02-16T19:00:00.000Z"
+        },
+        "support": [],
+        "main": {
+          "name": "Get Well Soon",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": "22:30",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://dbstudio.nl/event/dbs-tivolivredenburg-present-get-well-soon-de/",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-14T00:36:51.725Z",
+          "evidence": "endDate: 2027-02-16T22:30:00+01:00",
+          "at": "2027-02-16T21:30:00.000Z"
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/494792/Get-Well-Soon/dBs/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-14T00:36:51.725Z"
+          },
+          {
+            "url": "https://dbstudio.nl/event/dbs-tivolivredenburg-present-get-well-soon-de/",
+            "kind": "official",
+            "label": "dbstudio.nl",
+            "checkedAt": "2026-12-14T00:36:51.725Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-14T00:36:51.725Z",
+        "lastAttemptAt": "2026-12-14T00:36:51.725Z",
+        "checks": {
+          "initial": "2026-12-14T00:36:51.725Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-14T00:36:51.725Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/494792/Get-Well-Soon/dBs/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://dbstudio.nl/agenda/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://dbstudio.nl/event/dbs-tivolivredenburg-present-get-well-soon-de/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://dbstudio.nl/event/dbs-tivolivredenburg-present-get-well-soon-de/",
+              "status": "verified"
+            }
+          ],
+          "configured": [
+            "dbstudio.nl"
+          ],
+          "requests": 3
+        },
+        "availability": "published"
       }
     },
     {
@@ -1600,7 +1643,7 @@
           "status": "confirmed",
           "sourceUrl": "https://www.013.nl/programma/131462/amorphis",
           "sourceKind": "official",
-          "checkedAt": "2026-10-27T10:57:55.877Z",
+          "checkedAt": "2026-12-14T00:36:51.725Z",
           "evidence": "19:00 Zaal open",
           "at": "2027-02-14T18:00:00.000Z"
         },
@@ -1611,7 +1654,7 @@
           "status": "confirmed",
           "sourceUrl": "https://www.013.nl/programma/131462/amorphis",
           "sourceKind": "official",
-          "checkedAt": "2026-10-27T10:57:55.877Z",
+          "checkedAt": "2026-12-14T00:36:51.725Z",
           "evidence": "19:30 Aanvang",
           "at": "2027-02-14T18:30:00.000Z",
           "unassigned": true
@@ -1623,6 +1666,10 @@
           },
           {
             "name": "Unto Others",
+            "time": null
+          },
+          {
+            "name": "Lacuna Coil",
             "time": null
           }
         ],
@@ -1637,8 +1684,8 @@
           "status": "confirmed",
           "sourceUrl": "https://www.013.nl/programma/131462/amorphis",
           "sourceKind": "official",
-          "checkedAt": "2026-10-27T10:57:55.877Z",
-          "evidence": "endDate: 2027-02-14T23:00:00+01:00",
+          "checkedAt": "2026-12-14T00:36:51.725Z",
+          "evidence": "23:00 Einde",
           "at": "2027-02-14T22:00:00.000Z"
         },
         "sources": [
@@ -1646,34 +1693,31 @@
             "url": "https://www.podiuminfo.nl/concert/467043/Amorphis-Borderland-tour/013/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-10-27T10:57:55.877Z"
+            "checkedAt": "2026-12-14T00:36:51.725Z"
           },
           {
             "url": "https://www.013.nl/programma/131462/amorphis",
             "kind": "official",
             "label": "013.nl",
-            "checkedAt": "2026-10-27T10:57:55.877Z"
+            "checkedAt": "2026-12-14T00:36:51.725Z"
           }
         ],
-        "lastCheckedAt": "2026-10-27T10:57:55.877Z",
-        "lastAttemptAt": "2026-10-27T10:57:55.877Z",
+        "lastCheckedAt": "2026-12-14T00:36:51.725Z",
+        "lastAttemptAt": "2026-12-14T00:36:51.725Z",
         "checks": {
-          "manual": "2026-10-27T10:57:55.877Z"
+          "manual": "2026-10-27T10:57:55.877Z",
+          "periodic": "2026-12-14T00:36:51.725Z"
         },
         "lastError": null,
         "noSupport": null,
         "refreshRequestedAt": "2026-10-27T10:57:35.642Z",
-        "lastOfficialCheckedAt": "2026-10-27T10:57:55.877Z",
+        "lastOfficialCheckedAt": "2026-12-14T00:36:51.725Z",
         "checkStatus": "official",
         "discovery": {
           "version": 2,
           "attempts": [
             {
               "url": "https://www.podiuminfo.nl/concert/467043/Amorphis-Borderland-tour/013/",
-              "status": "fetched"
-            },
-            {
-              "url": "https://013.nl/programma",
               "status": "fetched"
             },
             {
@@ -1688,7 +1732,7 @@
           "configured": [
             "013.nl"
           ],
-          "requests": 3
+          "requests": 2
         },
         "availability": "published"
       }
@@ -4295,6 +4339,44 @@
       "planning": {
         "plannedAt": "2026-11-10T10:45:36.706Z",
         "originalScore": 40
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-02-13",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [],
+        "main": {
+          "name": "March Into Walhalla",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [],
+        "lastCheckedAt": null,
+        "lastAttemptAt": "2026-12-14T00:36:51.725Z",
+        "checks": {},
+        "lastError": "No matching source could be checked",
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": null,
+        "checkStatus": "failed",
+        "discovery": {
+          "version": 2,
+          "attempts": [],
+          "configured": [],
+          "requests": 0
+        },
+        "availability": "unsupported-venue"
       }
     },
     {
@@ -6863,6 +6945,58 @@
       "planning": {
         "plannedAt": "2026-12-14T00:36:34.865Z",
         "originalScore": 0
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-02-04",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [],
+        "main": {
+          "name": "She Wants Revenge",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/501993/She-Wants-Revenge/De-Helling/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-14T00:36:51.725Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-14T00:36:51.725Z",
+        "lastAttemptAt": "2026-12-14T00:36:51.725Z",
+        "checks": {
+          "initial": "2026-12-14T00:36:51.725Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": null,
+        "checkStatus": "secondary-only",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/501993/She-Wants-Revenge/De-Helling/",
+              "status": "fetched"
+            }
+          ],
+          "configured": [],
+          "requests": 1
+        },
+        "availability": "unsupported-venue"
       }
     },
     {
