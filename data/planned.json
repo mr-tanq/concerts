@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-12-14T20:35:31.040Z",
+    "lastUpdated": "2026-12-14T20:36:15.463Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -472,6 +472,153 @@
       "planning": {
         "plannedAt": "2026-07-30T20:21:18.726Z",
         "originalScore": 34
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-03-04",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": "19:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.tivolivredenburg.nl/agenda/21773644/draconian-04-03-2027",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-14T20:35:50.922Z",
+          "evidence": "Deuren open 19:00",
+          "at": "2027-03-04T18:00:00.000Z"
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": "20:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.tivolivredenburg.nl/agenda/21773644/draconian-04-03-2027",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-14T20:35:50.922Z",
+          "evidence": "Aanvang 20:00",
+          "at": "2027-03-04T19:00:00.000Z"
+        },
+        "support": [
+          {
+            "name": "Ann My GuardSaturnus",
+            "time": "20:00",
+            "dayOffset": 0,
+            "status": "confirmed",
+            "sourceUrl": "https://www.tivolivredenburg.nl/agenda/21773644/draconian-04-03-2027",
+            "sourceKind": "official",
+            "checkedAt": "2026-12-14T20:35:50.922Z",
+            "evidence": "Aanvang 20:00",
+            "at": "2027-03-04T19:00:00.000Z",
+            "derivedFrom": "programme-start"
+          }
+        ],
+        "main": {
+          "name": "Draconian",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": "22:59",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.tivolivredenburg.nl/agenda/21773644/draconian-04-03-2027",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-14T20:35:50.922Z",
+          "evidence": "endDate: 2027-03-04T22:59",
+          "at": "2027-03-04T21:59:00.000Z"
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/452241/Draconian/TivoliVredenburg/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-14T20:35:50.922Z"
+          },
+          {
+            "url": "https://www.tivolivredenburg.nl/agenda/21773644/draconian-04-03-2027",
+            "kind": "official",
+            "label": "tivolivredenburg.nl",
+            "checkedAt": "2026-12-14T20:35:50.922Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-14T20:35:50.922Z",
+        "lastAttemptAt": "2026-12-14T20:35:50.922Z",
+        "checks": {
+          "initial": "2026-12-14T20:35:50.922Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-14T20:35:50.922Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/452241/Draconian/TivoliVredenburg/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://tivolivredenburg.nl/agenda/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.tivolivredenburg.nl/agenda/page/2/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://tivolivredenburg.nl/agenda/page/2/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://tivolivredenburg.nl/agenda/page/3/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://tivolivredenburg.nl/agenda/page/4/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://tivolivredenburg.nl/agenda/page/5/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://tivolivredenburg.nl/agenda/page/6/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://tivolivredenburg.nl/agenda/page/7/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://tivolivredenburg.nl/sitemap.xml",
+              "status": "fetch-failed",
+              "reason": "HTTP 404"
+            },
+            {
+              "url": "https://tivolivredenburg.nl/sitemap_index.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.tivolivredenburg.nl/seo-feed/sf-production-sitemap-xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.tivolivredenburg.nl/agenda/21773644/draconian-04-03-2027",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.tivolivredenburg.nl/agenda/21773644/draconian-04-03-2027",
+              "status": "verified"
+            }
+          ],
+          "configured": [
+            "tivolivredenburg.nl"
+          ],
+          "requests": 13
+        },
+        "availability": "published"
       }
     },
     {
@@ -1007,7 +1154,7 @@
           "status": "confirmed",
           "sourceUrl": "https://muziekgieterij.nl/event/cult-of-luna-2027-03-04/",
           "sourceKind": "official",
-          "checkedAt": "2026-10-24T22:15:08.233Z",
+          "checkedAt": "2026-12-14T20:35:50.922Z",
           "evidence": "Zaal open19:30",
           "at": "2027-03-04T18:30:00.000Z"
         },
@@ -1018,7 +1165,7 @@
           "status": "confirmed",
           "sourceUrl": "https://muziekgieterij.nl/event/cult-of-luna-2027-03-04/",
           "sourceKind": "official",
-          "checkedAt": "2026-10-24T22:15:08.233Z",
+          "checkedAt": "2026-12-14T20:35:50.922Z",
           "evidence": "Aanvang21:15",
           "at": "2027-03-04T20:15:00.000Z"
         },
@@ -1030,7 +1177,7 @@
           "status": "confirmed",
           "sourceUrl": "https://muziekgieterij.nl/event/cult-of-luna-2027-03-04/",
           "sourceKind": "official",
-          "checkedAt": "2026-10-24T22:15:08.233Z",
+          "checkedAt": "2026-12-14T20:35:50.922Z",
           "evidence": "Aanvang21:15",
           "at": "2027-03-04T20:15:00.000Z",
           "derivedFrom": "programme-start"
@@ -1044,43 +1191,31 @@
             "url": "https://www.podiuminfo.nl/concert/492796/Cult-Of-Luna/Muziekgieterij/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-10-24T22:15:08.233Z"
+            "checkedAt": "2026-12-14T20:35:50.922Z"
           },
           {
             "url": "https://muziekgieterij.nl/event/cult-of-luna-2027-03-04/",
             "kind": "official",
             "label": "muziekgieterij.nl",
-            "checkedAt": "2026-10-24T22:15:08.233Z"
+            "checkedAt": "2026-12-14T20:35:50.922Z"
           }
         ],
-        "lastCheckedAt": "2026-10-24T22:15:08.233Z",
-        "lastAttemptAt": "2026-10-24T22:15:08.233Z",
+        "lastCheckedAt": "2026-12-14T20:35:50.922Z",
+        "lastAttemptAt": "2026-12-14T20:35:50.922Z",
         "checks": {
-          "manual": "2026-10-24T22:15:08.233Z"
+          "manual": "2026-10-24T22:15:08.233Z",
+          "periodic": "2026-12-14T20:35:50.922Z"
         },
         "lastError": null,
         "noSupport": null,
         "refreshRequestedAt": "2026-10-24T22:14:54.175Z",
-        "lastOfficialCheckedAt": "2026-10-24T22:15:08.233Z",
+        "lastOfficialCheckedAt": "2026-12-14T20:35:50.922Z",
         "checkStatus": "official",
         "discovery": {
           "version": 2,
           "attempts": [
             {
               "url": "https://www.podiuminfo.nl/concert/492796/Cult-Of-Luna/Muziekgieterij/",
-              "status": "fetched"
-            },
-            {
-              "url": "https://muziekgieterij.nl/agenda/",
-              "status": "fetch-failed",
-              "reason": "HTTP 404"
-            },
-            {
-              "url": "https://muziekgieterij.nl/sitemap.xml",
-              "status": "fetched"
-            },
-            {
-              "url": "https://muziekgieterij.nl/event-sitemap.xml",
               "status": "fetched"
             },
             {
@@ -1095,7 +1230,7 @@
           "configured": [
             "muziekgieterij.nl"
           ],
-          "requests": 5
+          "requests": 2
         },
         "availability": "published"
       }
@@ -1742,6 +1877,105 @@
       "planning": {
         "plannedAt": "2026-09-29T07:44:58.644Z",
         "originalScore": 39
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-03-04",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": "19:30",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://patronaat.nl/event/king-buffalo-04-03-27/",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-14T20:35:50.922Z",
+          "evidence": "Deuren: 19:30",
+          "at": "2027-03-04T18:30:00.000Z"
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": "20:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://patronaat.nl/event/king-buffalo-04-03-27/",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-14T20:35:50.922Z",
+          "evidence": "Start: 20:00",
+          "at": "2027-03-04T19:00:00.000Z"
+        },
+        "support": [
+          {
+            "name": "Spirit Mother",
+            "time": "20:00",
+            "dayOffset": 0,
+            "status": "confirmed",
+            "sourceUrl": "https://patronaat.nl/event/king-buffalo-04-03-27/",
+            "sourceKind": "official",
+            "checkedAt": "2026-12-14T20:35:50.922Z",
+            "evidence": "Start: 20:00",
+            "at": "2027-03-04T19:00:00.000Z",
+            "derivedFrom": "programme-start"
+          }
+        ],
+        "main": {
+          "name": "King Buffalo",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/495538/King-Buffalo-Spirit-Mother/Patronaat/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-14T20:35:50.922Z"
+          },
+          {
+            "url": "https://patronaat.nl/event/king-buffalo-04-03-27/",
+            "kind": "official",
+            "label": "patronaat.nl",
+            "checkedAt": "2026-12-14T20:35:50.922Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-14T20:35:50.922Z",
+        "lastAttemptAt": "2026-12-14T20:35:50.922Z",
+        "checks": {
+          "initial": "2026-12-14T20:35:50.922Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-14T20:35:50.922Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/495538/King-Buffalo-Spirit-Mother/Patronaat/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://patronaat.nl/programma/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://patronaat.nl/event/king-buffalo-04-03-27/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://patronaat.nl/event/king-buffalo-04-03-27/",
+              "status": "verified"
+            }
+          ],
+          "configured": [
+            "patronaat.nl"
+          ],
+          "requests": 3
+        },
+        "availability": "published"
       }
     },
     {
@@ -7018,6 +7252,98 @@
       "planning": {
         "plannedAt": "2026-12-05T21:54:15.481Z",
         "originalScore": 45
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-02-27",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": "20:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://dbstudio.nl/event/spain-plays-the-blue-moods-of-spain-this-leo-sunrise/",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-14T20:35:50.922Z",
+          "evidence": "20:00 Aanvang",
+          "unassigned": true,
+          "at": "2027-02-27T19:00:00.000Z"
+        },
+        "support": [
+          {
+            "name": "This Leo Sunrise - dB's Studio",
+            "time": null
+          }
+        ],
+        "main": {
+          "name": "Spain",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": "23:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://dbstudio.nl/event/spain-plays-the-blue-moods-of-spain-this-leo-sunrise/",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-14T20:35:50.922Z",
+          "evidence": "endDate: 2027-02-27T23:00:00+01:00",
+          "at": "2027-02-27T22:00:00.000Z"
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/501344/Spain-The-Blue-Moods-of-Spain/dBs/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-14T20:35:50.922Z"
+          },
+          {
+            "url": "https://dbstudio.nl/event/spain-plays-the-blue-moods-of-spain-this-leo-sunrise/",
+            "kind": "official",
+            "label": "dbstudio.nl",
+            "checkedAt": "2026-12-14T20:35:50.922Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-14T20:35:50.922Z",
+        "lastAttemptAt": "2026-12-14T20:35:50.922Z",
+        "checks": {
+          "initial": "2026-12-14T20:35:50.922Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-14T20:35:50.922Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/501344/Spain-The-Blue-Moods-of-Spain/dBs/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://dbstudio.nl/agenda/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://dbstudio.nl/event/spain-plays-the-blue-moods-of-spain-this-leo-sunrise/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://dbstudio.nl/event/spain-plays-the-blue-moods-of-spain-this-leo-sunrise/",
+              "status": "verified"
+            }
+          ],
+          "configured": [
+            "dbstudio.nl"
+          ],
+          "requests": 3
+        },
+        "availability": "published"
       }
     },
     {
@@ -7785,6 +8111,151 @@
       "planning": {
         "plannedAt": "2026-12-10T00:21:35.821Z",
         "originalScore": 45
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-03-02",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": "19:30",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://iduna.nl/agenda/blaze-bayley-iron-maiden-anniversary/",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-14T20:35:50.922Z",
+          "evidence": "Deur: 19:30 uur",
+          "at": "2027-03-02T18:30:00.000Z"
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": "20:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://iduna.nl/agenda/blaze-bayley-iron-maiden-anniversary/",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-14T20:35:50.922Z",
+          "evidence": "Aanvang: 20:00 uur",
+          "at": "2027-03-02T19:00:00.000Z"
+        },
+        "support": [],
+        "main": {
+          "name": "Blaze Bayley",
+          "time": "20:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://iduna.nl/agenda/blaze-bayley-iron-maiden-anniversary/",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-14T20:35:50.922Z",
+          "evidence": "Aanvang: 20:00 uur",
+          "at": "2027-03-02T19:00:00.000Z",
+          "derivedFrom": "programme-start"
+        },
+        "end": {
+          "name": "END",
+          "time": "22:30",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://iduna.nl/agenda/blaze-bayley-iron-maiden-anniversary/",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-14T20:35:50.922Z",
+          "evidence": "Eindtijd: 22:30 uur",
+          "at": "2027-03-02T21:30:00.000Z"
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/506646/Blaze-Bayley-Iron-Maiden-anniversary/Iduna/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-14T20:35:50.922Z"
+          },
+          {
+            "url": "https://iduna.nl/agenda/blaze-bayley-iron-maiden-anniversary/",
+            "kind": "official",
+            "label": "iduna.nl",
+            "checkedAt": "2026-12-14T20:35:50.922Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-14T20:35:50.922Z",
+        "lastAttemptAt": "2026-12-14T20:35:50.922Z",
+        "checks": {
+          "initial": "2026-12-14T20:35:50.922Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-14T20:35:50.922Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/506646/Blaze-Bayley-Iron-Maiden-anniversary/Iduna/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://iduna.nl/evenementen/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://iduna.nl/evenementen/page/2/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://iduna.nl/evenementen/page/3/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://iduna.nl/evenementen/page/4/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://iduna.nl/evenementen/page/5/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://iduna.nl/evenementen/page/6/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://iduna.nl/evenementen/page/7/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://iduna.nl/evenementen/page/8/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://iduna.nl/sitemap.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://iduna.nl/agenda-sitemap.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://iduna.nl/agenda/blaze-bayley-pryma/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://iduna.nl/agenda/blaze-bayley-pryma/",
+              "status": "identity-unverified"
+            },
+            {
+              "url": "https://iduna.nl/agenda/blaze-bayley-iron-maiden-anniversary/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://iduna.nl/agenda/blaze-bayley-iron-maiden-anniversary/",
+              "status": "verified"
+            }
+          ],
+          "configured": [
+            "iduna.nl"
+          ],
+          "requests": 13
+        },
+        "availability": "published"
       }
     },
     {
