@@ -22,8 +22,9 @@ const shell = await import("../js/ink/shell.js");
 test("shell: the three sections cover every classic tab", () => {
   assert.equal(shell.sectionOf("today"), "today");
   assert.equal(shell.sectionOf("concerts"), "live");
-  for (const tab of ["identity", "archive", "realm"]) assert.equal(shell.sectionOf(tab), "story");
-  assert.deepEqual(shell.LENSES.map(([tab]) => tab), ["identity", "archive", "realm"]);
+  for (const tab of ["story", "identity", "archive", "realm"]) assert.equal(shell.sectionOf(tab), "story");
+  // The Landscape first, then the conventional views, unchanged.
+  assert.deepEqual(shell.LENSES.map(([tab]) => tab), ["story", "identity", "archive", "realm"]);
 });
 
 test("shell: the app opens on Today, or straight into Deciding when chosen", () => {

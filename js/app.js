@@ -3505,6 +3505,20 @@ async function inkWrite(task) {
   finally { pendingWrites--; renderSaving(); }
 }
 
+// Story chapter names (Master Spec §4.7, §8.7): the owner renames a chapter;
+// an empty name gives the data's own title back.
+async function saveChapterNameRemote(id, name) {
+  if (!/^\d{4}$/.test(String(id))) throw new Error("Unknown chapter");
+  const FILE = "data/story-chapters.json";
+  return mutate([FILE], (f) => {
+    const doc = f[FILE] || {};
+    doc.names = { ...(doc.names || {}) };
+    if (name) doc.names[id] = name; else delete doc.names[id];
+    doc.meta = { ...(doc.meta || {}), lastUpdated: new Date().toISOString() };
+    f[FILE] = doc;
+  }, `story: ${name ? `name chapter ${id}` : `reset chapter ${id}`}`);
+}
+
 async function saveConcertRatingRemote(concert, rating) {
   if (rating !== null && !(Number.isInteger(rating) && rating >= 1 && rating <= 5)) throw new Error("A rating is 1 to 5");
   const ARCH = "data/archive.json";
@@ -3568,6 +3582,14 @@ function inkContext() {
     // Setlist You Lived: the vault reading of songs around a night
     // (the deployed read RPC, through the app bridge). Answers null when signed out or
     // on any error: the page then shows the setlist without marks.
+    // Story: chapter names the owner gave (data/story-chapters.json).
+    storyNames: () => (inkStoryNames ||= loadJSON("data/story-chapters.json").then((d) => (d && typeof d.names === "object" && d.names) || {}).catch(() => { inkStoryNames = null; return {}; })),
+    // Rankings of one period (all, YYYY, YYYY-MM, YYYY-MM-DD) from the vault,
+    // owner only; null when listening is not ready or on any error.
+    top: (kind, period, limit) => {
+      if (inkListening().state !== "ready" || typeof listeningData?.top !== "function") return Promise.resolve(null);
+      return Promise.resolve().then(() => listeningData.top(kind, period, limit)).catch(() => null);
+    },
     tracksAround: (artists, date) => {
       if (inkListening().state !== "ready" || typeof listeningData?.tracksAround !== "function") return Promise.resolve(null);
       return Promise.resolve().then(() => listeningData.tracksAround(artists.slice(0, 8), date)).catch(() => null);
@@ -3622,6 +3644,12 @@ function inkContext() {
         refreshArchiveViews(saved);
         return { rating };
       },
+      chapterName: async (id, title) => {
+        const name = String(title || "").replace(/\s+/g, " ").trim().slice(0, 80);
+        await inkWrite(() => saveChapterNameRemote(id, name));
+        inkStoryNames = Promise.resolve({ ...(await inkContext().storyNames()), [id]: name || undefined });
+        return name;
+      },
       nightPhoto: async (c, file, say) => {
         const { compressNightPhoto, blobToBase64, nightPhotoPath } = await import("./ink/night-photo.js");
         const { blob } = await compressNightPhoto(file);
@@ -3634,12 +3662,14 @@ function inkContext() {
       },
     },
     openClassic: (c) => openSheet(c),
+    openLens: (tab) => { if (inkShell) setActiveTab(tab, { record: true }); },
   };
 }
 
 let inkModule = null;
+let inkStoryNames = null;
 function loadInk() {
-  return (inkLoading ||= import("./ink/index.js?v=ink-shell-20261214").then(async (mod) => {
+  return (inkLoading ||= import("./ink/index.js?v=ink-final-20261215").then(async (mod) => {
     inkModule = mod;
     inkRouter = await mod.mountInk(inkContext(), { overlayOpened });
     return inkRouter;
@@ -3694,12 +3724,13 @@ function mountInkUnfinished(body) {
 function inkShellApp() {
   return {
     setActiveTab,
-    activeTab: () => ["today", ...TABS].find((t) => document.getElementById(`panel-${t}`)?.classList.contains("active")) || null,
+    activeTab: () => ["today", "story", ...TABS].find((t) => document.getElementById(`panel-${t}`)?.classList.contains("active")) || null,
     openSettings: () => openSettings(),
     renderMirror: (panel) => renderMirror(panel),
     stopMirrorPolling: () => stopMirrorPolling(),
     overlayOpened,
     renderToday: (host) => renderInkToday(host),
+    renderStory: (host) => renderInkStory(host),
     classic: () => { writeInkPreview(false); location.reload(); },
   };
 }
@@ -3712,7 +3743,7 @@ function inkTodayRefresh() {
   inkTodayTimer = setTimeout(() => inkShell?.refreshToday(), 250);
 }
 function renderInkToday(host) {
-  import("./ink/today.js?v=ink-shell-20261214").then(({ renderToday }) => renderToday(host, {
+  import("./ink/today.js?v=ink-final-20261215").then(({ renderToday }) => renderToday(host, {
     ...inkContext(),
     ready: () => ({ planned: concertsShellReady(), archive: archiveConcerts.length > 0 }),
     openRoute: (route) => openInk(route),
@@ -3723,6 +3754,22 @@ function renderInkToday(host) {
   })).catch((err) => {
     console.error(err);
     host.textContent = "Today could not load.";
+  });
+}
+
+// Story (Master Spec §4.6–4.7): the Landscape, Chapters, the Time Machine
+// and the doors to the collections; the classic Self, Archive and Realm stay
+// as lenses beside it.
+function renderInkStory(host) {
+  Promise.all([import("./ink/story-page.js?v=ink-final-20261215"), inkContext().storyNames()]).then(([{ renderStory }, names]) => renderStory(host, {
+    ...inkContext(),
+    names,
+    ready: () => ({ archive: archiveConcerts.length > 0 }),
+    openRoute: (route) => openInk(route),
+    openLens: (tab) => setActiveTab(tab, { record: true }),
+  })).catch((err) => {
+    console.error(err);
+    host.textContent = "Story could not load.";
   });
 }
 
@@ -4067,12 +4114,12 @@ function storageIsPersistent() {
 // ==========================================================================
 
 // The masthead names where you are; panels no longer repeat it.
-const TAB_TITLES = { mirror: "Mirror", realm: "Realm", concerts: "Live", identity: "Self", archive: "Archive", today: "Today" };
+const TAB_TITLES = { mirror: "Mirror", realm: "Realm", concerts: "Live", identity: "Self", archive: "Archive", today: "Today", story: "Story" };
 
 function setActiveTab(name, { record = false } = {}) {
   // In the 2.0 shell the Mirror is a full-screen layer over the current tab.
   if (inkShell && name === "mirror") { inkShell.openMirror(); return; }
-  const tabs = inkShell ? ["today", ...TABS] : TABS;
+  const tabs = inkShell ? ["today", "story", ...TABS] : TABS;
   const current = tabs.find((t) => document.getElementById(`panel-${t}`)?.classList.contains("active"));
   if (record && current && current !== name) pageChanged({ tab: name });
   const title = document.querySelector(".masthead-name");
@@ -4203,7 +4250,7 @@ async function init() {
     // The shell first: its Today panel and navigation must exist before the
     // first tab is chosen. If it cannot load, the classic layout carries on.
     try {
-      const shellMod = await import("./ink/shell.js?v=ink-shell-20261214");
+      const shellMod = await import("./ink/shell.js?v=ink-final-20261215");
       inkShell = await shellMod.mountShell(inkShellApp());
       firstTab = shellMod.firstShellTab(shellMod.readStartOn());
     } catch (err) {

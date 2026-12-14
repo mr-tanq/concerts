@@ -19,7 +19,7 @@ import { getReadSecret } from "../relay-config.js";
 
 export const START_KEY = "lm_ink_start";
 export const LENS_KEY = "lm_ink_lens";
-export const LENSES = Object.freeze([["identity", "Self"], ["archive", "Archive"], ["realm", "Realm"]]);
+export const LENSES = Object.freeze([["story", "Landscape"], ["identity", "Self"], ["archive", "Archive"], ["realm", "Realm"]]);
 const STORY_TABS = new Set(LENSES.map(([t]) => t));
 
 /** "today" or "deciding": where the app opens (Master Spec §3.1). */
@@ -43,7 +43,7 @@ export function sectionOf(tab) {
 }
 
 function readLens(storage = globalThis.localStorage) {
-  try { const v = storage?.getItem(LENS_KEY); return STORY_TABS.has(v) ? v : "archive"; } catch { return "archive"; }
+  try { const v = storage?.getItem(LENS_KEY); return STORY_TABS.has(v) ? v : "story"; } catch { return "story"; }
 }
 function writeLens(v, storage = globalThis.localStorage) { try { storage?.setItem(LENS_KEY, v); } catch { /* ignore */ } }
 
@@ -59,6 +59,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", 
  * @param {() => void} app.stopMirrorPolling
  * @param {(close: () => void) => () => void} app.overlayOpened
  * @param {(host: Element) => void} app.renderToday
+ * @param {(host: Element) => void} app.renderStory
  * @param {() => void} app.classic           switch the Appearance to Classic Mirror (reloads)
  */
 // The Mirror's seek control is drawn as an engraved waveform. It is not the
@@ -96,6 +97,17 @@ export async function mountShell(app, doc = document) {
     today.className = "tab-panel ink-today";
     today.setAttribute("aria-label", "Today");
     main.prepend(today);
+  }
+
+  // STORY: the Landscape is a panel of its own too; Self, Archive and Realm
+  // are the classic panels, as lenses.
+  let story = doc.getElementById("panel-story");
+  if (!story) {
+    story = doc.createElement("section");
+    story.id = "panel-story";
+    story.className = "tab-panel ink-story-panel";
+    story.setAttribute("aria-label", "Story");
+    today.after(story);
   }
 
   // STORY lenses, under the masthead.
@@ -292,7 +304,7 @@ export async function mountShell(app, doc = document) {
   });
 
   // ---- following the app's tabs
-  let todayDrawn = false;
+  let todayDrawn = false, storyDrawn = false;
   function tabChanged(name) {
     const section = sectionOf(name);
     for (const b of nav.querySelectorAll("[data-section]")) {
@@ -310,6 +322,7 @@ export async function mountShell(app, doc = document) {
     const title = doc.querySelector(".masthead-name");
     if (title) title.textContent = section === "today" ? "Today" : section === "live" ? "Live" : section === "story" ? "Story" : title.textContent;
     if (name === "today" && !todayDrawn) { todayDrawn = true; app.renderToday(today); }
+    if (name === "story" && !storyDrawn) { storyDrawn = true; app.renderStory(story); }
   }
 
   player.start();
@@ -317,7 +330,7 @@ export async function mountShell(app, doc = document) {
     tabChanged,
     openMirror,
     closeMirror,
-    refreshToday() { if (todayDrawn) app.renderToday(today); },
+    refreshToday() { if (todayDrawn) app.renderToday(today); if (storyDrawn) app.renderStory(story); },
     get mirrorOpen() { return html.classList.contains("ink-mirror-open"); },
     startOn: () => readStartOn(),
     setStartOn: (v) => writeStartOn(v),
