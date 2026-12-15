@@ -11,6 +11,8 @@
 //   --include-private   include private-session (incognito) plays (default: excluded)
 //   --keep-country      keep conn_country (default: dropped)
 //   --report <file>     also write the report JSON (outside any git repository)
+//   --current-mb <n>    database size in MiB for offline capacity estimate
+//   --existing-listens <n> active canonical listen count for that estimate
 //   --upload            upload to the Listening Vault with an OWNER SESSION:
 //                       LDE_SUPABASE_URL, LDE_SUPABASE_API_KEY, LDE_ACCESS_TOKEN
 //                       (never the service-role key, never a relay secret)
@@ -24,6 +26,7 @@ import { readFileSync, readdirSync, statSync, writeFileSync, existsSync } from "
 import path from "node:path";
 import { parseExport } from "../../js/lde/spotify-extended-parser.js";
 import { importParsed, rebuild, postgrestTransport } from "../../js/lde/import-client.js";
+import { spotifyPreflight } from "./import/spotify-preflight.mjs";
 
 function fail(msg) { process.stderr.write(`spotify-import: ${msg}\n`); process.exit(2); }
 
@@ -49,12 +52,15 @@ function collect(inputs) {
 }
 
 export async function main(argv, env = process.env) {
-  const opts = { inputs: [], includePrivate: false, keepCountry: false, report: null, upload: false, rebuild: false };
+  const opts = { inputs: [], includePrivate: false, keepCountry: false, report: null, upload: false, rebuild: false, currentMb: null, existingListens: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === "--include-private") opts.includePrivate = true;
+    const val = () => { const v = argv[++i]; if (v == null || v.startsWith("--")) fail(a + " needs a value"); return v; };
+    if (a === "--current-mb") { opts.currentMb = Number(val()); if (!Number.isFinite(opts.currentMb) || opts.currentMb < 0) fail("invalid --current-mb"); }
+    else if (a === "--existing-listens") { opts.existingListens = Number(val()); if (!Number.isSafeInteger(opts.existingListens) || opts.existingListens < 0) fail("invalid --existing-listens"); }
+    else if (a === "--include-private") opts.includePrivate = true;
     else if (a === "--keep-country") opts.keepCountry = true;
-    else if (a === "--report") opts.report = argv[++i];
+    else if (a === "--report") opts.report = val();
     else if (a === "--upload") opts.upload = true;
     else if (a === "--rebuild") opts.rebuild = true;
     else if (a.startsWith("--")) fail(`unknown option ${a}`);
@@ -69,11 +75,14 @@ export async function main(argv, env = process.env) {
 
   const parsed = await parseExport(files.map((f) => ({ name: path.basename(f), text: readFileSync(f, "utf8") })),
     { includePrivate: opts.includePrivate, keepCountry: opts.keepCountry });
-  const out = { mode: opts.upload ? "upload" : "dry-run", report: parsed.report };
+  const out = { mode: opts.upload ? "upload" : "dry-run", report: parsed.report, preflight: spotifyPreflight(parsed, opts) };
 
   if (opts.upload) {
     if (!env.LDE_SUPABASE_URL || !env.LDE_SUPABASE_API_KEY || !env.LDE_ACCESS_TOKEN)
       fail("--upload needs LDE_SUPABASE_URL, LDE_SUPABASE_API_KEY and LDE_ACCESS_TOKEN (owner session)");
+    // Fail closed until Spotify cross-source reconciliation and the full
+    // capacity rehearsal are implemented and independently reviewed.
+    fail("Spotify production upload is not yet validated; use dry run only");
     const t = postgrestTransport({ url: env.LDE_SUPABASE_URL, apiKey: env.LDE_SUPABASE_API_KEY, accessToken: env.LDE_ACCESS_TOKEN });
     out.upload = await importParsed(parsed, t, { onProgress: (p) => p.phase === "upload" && process.stderr.write(`\rchunks ${p.done}/${p.total}`) });
     process.stderr.write("\n");
