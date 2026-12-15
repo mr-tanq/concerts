@@ -14,6 +14,7 @@ import { collect, insideGitWorktree } from "./spotify-import.mjs";
 import { parseExport } from "../../js/lde/spotify-extended-parser.js";
 import { importParsed } from "../../js/lde/import-client.js";
 import { psqlTransport } from "./import/psql-transport.mjs";
+import {profileSQL,metadataProfile} from "./import/storage-profile.mjs";
 import { calibration, review } from "./reconciliation/spotify-sample.mjs";
 
 const MiB=1048576;
@@ -179,7 +180,9 @@ export async function rehearse({archive,directory,current,growth,owner,timezone}
         'identityBytes',pg_total_relation_size('lde.artists')+pg_total_relation_size('lde.recordings')+pg_total_relation_size('lde.source_tracks'),
         'observationBytes',pg_total_relation_size('lde.observations'))`));
     }
+    const profile=()=>JSON.parse(sql(profileSQL));
     measure("restored");
+    emit({storage:"restored",relations:profile()});
     const initial=identities();
     emit({initial});
     requireState(sql(`select lde._reviewed_matcher(${o})`)==="m1-reviewed","reviewed_baseline_required");
@@ -194,11 +197,12 @@ export async function rehearse({archive,directory,current,growth,owner,timezone}
     const api=psqlTransport(c,db,owner);
     function drain(phase) {
       progress("build_"+phase);
-      const phases={};
+      const phases={}, storage={};
       for(let i=0;i<5000;i++){
         const u=JSON.parse(sql(`select lde._auto_work(${o})`));
-        const [stage,n,spill]=sql(`select phase,pg_database_size(current_database()),
-          (select temp_bytes from pg_stat_database where datname=current_database())
+        const [stage,n,spill,scratch]=sql(`select phase,pg_database_size(current_database()),
+          (select temp_bytes from pg_stat_database where datname=current_database()),
+          exists(select from lde.proj_runs where owner_id=${o} and status='building' and plan[steps_done+1]='c')
           from lde.auto_state where owner_id=${o}`).split("|");
         observeSpill(Number(spill));
         const bytes=Number(n);
@@ -206,6 +210,8 @@ export async function rehearse({archive,directory,current,growth,owner,timezone}
         peak=Math.max(peak,bytes);
         const key=u.action==="step"?stage:u.action||"settled";
         phases[key]=Math.max(phases[key]||0,bytes);
+        if(scratch==="t") storage.beforeScratchDrop=profile();
+        if(["projection_started","projection_complete","swapped","cleanup_done"].includes(key)) storage[key]=profile();
         if(i%10===0 || u.action==="failure") emit({build:phase,unit:i+1,bytes,peak});
         if(u.action==="failure" || bytes>=350*MiB) {
           emit({phase,phases,peak});
@@ -220,7 +226,7 @@ export async function rehearse({archive,directory,current,growth,owner,timezone}
             'projectionBytes',(select lde._proj_bytes(p.id) from lde.proj_runs p where p.build_id=b.id and p.status='complete' limit 1))
             from lde.builds b where owner_id=${o} and status='active'`));
           requireState(result?.projectionBytes>0,"projection_missing");
-          emit({phase,phases,peak,result});
+          emit({phase,phases,peak,result,storage,settled:profile()});
           return result;
         }
       }
@@ -235,7 +241,7 @@ export async function rehearse({archive,directory,current,growth,owner,timezone}
       json_build_array(l.id,l.recording_id,l.ts_start,l.ts_end,l.ms_played,l.qualification,
         l.source_mask,l.flags,e.observation_id,e.role,e.match_rule,e.delta_ms)::text,
       ',' order by l.id,e.observation_id),'UTF8')),'hex')
-      from lde.owner_state s join lde.listens l on l.build_id=s.active_build_id
+      from lde.owner_state s join lde._canonical l on l.build_id=s.active_build_id
       left join lde.listen_evidence e on e.build_id=l.build_id and e.listen_id=l.id
       where s.owner_id=${o} and l.id<=${cutoff}`);
     const original=originalHash();
@@ -243,7 +249,8 @@ export async function rehearse({archive,directory,current,growth,owner,timezone}
     progress("capacity_plan");
     const cap=await api.call("lde_capacity_status",{});
     const currentBytes=Math.ceil(current*MiB);
-    cap.database_bytes+=Math.max(0,currentBytes-restored);
+    // Never use a smaller restored baseline to gain live admission.
+    cap.database_bytes=Math.max(currentBytes,cap.database_bytes+Math.max(0,currentBytes-restored));
     let generic;
     try { generic=livePlan(parsed,cap); }
     catch(e) { if(e.code!=="lde_capacity_projected_stop") throw e; generic={stop:true,...e.detail}; }
@@ -260,7 +267,8 @@ export async function rehearse({archive,directory,current,growth,owner,timezone}
     const upload=await importParsed(parsed,local,{capacityEvery:1});
     requireState(upload.status==="committed"&&!upload.already,"import_incomplete");
     measure("import");
-    emit({afterImport:identities()});
+    emit({afterImport:identities(),relations:profile(),metadata:metadataProfile(sql)});
+    lastTemp=temp(); // offline profiling only
     const first=drain("first");
     progress("calibration");
     const sample=calibration(sql,o,videoKeys);
@@ -278,6 +286,7 @@ export async function rehearse({archive,directory,current,growth,owner,timezone}
       emit({page:i+1,done});
     }
     requireState(done,"rollback_incomplete");
+    emit({storage:"undo",relations:profile()});
     const reverted=drain("reverted");
     progress("rollback_integrity");
     requireState(identities().observations===initial.observations+60 && reverted.listens===before.listens+60 &&

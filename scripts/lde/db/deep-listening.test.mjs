@@ -50,7 +50,7 @@ test("Deep Listening: gated resume, approved triples, uncertainty, swap and LIFO
     select lde._deep_configure(${o},true,'CHANGE DEEP LISTENING')`);
   drain();
   const before=id();
-  assert.equal(q(`select count(*) from lde.listens where build_id=${before}`),"9");
+  assert.equal(q(`select count(*) from lde._canonical where build_id=${before}`),"9");
   const sp=(track,n,extra={})=>({ts:iso(n+191),ms_played:191000,master_metadata_album_artist_name:"Synthetic Artist",
     master_metadata_track_name:track,master_metadata_album_album_name:"Synthetic Album",
     reason_start:"trackdone",reason_end:"trackdone",offline:false,skipped:false,...extra});
@@ -97,6 +97,17 @@ test("Deep Listening: gated resume, approved triples, uncertainty, swap and LIFO
   end loop; end $$`);
   assert.equal(q("select phase from lde.auto_state"),"swapping");
   assert.equal(id(),before);
+  // Tamper without changing cardinality. The array representation must
+  // preserve the logical primary key even without a per-listen index.
+  const keyCheck=c.sqlError(`begin;
+    update lde.listen_blocks set items[2]=items[1]
+      where build_id=${building.build_id} and cardinality(items)>1;
+    set local role authenticated;
+    select set_config('request.jwt.claims',${lit(JSON.stringify({sub:a,role:"authenticated"}))},true);
+    select public.lde_build_activate(${building.build_id});
+    rollback;`,{db});
+  assert.match(keyCheck||"",/invariant_failed/);
+  assert.equal(id(),before);
   const damaged=q(`select min(observation_id) from lde.listen_evidence where build_id=${building.build_id} and match_rule=2`);
   q(`update lde.listen_evidence set match_rule=9 where build_id=${building.build_id} and observation_id=${damaged}`);
   assert.match(api.callError("lde_build_activate",building.build_id),/invariant_failed/);
@@ -107,10 +118,10 @@ test("Deep Listening: gated resume, approved triples, uncertainty, swap and LIFO
   const stats=api.call("lde_stats",lit("all"));
   assert.equal(stats.meta.spotify_links,2);
   const runId=stats.meta.projection_run_id;
-  assert.equal(q(`select count(*) from lde.proj_entity e join lde.recordings r on e.entity_id=r.id
+  assert.equal(q(`select count(*) from lde._entities e join lde.recordings r on e.entity_id=r.id
     where e.run_id=${runId} and e.kind=2 and e.year=0 and r.title='Repeat'
       and e.qualified=2 and e.ms_measured=382000`),"1");
-  assert.equal(q(`select count(distinct kind) from lde.proj_entity where run_id=${runId}
+  assert.equal(q(`select count(distinct kind) from lde._entities where run_id=${runId}
     and year=0 and kind in (1,3) and ms_measured>=382000`),"2");
   assert.equal(q(`select count(*) from lde.mart_wrapped where run_id=${runId} and year=2024 and doc::text like '%Repeat%'`),"1");
   assert.equal(q(`select count(*) from lde.proj_affinity where run_id=${runId} and plays>=2`),"1");
@@ -120,9 +131,9 @@ test("Deep Listening: gated resume, approved triples, uncertainty, swap and LIFO
   assert.notEqual(current,before);
   assert.equal(q(`select metrics->>'reviewed_pairs',metrics->>'spotify_links',metrics->>'listens' from lde.builds where id=${current}`),"1|2|17");
   assert.equal(q(`select count(*),count(distinct listen_id) from lde.listen_evidence where role=2 and build_id=${current}`),"3|2");
-  assert.equal(q(`select ms_played,bit_count(source_mask::integer::bit(16)) from lde.listens where id=${proposal.companion_id} and build_id=${current}`),"191000|3");
+  assert.equal(q(`select ms_played,bit_count(source_mask::integer::bit(16)) from lde._canonical where id=${proposal.companion_id} and build_id=${current}`),"191000|3");
   assert.equal(q(`select count(*) from lde.review_items where build_id=${current} and kind='spotify_ambiguous'`),"7");
-  assert.equal(q(`select count(*) from lde.listens l join lde.recordings r on r.id=l.recording_id
+  assert.equal(q(`select count(*) from lde._canonical l join lde.recordings r on r.id=l.recording_id
     where l.build_id=${current} and r.title='Unknown' and l.ms_played is null`),"2");
   device(2,"Later",6000);
   await assert.rejects(run({rollback:uploaded.batch+1}),/rollback_mismatch/);
@@ -131,4 +142,70 @@ test("Deep Listening: gated resume, approved triples, uncertainty, swap and LIFO
   assert.equal(q("select count(*) from lde.observations where source_kind='companion'"),"2");
   assert.equal(q("select metrics->>'reviewed_pairs',metrics->>'listens' from lde.builds where status='active'"),"1|10");
   assert.equal(api.call("lde_auto_status").inputs_changed,false);
+});
+
+test("strict-v2 vetoes a repeat boundary even across UTC months and preserves independent evidence",
+ {skip:skipUnlessPostgres()},t=>{
+  const c=new Cluster(); t.after(()=>c.stop());
+  const db=c.createDb("anchors"); c.bootstrap(db);
+  const a=randomUUID(),o=lit(a),api=owner(c,db,a),sql=s=>c.sql(s,{db});
+  sql(`insert into auth.users(id) values(${o})`);
+  const ts=s=>new Date(Date.parse("2024-06-01T00:00:00Z")+s*1000).toISOString();
+  const lf=track=>row("lf"+track,{track,ts:ts(0),ts_basis:"start",ms_played:null,
+    reason_start:null,reason_end:null,skipped:null,shuffle:null,offline:null,private_session:null,platform:null});
+  api.importAll(["Boundary","Start","End","Offline","Partial"].map(lf),{source:"lastfm_export"});
+  const sp=(track,end,extra={})=>row(track+end,{track,ts:ts(end),...extra});
+  api.importAll([sp("Boundary",0),sp("Boundary",200),sp("Start",201),sp("End",0),
+    sp("Offline",200,{offline:true}),sp("Partial",200,{skipped:true})]);
+  sql(`select lde._reviewed_matcher_enable(${o},true,'CHANGE REVIEWED MATCHER');
+    select lde._auto_configure(${o},true,'UTC',0,0,0,'ENABLE AUTOMATIC PROCESSING');
+    select lde._deep_configure(${o},true,'CHANGE DEEP LISTENING');
+    call lde.auto_tick(20000);`);
+  assert.equal(sql("select phase from lde.auto_state"),"idle");
+  assert.equal(sql("select count(*) from lde._canonical"),"10");
+  assert.equal(sql("select count(*) from lde.observations"),"11");
+  assert.equal(sql(`select r.title from lde.listen_evidence e join lde._canonical l
+    on l.build_id=e.build_id and l.id=e.listen_id join lde.recordings r on r.id=l.recording_id
+    where e.match_rule=2`),"Start");
+  assert.equal(sql("select count(*) from lde.listens"),"0");
+  assert.equal(sql("select sum(cardinality(items)) from lde.listen_blocks"),"10");
+  for(const name of ["listen_blocks","proj_blocks","_canonical","_entities"])
+    assert.equal(sql(`select has_table_privilege('authenticated','lde.${name}','select')`),"f");
+  assert.equal(api.call("lde_stats",lit("all")).meta.spotify_matcher,"strict-v2");
+});
+
+test("packing changes neither owner reads nor projection hashes across two format switches",
+ {skip:skipUnlessPostgres()},t=>{
+  const c=new Cluster(); t.after(()=>c.stop());
+  const db=c.createDb("formats"); c.bootstrap(db);
+  const a=randomUUID(),o=lit(a),api=owner(c,db,a),sql=s=>c.sql(s,{db});
+  sql(`insert into auth.users(id) values(${o})`);
+  const plays=Array.from({length:1030},(_,i)=>row("block"+i,{
+    track:"Synthetic "+i,album:"Group "+i%7,ts:new Date(Date.UTC(2024,0,1)+i*300000).toISOString(),
+    ms_played:i%7?187001:null,skipped:i%11===0,offline:i%13===0
+  }));
+  api.importAll(plays);
+  sql(`select lde._reviewed_matcher_enable(${o},true,'CHANGE REVIEWED MATCHER');
+    select lde._auto_configure(${o},true,'UTC',0,0,0,'ENABLE AUTOMATIC PROCESSING');
+    call lde.auto_tick(20000);`);
+  const snapshot=()=>({
+    listens:api.call("lde_export_page",lit("listens"),0,1000).rows,
+    tail:api.call("lde_export_page",lit("listens"),1000,1000).rows,
+    top:api.call("lde_top",lit("track"),lit("all"),50).items,
+    projection:api.call("lde_stats",lit("all")).meta.projection_hash,
+    weekly:api.call("lde_weekly_artist_series",0,10).entities,
+    wrapped:api.call("lde_wrapped",2024).wrapped,
+    history:api.call("lde_listening_history").items.map(x=>x.id)
+  });
+  const expected=snapshot();
+  assert.equal(expected.listens.length+expected.tail.length,1030);
+  assert.ok(expected.projection && expected.top.length && expected.weekly && expected.wrapped);
+  for(const enabled of [true,false]){
+    sql(`select lde._deep_configure(${o},${enabled},'CHANGE DEEP LISTENING');
+      call lde.auto_tick(20000);`);
+    assert.equal(sql("select phase from lde.auto_state"),"idle");
+    assert.equal(sql("select count(*)>0 from lde.listen_blocks"),enabled?"t":"f");
+    assert.equal(sql("select count(*)>0 from lde.proj_blocks"),enabled?"t":"f");
+    assert.deepEqual(snapshot(),expected);
+  }
 });

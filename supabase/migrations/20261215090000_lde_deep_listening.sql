@@ -53,11 +53,24 @@ language sql stable set search_path=pg_catalog,pg_temp as $$
      and st.owner_id=o and st.source_kind=x.source_kind
    where x.owner_id=o and x.batch_id=any(b.batch_ids) and x.content='music'
      and x.t_sort>=lo-interval '122 seconds' and x.t_sort<hi+interval '122 seconds'
+ ), endpoint_conflicts as materialized (
+   -- A scrobble can be the end of one play and the start of its repeat.
+   -- Opposing anchors veto a link. Never accept on an endpoint alone.
+   -- int4 milliseconds fit in 25 days, including the preceding month.
+   select distinct x.id sp,f.id lf
+   from raw f join lde.source_tracks st on st.recording_id=f.recording_id
+     and st.owner_id=o and st.source_kind='spotify_extended'
+   join lde.observations x on x.source_track_id=st.id and x.owner_id=o
+     and x.source_kind='spotify_extended' and x.batch_id=any(b.batch_ids)
+   where f.src='lastfm_export' and x.content='music' and x.ts_basis='end'
+     and x.t_sort>=lo-interval '25 days' and x.t_sort<hi+interval '124 seconds'
+     and x.ts_raw between f.t_sort-interval '2 seconds' and f.t_sort+interval '2 seconds'
  ), qualified as materialized (select * from unnest(rws)),
  pairs as (
    select s.id sp,k.id keeper,round(extract(epoch from s.t_sort-k.t_sort)*1000)::integer delta,
      coalesce(
        s.neighbors=case when p.lastfm_id is null then 2 else 3 end and k.neighbors=s.neighbors
+       and ef.lf is null and es.sp is null
        and s.ts_basis='end' and s.start_est is not null and k.start_est is not null
        and abs(extract(epoch from s.start_est-k.start_est))<=2
        and s.offline is false and s.skipped is not true and s.private_session is false
@@ -78,6 +91,9 @@ language sql stable set search_path=pg_catalog,pg_temp as $$
    left join qualified z on z.obs_id=k.id
    left join jsonb_to_recordset(reviewed) p(companion_id bigint,lastfm_id bigint) on p.companion_id=k.id
    left join raw l on l.id=p.lastfm_id
+   left join (select distinct lf from endpoint_conflicts) ef
+     on ef.lf=case when k.src='lastfm_export' then k.id else p.lastfm_id end
+   left join (select distinct sp from endpoint_conflicts) es on es.sp=s.id
    left join lde.companion_observations co on co.observation_id=k.id and co.owner_id=o
    where s.src='spotify_extended' and not exists (
      select from jsonb_to_recordset(reviewed) v(lastfm_id bigint) where v.lastfm_id=k.id)
@@ -90,13 +106,141 @@ revoke all on function lde._spotify_links(uuid,lde.builds,timestamptz,timestampt
 create or replace function lde._fingerprint(o uuid, matcher text, qualifier text) returns bytea
 language sql stable set search_path = pg_catalog, pg_temp as $$
   select pg_catalog.sha256(convert_to((jsonb_build_object(
-    'm', case when lde._deep_enabled(o) then matcher||'+spotify-v1' else matcher end, 'q', qualifier,
+    'm', case when lde._deep_enabled(o) then matcher||'+spotify-v2-blocks' else matcher end, 'q', qualifier,
     'batches', (select coalesce(jsonb_agg(id order by id), '[]') from lde.import_batches where owner_id = o and status = 'committed'),
     'decisions', (select coalesce(jsonb_agg(id order by id), '[]') from lde.decisions where owner_id = o and revoked_at is null),
     'settings', (select settings from lde.owner_state where owner_id = o)) ||
     case when matcher='m1-reviewed' then jsonb_build_object('reviewed_pairs',
       (select coalesce(jsonb_agg(id order by id),'[]') from lde.reviewed_play_pairs where owner_id=o and revoked_at is null))
       else '{}'::jsonb end)::text, 'UTF8'))
+$$;
+
+-- Deep builds persist immutable window blocks. The build remains its own
+-- complete snapshot, including after an input batch is rolled back.
+create type lde.canonical_row as (
+  id bigint, recording_id bigint, ts_start timestamptz, ts_end timestamptz,
+  start_uncert_s integer, ms_played integer, qualification lde.qualification,
+  source_mask smallint, flags smallint
+);
+create table lde.listen_blocks (
+  build_id bigint not null references lde.builds(id) on delete cascade,
+  utc_month date not null, block_no integer not null,
+  items lde.canonical_row[] not null check(cardinality(items) between 1 and 512),
+  primary key(build_id,utc_month,block_no)
+) partition by list(build_id);
+create table lde.proj_blocks (
+  run_id bigint not null references lde.proj_runs(id) on delete cascade,
+  year smallint not null, kind smallint not null check(kind in (1,2,3)), block_no integer not null,
+  items lde.entity_agg[] not null check(cardinality(items) between 1 and 512),
+  primary key(run_id,year,kind,block_no)
+) partition by list(run_id);
+alter table lde.listen_blocks enable row level security;
+alter table lde.proj_blocks enable row level security;
+create policy listen_blocks_owner on lde.listen_blocks for all to authenticated
+  using(exists(select from lde.builds b where b.id=build_id and b.owner_id=(select auth.uid())));
+create policy proj_blocks_owner on lde.proj_blocks for all to authenticated
+  using(exists(select from lde.proj_runs r where r.id=run_id and r.owner_id=(select auth.uid())));
+
+create view lde._canonical with (security_invoker=true) as
+ select l.*,null::date as utc_month from lde.listens l
+ union all
+ select b.build_id,u.*,b.utc_month from lde.listen_blocks b cross join lateral unnest(b.items) u;
+create view lde._entities with (security_invoker=true) as
+ select * from lde.proj_entity
+ union all
+ select b.run_id,b.year,b.kind,u.entity_id,u.qualified,u.source_asserted,u.indeterminate,
+   u.not_qualified,u.ms_measured,u.listens_ms_known,u.active_days,u.first_day,u.last_day,u.source_mask
+ from lde.proj_blocks b cross join lateral unnest(b.items) u;
+revoke all on lde.listen_blocks,lde.proj_blocks,lde._canonical,lde._entities
+ from public,anon,authenticated,service_role;
+
+-- Bind the existing reader bodies to the two private relations. Restrict
+-- replacement to fixed, fully qualified signatures. Preserve ownership,
+-- ACLs, execution context, volatility and all existing predicates.
+do $bind$
+declare target regprocedure; def text; changed text;
+begin
+  foreach target in array array[
+    'lde._gc_identity(uuid)'::regprocedure,
+    'public.lde_export_page(text,bigint,integer)'::regprocedure,
+    'public.lde_artist_tracks_around(text[],date,integer)'::regprocedure,
+    'public.lde_listening_history(text,integer,date,date,text[],text)'::regprocedure,
+    'lde._proj_rows(uuid,bigint,text,timestamp,timestamp)'::regprocedure,
+    'lde._proj_step_week(lde.proj_runs,integer)'::regprocedure,
+    'lde._reviewed_pair_approve_batch(uuid,bigint,jsonb,text)'::regprocedure,
+    'lde._reviewed_pair_list(uuid)'::regprocedure,
+    'lde._auto_proj_start(uuid,lde.builds,text)'::regprocedure,
+    'lde._proj_entity_hash(bigint,smallint,smallint)'::regprocedure,
+    'lde._proj_step_finalize(lde.proj_runs)'::regprocedure,
+    'lde._proj_step_week_verify(lde.proj_runs)'::regprocedure,
+    'lde._proj_step_wrapped(lde.proj_runs,integer)'::regprocedure,
+    'lde._proj_stored(bigint,smallint,smallint)'::regprocedure,
+    'public.lde_discovery(integer)'::regprocedure,
+    'public.lde_weekly_artist_series(integer,integer)'::regprocedure
+  ] loop
+    def:=pg_get_functiondef(target);
+    changed:=replace(replace(def,'lde.listens ','lde._canonical '),'lde.proj_entity ','lde._entities ');
+    -- Prune immutable month blocks before expanding them. Exact timestamp
+    -- predicates and the original local timezone conversion still apply.
+    if target='lde._proj_rows(uuid,bigint,text,timestamp,timestamp)'::regprocedure then
+      changed:=replace(changed,'l.build_id = p_build and l.id = x.id',
+        $range$l.build_id = p_build and l.id = x.id and (l.utc_month is null or
+          l.utc_month between date_trunc('month',p_lo-interval '15 hours')::date and (p_hi+interval '15 hours')::date)$range$);
+    elsif target='lde._proj_step_week(lde.proj_runs,integer)'::regprocedure then
+      changed:=replace(changed,'l.build_id = pr.build_id and l.id = x.id',
+        $range$l.build_id = pr.build_id and l.id = x.id and (l.utc_month is null or
+          l.utc_month between date_trunc('month',v_lo at time zone 'UTC')::date and (v_hi at time zone 'UTC')::date)$range$);
+    end if;
+    if changed=def then raise exception 'lde_reader_baseline_mismatch %',target; end if;
+    execute changed;
+  end loop;
+  -- When a packed generation is the measuring stick, reserve at least
+  -- the original first-build allowance, including when switching back.
+  def:=pg_get_functiondef('public.lde_build_start(text)'::regprocedure);
+  changed:=replace(def,'est_bytes := ceil(n_music * bpl * 1.1);',
+    $reserve$if active.id is not null and exists(select from lde.listen_blocks where build_id=active.id) then
+      bpl:=greatest(bpl,lde._default_bytes_per_listen());
+    end if;
+    est_bytes := ceil(n_music * bpl * 1.1);$reserve$);
+  if changed=def then raise exception 'lde_admission_baseline_mismatch'; end if;
+  execute changed;
+end $bind$;
+
+create or replace function lde._build_partitions(bid bigint) returns void
+language plpgsql set search_path = pg_catalog, pg_temp as $$
+declare t text; part text; roles text := (select string_agg(pg_catalog.quote_ident(rolname), ', ') from pg_catalog.pg_roles where rolname in ('anon','authenticated','service_role'));
+  pred text := 'exists (select 1 from lde.builds b where b.id = build_id and b.owner_id = (select auth.uid()))';
+begin
+  foreach t in array array['listens', 'listen_evidence', 'agg_daily_artist', 'listen_blocks'] loop
+    if t='listen_blocks' and not exists(select from lde.builds where id=bid and lde._deep_enabled(owner_id))
+      then continue; end if;
+    part := t || '_b' || bid;
+    execute format('create table lde.%I partition of lde.%I for values in (%s)', part, t, bid);
+    execute format('alter table lde.%I enable row level security', part);
+    execute format('create policy %I on lde.%I as permissive for all to authenticated using (%s) with check (%s)', part || '_owner', part, pred, pred);
+    execute format('revoke all on table lde.%I from public', part);
+    if roles is not null then execute format('revoke all on table lde.%I from %s', part, roles); end if;
+  end loop;
+end $$;
+
+create or replace function lde._drop_build_partitions(bid bigint) returns void
+language plpgsql set search_path = pg_catalog, pg_temp as $$
+declare t text; rid bigint;
+begin
+  for rid in select id from lde.proj_runs where build_id = bid order by id loop
+    perform lde._drop_proj_run(rid);
+  end loop;
+  foreach t in array array['listen_evidence', 'agg_daily_artist', 'listen_blocks', 'listens'] loop
+    execute format('drop table if exists lde.%I', t || '_b' || bid);
+  end loop;
+end $$;
+
+create or replace function lde._build_bytes(bid bigint) returns bigint
+language sql stable set search_path = pg_catalog, pg_temp as $$
+  select coalesce(sum(pg_catalog.pg_total_relation_size(p.relid)), 0)::bigint
+  from unnest(array['listens', 'listen_evidence', 'agg_daily_artist', 'listen_blocks']) as t(name),
+       lateral pg_catalog.pg_partition_tree(pg_catalog.to_regclass('lde.' || t.name || '_b' || bid)) p
+  where p.isleaf
 $$;
 
 create or replace function public.lde_build_step(p_build bigint) returns jsonb
@@ -231,9 +375,17 @@ begin
   end if;
   n := cardinality(rws);
 
-  insert into lde.listens (build_id, id, recording_id, ts_start, ts_end, start_uncert_s, ms_played, qualification, source_mask, flags)
-  select b.id, t.obs_id, t.recording_id, t.ts_start, t.ts_end, t.uncert, t.ms, t.q, t.src_bit, t.flags from unnest(rws) t
-  order by t.obs_id;  -- append in leaf PK order to reduce B-tree splits
+  if deep then
+    insert into lde.listen_blocks
+    select b.id,b.windows[b.windows_done+1],grp,array_agg(item order by obs_id)
+    from (select ((row_number() over(order by t.obs_id)-1)/512)::integer grp,t.obs_id,
+      row(t.obs_id,t.recording_id,t.ts_start,t.ts_end,t.uncert,t.ms,t.q,t.src_bit,t.flags)::lde.canonical_row item
+      from unnest(rws) t) rows_in_window group by grp;
+  else
+    insert into lde.listens (build_id, id, recording_id, ts_start, ts_end, start_uncert_s, ms_played, qualification, source_mask, flags)
+    select b.id, t.obs_id, t.recording_id, t.ts_start, t.ts_end, t.uncert, t.ms, t.q, t.src_bit, t.flags from unnest(rws) t
+    order by t.obs_id;
+  end if;
   insert into lde.listen_evidence (build_id, observation_id, listen_id, role, match_rule, delta_ms)
   select b.id, t.obs_id, t.obs_id, t.role, 0, t.delta_ms from unnest(rws) t where t.role <> 1;
   insert into lde.review_items (owner_id, build_id, kind, observation_ids, delta_ms)
@@ -251,8 +403,7 @@ begin
   from unnest(rws) t group by 2, 3;
   end if;
 
-  -- Per-window content hash and counters, so activation never has to scan
-  -- the whole build (keeps every call far below the statement timeout).
+  -- Compute hashes incrementally. Activation separately verifies the full snapshot.
   select encode(pg_catalog.sha256(convert_to(coalesce(string_agg(concat_ws('|',
            encode(t.rk, 'hex'), a.norm_key, r.norm_key, t.ts_start, t.ts_end, t.ms, t.q, t.flags, t.uncert),
            E'\n' order by t.src, t.rk), ''), 'UTF8')), 'hex'),
@@ -280,11 +431,14 @@ begin
     wc:=wc||jsonb_build_object('reviewed_pairs',jsonb_array_length(reviewed));
   end if;
   if deep then
-    select encode(sha256(convert_to(wh||':spotify-v1:'||coalesce(string_agg(
+    select encode(sha256(convert_to(wh||':spotify-v2:'||coalesce(string_agg(
       encode(s.record_key,'hex')||':'||encode(k.record_key,'hex'),',' order by s.record_key,k.record_key),''),'UTF8')),'hex'),
       wc||jsonb_build_object('spotify_links',count(*),'spotify_review',jsonb_array_length(links)-count(*))
     into wh,wc from jsonb_to_recordset(links) p(sp bigint,keeper bigint,accepted boolean)
       join lde.observations s on s.id=p.sp join lde.observations k on k.id=p.keeper where p.accepted;
+  end if;
+  if deep and b.windows_done+1=cardinality(b.windows) then
+    execute format('analyze lde.%I,lde.%I','listen_blocks_b'||b.id,'listen_evidence_b'||b.id);
   end if;
   update lde.builds set windows_done = windows_done + 1,
     metrics = metrics
@@ -324,7 +478,11 @@ begin
     and not exists (select 1 from lde.decisions d where d.owner_id = o and d.revoked_at is null
                     and d.kind = 'exclude_observation' and (d.payload ->> 'observation_id')::bigint = x.id);
   select count(*) into ev from lde.listen_evidence where build_id = b.id;
-  select count(*) into li from lde.listens where build_id = b.id;
+  select count(*) into li from lde._canonical where build_id = b.id;
+  if lde._deep_enabled(o) and li<>(select count(distinct id) filter(
+    where recording_id is not null and qualification is not null and source_mask is not null
+      and flags is not null) from lde._canonical where build_id=b.id)
+    then raise exception 'lde_build_invariant_failed'; end if;
   per_obs := coalesce((b.metrics -> 'counts' ->> 'duplicate_suspect')::bigint, 0);
   -- Invariant 2 (m0): no cross-source merge, so the only stored evidence is
   -- one row per flagged duplicate suspect; the per-window counters agree.
@@ -332,9 +490,11 @@ begin
   if b.matcher_version='m1-reviewed' or exists(select 1 from lde.owner_state s join lde.builds ab on ab.id=s.active_build_id where s.owner_id=o and ab.matcher_version='m1-reviewed') then
     if not exists(select 1 from lde.proj_runs p where p.owner_id=o and p.build_id=b.id and p.status='complete'
       and p.version=lde._auto_proj_version()) then raise exception 'lde_reviewed_projection_required'; end if;
-    if exists(
-      select 1 from lde.listen_evidence e
-      left join lde.listens l on l.build_id=b.id and l.id=e.listen_id
+    -- Validate all endpoints in two set joins. A correlated existence
+    -- test would decompress the complete snapshot for every evidence row.
+    if (select count(*) from lde.listen_evidence e
+      left join lde._canonical l on l.build_id=b.id and l.id=e.listen_id
+      left join lde._canonical z on z.build_id=b.id and z.id=e.observation_id
       left join lde.observations x on x.id=e.observation_id and x.owner_id=o
       left join lde.observations c on c.id=e.listen_id and c.owner_id=o
       where e.build_id=b.id and e.role=2 and (l.id is null or x.id is null or c.id is null
@@ -345,8 +505,8 @@ begin
             and x.ms_played is not null and l.source_mask & 1=1 and abs(e.delta_ms)<=2000 and x.start_est is not null and c.start_est is not null
             and abs(extract(epoch from x.start_est-c.start_est))<=2
             and exists(select from lde.source_tracks st where st.id=x.source_track_id and st.recording_id=l.recording_id))) is true
-        or exists(select 1 from lde.listens z where z.build_id=b.id and z.id=e.observation_id))
-    ) then raise exception 'lde_build_invariant_failed'; end if;
+        or z.id is not null)
+    )<>0 then raise exception 'lde_build_invariant_failed'; end if;
   end if;
   if lde._deep_enabled(o) then
     if (select count(distinct listen_id) from lde.listen_evidence where build_id=b.id and match_rule=2)
@@ -467,8 +627,30 @@ revoke all on lde.proj_packed from public,anon,authenticated,service_role;
 
 create or replace function lde._proj_tables() returns text[]
 language sql immutable set search_path = pg_catalog, pg_temp as $$
-  select array['proj_day','proj_entity','proj_work','proj_album','proj_affinity','mart_wrapped','proj_week','proj_packed']
+  select array['proj_day','proj_entity','proj_work','proj_album','proj_affinity','mart_wrapped','proj_week','proj_packed','proj_blocks']
 $$;
+
+create function lde._store_entities(pr lde.proj_runs, y smallint, vals lde.entity_agg[])
+returns void language plpgsql set search_path=pg_catalog,pg_temp as $$
+begin
+  if lde._deep_enabled(pr.owner_id) and to_regclass('lde.proj_blocks_r'||pr.id) is not null then
+    if cardinality(vals)<>(select count(distinct (kind,entity_id)) filter(
+      where entity_id is not null and qualified is not null and source_asserted is not null
+        and indeterminate is not null and not_qualified is not null and ms_measured is not null
+        and listens_ms_known is not null and active_days is not null and source_mask is not null)
+      from unnest(vals))
+      then raise exception 'lde_duplicate_entity'; end if;
+    insert into lde.proj_blocks
+    select pr.id,y,t.kind,t.grp,array_agg(t.item order by t.entity_id)
+    from (select e.kind,e.entity_id,e as item,
+      ((row_number() over(partition by e.kind order by e.entity_id)-1)/512)::integer grp
+      from unnest(vals) e) t group by t.kind,t.grp;
+  else
+    insert into lde.proj_entity select pr.id,y,e.* from unnest(vals) e order by e.kind,e.entity_id;
+  end if;
+end $$;
+revoke all on function lde._store_entities(lde.proj_runs,smallint,lde.entity_agg[])
+ from public,anon,authenticated,service_role;
 
 create or replace function lde._proj_step_year(pr lde.proj_runs, p_year integer) returns jsonb
 language plpgsql set search_path = pg_catalog, pg_temp as $$
@@ -480,9 +662,9 @@ begin
 
   -- Year rows. The order and the natural key are those of lde._proj_rank,
   -- so the stored top is exactly what a ranking of the year shows.
-  insert into lde.proj_entity (run_id, year, kind, entity_id, qualified, source_asserted, indeterminate, not_qualified,
-                               ms_measured, listens_ms_known, active_days, first_day, last_day, source_mask)
-  select pr.id, p_year::smallint, x.kind, x.entity_id, x.qualified, x.source_asserted, x.indeterminate, x.not_qualified,
+  perform lde._store_entities(pr,p_year::smallint,array(
+    select row(v.*)::lde.entity_agg from (
+  select x.kind, x.entity_id, x.qualified, x.source_asserted, x.indeterminate, x.not_qualified,
          x.ms_measured, x.listens_ms_known, x.active_days, x.first_day, x.last_day, x.source_mask
   from (
     select e.*,
@@ -495,7 +677,8 @@ begin
                                            else e.entity_id::text end as key) nk
   ) x
   where x.kind = 1 or (x.qualified + x.source_asserted > 0 and (x.rn_p <= v_top or x.rn_m <= v_top))
-  order by x.kind,x.entity_id;
+  order by x.kind,x.entity_id
+    ) v));
 
   -- Every entity of the year, for the all-time steps.
   if lde._deep_enabled(pr.owner_id) and to_regclass('lde.proj_packed_r'||pr.id) is not null then
@@ -531,9 +714,9 @@ end $$;
 create or replace function lde._proj_step_alltime(pr lde.proj_runs, p_kind smallint) returns jsonb
 language plpgsql set search_path = pg_catalog, pg_temp as $$
 begin
-  insert into lde.proj_entity (run_id, year, kind, entity_id, qualified, source_asserted, indeterminate, not_qualified,
-                               ms_measured, listens_ms_known, active_days, first_day, last_day, source_mask)
-  select pr.id, 0, w.kind, w.entity_id, sum(w.qualified)::integer, sum(w.source_asserted)::integer, sum(w.indeterminate)::integer,
+  perform lde._store_entities(pr,0::smallint,array(
+    select row(v.*)::lde.entity_agg from (
+  select w.kind, w.entity_id, sum(w.qualified)::integer, sum(w.source_asserted)::integer, sum(w.indeterminate)::integer,
          sum(w.not_qualified)::integer, sum(w.ms_measured)::bigint, sum(w.listens_ms_known)::integer, sum(w.active_days)::integer,
          min(w.first_day), max(w.last_day), bit_or(w.source_mask)
   from (
@@ -546,7 +729,8 @@ begin
              p.days,p.first_day,p.last_day,p.masks) u
       where p.run_id=pr.id and p.kind=p_kind
   ) w
-  group by w.kind, w.entity_id order by w.kind, w.entity_id;
+  group by w.kind, w.entity_id order by w.kind, w.entity_id
+    ) v));
   return jsonb_build_object('hash', lde._proj_entity_hash(pr.id, 0::smallint, p_kind));
 end $$;
 
@@ -650,7 +834,7 @@ language sql stable set search_path = pg_catalog, pg_temp as $$
       'Spotify start times are estimated (end minus ms_played); pauses make the true start earlier.',
       'Discovery dates are the first counted play in the imported history, not the true first listen.')) || case when b.matcher_version='m1-reviewed' then jsonb_build_object('reviewed_pairs', coalesce((b.metrics->>'reviewed_pairs')::bigint,0),'unapplied_reviewed_pairs',coalesce((b.metrics->>'unapplied_reviewed_pairs')::bigint,0)) else '{}'::jsonb end
   || case when b.metrics ? 'spotify_links' then jsonb_build_object(
-       'spotify_matcher','strict-v1','spotify_links',b.metrics->'spotify_links',
+       'spotify_matcher','strict-v2','spotify_links',b.metrics->'spotify_links',
        'spotify_review',b.metrics->'spotify_review') else '{}'::jsonb end
   from lde.builds b left join lde.owner_state s on s.owner_id = b.owner_id where b.id = pr.build_id
 $$;

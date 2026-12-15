@@ -134,3 +134,23 @@ test("only diagnostic PG18 can substitute a missing uuid-ossp v4 function",
   assert.equal(c.sql("select substr(extensions.uuid_generate_v4()::text,15,1)",{db}),"4");
   assert.throws(()=>prepareShim({sql:()=>"0"},db,18,()=>{}),/pgcrypto_unavailable/);
 });
+
+test("endpoint sampling covers long plays, overlapping strata and unverified labels once",()=>{
+  const rows=[
+    {rec:"1",id:"a",src:"spotify_extended",t:0,end:780000,ms:780000,key:"v",offline:true},
+    {rec:"1",id:"b",src:"lastfm_export",t:780000},
+    {rec:"1",id:"c",src:"spotify_extended",t:780000,end:981000,ms:201000,key:"r"},
+    {rec:"2",id:"d",src:"spotify_extended",t:0,end:15000,ms:15000,key:"p",skipped:true},
+    {rec:"2",id:"e",src:"lastfm_export",t:15000}
+  ];
+  const {cases,counts}=sampleCases(rows,new Set(["v"]));
+  assert.equal(counts.endOnly,2);
+  assert.equal(counts.competingAnchors,1);
+  assert.equal(cases.length,3);
+  assert.equal(cases.find(x=>x.id==="a").plays[1].deltaEndMs,0);
+  for(const x of cases) x.label=x.id==="a"?"y":x.id==="c"?"n":"?";
+  const result=score(cases);
+  assert.equal(result.uniqueReviewed,3);
+  assert.deepEqual(result.unique,{correct:1,falseMerge:0,missed:1,uncertain:1});
+  assert.ok(result.memberships>3 && result.overlappingCases>0);
+});
