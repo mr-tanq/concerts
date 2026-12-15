@@ -34,9 +34,10 @@ import path from "node:path";
 const MAGIC = Buffer.from("LDEBAK01");
 const DEFAULT_SCHEMAS = ["private", "public", "lde"];
 
-export function fail(message, code = 2) {
+export function fail(message, code = 2, category) {
   const err = new Error(message);
   err.exitCode = code;
+  if (category) err.category = category;
   throw err;
 }
 
@@ -72,7 +73,18 @@ function bin(name) {
 function run(tool, args, { input, env } = {}) {
   const r = spawnSync(bin(tool), args, { input, env: { ...process.env, ...env }, maxBuffer: 2 * 1024 ** 3 });
   if (r.error) fail(`${tool} not runnable: ${r.error.code || r.error.message}`);
-  if (r.status !== 0) fail(`${tool} failed: ${redact(r.stderr)}`);
+  if (r.status !== 0) {
+    // Keep an allowlisted category even when the first line is a warning.
+    const msg = String(r.stderr);
+    const category = /role .* does not exist/i.test(msg) ? "missing_role"
+      : /violates foreign key/i.test(msg) ? "foreign_key"
+      : /extension .* is not available/i.test(msg) ? "missing_extension"
+      : /schema .* does not exist/i.test(msg) ? "missing_schema"
+      : /function .* does not exist/i.test(msg) ? "missing_function"
+      : /permission denied/i.test(msg) ? "access_denied"
+      : /no space left/i.test(msg) ? "storage_full" : "client_failed";
+    fail(`${tool} failed: ${redact(r.stderr)}`, 2, category);
+  }
   return r.stdout;
 }
 
@@ -217,15 +229,18 @@ export function verify({ input }) {
   return { ok: true, dumpBytes: dump.length, tableDataEntries: tables, manifest: Boolean(manifest) };
 }
 
-export function restore({ input, confirmDatabase, allowExisting = false }) {
+export function restore({ input, confirmDatabase, allowExisting = false, progress = () => {} }) {
   guardPath(input, "in");
   const url = requireUrl();
+  progress("restore_decrypt");
   const blob = readFileSync(input);
   const dump = decrypt(blob, requirePassphrase());
   const manifestFile = `${input}.manifest.json`;
   const manifest = existsSync(manifestFile) ? JSON.parse(readFileSync(manifestFile, "utf8")) : null;
   if (manifest && manifest.fileSha256 !== sha256(blob)) fail("file hash does not match its manifest");
+  progress("restore_client");
   requireRestoreClient(manifest);
+  progress("restore_target");
   const target = psqlJson(url, `select json_build_object('db', current_database(),
       'busy', (select coalesce(json_agg(distinct schemaname), '[]') from pg_tables where schemaname = any(${pgArray(manifest?.schemas || DEFAULT_SCHEMAS)}) and schemaname <> 'public'),
       'publicTables', (select count(*) from pg_tables where schemaname = 'public'))`);
@@ -251,6 +266,7 @@ export function restore({ input, confirmDatabase, allowExisting = false }) {
   try {
     const archive = path.join(work, "archive.dump");
     writeFileSync(archive, dump, { mode: 0o600 });
+    progress("restore_toc");
     const listing = run("pg_restore", ["--list", archive]).toString().split("\n")
       .filter((line) => !/^\d+; \d+ \d+ (SCHEMA|COMMENT|ACL) - (SCHEMA )?public\b/.test(line))
       .filter((line) => !SKIPPED_RESTORE_ENTRY.test(line));
@@ -260,15 +276,19 @@ export function restore({ input, confirmDatabase, allowExisting = false }) {
     const aclList = write("acl.list", listing.filter((l) => /^\s*;/.test(l) || isAcl(l)));
     const common = ["--no-owner", "-f"];
     const mainSql = path.join(work, "main.sql");
+    progress("restore_schema_data");
     run("pg_restore", [...common, mainSql, "-L", mainList, ...(allowExisting ? ["--clean", "--if-exists"] : []), archive]);
     const aclSql = path.join(work, "acl.sql");
+    progress("restore_acl");
     run("pg_restore", [...common, aclSql, "-L", aclList, archive]);
     const resetSql = write("reset.sql", [resetPrivilegesSql(schemas)]);
+    progress("restore_transaction");
     run("psql", ["-X", "-q", "-v", "ON_ERROR_STOP=1", "--single-transaction", "-d", url,
       "-f", mainSql, "-f", resetSql, "-f", aclSql], { env: { PGOPTIONS: "-c client_min_messages=warning" } });
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
+  progress("restore_counts");
   const counts = tableCounts(url, schemas);
   const mismatches = manifest ? Object.entries(manifest.tableRowCounts).filter(([k, n]) => counts[k] !== n).map(([k]) => k) : [];
   if (mismatches.length) fail(`row counts differ after restore for ${mismatches.length} table(s): ${mismatches.join(", ")}`);

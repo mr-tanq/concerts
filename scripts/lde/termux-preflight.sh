@@ -6,7 +6,16 @@ umask 077
 [[ -t 0 && -t 1 && -z ${CI:-} ]] || { echo 'Χρειάζεται ιδιωτικό τοπικό τερματικό.' >&2; exit 2; }
 here=$(cd -- "$(dirname -- "$0")" && pwd -P)
 vault=${1:-"$HOME/lde-private"}
+[[ -d "$vault/export" && -r "$vault/vault.ldebak" && -r "$vault/vault.ldebak.manifest.json" ]] ||
+  { echo 'inputs: χρειάζονται export/, vault.ldebak και vault.ldebak.manifest.json' >&2; exit 1; }
+command -v node >/dev/null || { echo 'dependencies: node missing' >&2; exit 1; }
 export PG_BIN=${PG_BIN:-$(dirname "$(command -v initdb)")}
+for tool in initdb postgres pg_ctl psql; do
+  [[ -x "$PG_BIN/$tool" ]] || { echo "dependencies: $tool missing" >&2; exit 1; }
+done
+for tool in pg_restore psql; do
+  [[ -x "${LDE_RESTORE_BIN:-$PG_BIN}/$tool" ]] || { echo "client: $tool missing" >&2; exit 1; }
+done
 "$PG_BIN/postgres" --version
 "${LDE_RESTORE_BIN:-$PG_BIN}/pg_restore" --version
 node "$here/spotify-import.mjs" "$vault/export"

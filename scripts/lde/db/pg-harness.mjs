@@ -50,25 +50,45 @@ export function skipUnlessPostgres() {
 
 export class Cluster {
   /** [bin]: server binaries to use instead of findPgBin() (e.g. a specific major version). */
-  constructor({ bin = null } = {}) {
+  constructor({ bin = null, progress = () => {}, initTimeoutMs = 120000 } = {}) {
     this.bin = bin || findPgBin();
     this.dir = mkdtempSync(path.join(process.env.LDE_PG_TMP || tmpdir(), "lde-pg-"));
     this.data = path.join(this.dir, "data");
     this.port = "5432"; // only names the socket file inside our private dir
-    execFileSync(path.join(this.bin, "initdb"),
-      ["-D", this.data, "-A", "trust", "-U", "postgres", "-E", "UTF8", "--no-locale", "-N"],
-      { stdio: "pipe" });
-    execFileSync(path.join(this.bin, "pg_ctl"),
-      ["-D", this.data, "-w", "-l", path.join(this.dir, "log"), "-o",
-        `-p ${this.port} -k ${this.dir} -c listen_addresses='' -c fsync=off -c synchronous_commit=off -c full_page_writes=off`,
-        "start"], { stdio: "pipe" });
+    let starting = false;
+    try {
+      // No inherited output pipes. A wedged initdb may have forked a
+      // bootstrap server which would otherwise keep those pipes open.
+      progress("initdb");
+      const init = spawnSync(path.join(this.bin, "initdb"),
+        ["-D", this.data, "-A", "trust", "-U", "postgres", "-E", "UTF8", "--no-locale", "-N"],
+        { detached: true, stdio: "ignore", timeout: initTimeoutMs, killSignal: "SIGKILL" });
+      if (init.status !== 0) {
+        if (init.pid > 0) {
+          try { process.kill(-init.pid, "SIGKILL"); } catch (e) { if (e.code !== "ESRCH") throw e; }
+        }
+        throw init.error || new Error("initdb failed");
+      }
+      progress("server_start");
+      starting = true;
+      execFileSync(path.join(this.bin, "pg_ctl"),
+        ["-D", this.data, "-w", "-t", "60", "-l", path.join(this.dir, "log"), "-o",
+          `-p ${this.port} -k ${this.dir} -c listen_addresses='' -c fsync=off -c synchronous_commit=off -c full_page_writes=off`,
+          "start"], { stdio: "ignore", timeout: 70000, killSignal: "SIGKILL" });
+    } catch (error) {
+      // A killed bootstrap can leave a stale PID file before pg_ctl
+      // has ever run. Never send a stop command to that PID.
+      if (starting) this.stop();
+      else rmSync(this.dir, { recursive: true, force: true, maxRetries: 3 });
+      throw error;
+    }
   }
 
   /** Run SQL as the superuser (postgres). Returns trimmed stdout (-At). */
-  sql(sql, { db = "postgres", json = false } = {}) {
+  sql(sql, { db = "postgres", json = false, timeout = 0 } = {}) {
     const out = execFileSync(path.join(this.bin, "psql"),
       ["-X", "-q", "-At", "-v", "ON_ERROR_STOP=1", "-h", this.dir, "-p", this.port, "-U", "postgres", "-d", db],
-      { input: sql, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"], maxBuffer: 256 * 1024 * 1024 });
+      { input: sql, timeout, killSignal: "SIGKILL", encoding: "utf8", stdio: ["pipe", "pipe", "pipe"], maxBuffer: 256 * 1024 * 1024 });
     const text = out.trim();
     return json ? (text ? JSON.parse(text) : null) : text;
   }
@@ -92,7 +112,7 @@ export class Cluster {
     try { this.as(role, sql, opts); return null; } catch (e) { return String(e.stderr || e.message); }
   }
 
-  createDb(name) { this.sql(`create database ${name}`); return name; }
+  createDb(name) { this.sql(`create database ${name}`, {timeout: 60000}); return name; }
 
   loadFile(file, db) { return this.sql(readFileSync(path.join(REPO_ROOT, file), "utf8"), { db }); }
 
@@ -104,10 +124,18 @@ export class Cluster {
   }
 
   stop() {
-    try {
-      execFileSync(path.join(this.bin, "pg_ctl"), ["-D", this.data, "-m", "immediate", "stop"], { stdio: "pipe" });
-    } catch { /* already stopped */ }
-    rmSync(this.dir, { recursive: true, force: true });
+    const pid = path.join(this.data, "postmaster.pid");
+    if (existsSync(pid)) {
+      try {
+        execFileSync(path.join(this.bin, "pg_ctl"),
+          ["-D", this.data, "-w", "-t", "20", "-m", "immediate", "stop"],
+          { stdio: "ignore", timeout: 25000, killSignal: "SIGKILL" });
+      } catch {
+        // Never unlink a running server's data directory.
+        if (existsSync(pid)) throw new Error("cluster shutdown failed");
+      }
+    }
+    rmSync(this.dir, { recursive: true, force: true, maxRetries: 3 });
   }
 }
 

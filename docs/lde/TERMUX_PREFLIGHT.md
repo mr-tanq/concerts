@@ -10,25 +10,49 @@
 4. Έλεγξε ότι τα αρχεία είναι ακριβώς στα παρακάτω σημεία. Ο φάκελος export περιέχει τα αποσυμπιεσμένα αρχεία ενός export. Απόφυγε υποφακέλους. Σύγκρινε το πλήθος αρχείων και τις εγγραφές ανά έτος με το αρχικό αρχείο.
 
 ```text
-~/lde-private/vault.ldebak
-~/lde-private/vault.ldebak.manifest.json
-~/lde-private/export/Streaming_History_Audio_….json
-~/lde-private/export/Streaming_History_Video_….json
+~/deep-listening-rehearsal/vault.ldebak
+~/deep-listening-rehearsal/vault.ldebak.manifest.json
+~/deep-listening-rehearsal/export/Streaming_History_Audio_….json
+~/deep-listening-rehearsal/export/Streaming_History_Video_….json
 ```
 
 ## Εκτέλεση από τη ρίζα του checkout
 
 ```bash
-pkg install nodejs-lts postgresql
-chmod 700 "$HOME/lde-private"
-chmod 600 "$HOME/lde-private/vault.ldebak"*
-unset LDE_DATABASE_URL LDE_SUPABASE_URL LDE_SUPABASE_API_KEY LDE_ACCESS_TOKEN
-bash scripts/lde/termux-preflight.sh
+git switch chatgpt/deep-listening-data-foundation &&
+git pull --ff-only origin chatgpt/deep-listening-data-foundation &&
+(
+  set -e
+  umask 077
+  unset LDE_DATABASE_URL LDE_SUPABASE_URL LDE_SUPABASE_API_KEY LDE_ACCESS_TOKEN LDE_RESTORE_BIN
+  export PG_BIN="$PREFIX/bin" TMPDIR="$PREFIX/tmp"
+  vault="$HOME/deep-listening-rehearsal"
+  chmod 700 "$vault"
+  chmod 600 "$vault/vault.ldebak" "$vault/vault.ldebak.manifest.json"
+  bash scripts/lde/termux-preflight.sh "$vault"
+)
 ```
 
 Αν διαθέτεις χωριστά εργαλεία, όρισε PG_BIN στον κατάλογο bin του server 17 και LDE_RESTORE_BIN στον κατάλογο του client 18 πριν εκτελέσεις το script. Δεν χρειάζεται να ξεκινήσεις υπηρεσία. Χρησιμοποίησε το πραγματικό, πρόσφατα μετρημένο μέγεθος pg_database_size σε MiB. Για την αύξηση χρησιμοποίησε συντηρητική εκτίμηση μέχρι την επόμενη αναθεώρηση από μετρημένη αύξηση Companion και των άλλων schemas. Αν δεν υπάρχει τεκμηριωμένο περιθώριο, δεν υπάρχει έγκριση. Βάλε UUID και συνθηματικό μόνο όταν ζητηθούν. Ούτε το ένα ούτε το άλλο γράφεται στο ιστορικό εντολών.
 
 Το πρώτο βήμα είναι τοπική ανάλυση. Η επαναφορά και το migration γίνονται μόνο στο νέο cluster. Ο προσωρινός χώρος περιέχει αποκρυπτογραφημένα δεδομένα. Άφησε τη διαδικασία να τελειώσει με το Termux στο προσκήνιο. Αν το Android τερματίσει βίαια τη διαδικασία, έλεγξε ιδιωτικά για κατάλοιπα lde-pg-, lde-verify- και lde-restore- στον προσωρινό χώρο. Μην κοινοποιήσεις τα περιεχόμενα.
+
+## Native Termux και PostgreSQL 18
+
+Εκτέλεσε από το υπάρχον checkout στο κανονικό Termux, χωρίς PRoot. Το script δέχεται τον ιδιωτικό φάκελο ως πρώτο όρισμα. Χρησιμοποίησε το ήδη εγκατεστημένο PostgreSQL. Αν λείπουν εργαλεία, τα πακέτα είναι nodejs-lts και postgresql. Δεν χρειάζεται μόνιμος server. Μη διαγράψεις υπάρχοντα clusters. Μην αντιγράψεις αρχεία στο checkout.
+
+Οι γραμμές stage δείχνουν πού βρίσκεται η πρόβα. Το initdb έχει όριο 120 s, η εκκίνηση server 60 s με εξωτερικό όριο 70 s και η δημιουργία βάσης 60 s. Η επαναφορά εμφανίζει διαδοχικά αποκρυπτογράφηση, client, στόχο, περιεχόμενα archive, SQL, ACL, συναλλαγή και καταμέτρηση. Η συναλλαγή μπορεί να διαρκέσει χωρίς νέα γραμμή. Ακολουθούν chunks, μονάδες αυτόματης επεξεργασίας, σελίδες rollback και cleanup.
+
+| Στάδιο ή ένδειξη | Τοπικός έλεγχος |
+|---|---|
+| archive_verify | Ηλικία έως 24 ώρες, δικαιώματα, manifest και συνθηματικό. Το archive_client_too_old απαιτεί client τουλάχιστον της έκδοσης pg_dump. |
+| extension_pgcrypto ή extension_uuid | Έλεγξε το εγγενές πακέτο PostgreSQL και τις βιβλιοθήκες του. Το pgcrypto είναι υποχρεωτικό. Μόνο στο διαγνωστικό 18, αν λείπει το uuid-ossp, το diagnostic_uuid_v4 χρησιμοποιεί το gen_random_uuid για τη συγκεκριμένη συνάρτηση. |
+| supabase_shim ή auth_owner | Έλεγξε το τοπικό περιβάλλον και το UUID του μοναδικού κατόχου. |
+| restore_transaction | Τα missing_role, missing_schema, missing_function και foreign_key δείχνουν ασυμβατότητα με το τοπικό shim. Μην παρακάμψεις ACL, RLS ή constraints. |
+| restore_counts ή rollback_integrity | Σταμάτησε. Το αποτέλεσμα δεν επαληθεύτηκε. |
+| timeout, storage_full ή shutdown_failed | Έλεγξε τοπικά διαθέσιμο χώρο και προσωρινές διεργασίες. Δεν διαγράφουμε κατάλογο με ενδεχομένως ενεργό server. |
+
+Κωδικός εξόδου 1 σημαίνει αποτυχία. Ο κωδικός 2 μετά από ολοκληρωμένη πρόβα υποδηλώνει αποκλεισμό. Στο PostgreSQL 18 αναμένονται πάντα comparable=false, blocked=true και approval=false ακόμη κι αν ολοκληρωθούν όλα τα βήματα. Καμία διαδικασία δεν χορηγεί έγκριση.
 
 ## Ανάγνωση των αποτελεσμάτων
 

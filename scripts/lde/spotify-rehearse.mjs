@@ -17,7 +17,59 @@ import { psqlTransport } from "./import/psql-transport.mjs";
 import { calibration, review } from "./reconciliation/spotify-sample.mjs";
 
 const MiB=1048576;
-const requireState=(ok,code)=>{ if (!ok) throw Object.assign(new Error(code),{code}); };
+class LocalStop extends Error {
+  constructor(code) { super(code); this.code=code; }
+}
+const requireState=(ok,code)=>{ if (!ok) throw new LocalStop(code); };
+
+// Never copy exception messages, arbitrary error codes, SQL or stderr to the terminal.
+export function diagnostic(e) {
+  if (e instanceof LocalStop) return e.code;
+  if (["missing_role","missing_schema","missing_function","foreign_key","access_denied",
+    "storage_full","missing_extension","client_failed"].includes(e?.category)) return e.category;
+  const msg=String(e?.stderr || e?.message || "");
+  if (e?.code==="ETIMEDOUT" || /server did not start in time/i.test(msg)) return "timeout";
+  if (e?.code==="ENOENT" || /not runnable/.test(msg)) return "missing_file_or_tool";
+  if (e?.code==="ENOSPC" || /no space left/i.test(msg)) return "storage_full";
+  if (e?.code==="EACCES" || /permission denied/i.test(msg)) return "access_denied";
+  if (/cannot read this backup|unsupported version/.test(msg)) return "archive_client_too_old";
+  if (/decryption failed|passphrase/i.test(msg)) return "archive_unlock_failed";
+  if (/file hash|not an LDE backup/.test(msg)) return "archive_integrity";
+  if (/row counts differ/.test(msg)) return "restore_count_mismatch";
+  if (/could not load library|could not access file/i.test(msg)) return "extension_library";
+  if (/cluster shutdown failed/.test(msg)) return "shutdown_failed";
+  if (["lde_backup_required","lde_deep_not_ready","lde_capacity_stop","lde_capacity_projected_stop"].includes(e?.code)) return e.code;
+  return "stage_failed";
+}
+
+export function prepareShim(c,db,major,progress) {
+  const sql=s=>c.sql(s,{db});
+  progress("extension_pgcrypto");
+  requireState(sql("select count(*) from pg_available_extensions where name='pgcrypto'")==="1","pgcrypto_unavailable");
+  sql("create schema extensions; create extension pgcrypto with schema extensions");
+  requireState(sql("select extensions.crypt('probe',extensions.gen_salt('bf')) is not null")==="t","crypto_probe_failed");
+  progress("extension_uuid");
+  const uuid=sql("select count(*) from pg_available_extensions where name='uuid-ossp'")==="1";
+  if (uuid) sql('create extension "uuid-ossp" with schema extensions');
+  else {
+    requireState(major===18,"uuid_ossp_unavailable");
+    progress("diagnostic_uuid_v4");
+    sql(`create function extensions.uuid_generate_v4() returns uuid language sql volatile
+      as 'select pg_catalog.gen_random_uuid()'`);
+  }
+  requireState(sql("select extensions.uuid_generate_v4() is not null")==="t","uuid_probe_failed");
+  progress("supabase_shim");
+  // The shim normally creates both extensions. They were handled above.
+  const shim=readFileSync(new URL("../../supabase/tests/supabase_shim.sql",import.meta.url),"utf8");
+  sql(shim.replace(/^create extension if not exists "uuid-ossp" with schema extensions;$/m,""));
+  // Hosted grant targets are absent from schema-only role definitions.
+  // Local placeholders cannot log in, inherit privileges or bypass RLS.
+  sql(`create role dashboard_user nologin noinherit;
+    create role supabase_admin nologin noinherit;
+    create role authenticator nologin noinherit;
+    create role supabase_auth_admin nologin noinherit;
+    create role supabase_storage_admin nologin noinherit;`);
+}
 function privatePath(file) {
   requireState(!insideGitWorktree(file) && !insideGitWorktree(realpathSync(file)), "private_path_required");
   return realpathSync(file);
@@ -54,6 +106,8 @@ async function deviceUpdate(c,db,api) {
 const day=86400000;
 
 export async function rehearse({archive,directory,current,growth,owner,timezone},emit=()=>{}) {
+  const progress=stage=>emit({stage});
+  progress("inputs");
   requireState(!process.env.LDE_DATABASE_URL && !process.env.LDE_SUPABASE_URL &&
     !process.env.LDE_ACCESS_TOKEN && !process.env.LDE_SUPABASE_API_KEY,"unset_connection_variables");
   requireState(/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(owner),"owner_required");
@@ -80,18 +134,23 @@ export async function rehearse({archive,directory,current,growth,owner,timezone}
     const serverBin=process.env.PG_BIN;
     requireState(!process.env.LDE_RESTORE_BIN || serverBin,"server_bin_required");
     if (process.env.LDE_RESTORE_BIN) process.env.PG_BIN=process.env.LDE_RESTORE_BIN;
+    progress("archive_verify");
     attestBackup(archive);
-    c=new Cluster({bin:serverBin});
+    progress("cluster_init");
+    c=new Cluster({bin:serverBin,progress});
+    progress("database_create");
     const db=c.createDb("rehearsal"), o=lit(owner);
     const sql=s=>c.sql(s,{db});
     const number=s=>Number(sql(s));
     requireState(sql("show listen_addresses")==="","socket_required");
     const postgresMajor=number("select current_setting('server_version_num')::int/10000");
     emit({postgresMajor,comparable:postgresMajor===17});
-    c.loadFile("supabase/tests/supabase_shim.sql",db);
+    prepareShim(c,db,postgresMajor,progress);
+    progress("auth_owner");
     sql(`insert into auth.users(id) values(${o})`);
     process.env.LDE_DATABASE_URL=`postgresql:///${db}?host=${encodeURIComponent(c.dir)}&port=${c.port}&user=postgres`;
-    restore({input:archive,confirmDatabase:db});
+    restore({input:archive,confirmDatabase:db,progress});
+    progress("restored_baseline");
     delete process.env.LDE_DATABASE_URL;
     const size=()=>number("select pg_database_size(current_database())");
     const restored=size();
@@ -126,12 +185,15 @@ export async function rehearse({archive,directory,current,growth,owner,timezone}
     requireState(sql(`select lde._reviewed_matcher(${o})`)==="m1-reviewed","reviewed_baseline_required");
     requireState(!number(`select count(*) from lde.import_batches where owner_id=${o}
       and (status in ('staging','rolling_back') or (source_kind='spotify_extended' and status='committed'))`),"clean_baseline_required");
+    progress("local_migration");
     if(sql("select to_regprocedure('lde._deep_enabled(uuid)') is null")==="t")
       c.loadFile("supabase/migrations/20261215090000_lde_deep_listening.sql",db);
+    progress("configure");
     sql(`select lde._auto_configure(${o},true,${timezone?lit(timezone):"null"},0,0,0,'ENABLE AUTOMATIC PROCESSING');
       select lde._deep_configure(${o},true,'CHANGE DEEP LISTENING'); analyze;`);
     const api=psqlTransport(c,db,owner);
     function drain(phase) {
+      progress("build_"+phase);
       const phases={};
       for(let i=0;i<5000;i++){
         const u=JSON.parse(sql(`select lde._auto_work(${o})`));
@@ -144,6 +206,7 @@ export async function rehearse({archive,directory,current,growth,owner,timezone}
         peak=Math.max(peak,bytes);
         const key=u.action==="step"?stage:u.action||"settled";
         phases[key]=Math.max(phases[key]||0,bytes);
+        if(i%10===0 || u.action==="failure") emit({build:phase,unit:i+1,bytes,peak});
         if(u.action==="failure" || bytes>=350*MiB) {
           emit({phase,phases,peak});
           requireState(false,"processing_stopped");
@@ -177,6 +240,7 @@ export async function rehearse({archive,directory,current,growth,owner,timezone}
       where s.owner_id=${o} and l.id<=${cutoff}`);
     const original=originalHash();
     lastTemp=temp();
+    progress("capacity_plan");
     const cap=await api.call("lde_capacity_status",{});
     const currentBytes=Math.ceil(current*MiB);
     cap.database_bytes+=Math.max(0,currentBytes-restored);
@@ -186,9 +250,11 @@ export async function rehearse({archive,directory,current,growth,owner,timezone}
     emit({generic});
     // A measurement on a disposable restore cannot grant live admission.
     // Use real owner RPCs and unchanged server guards, never a remote URL.
+    let chunks=0;
+    progress("import");
     const local={call:async(fn,args)=>{
       const result=await api.call(fn,args);
-      if(fn==="lde_import_put_chunk") measure("chunk");
+      if(fn==="lde_import_put_chunk") { measure("chunk"); emit({chunks:++chunks,total:parsed.chunks.length}); }
       return result;
     }};
     const upload=await importParsed(parsed,local,{capacityEvery:1});
@@ -196,24 +262,32 @@ export async function rehearse({archive,directory,current,growth,owner,timezone}
     measure("import");
     emit({afterImport:identities()});
     const first=drain("first");
+    progress("calibration");
     const sample=calibration(sql,o,videoKeys);
     lastTemp=temp(); // offline sample extraction is not part of the serving pipeline
     emit({strata:sample.counts,reviewCases:sample.cases.length});
+    progress("device_probe");
     await deviceUpdate(c,db,api);
     const next=drain("subsequent");
     requireState(next.listens===first.listens+60,"probe_mismatch");
+    progress("rollback");
     let done=false;
     for(let i=0;i<=Math.ceil(parsed.rows.length/20000)&&!done;i++){
       done=(await api.call("lde_import_rollback",{p_batch:upload.batch,p_max_rows:20000})).done;
       measure("rollback");
+      emit({page:i+1,done});
     }
     requireState(done,"rollback_incomplete");
     const reverted=drain("reverted");
+    progress("rollback_integrity");
     requireState(identities().observations===initial.observations+60 && reverted.listens===before.listens+60 &&
       reverted.reviewed===before.reviewed && reverted.links===0 && originalHash()===original &&
       reverted.measuredMs===before.measuredMs+60*190000,"rollback_mismatch");
     const measured=budget({restored,peak,current:currentBytes,growth:Math.ceil(growth*MiB),spill:maxSpill});
     const blocked=postgresMajor!==17||!!generic.stop||measured.status==="stop";
+    progress("cleanup");
+    c.stop();
+    c=null;
     emit({measured,totalSpill,blocked,approval:false});
     return {sample,measured,generic,blocked};
   } finally {
@@ -225,16 +299,21 @@ export async function rehearse({archive,directory,current,growth,owner,timezone}
 }
 
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
+  let stage="arguments";
   try {
     process.umask(0o077);
     const [archive,directory,mb,reserve,flag,...extra]=process.argv.slice(2);
     requireState(!process.env.CI && !extra.length && (!flag||flag==="--review"),"local_only");
     const {sample,blocked}=await rehearse({archive,directory,current:Number(mb),growth:Number(reserve),
-      owner:process.env.LDE_OWNER_ID,timezone:process.env.LDE_TIMEZONE},v=>console.log(JSON.stringify(v)));
+      owner:process.env.LDE_OWNER_ID,timezone:process.env.LDE_TIMEZONE},v=>{
+        if(v.stage) stage=v.stage;
+        console.log(JSON.stringify(v));
+      });
+    stage="review";
     if(flag) console.log(JSON.stringify(await review(sample.cases)));
     if (blocked) process.exitCode=2;
   } catch(e) {
-    console.error("Private rehearsal stopped",/^[a-z_]+$/.test(e.code||"")?e.code:"verify_local_inputs");
+    console.error(JSON.stringify({stage,error:diagnostic(e),blocked:true,approval:false}));
     process.exitCode=1;
   }
 }
