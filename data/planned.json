@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-12-15T01:30:37.295Z",
+    "lastUpdated": "2026-12-15T15:43:04.796Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -7268,7 +7268,7 @@
           "status": "confirmed",
           "sourceUrl": "https://dbstudio.nl/event/spain-plays-the-blue-moods-of-spain-this-leo-sunrise/",
           "sourceKind": "official",
-          "checkedAt": "2026-12-14T20:35:50.922Z",
+          "checkedAt": "2026-12-15T15:43:01.743Z",
           "evidence": "20:00 Aanvang",
           "unassigned": true,
           "at": "2027-02-27T19:00:00.000Z"
@@ -7290,7 +7290,7 @@
           "status": "confirmed",
           "sourceUrl": "https://dbstudio.nl/event/spain-plays-the-blue-moods-of-spain-this-leo-sunrise/",
           "sourceKind": "official",
-          "checkedAt": "2026-12-14T20:35:50.922Z",
+          "checkedAt": "2026-12-15T15:43:01.743Z",
           "evidence": "endDate: 2027-02-27T23:00:00+01:00",
           "at": "2027-02-27T22:00:00.000Z"
         },
@@ -7299,34 +7299,31 @@
             "url": "https://www.podiuminfo.nl/concert/501344/Spain-The-Blue-Moods-of-Spain/dBs/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-14T20:35:50.922Z"
+            "checkedAt": "2026-12-15T15:43:01.743Z"
           },
           {
             "url": "https://dbstudio.nl/event/spain-plays-the-blue-moods-of-spain-this-leo-sunrise/",
             "kind": "official",
             "label": "dbstudio.nl",
-            "checkedAt": "2026-12-14T20:35:50.922Z"
+            "checkedAt": "2026-12-15T15:43:01.743Z"
           }
         ],
-        "lastCheckedAt": "2026-12-14T20:35:50.922Z",
-        "lastAttemptAt": "2026-12-14T20:35:50.922Z",
+        "lastCheckedAt": "2026-12-15T15:43:01.743Z",
+        "lastAttemptAt": "2026-12-15T15:43:01.743Z",
         "checks": {
-          "initial": "2026-12-14T20:35:50.922Z"
+          "initial": "2026-12-14T20:35:50.922Z",
+          "manual": "2026-12-15T15:43:01.743Z"
         },
         "lastError": null,
         "noSupport": null,
         "refreshRequestedAt": "2026-12-15T15:42:44.148Z",
-        "lastOfficialCheckedAt": "2026-12-14T20:35:50.922Z",
+        "lastOfficialCheckedAt": "2026-12-15T15:43:01.743Z",
         "checkStatus": "official",
         "discovery": {
           "version": 2,
           "attempts": [
             {
               "url": "https://www.podiuminfo.nl/concert/501344/Spain-The-Blue-Moods-of-Spain/dBs/",
-              "status": "fetched"
-            },
-            {
-              "url": "https://dbstudio.nl/agenda/",
               "status": "fetched"
             },
             {
@@ -7341,7 +7338,7 @@
           "configured": [
             "dbstudio.nl"
           ],
-          "requests": 3
+          "requests": 2
         },
         "availability": "published"
       }
