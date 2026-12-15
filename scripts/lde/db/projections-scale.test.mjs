@@ -254,7 +254,7 @@ test("LDE.5 projections at scale (300,000+ observations)", { skip }, async (t) =
     assert.ok(peak > bytes, "the peak includes the working rows");
     assert.ok(peak / run.last.totals.listens <= estimate, "the capacity estimate covers the peak, not only the result");
     assert.equal(st.capacity.status, "ok");
-    assert.deepEqual([st.capacity.warn_mb, st.capacity.stop_mb], [300, 350]);
+    assert.deepEqual([st.capacity.warn_mb, st.capacity.stop_mb], [300, 400]);
   });
 
   await t.test("planner cost: every projection step and read stays below jit_above_cost", () => {

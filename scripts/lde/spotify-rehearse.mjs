@@ -11,6 +11,7 @@ import { restore } from "./backup/lde-backup.mjs";
 import { attestBackup, livePlan } from "./import/spotify-gate.mjs";
 import { spotifyPreflight } from "./import/spotify-preflight.mjs";
 import { collect, insideGitWorktree } from "./spotify-import.mjs";
+import { THRESHOLDS } from "../../js/lde/capacity-estimate.js";
 import { parseExport } from "../../js/lde/spotify-extended-parser.js";
 import { importParsed } from "../../js/lde/import-client.js";
 import { psqlTransport } from "./import/psql-transport.mjs";
@@ -78,14 +79,14 @@ function privatePath(file) {
 
 export function budget({restored, peak, spill, current, growth}) {
   requireState([restored,peak,current,growth].every(x=>Number.isSafeInteger(x)&&x>0)
-    && peak>=restored && Number.isSafeInteger(spill) && spill>=0,"invalid_budget");
+    && growth>=30*MiB && peak>=restored && Number.isSafeInteger(spill) && spill>=0,"invalid_budget");
   // Do not credit dump/restore compaction, or assume a future GC saving.
   const baseline=Math.max(current,restored);
   const delta=peak-restored;
   const reserve=Math.ceil(delta*0.15);
   const projected=baseline+delta+growth+spill+reserve;
-  return {baseline,delta,growth,spill,reserve,projected,headroom:350*MiB-projected,
-    status:projected>=350*MiB?"stop":projected>=300*MiB?"warn":"ok"};
+  return {baseline,delta,growth,spill,reserve,projected,headroom:THRESHOLDS.stopMb*MiB-projected,
+    status:projected>=THRESHOLDS.criticalMb*MiB?"critical":projected>=THRESHOLDS.stopMb*MiB?"stop":projected>=THRESHOLDS.warnMb*MiB?"warn":"ok"};
 }
 
 async function deviceUpdate(c,db,api) {
@@ -112,7 +113,7 @@ export async function rehearse({archive,directory,current,growth,owner,timezone}
   requireState(!process.env.LDE_DATABASE_URL && !process.env.LDE_SUPABASE_URL &&
     !process.env.LDE_ACCESS_TOKEN && !process.env.LDE_SUPABASE_API_KEY,"unset_connection_variables");
   requireState(/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(owner),"owner_required");
-  requireState(Number.isFinite(current)&&current>0 && Number.isFinite(growth)&&growth>0,"invalid_budget");
+  requireState(Number.isFinite(current)&&current>0 && Number.isFinite(growth)&&growth>=30,"invalid_budget");
   const files=collect([privatePath(directory)]);
   files.forEach(privatePath);
   privatePath(archive+".manifest.json");
@@ -169,7 +170,7 @@ export async function rehearse({archive,directory,current,growth,owner,timezone}
       observeSpill(temp());
       peak=Math.max(peak,bytes);
       emit({phase,bytes,peak});
-      requireState(bytes<350*MiB,"capacity_stop");
+      requireState(bytes<THRESHOLDS.stopMb*MiB,"capacity_stop");
     }
     function identities() {
       return JSON.parse(sql(`select json_build_object(
@@ -213,7 +214,7 @@ export async function rehearse({archive,directory,current,growth,owner,timezone}
         if(scratch==="t") storage.beforeScratchDrop=profile();
         if(["projection_started","projection_complete","swapped","cleanup_done"].includes(key)) storage[key]=profile();
         if(i%10===0 || u.action==="failure") emit({build:phase,unit:i+1,bytes,peak});
-        if(u.action==="failure" || bytes>=350*MiB) {
+        if(u.action==="failure" || bytes>=THRESHOLDS.stopMb*MiB) {
           emit({phase,phases,peak});
           requireState(false,"processing_stopped");
         }
@@ -293,7 +294,7 @@ export async function rehearse({archive,directory,current,growth,owner,timezone}
       reverted.reviewed===before.reviewed && reverted.links===0 && originalHash()===original &&
       reverted.measuredMs===before.measuredMs+60*190000,"rollback_mismatch");
     const measured=budget({restored,peak,current:currentBytes,growth:Math.ceil(growth*MiB),spill:maxSpill});
-    const blocked=postgresMajor!==17||!!generic.stop||measured.status==="stop";
+    const blocked=postgresMajor!==17||!!generic.stop||["stop","critical"].includes(measured.status);
     progress("cleanup");
     c.stop();
     c=null;

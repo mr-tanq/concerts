@@ -268,7 +268,8 @@ checks(check_name, ok, detail) as (
   union all
   select 'capacity',
     pg_database_size(current_database()) < 300::bigint * 1048576,
-    round(pg_database_size(current_database()) / 1048576.0, 1) || ' MB (warn at 300, imports stop at 350, Free plan limit 500)'
+    round(pg_database_size(current_database()) / 1048576.0, 1) || ' MB (warn at 300, imports stop at ' || case when to_regprocedure('lde._capacity()') is null then '400 (policy)'
+      else (xpath('/row/c/text()', query_to_xml($q$select lde._capacity()->>'stop_mb' as c$q$, false, true, '')))[1]::text end || ', Free plan limit 500)'
 
   union all
   select 'server_version', current_setting('server_version_num')::int >= 150000, current_setting('server_version')

@@ -26,7 +26,7 @@ Blue/green only. Keep the existing active build and projection while the new gen
 
 Deep builds omit the unused legacy agg_daily_artist cache. The existing p2 projections derive their totals from listens. Yearly scratch rows for all-time rollups are stored as ordered, typed arrays by kind in a private per-run partition. All fields are accumulated together, then expanded in lockstep for the same sums, date extrema and source masks. Both scratch formats are readable for in-flight runs. Drop scratch at cleanup. Existing rankings, weekly series, day totals, Wrapped and owner APIs retain their contracts.
 
-Thresholds stay 300/350/425 MiB. The existing build and projection admission checks still apply. Deep processing additionally checks stop between growing automatic units. Stop is an admission threshold, not a physical filesystem quota. A single transaction can still grow the database. Keep independent headroom for variance, other writers and later rebuilds.
+The Deep Listening release sets warning, operational stop and critical thresholds to 300/400/425 MiB respectively. The existing build and projection admission checks still apply. Deep processing additionally checks stop between growing automatic units. Stop is an admission threshold, not a physical filesystem quota. A single transaction can still grow the database. Keep independent headroom for variance, other writers and later rebuilds.
 
 ## Physical layout for strict-v2
 
@@ -122,11 +122,28 @@ Run `node scripts/lde/bench/deep-listening.mjs --indexes` separately. The dispos
 
 Retain the existing indexes. A music-only predicate saves nothing on the music fixture and misses non-music paths. Batch alone saved only 72 KiB on one owner and grew on mixed owners. BRIN was competitive for contiguous batches but expensive under interleaving. The live-shaped incremental fixture uses 8.05 MiB for the primary key, 26.73 for exact owner/source/record-key uniqueness, 2.36 for batch, 18.25 for time and 5.99 for orphan cleanup. The 16-byte source keys occupy 6,000,000 payload bytes. Of 7,394,559 source metadata bytes, 3,142,677 were distinct. Even perfect interning saves at most 4.06 MiB of those payloads before dictionary and reference overhead. Do not truncate keys or assume compression.
 
+### Admission at 400 MiB
+
+Compare unrounded bytes. A warning needs explicit operator review. Both estimates must be below the effective stop, and only a representative PostgreSQL 17 restore can supply comparable rehearsal evidence. PostgreSQL 18 is always diagnostic. A successful rehearsal never grants production approval.
+
+The high-overlap synthetic fixture uses a 135 MiB floor and the same 228,000 incoming and 147,000 existing observations as the comparison. The first build fits the new stop. The following full rebuild exceeds it by 20,745,560 bytes. The private runner prints the following aggregate components of the second estimate, including on refusal.
+
+| Component | Basis | Bytes |
+|---|---|---:|
+| Database | Current size including already staged rows | 141,557,760 |
+| Raw | Remaining observations, identity upper bounds and URI bytes | 97,008,000 |
+| Served | 228,000 incoming × 220 | 50,160,000 |
+| Staging | 375,000 total × 300 | 112,500,000 |
+| Reserve | 15% of raw, served and staging | 38,950,200 |
+| Subsequent total | Both generations coexist | 440,175,960 |
+
+The served allowance covers the incremental active generation while staging covers the entire replacement. These costs overlap in time. The separate measured gate adds at least 30 MiB future growth and per-unit spill to its reserved peak. No rounding, overlap estimate or measured compression credit changes the generic gate.
+
 ### Independent bounds and next architecture
 
 The generic gate still reserves every unseen identity, all remaining raw rows and derived work on all staged observations. Its first and subsequent peaks are 348.61 and 419.78 MiB. A fully staged 240 MiB synthetic database still fails before commit. Tests also vary identity cardinality and URI width independently. Incremental observation storage was about 336 bytes per added row including indexes, already above the 300-byte base before its margin. The preseeded catalog cannot validate a discount for new artists or recordings. Metadata width, repeated page splits and temporary allocations have no universal bound in this fixture. The benchmark separately prints a stress total adding 30 MiB and observed spill to the generic peak. This sensitivity calculation cannot admit an import.
 
-If both gates cannot pass, prototype immutable owner-scoped monthly segments with a compact exact record-key directory. Preserve every raw field and source key in typed columns with reversible per-segment dictionaries. Keep new writes in an indexed tail. Reference unchanged canonical segments from a new generation manifest only after checking all dependent windows, matcher version, exclusions, review ledger, identity mappings and source coverage. Rebuild affected neighbors including strict-v2 boundary candidates. Publish a complete manifest and projections in one transaction. Pin the previous manifest for undo, including later device activity, and reclaim only unreferenced segments. Test the all-dirty case, restore, interruption, concurrent reads and worst-case identities before deriving any replacement bounds. Reuse alone cannot guarantee a smaller first import. The existing generic peak needs more than 69.78 MiB of defensible reductions even before extra growth and spill.
+If both gates cannot pass, prototype immutable owner-scoped monthly segments with a compact exact record-key directory. Preserve every raw field and source key in typed columns with reversible per-segment dictionaries. Keep new writes in an indexed tail. Reference unchanged canonical segments from a new generation manifest only after checking all dependent windows, matcher version, exclusions, review ledger, identity mappings and source coverage. Rebuild affected neighbors including strict-v2 boundary candidates. Publish a complete manifest and projections in one transaction. Pin the previous manifest for undo, including later device activity, and reclaim only unreferenced segments. Test the all-dirty case, restore, interruption, concurrent reads and worst-case identities before deriving any replacement bounds. Reuse alone cannot guarantee a smaller first import. The existing generic peak needs more than 19.78 MiB of defensible reductions even before extra growth and spill.
 
 ## Private capacity decision before deployment
 
@@ -138,8 +155,8 @@ node scripts/lde/spotify-rehearse.mjs <archive> <directory> <currentMiB> <growth
 
 1. Check archive provenance and age, schema parity, measured live size, role grants, PostgreSQL version/settings, file inventory, per-year totals and private exclusions. The local auth shim models a single owner. Incompatible restores stop the exercise. Use a fresh cluster per trial.
 2. Compare restored and post-import observation and identity counts and relation bytes including indexes. Compare actual strict links, reviews, measured time and canonical counts. Record peaks for the enabled baseline, every import chunk, first automatic generation, a later 60-play device update, paged undo and recovery rebuild. Verify the original logical hash, reviewed count and measured time with the later plays retained. Do not assume rollback frees disk.
-3. Budget the larger of live and restored size plus the largest increase over restore, 15% extra on that increase, the largest per-unit temporary spill counter increase and an explicit positive growth allowance. Estimate growth through the next capacity review from observed ingestion, identity growth, derived copies and other schemas. Repeat on a fresh restore and use the worse result. Increase reserves for observed variance. Check temporary disk, WAL, other writers, hosted timeouts and available space independently. Boundary samples can miss transient peaks and cumulative spill counters are an approximation. Unknown headroom blocks activation.
-4. Keep both gates. A preliminary 418 MiB livePlan estimate exceeds 350 MiB even if the private measurement is smaller. Neither a successful local run nor the 425 MiB emergency threshold authorizes a write. If blocked, profile the largest relations on the restore and benchmark any further compression against both overlap scenarios and rollback before another review. Never override livePlan, split the export to pass it or use replacement mode.
+3. Budget the larger of live and restored size plus the largest increase over restore, 15% extra on that increase, the largest per-unit temporary spill counter increase and a growth allowance of at least 30 MiB. Estimate growth through the next capacity review from observed ingestion, identity growth, derived copies and other schemas. Repeat on a fresh restore and use the worse result. Increase reserves for observed variance. Check temporary disk, WAL, other writers, hosted timeouts and available space independently. Boundary samples can miss transient peaks and cumulative spill counters are an approximation. Unknown headroom blocks activation.
+4. Keep both gates. The synthetic 419.78 MiB livePlan estimate exceeds 400 MiB even if the private measurement is smaller. Neither a successful local run nor the 425 MiB emergency threshold authorizes a write. If blocked, profile the largest relations on the restore and benchmark any further compression against both overlap scenarios and rollback before another review. Never override livePlan, split the export to pass it or use replacement mode.
 
 ## Private strict-v2 calibration
 

@@ -81,7 +81,7 @@ The owner's 29 potential duplicates should appear here.
   report inside a git working tree.
 - **Capacity**: before the first chunk the CLI reads `lde_capacity_status()`
   and re-estimates with the live size; it refuses when the projected peak
-  reaches the stop threshold (350 MB). The server also refuses at stop.
+  reaches the stop threshold (400 MB). The server also refuses at stop.
 - **Bounded and resumable**: chunks of 1,000; `--max-chunks n` sends at most
   n and leaves the batch staging; running the same command again continues.
   `lde_import_begin` is idempotent on the manifest hash, and only chunks the
@@ -103,7 +103,7 @@ served** (observations, identity, one build and its projection), plus about
 **48 MB transient** at the blue/green rebuild peak. On a database of a few
 hundred MB the verdict depends on the current size: run the dry run with
 `--current-mb` (from `lde_capacity_status()` or `supabase/ops/capacity-check.sql`).
-The thresholds are warn 300, stop 350, critical 425 and plan 500 MB
+The thresholds are warn 300, stop 400, critical 425 and plan 500 MB
 ([CAPACITY.md](CAPACITY.md)). If the verdict is `warn` or `stop`, do not upload:
 report the numbers.
 

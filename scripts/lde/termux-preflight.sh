@@ -20,7 +20,7 @@ done
 "${LDE_RESTORE_BIN:-$PG_BIN}/pg_restore" --version
 node "$here/spotify-import.mjs" "$vault/export"
 read -r -p 'Τρέχον μέγεθος βάσης σε MiB (δεκαδική τελεία): ' current
-read -r -p 'Περιθώριο μελλοντικής αύξησης σε MiB (>0): ' growth
+read -r -p 'Περιθώριο μελλοντικής αύξησης σε MiB (τουλάχιστον 30): ' growth
 read -r -s -p 'Owner UUID: ' LDE_OWNER_ID
 printf '\n'
 read -r -s -p 'Συνθηματικό κρυπτογραφημένου backup: ' LDE_BACKUP_PASSPHRASE

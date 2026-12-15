@@ -2,6 +2,25 @@
 -- Previous migrations are immutable. The replacements below retain m1's
 -- locking, reviewed pair selection, q1, fingerprint and staged swap.
 begin;
+-- Opt-in release policy. Keep any stricter database setting. PostgreSQL
+-- LEAST ignores NULL when no local limit is configured.
+create or replace function lde._capacity() returns jsonb
+language plpgsql stable set search_path = pg_catalog, pg_temp as $$
+declare
+  bytes bigint := pg_catalog.pg_database_size(pg_catalog.current_database());
+  warn_mb numeric := coalesce(nullif(pg_catalog.current_setting('lde.capacity_warn_mb', true), '')::numeric, 300);
+  stop_mb numeric := least(400, nullif(pg_catalog.current_setting('lde.capacity_stop_mb', true), '')::numeric);
+  crit_mb numeric := coalesce(nullif(pg_catalog.current_setting('lde.capacity_critical_mb', true), '')::numeric, 425);
+begin
+  return jsonb_build_object(
+    'status', case when bytes >= crit_mb * 1048576 then 'critical'
+                   when bytes >= stop_mb * 1048576 then 'stop'
+                   when bytes >= warn_mb * 1048576 then 'warn' else 'ok' end,
+    'database_bytes', bytes,
+    'database_mb', round(bytes / 1048576.0, 1),
+    'warn_mb', warn_mb, 'stop_mb', stop_mb, 'critical_mb', crit_mb, 'plan_limit_mb', 500);
+end $$;
+
 -- Index the referencing side for orphan cleanup on the final rollback page.
 create index observations_source_track on lde.observations(source_track_id);
 alter table lde.reviewed_matcher_config add column deep_enabled boolean not null default false;

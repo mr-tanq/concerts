@@ -86,7 +86,7 @@ serving anything.
   the owner is **halted** until they enable again. A tick never works on
   an owner again in the same run after an interruption.
 - **Capacity.** The engines' own guards apply (no build or projection
-  starts if its projected peak reaches the stop threshold, 350 MB; steps
+  starts if its projected peak reaches the stop threshold, 400 MB; steps
   stop at critical). Blue/green needs room for one extra build and run:
   at 305,600 observations the peak is 291 MB (§6), just under the 300 MB
   warning. As history grows, the guard refuses with

@@ -12,9 +12,14 @@ import {sampleCases,score} from "../reconciliation/spotify-sample.mjs";
 
 test("reserve baseline compaction, spills and operator growth without credit for GC",()=>{
   const MiB=1048576;
-  const r=budget({restored:100*MiB,peak:300*MiB,current:130*MiB,growth:10*MiB,spill:MiB});
+  const r=budget({restored:100*MiB,peak:300*MiB,current:110*MiB,growth:30*MiB,spill:MiB});
   assert.equal(r.projected,371*MiB);
-  assert.equal(r.status,"stop");
+  assert.equal(r.status,"warn");
+  assert.equal(r.headroom,29*MiB);
+  const check=(mb,growth=30)=>budget({restored:100*MiB,peak:100*MiB,current:(mb-growth)*MiB,growth:growth*MiB,spill:0});
+  assert.throws(()=>check(371,29),/invalid_budget/);
+  for(const [mb,status] of [[299,"ok"],[300,"warn"],[399,"warn"],[400,"stop"],[424,"stop"],[425,"critical"]])
+    assert.equal(check(mb).status,status);
   assert.throws(()=>budget({growth:0}),/invalid_budget/);
 });
 test("bounded samples cover both errors, triples and ambiguous repetitions",()=>{
@@ -58,7 +63,7 @@ test("restore m1 into another temporary cluster, measure owner RPCs and preserve
   process.env.LDE_BACKUP_PASSPHRASE=randomUUID();
   c.sql("create role dashboard_user nologin; grant usage on schema lde to dashboard_user",{db});
   backup({out:archive});
-  const opts={directory,archive,current:100,growth:10,owner:id};
+  const opts={directory,archive,current:100,growth:30,owner:id};
   await assert.rejects(rehearse(opts),/unset_connection/);
   delete process.env.LDE_DATABASE_URL;
   const events=[];

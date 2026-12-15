@@ -48,7 +48,7 @@ original text disagree, §A and §B win.
 | Derived tables | plain tables, old build deleted | partitioned by build: freeing a build is a partition DROP (O(1), space returned at once) |
 | Rebuild peak | two builds (blue/green) | `auto` switches to `replace` (one build) near the 300 MB warn threshold |
 | Activation cost | full-build hash and counts | per-window hashes and counters, so activation stays in the hundreds of ms |
-| Capacity gate | measure after imports | `supabase/ops/capacity-check.sql` (LDE.1a) + `lde_capacity_status()` with imports refusing at 350 MB (LDE.1b) |
+| Capacity gate | measure after imports | `supabase/ops/capacity-check.sql` (LDE.1a) + `lde_capacity_status()` with imports refusing at 400 MB (LDE.1b) |
 | Build capacity projection | not specified | measured on leaf partitions (heap + indexes + TOAST); a build never starts if its projected peak reaches stop, and steps halt at critical (pre-merge hardening) |
 | Interrupted builds | resumable steps | `lde_build_start` resumes the unfinished build when inputs are unchanged; abandons it only when they changed (pre-merge hardening) |
 | Start-time uncertainty | ±2 s for Spotify online, 0 for Last.fm | **null (unknown) for every source** until LDE.3 calibrates it; estimated starts carry flag 16 only (pre-merge hardening) |
@@ -381,7 +381,7 @@ Conclusions:
 - **It fits the Free plan (500 MB database, read-only beyond that)** for one owner, at roughly 40% of quota, plus ~8–10 MB a year from the Companion.
 - A *high* scenario (300k Spotify rows) adds about 60 MB.
 - **Keep only one build.** Rebuilds are deterministic, so rollback is a rebuild from the pinned versions, not a stored copy. During a rebuild the new and old listens briefly co-exist, a transient extra of about 55 MB. This was measured; peak stays under ~300 MB.
-- Gate: measure `pg_database_size` after each import. Stop at **350 MB** and re-plan.
+- Gate: measure `pg_database_size` after each import. Stop at **400 MB** and re-plan.
 - **Multi-user on Free is not realistic** beyond about one more heavy user. Multi-user means Supabase Pro ($25/month, 8 GB, daily backups). That is a cost decision for LDE.8, not now.
 - **Inactivity pausing** (Free, 7 days with no database activity) is unlikely while the relay is used every day. It is still a risk for Companion uploads (the outbox absorbs it) and for discovery (it already falls back to the snapshot).
 
@@ -404,7 +404,7 @@ Conclusions:
 | Repeats | Synthetic and real "track on repeat" sequences keep N plays |
 | Qualification | Counts by status reported; `indeterminate` is never part of "plays" |
 | Privacy | CI privacy guard green; no history in repo, Actions logs or artifacts; Supabase advisors show no new security findings for `lde` |
-| Storage | DB ≤ 350 MB after the historical import |
+| Storage | DB < 400 MiB after the historical import |
 | Self parity (LDE.6) | Lifetime top artists from LDE vs `identity.json`: same top 12 order, or explained differences; per-artist portrait counts within the documented normalisation differences |
 
 ---
@@ -481,7 +481,7 @@ Things to avoid (unnecessary complexity): a global catalogue, MusicBrainz or Spo
 | **LDE.1b** Foundation | `lde` schema and RPC skeletons, **empty**; owner Supabase Auth sign-in; device pairing; export and delete RPCs; DB tests in CI | Security tests green; anon and authenticated can't read `lde`; relay contract snapshot identical; DB size unchanged ±1 MB |
 | **LDE.4a** Companion capture, local only | Recorder writes plays to an on-device outbox; no upload; visible on the debug screen | Relay behaviour and battery impact unchanged over 7 days; recorded plays look right against the owner's memory and Spotify's recently played list |
 | **LDE.2a** Import engine + Spotify parser | Private importer view; preview; dry-run; upload | Dry-run on the real files shows counts that match the files; no network calls during preview |
-| **LDE.3a** Spotify import | Commit; build without cross-source matching | Row counts, idempotency check (re-import gives 0 new rows), rollback rehearsal on the real batch, DB ≤ 350 MB, export file written |
+| **LDE.3a** Spotify import | Commit; build without cross-source matching | Row counts, idempotency check (re-import gives 0 new rows), rollback rehearsal on the real batch, DB < 400 MiB, export file written |
 | **LDE.2b / 3b** Last.fm parser and import | After the export arrives: inspect, write the parser, import | Oracles from §9 pass (144,235 total, per-artist, weekly) |
 | **LDE.3c** Reconciliation | Matching on; calibrate T on the overlap period | Owner reviews the 50 + 50 sample; invariants pass; review queue below an agreed size |
 | **LDE.4b** Companion upload | Pairing, outbox delivery, ack-before-delete | 7-day soak: outbox drains, no duplicates (idempotency), stays correct across airplane mode and app kill |

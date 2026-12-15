@@ -2,6 +2,7 @@
 import { readFileSync, statSync } from "node:fs";
 import { verify } from "../backup/lde-backup.mjs";
 import { importParsed, ImportStopped } from "../../../js/lde/import-client.js";
+import { THRESHOLDS } from "../../../js/lde/capacity-estimate.js";
 import { spotifyPreflight } from "./spotify-preflight.mjs";
 
 const MiB = 1048576;
@@ -53,10 +54,14 @@ export function livePlan(parsed, cap) {
   const build = Math.ceil(total * Math.max(170, bpl) * 1.1);
   const projection = Math.ceil(total * 110) + MiB;
   const first = cap.database_bytes + Math.ceil(raw * 1.15) + build + projection;
-  const next = cap.database_bytes + Math.ceil((raw + incoming * 220 + total * 300) * 1.15);
+  const served = incoming * 220, staging = total * 300;
+  const next = cap.database_bytes + Math.ceil((raw + served + staging) * 1.15);
+  // Aggregate byte counts only. Keep the two independent estimates auditable.
+  const components = { database:cap.database_bytes, raw, served, staging,
+    reserve:next-cap.database_bytes-raw-served-staging };
   const peak = Math.max(first, next);
-  if (!count(peak) || peak >= Math.min(350, cap.stop_mb) * MiB) stop("lde_capacity_projected_stop",{first,next,peak});
-  return { peak, warn: peak >= Math.min(300, cap.warn_mb) * MiB, remaining: remaining.length };
+  if (!count(peak) || peak >= Math.min(THRESHOLDS.stopMb, cap.stop_mb) * MiB) stop("lde_capacity_projected_stop",{first,next,peak,components});
+  return { first, next, peak, components, warn: peak >= Math.min(THRESHOLDS.warnMb, cap.warn_mb) * MiB, remaining: remaining.length };
 }
 
 export async function guardedSpotify(parsed, transport, { backupAt, reviewed, warnings, maxChunks = 25, rollback } = {}) {

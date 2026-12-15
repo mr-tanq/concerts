@@ -40,12 +40,12 @@ the first version, the estimate summed the partitioned parents (always 0), so `a
 chosen blue/green at any size.
 
 Production today is 12 MB. Against the Supabase Free limit (500 MB, read-only past it) and the LDE
-thresholds (warn 300, stop 350, critical 425):
+thresholds (warn 300, stop 400, critical 425):
 
 - the expected history fits at about **40% of the plan**;
 - even the blue/green peak stays below the warn threshold;
 - `auto` mode switches to replace rebuilds once a **projected** peak would reach 300 MB, and no
-  build starts whose projected peak would reach 350 MB (tested near the thresholds in
+  build starts whose projected peak would reach 400 MB (tested near the thresholds in
   `scripts/lde/db/hardening.test.mjs`).
 
 The Companion adds an estimated 8–10 MB a year (architecture §8).

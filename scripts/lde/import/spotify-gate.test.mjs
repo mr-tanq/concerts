@@ -8,9 +8,15 @@ const parsed = await parseExport([{ name:"synthetic.json", data:[0,1,2].map(n=>(
   master_metadata_track_name:"Fixture",master_metadata_album_artist_name:"Synthetic",
   offline:false,incognito_mode:false
 })) }],{chunkSize:2});
-const cap = {status:"ok",database_bytes:100*1048576,active_build_mb:12,warn_mb:300,stop_mb:350,
+const cap = {status:"ok",database_bytes:100*1048576,active_build_mb:12,warn_mb:300,stop_mb:400,
   deep:{ready:true, legacySpotify:false, music:60000, listens:60000, status:null}};
 test("live estimate counts staged raw bytes once and reserves all derived work",()=>{
+  const limit=400*1048576;
+  const added=livePlan(parsed,cap).peak-cap.database_bytes;
+  const near={...cap,database_bytes:limit-added-1};
+  assert.equal(livePlan(parsed,near).warn,true);
+  assert.throws(()=>livePlan(parsed,{...near,stop_mb:350}),/projected_stop/);
+  assert.throws(()=>livePlan(parsed,{...near,database_bytes:limit-added}),/projected_stop/);
   const partial={...cap,deep:{...cap.deep,status:"staging",manifest:parsed.manifestHash,
     received:2,inserted:2,chunks:{0:parsed.chunks[0].hash}}};
   assert.equal(livePlan(parsed,partial).remaining,1);
@@ -22,7 +28,7 @@ test("live estimate counts staged raw bytes once and reserves all derived work",
   assert.throws(()=>livePlan(parsed,{...cap,deep:{...cap.deep,ready:false}}),/not_ready/);
   assert.throws(()=>livePlan(parsed,{...cap,deep:{...cap.deep,legacySpotify:true}}),/not_ready/);
   assert.throws(()=>livePlan(parsed,{...cap,stop_mb:100}),/projected_stop/);
-  assert.throws(()=>livePlan(parsed,{...cap,database_bytes:349*1048576,stop_mb:500}),/projected_stop/);
+  assert.throws(()=>livePlan(parsed,{...cap,database_bytes:399*1048576,stop_mb:500}),/projected_stop/);
   assert.throws(()=>livePlan(parsed,{...cap,database_bytes:null}),/not_ready/);
 });
 test("no upload before backup, review, live warning and bounded invocation checks",async()=>{
@@ -59,6 +65,9 @@ test("admission remains independent of packing, overlap and partial staging",()=
   const base=stopped(file,live);
   assert.equal(base.first,365540536);
   assert.equal(base.next,440175960);
+  assert.equal(Object.values(base.components).reduce((a,b)=>a+b),base.next);
+  assert.equal(base.components.served,228000*220);
+  assert.equal(base.components.staging,375000*300);
   // No credit for full overlap or predicted deduplication. At commit the
   // received bytes are already on disk and all derived rows remain due.
   const staged={...live,database_bytes:240*MiB,deep:{...live.deep,status:"staging",
