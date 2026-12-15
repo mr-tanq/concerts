@@ -98,6 +98,7 @@ function indexStudy(){
   }
 }
 function processAll(label){
+  const start=Number(sql("select pg_database_size(current_database())"));
   // Sample after every committed unit, including before cleanup.
   // pg_stat_database can defer publishing until CALL returns. Bound spill
   // by summing every temporary file per unit in this synthetic cluster.
@@ -154,6 +155,15 @@ function processAll(label){
   console.log(state,sql("select metrics->>'listens',metrics->>'spotify_links' from lde.builds where status='active'"));
   assert.equal(state,"idle|");
   measure(label+" post-commit");
+  if(!legacy&&!before&&["first","next"].includes(label)){
+    const build=Number(sql("select max(bytes) from public.samples where action='projection_started'"))-start;
+    const staged=Number(sql("select max(bytes) from public.samples"))-start;
+    const served=Number(sql("select pg_database_size(current_database())"))-start;
+    console.log("incremental bytes",label,{build,staged,served});
+    assert.ok(build>0 && build<375000*64);
+    assert.ok(staged>=build && staged<375000*187);
+    assert.ok(served<228000*220);
+  }
   assert.equal(sql(`select lde._auto_due(${o})`),"");
 }
 try{

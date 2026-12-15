@@ -9,6 +9,10 @@ vault=${1:-"$HOME/lde-private"}
 [[ -d "$vault/export" && -r "$vault/vault.ldebak" && -r "$vault/vault.ldebak.manifest.json" ]] ||
   { echo 'inputs: χρειάζονται export/, vault.ldebak και vault.ldebak.manifest.json' >&2; exit 1; }
 command -v node >/dev/null || { echo 'dependencies: node missing' >&2; exit 1; }
+if [[ -z ${PG_BIN:-} && -x "$HOME/.local/lde-pg17/bin/postgres" ]]; then
+  export PG_BIN="$HOME/.local/lde-pg17/bin"
+  export LDE_RESTORE_BIN=${LDE_RESTORE_BIN:-$(dirname "$(command -v pg_restore)")}
+fi
 export PG_BIN=${PG_BIN:-$(dirname "$(command -v initdb)")}
 for tool in initdb postgres pg_ctl psql; do
   [[ -x "$PG_BIN/$tool" ]] || { echo "dependencies: $tool missing" >&2; exit 1; }

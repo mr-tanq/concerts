@@ -26,6 +26,7 @@
 import { realpathSync, readFileSync, readdirSync, statSync, writeFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { parseExport } from "../../js/lde/spotify-extended-parser.js";
+import { readEvidence } from "./import/spotify-evidence.mjs";
 import { attestBackup, guardedSpotify } from "./import/spotify-gate.mjs";
 import { postgrestTransport } from "../../js/lde/import-client.js";
 import { spotifyPreflight } from "./import/spotify-preflight.mjs";
@@ -105,7 +106,8 @@ export async function main(argv, env = process.env) {
         claims(accessToken).iss !== url.origin + "/auth/v1") fail("owner session required");
     const t = postgrestTransport({ url: url.origin, apiKey, accessToken,
       fetchImpl: (target, init) => fetch(target,{ ...init, redirect:"error" }) });
-    out.result = await guardedSpotify(parsed, t, { ...opts, backupAt });
+    const evidence = opts.rollback ? undefined : readEvidence(opts.backup,claims(accessToken).sub,parsed.manifestHash);
+    out.result = await guardedSpotify(parsed, t, { ...opts, backupAt, evidence });
   }
   const text = JSON.stringify(out, null, 2) + "\n";
   if (opts.report) writeFileSync(opts.report, text, { mode: 0o600, flag: "wx" });
@@ -113,5 +115,5 @@ export async function main(argv, env = process.env) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  main(process.argv.slice(2)).catch((e) => fail(/^lde_[a-z_]+$/.test(e.code) ? e.code : "operation failed"));
+  main(process.argv.slice(2)).catch((e) => fail(/^lde_[a-z0-9_]+$/.test(e.code) ? e.code : "operation failed"));
 }

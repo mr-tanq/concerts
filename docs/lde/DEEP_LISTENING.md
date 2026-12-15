@@ -1,6 +1,6 @@
-# Deep Listening — data foundation, PR #193
+# Deep Listening — production readiness
 
-**Draft. Production remains closed pending separate approval.** All numbers below come from synthetic fixtures. No production query, import, migration, configuration change or activation is part of this work.
+**Production remains closed pending separate approval.** All numbers below come from synthetic fixtures. No production query, import, migration, configuration change or activation is part of this work.
 
 Start with the [private Termux guide](TERMUX_PREFLIGHT.md). Never attach private reports or examples to an issue or PR.
 
@@ -10,7 +10,7 @@ spotify-ext-2 recognizes book/chapter metadata first, episode/show metadata seco
 
 ## Canonical contract
 
-The migration 20261215090000_lde_deep_listening.sql extends the repository's 20261211090001 reviewed release. Confirm deployed definitions and grants against that baseline privately before rollout. The operator-only switch lde._deep_configure defaults off and requires m1-reviewed. Its version enters the input fingerprint. No API role gets the switch, matching helper, packed rows or reviewed ledger. The existing authenticated capacity RPC reports only the caller's batch progress plus database sizes.
+The migration 20261215090001_lde_deep_listening.sql follows 20261215090000 Ambient ingestion and the 20261211090001 reviewed release. Confirm deployed definitions and grants against that baseline privately before rollout. The operator-only switch lde._deep_configure defaults off and requires m1-reviewed. Its version enters the input fingerprint. No API role gets the switch, matching helper, packed rows or reviewed ledger. The existing authenticated capacity RPC reports only the caller's batch progress plus database sizes.
 
 - Run q1 and the existing reviewed Companion/Last.fm decisions first. Retain the approved Companion primary, role-2 Last.fm evidence and device offset. Never infer a new Companion/Last.fm decision via Spotify.
 - strict-v2 examines the same strict recording only. Compare the estimated Spotify start (end minus measured milliseconds) against actual starts. The 2-second maximum is a deliberately narrow release candidate for private calibration. The 120-second search is for ambiguity detection. A 122-second raw neighborhood includes vetoes on either side of UTC windows, including excluded plays. Cross-window candidates stay separate for review.
@@ -124,39 +124,26 @@ Retain the existing indexes. A music-only predicate saves nothing on the music f
 
 ### Admission at 400 MiB
 
-Compare unrounded bytes. A warning needs explicit operator review. Both estimates must be below the effective stop, and only a representative PostgreSQL 17 restore can supply comparable rehearsal evidence. PostgreSQL 18 is always diagnostic. A successful rehearsal never grants production approval.
+The authoritative [deployment and import procedure](TERMUX_PREFLIGHT.md) requires independent approval for deployment and import. The default stop remains 400 MiB. The critical threshold is 425 MiB and the Free plan limit is 500 MiB. Raising the stop to 450 would cross the critical threshold. Growth, spill, concurrent writes and database bloat still matter.
 
-The high-overlap synthetic fixture uses a 135 MiB floor and the same 228,000 incoming and 147,000 existing observations as the comparison. The first build fits the new stop. The following full rebuild exceeds it by 20,745,560 bytes. The private runner prints the following aggregate components of the second estimate, including on refusal.
+The previous model reserved 300 bytes per source observation for staging based on the row layout. On PG17 the packed model calculates the maximum of sequential checks. Before building, the server reserves at least 200 bytes per source observation plus 10%. Before projection, the actual new build is already in the database. Add the larger of measured build growth or 64 bytes per observation to the projection allowance of 100 bytes per observation plus 10% and 1 MiB. Use the higher server rates and active or rehearsed bytes per canonical listen when applicable. Retain the larger of those two phases and observed staging growth. Keep the 220-byte incremental served allowance or observed served growth, whichever is larger. Neither the number of matches nor an expected cleanup reduces the estimate.
 
-| Component | Basis | Bytes |
-|---|---|---:|
-| Database | Current size including already staged rows | 141,557,760 |
-| Raw | Remaining observations, identity upper bounds and URI bytes | 97,008,000 |
-| Served | 228,000 incoming × 220 | 50,160,000 |
-| Staging | 375,000 total × 300 | 112,500,000 |
-| Reserve | 15% of raw, served and staging | 38,950,200 |
-| Subsequent total | Both generations coexist | 440,175,960 |
+In the 375,000-observation PG17 high-overlap fixture, incremental build storage was 16,113,664 bytes initially and 15,900,672 on the next generation. These are under 44 bytes per input, compared with the 64-byte floor. Peak incremental staging was 37,076,992 bytes, below the 82,500,000-byte build guard. Disjoint first-build increments were 9,322,496 and 30,673,756 bytes respectively. Floors are empirical. The private PG17 rehearsal increases them for expensive histories and is mandatory. The fixture cannot bound arbitrary cardinality.
 
-The served allowance covers the incremental active generation while staging covers the entire replacement. These costs overlap in time. The separate measured gate adds at least 30 MiB future growth and per-unit spill to its reserved peak. No rounding, overlap estimate or measured compression credit changes the generic gate.
+| Synthetic baseline and two generations | Bytes |
+|---|---:|
+| Current database floor | 141,557,760 |
+| Remaining raw observations and identities | 97,008,000 |
+| Incremental served generation | 50,160,000 |
+| Packed staging | 82,500,000 |
+| 15% reserve on these three additions | 34,450,200 |
+| Subsequent total | 405,675,960 |
 
-### Independent bounds and next architecture
+The first estimate is 360.41 MiB and the subsequent estimate is 386.88 MiB, down from a legacy subsequent estimate of 419.78. The first estimate retains simultaneous build and projection allowances and reflects the higher server build floor. The independent physical gate includes the larger of restored and current size, measured increase, 15% on that increase, maximum observed unit spill, and at least 30 MiB future growth. The reported stress sum adds growth and spill to the generic estimate as a sensitivity check. Its virtual build allowance is not an allocation concurrent with activation spill. If the private profile shows actual overlapping demand approaching critical, stop and reassess.
 
-The generic gate still reserves every unseen identity, all remaining raw rows and derived work on all staged observations. Its first and subsequent peaks are 348.61 and 419.78 MiB. A fully staged 240 MiB synthetic database still fails before commit. Tests also vary identity cardinality and URI width independently. Incremental observation storage was about 336 bytes per added row including indexes, already above the 300-byte base before its margin. The preseeded catalog cannot validate a discount for new artists or recordings. Metadata width, repeated page splits and temporary allocations have no universal bound in this fixture. The benchmark separately prints a stress total adding 30 MiB and observed spill to the generic peak. This sensitivity calculation cannot admit an import.
+Only count an identity already staged when an intact contiguous prefix of the same manifest has been verified against the server and every row was inserted. The RPC interns exact identities before inserting observations. In that case subtract prefix tuple costs from the complete export costs. Otherwise reserve all remaining identities. The measured gate also charges excess live growth relative to that same prefix. Verify unrounded bytes at start, every five chunks and before commit. The generic and physical estimates can each veto admission.
 
-If both gates cannot pass, prototype immutable owner-scoped monthly segments with a compact exact record-key directory. Preserve every raw field and source key in typed columns with reversible per-segment dictionaries. Keep new writes in an indexed tail. Reference unchanged canonical segments from a new generation manifest only after checking all dependent windows, matcher version, exclusions, review ledger, identity mappings and source coverage. Rebuild affected neighbors including strict-v2 boundary candidates. Publish a complete manifest and projections in one transaction. Pin the previous manifest for undo, including later device activity, and reclaim only unreferenced segments. Test the all-dirty case, restore, interruption, concurrent reads and worst-case identities before deriving any replacement bounds. Reuse alone cannot guarantee a smaller first import. The existing generic peak needs more than 19.78 MiB of defensible reductions even before extra growth and spill.
-
-## Private capacity decision before deployment
-
-Run the Termux script on trusted private storage with an existing encrypted owner backup and the full extracted export. For a noninteractive aggregate run use the same environment as the wrapper and omit --review from the following command.
-
-```sh
-node scripts/lde/spotify-rehearse.mjs <archive> <directory> <currentMiB> <growthMiB> --review
-```
-
-1. Check archive provenance and age, schema parity, measured live size, role grants, PostgreSQL version/settings, file inventory, per-year totals and private exclusions. The local auth shim models a single owner. Incompatible restores stop the exercise. Use a fresh cluster per trial.
-2. Compare restored and post-import observation and identity counts and relation bytes including indexes. Compare actual strict links, reviews, measured time and canonical counts. Record peaks for the enabled baseline, every import chunk, first automatic generation, a later 60-play device update, paged undo and recovery rebuild. Verify the original logical hash, reviewed count and measured time with the later plays retained. Do not assume rollback frees disk.
-3. Budget the larger of live and restored size plus the largest increase over restore, 15% extra on that increase, the largest per-unit temporary spill counter increase and a growth allowance of at least 30 MiB. Estimate growth through the next capacity review from observed ingestion, identity growth, derived copies and other schemas. Repeat on a fresh restore and use the worse result. Increase reserves for observed variance. Check temporary disk, WAL, other writers, hosted timeouts and available space independently. Boundary samples can miss transient peaks and cumulative spill counters are an approximation. Unknown headroom blocks activation.
-4. Keep both gates. The synthetic 419.78 MiB livePlan estimate exceeds 400 MiB even if the private measurement is smaller. Neither a successful local run nor the 425 MiB emergency threshold authorizes a write. If blocked, profile the largest relations on the restore and benchmark any further compression against both overlap scenarios and rollback before another review. Never override livePlan, split the export to pass it or use replacement mode.
+The local PG17 record is authenticated with a key derived from the backup passphrase. It binds the backup manifest and verified archive, owner, export manifest, matcher inputs, timezone, baseline counts, prefix sizes and measured bounds. It contains aggregate costs and a fingerprint and must stay private. It guards against accidental mismatch and tampering by someone without the passphrase. It is not a server authorization token. The backup must still verify within 24 hours. An 18 server is diagnostic only. An 18 client can dump and restore a 17 source into an isolated 17 server. Failing either gate or any integrity check produces no new usable record.
 
 ## Private strict-v2 calibration
 
@@ -166,18 +153,6 @@ In addition to the original eight groups, startAligned tracks close start candid
 
 Label the first pair or triple independently using timing, duration, version, playback interruptions and surrounding repeats. Use ? for uncertainty. Compare false merges, missed duplicates and unknowns separately per stratum against the population counts. The unique counters count each reviewed Spotify case once. memberships counts all applicable strata, including memberships outside the drawing pool. overlappingCases counts rows with several memberships. anchors partitions cases into competing, start, end and neither. Overlapping samples cannot be summed into a global error rate. Owner labels are provisional judgments, including those marked missed. They cannot establish precision or recall for the population. Missing starts, unmatched recording identities and longer offsets are outside this sample. Compare coverage with export and identity reports. Investigate gaps, any false merge, systematic misses and uncertain clusters before activation. Preserve the underlying observations and review queue. Add synthetic regressions for error patterns and repeat with a fresh holdout after any change. Small samples cannot prove zero errors. No labels are persisted and no thresholds are tuned automatically.
 
-## Private operator workflow after approval
+## Deployment, import and undo
 
-1. Rehearse restore and compare schemas, ACLs, counts and logical hashes in isolation. Verify deployed migration parity, m1-reviewed decisions, automatic processing and the enabled deep build with complete projections. Ensure the operator can restore the old state and preserve newer device data. No owner switch is enabled by the migration.
-2. Extract the export on the owner's device outside Git. Only Streaming_History_Audio_*.json, Streaming_History_Video_*.json and endsong variants are selected. Check expected file counts. Use the same input directory on every invocation. Keep private sessions and country excluded. The dry run is local.
-
-```sh
-node scripts/lde/spotify-import.mjs <directory> --current-mb <MiB> --existing-listens <count>
-```
-
-3. Review aggregate counts and warning codes, rejected files, repeats, calibration, projected staging, update and rollback budgets. Resolve invalid input and cross-file identical records before attempting upload. The generic offline model never grants approval. A private report must have a new path outside Git. Never publish exports, reports, per-play values, credentials, backup files or manifests.
-4. Only after independent sign-off, the CLI accepts --upload together with --backup <encrypted-file> and --reviewed. This attests the operator verified the exact project, owner, backup, restore rehearsal, dry run and deployment approval. The CLI verifies integrity with lde-backup, requires a manifest with the application schemas, private permissions and age at most 24 hours. Project association and restore success require independent attestation. Use LDE_BACKUP_PASSPHRASE, LDE_SUPABASE_URL, LDE_SUPABASE_API_KEY (publishable or anon) and LDE_ACCESS_TOKEN (authenticated owner). No service key or relay secret. CI writes and redirects are refused. --accept-warnings acknowledges nonblocking warnings only.
-5. The live gate checks readiness before begin, every five chunks and before commit. Count only missing chunks for additional raw storage, validate received hashes and reserve derived capacity for staged rows plus all committed music. Block unknown state, projected stop or manifest conflict. Each invocation sends at most 25 chunks of at most 1,000 rows. Retry transient calls up to three times. Resume with identical inputs. A staging batch defers new automatic work, so explicitly resume or roll back abandoned batches. Commit once, then let automatic processing handle the build. Validate counts, measured totals, review queue, hashes and another normal update. Verify a fresh post-import backup.
-6. For undo, use the same files, --backup, --reviewed and --rollback <Spotify-batch-id> instead of --upload. Reinvoke until done. Each call removes up to 20,000 observations from the newest matching Spotify batch only. Do not remove later Companion uploads. A committed rollback invalidates inputs and requires the next staged rebuild. Verify statistics and surviving decisions against the expected state including later device records. Deletion does not immediately release database files. If processing cannot resume, keep the old served pair, stop further imports and rehearse isolated restore plus replay before any recovery operation.
-
-The enforced backup and warning checks are CLI controls. Database ownership, matcher eligibility, capacity and build invariants are separate server controls. Never bypass a blocked CLI through direct RPCs. No UI, playback, relay or Companion changes belong to this PR.
+Follow the [single operator procedure](TERMUX_PREFLIGHT.md). Never bypass the CLI by calling a write RPC directly.

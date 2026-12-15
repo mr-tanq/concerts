@@ -1,15 +1,25 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {mkdtempSync,readdirSync,writeFileSync,rmSync} from "node:fs";
+import {guardedSpotify} from "../import/spotify-gate.mjs";
+import {psqlTransport} from "../import/psql-transport.mjs";
+import {readEvidence} from "../import/spotify-evidence.mjs";
+import {parseExport} from "../../../js/lde/spotify-extended-parser.js";
+import {readFileSync,existsSync,mkdtempSync,readdirSync,writeFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {randomUUID} from "node:crypto";
-import {Cluster,lit,skipUnlessPostgres} from "./pg-harness.mjs";
+import {Cluster,lit,skipUnlessPostgres,listMigrations} from "./pg-harness.mjs";
 import {owner,row} from "./vault-helpers.mjs";
 import {backup} from "../backup/lde-backup.mjs";
 import {budget,diagnostic,prepareShim,rehearse} from "../spotify-rehearse.mjs";
 import {sampleCases,score} from "../reconciliation/spotify-sample.mjs";
 
+test("Ambient precedes Deep Listening with unique migration versions",()=>{
+  const versions=listMigrations().map(path=>path.split("/").pop().slice(0,14));
+  assert.equal(new Set(versions).size,versions.length);
+  assert.ok(versions.includes("20261215090000"));
+  assert.equal(versions.indexOf("20261215090001"),versions.indexOf("20261215090000")+1);
+});
 test("reserve baseline compaction, spills and operator growth without credit for GC",()=>{
   const MiB=1048576;
   const r=budget({restored:100*MiB,peak:300*MiB,current:110*MiB,growth:30*MiB,spill:MiB});
@@ -46,7 +56,8 @@ test("restore m1 into another temporary cluster, measure owner RPCs and preserve
   t.after(()=>rmSync(directory,{recursive:true,force:true}));
   const archive=join(directory,"private.ldebak");
   const db=c.createDb("original"), id=randomUUID(), o=lit(id), api=owner(c,db,id);
-  c.bootstrap(db,{upTo:"20261214090000_lm2_artist_tracks_around.sql"});
+  c.bootstrap(db,{upTo:process.env.LDE_XV_CLIENT_BIN
+    ?"20261215090000_lde4c_ambient_ingest.sql":"20261214090000_lm2_artist_tracks_around.sql"});
   c.sql(`insert into auth.users(id) values(${o})`,{db});
   api.importAll([row("lf",{ts_basis:"start",ts:"2024-01-01T10:00:00Z",ms_played:null,
     reason_start:null,reason_end:null,skipped:null,shuffle:null,offline:null,private_session:null,platform:null})],
@@ -62,7 +73,16 @@ test("restore m1 into another temporary cluster, measure owner RPCs and preserve
   process.env.LDE_DATABASE_URL=`postgresql:///${db}?host=${encodeURIComponent(c.dir)}&port=${c.port}&user=postgres`;
   process.env.LDE_BACKUP_PASSPHRASE=randomUUID();
   c.sql("create role dashboard_user nologin; grant usage on schema lde to dashboard_user",{db});
-  backup({out:archive});
+  const serverBin=process.env.PG_BIN;
+  if(process.env.LDE_XV_CLIENT_BIN){
+    process.env.LDE_RESTORE_BIN=process.env.LDE_XV_CLIENT_BIN;
+    process.env.PG_BIN=process.env.LDE_XV_CLIENT_BIN;
+  }
+  const manifest=backup({out:archive});
+  if(process.env.LDE_XV_CLIENT_BIN){
+    process.env.PG_BIN=serverBin;
+    assert.equal(manifest.pgDumpMajor,18);
+  }
   const opts={directory,archive,current:100,growth:30,owner:id};
   await assert.rejects(rehearse(opts),/unset_connection/);
   delete process.env.LDE_DATABASE_URL;
@@ -78,6 +98,37 @@ test("restore m1 into another temporary cluster, measure owner RPCs and preserve
   if(process.env.LDE_REHEARSAL_SOURCE_BIN) {
     assert.equal(c.sql("show server_version_num").slice(0,2),"17");
     assert.equal(major,18);
+  }
+  const receipt=archive+".pg17.json";
+  assert.equal(existsSync(receipt),major===17);
+  if(major===17){
+    const parsed=await parseExport([{name:"Streaming_History_Video_SENSITIVE.json",text:readFileSync(file,"utf8")}]);
+    const {manifestHash}=parsed;
+    const proof=readEvidence(archive,id,manifestHash);
+    assert.equal(proof.measured,result.measured.projected);
+    assert.equal(proof.prefixes[0],0);
+    assert.ok(proof.buildBytes>0 && proof.stageBytes>0);
+    assert.throws(()=>readEvidence(archive,randomUUID(),manifestHash),/rehearsal_required/);
+    assert.throws(()=>readEvidence(archive,id,"other"),/rehearsal_required/);
+    // A second disposable database follows the deployment order and
+    // exercises the signed bounds on begin and on the staged commit.
+    c.sql("create database candidate template original");
+    const target={db:"candidate"};
+    if(!process.env.LDE_XV_CLIENT_BIN) c.loadFile("supabase/migrations/20261215090000_lde4c_ambient_ingest.sql",target.db);
+    c.loadFile("supabase/migrations/20261215090001_lde_deep_listening.sql",target.db);
+    c.sql(`select lde._deep_configure(${o},true,'CHANGE DEEP LISTENING'); call lde.auto_tick(20000);`,target);
+    const transport=psqlTransport(c,target.db,id);
+    const options={backupAt:Date.parse(manifest.createdAt),reviewed:true,evidence:proof};
+    await assert.rejects(guardedSpotify(parsed,transport,{...options,evidence:{...proof,snapshot:"different"}}),
+      /rehearsal_mismatch/);
+    assert.deepEqual(transport.calls,["lde_capacity_status"]);
+    const upload=await guardedSpotify(parsed,transport,options);
+    assert.equal(upload.status,"committed");
+    assert.equal(upload.inserted,2);
+    const record=JSON.parse(readFileSync(receipt,"utf8"));
+    record.data.measured=1;
+    writeFileSync(receipt,JSON.stringify(record));
+    assert.throws(()=>readEvidence(archive,id,manifestHash),/rehearsal_required/);
   }
   assert.equal(result.blocked,major!==17);
   assert.equal(events.at(-1).blocked,major!==17);

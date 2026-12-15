@@ -8,6 +8,7 @@ import { pathToFileURL } from "node:url";
 import { randomBytes, randomUUID, createHash } from "node:crypto";
 import { Cluster, lit } from "./db/pg-harness.mjs";
 import { restore } from "./backup/lde-backup.mjs";
+import { saveEvidence } from "./import/spotify-evidence.mjs";
 import { attestBackup, livePlan } from "./import/spotify-gate.mjs";
 import { spotifyPreflight } from "./import/spotify-preflight.mjs";
 import { collect, insideGitWorktree } from "./spotify-import.mjs";
@@ -146,7 +147,10 @@ export async function rehearse({archive,directory,current,growth,owner,timezone}
     const number=s=>Number(sql(s));
     requireState(sql("show listen_addresses")==="","socket_required");
     const postgresMajor=number("select current_setting('server_version_num')::int/10000");
-    emit({postgresMajor,comparable:postgresMajor===17});
+    const sourceMajor=parseInt(JSON.parse(readFileSync(archive+".manifest.json","utf8")).serverVersion,10);
+    requireState([16,17,18].includes(postgresMajor),"unsupported_server");
+    const comparable=postgresMajor===17 && sourceMajor===17;
+    emit({sourceMajor,postgresMajor,comparable});
     prepareShim(c,db,postgresMajor,progress);
     progress("auth_owner");
     sql(`insert into auth.users(id) values(${o})`);
@@ -190,13 +194,22 @@ export async function rehearse({archive,directory,current,growth,owner,timezone}
     requireState(!number(`select count(*) from lde.import_batches where owner_id=${o}
       and (status in ('staging','rolling_back') or (source_kind='spotify_extended' and status='committed'))`),"clean_baseline_required");
     progress("local_migration");
-    if(sql("select to_regprocedure('lde._deep_enabled(uuid)') is null")==="t")
-      c.loadFile("supabase/migrations/20261215090000_lde_deep_listening.sql",db);
+    const ambient=sql("select position('ambient_android' in pg_get_functiondef('public.lde_device_upload(uuid,text,jsonb)'::regprocedure))>0")==="t";
+    const needsDeep=sql("select to_regprocedure('lde._deep_enabled(uuid)') is null")==="t";
+    requireState(ambient||needsDeep,"migration_order");
+    if(!ambient) c.loadFile("supabase/migrations/20261215090000_lde4c_ambient_ingest.sql",db);
+    if(needsDeep)
+      c.loadFile("supabase/migrations/20261215090001_lde_deep_listening.sql",db);
+    requireState(sql(`select body like '%ambient_android%' and body like '%lde._canonical%'
+      from (select pg_get_functiondef('public.lde_listening_history(text,integer,date,date,text[],text)'::regprocedure) body) h`)==="t",
+      "migration_order");
     progress("configure");
     sql(`select lde._auto_configure(${o},true,${timezone?lit(timezone):"null"},0,0,0,'ENABLE AUTOMATIC PROCESSING');
       select lde._deep_configure(${o},true,'CHANGE DEEP LISTENING'); analyze;`);
     const api=psqlTransport(c,db,owner);
+    const costs={};
     function drain(phase) {
+      const start=size();
       progress("build_"+phase);
       const phases={}, storage={};
       for(let i=0;i<5000;i++){
@@ -227,6 +240,8 @@ export async function rehearse({archive,directory,current,growth,owner,timezone}
             'projectionBytes',(select lde._proj_bytes(p.id) from lde.proj_runs p where p.build_id=b.id and p.status='complete' limit 1))
             from lde.builds b where owner_id=${o} and status='active'`));
           requireState(result?.projectionBytes>0,"projection_missing");
+          costs[phase]={build:Math.max(result.buildBytes,(phases.projection_started||0)-start),
+            stage:Math.max(0,...Object.values(phases).map(n=>n-start)),served:Math.max(0,bytes-start)};
           emit({phase,phases,peak,result,storage,settled:profile()});
           return result;
         }
@@ -252,17 +267,23 @@ export async function rehearse({archive,directory,current,growth,owner,timezone}
     const currentBytes=Math.ceil(current*MiB);
     // Never use a smaller restored baseline to gain live admission.
     cap.database_bytes=Math.max(currentBytes,cap.database_bytes+Math.max(0,currentBytes-restored));
+    requireState(cap.deep?.packed && cap.deep.snapshot && cap.deep.serverMajor===postgresMajor,"packed_baseline_required");
     let generic;
     try { generic=livePlan(parsed,cap); }
     catch(e) { if(e.code!=="lde_capacity_projected_stop") throw e; generic={stop:true,...e.detail}; }
-    emit({generic});
+    emit({preliminary:generic});
     // A measurement on a disposable restore cannot grant live admission.
     // Use real owner RPCs and unchanged server guards, never a remote URL.
-    let chunks=0;
+    const preImport=size(),prefixes={0:0};
+    let chunks=0,received=0;
     progress("import");
     const local={call:async(fn,args)=>{
       const result=await api.call(fn,args);
-      if(fn==="lde_import_put_chunk") { measure("chunk"); emit({chunks:++chunks,total:parsed.chunks.length}); }
+      if(fn==="lde_import_put_chunk") {
+        measure("chunk");
+        received+=args.p_rows.length;
+        prefixes[received]=Math.max(0,size()-preImport);
+        emit({chunks:++chunks,total:parsed.chunks.length}); }
       return result;
     }};
     const upload=await importParsed(parsed,local,{capacityEvery:1});
@@ -294,10 +315,25 @@ export async function rehearse({archive,directory,current,growth,owner,timezone}
       reverted.reviewed===before.reviewed && reverted.links===0 && originalHash()===original &&
       reverted.measuredMs===before.measuredMs+60*190000,"rollback_mismatch");
     const measured=budget({restored,peak,current:currentBytes,growth:Math.ceil(growth*MiB),spill:maxSpill});
-    const blocked=postgresMajor!==17||!!generic.stop||["stop","critical"].includes(measured.status);
+    const evidence={major:postgresMajor,snapshot:cap.deep.snapshot,music:cap.deep.music,listens:cap.deep.listens,
+      baseline:cap.database_bytes,measured:measured.projected,prefixes,importBytes:Math.max(...Object.values(prefixes)),
+      nextBpl:Math.max(...[first,next].map(r=>r.listens>=1000?Math.ceil(r.buildBytes/r.listens):200)),
+      buildBytes:Math.max(costs.first.build,costs.subsequent.build),
+      stageBytes:Math.max(costs.first.stage,costs.subsequent.stage),servedBytes:costs.first.served};
+    if(comparable){
+      try { generic=livePlan(parsed,cap,evidence); }
+      catch(e){ if(e.code!=="lde_capacity_projected_stop") throw e; generic={stop:true,...e.detail}; }
+    }
+    emit({generic});
+    const blocked=!comparable||!!generic.stop||["stop","critical"].includes(measured.status);
     progress("cleanup");
     c.stop();
     c=null;
+    if(!blocked){
+      progress("private_evidence");
+      attestBackup(archive);
+      saveEvidence(archive,owner,parsed.manifestHash,{...evidence,blocked});
+    }
     emit({measured,totalSpill,blocked,approval:false});
     return {sample,measured,generic,blocked};
   } finally {
