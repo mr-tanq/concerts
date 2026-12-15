@@ -517,7 +517,9 @@ Expected advisor change: `authenticated_security_definer_function_executable` fo
 
 **`lde-deploy-verify.sql`:** the script detects the new stage `lm2t` (41 `lde_*` RPCs from the prepared migrations) and is tested at that stage in the deploy rehearsal and the cross-version backup test. Note: production already has 44 public `lde_*` functions, more than the prepared migrations create. The extra functions come from the similarity migrations, which were applied outside this list. So the function-count row can fail on production regardless of this migration. Reconciling that is a separate task.
 
-## 15. LDE.4c ambient plays (prepared, NOT applied)
+## 15. LDE.4c ambient plays (applied 15 December 2026)
+
+**Status:** applied to production on 15 December 2026 with owner approval, after a fresh encrypted backup verified by the owner (53 tables, 954,870 rows). Production function bodies were checked identical to the LDE.4b / LDE.6c bodies before applying, and identical to this file's bodies after (md5 of `prosrc`). Post-deployment checks below passed: `accepts_ambient` true, `anon` true, `authenticated` false for the upload, `authenticated` only for history; the security advisor shows no new finding.
 
 One file, needing explicit owner approval, a fresh verified backup first (section 2), and one transaction:
 `supabase/migrations/20261215090000_lde4c_ambient_ingest.sql`. It adds no table, column, index or row. It replaces two function bodies, each with only these lines changed:
