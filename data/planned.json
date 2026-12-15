@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-12-14T23:38:45.745Z",
+    "lastUpdated": "2026-12-15T01:30:37.295Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -8867,6 +8867,36 @@
           "requests": 1
         },
         "availability": "unsupported-venue"
+      }
+    },
+    {
+      "id": "planned-podiuminfo-505260",
+      "source": "podiuminfo",
+      "sourceId": "505260",
+      "artist": "Fu Manchu",
+      "lineup": [
+        "Fu Manchu"
+      ],
+      "supportingArtists": [],
+      "date": "2027-06-22",
+      "time": null,
+      "venue": "TivoliVredenburg",
+      "city": "Utrecht",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/1369/100_Fu_Manchu_4.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/146016/cd/Fu-Manchu/TivoliVredenburg/",
+      "sourceUrl": "https://www.podiuminfo.nl/concert/505260/Fu-Manchu/TivoliVredenburg/",
+      "manualSearch": {
+        "artist": "fu manchu",
+        "place": "Netherlands",
+        "checkedAt": "2026-12-15T00:09:28.345Z",
+        "addedAt": "2026-12-15T01:28:19.019Z"
+      },
+      "recommendationId": "rec-podiuminfo-505260",
+      "planning": {
+        "plannedAt": "2026-12-15T01:30:37.295Z",
+        "originalScore": 0
       }
     }
   ]
