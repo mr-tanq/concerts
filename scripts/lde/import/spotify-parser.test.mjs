@@ -206,6 +206,12 @@ test("CLI: dry run by default, counts only, refuses repository paths and CI uplo
   const out = JSON.parse(dry.stdout);
   assert.equal(out.mode, "dry-run");
   assert.equal(out.report.records.uploaded, 30);
+  assert.equal(out.preflight.readiness, "not_validated");
+  assert.equal(out.preflight.capacity.verdict, "unknown_current_size");
+  const blocked = cli([dir, "--upload"], { LDE_SUPABASE_URL: "https://example.invalid", LDE_SUPABASE_API_KEY: "synthetic", LDE_ACCESS_TOKEN: "synthetic" });
+  assert.notEqual(blocked.status, 0);
+  assert.match(blocked.stderr, /not yet validated/);
+  assert.doesNotMatch(blocked.stderr, /fetch failed/);
   assert.ok(!/Synthetic|203\.0\.113|SyntheticAgent/.test(dry.stdout));
   const inRepo = cli([dir, "--report", path.join(REPO, "data", "r.json")]);
   assert.notEqual(inRepo.status, 0);
