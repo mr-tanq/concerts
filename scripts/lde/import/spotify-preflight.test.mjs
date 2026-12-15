@@ -35,7 +35,9 @@ test("preflight does not give a capacity verdict without both baseline inputs", 
 });
 test("preflight exposes invalid input and a capacity refusal", async () => {
   const p = await parse([record(), record({ ts: "bad" })]);
-  const out = spotifyPreflight(p, { currentMb: 349, existingListens: 10000 });
+  const previous = spotifyPreflight(p, { currentMb: 349, existingListens: 10000 });
+  assert.equal(previous.capacity.verdict, "warn");
+  const out = spotifyPreflight(p, { currentMb: 399, existingListens: 10000 });
   assert.ok(out.warnings.includes("invalid_records"));
   assert.equal(out.capacity.verdict, "stop");
   assert.equal(out.readiness, "not_validated");
