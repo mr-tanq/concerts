@@ -334,7 +334,7 @@ grows by well under 1 MB (an empty table and functions). Existing complete
 runs keep serving every LDE.5 read; they are projection version `p1` and
 answer the weekly RPC with `weekly_not_projected` until the owner projects
 again (then `p2`, about 15 bytes per listen more; the start check still
-refuses a run that would reach the 350 MB stop).
+refuses a run that would reach the configured stop (400 MiB with Deep Listening)).
 
 Rollback: `supabase/ops/lde6b-rollback.sql`, then the verification shows
 stage `lde5`, ALL true. It drops the RPC, the weekly table and unfinished

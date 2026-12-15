@@ -37,7 +37,7 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { createLastfmParser, createJsonArraySplitter, manifestHashOf, SOURCE } from "../../js/lde/lastfm-export-parser.js";
-import { estimateImportCapacity, BYTES } from "../../js/lde/capacity-estimate.js";
+import { estimateImportCapacity, BYTES, THRESHOLDS } from "../../js/lde/capacity-estimate.js";
 import { importParsed, rebuild, postgrestTransport, ImportStopped } from "../../js/lde/import-client.js";
 
 // Local, owner-run only: the projection RPCs stay out of public site code
@@ -167,9 +167,11 @@ export async function main(argv, { env = process.env, stdout = process.stdout, s
     const t = postgrestTransport({ url: env.LDE_SUPABASE_URL, apiKey: env.LDE_SUPABASE_API_KEY, accessToken: env.LDE_ACCESS_TOKEN, fetchImpl });
     const cap = await t.call("lde_capacity_status", {});
     const existing = cap.active_build_mb != null ? Math.round((cap.active_build_mb * 1048576) / BYTES.buildListen) : 0;
-    out.capacity = estimateImportCapacity({ observations: r.records.uploaded, ...id, currentMb: Number(cap.database_mb), existingListens: existing });
+    const stopMb = Math.min(THRESHOLDS.stopMb, cap.stop_mb ?? THRESHOLDS.stopMb);
+    if (!Number.isFinite(stopMb) || stopMb <= 0) fail("refusing: invalid capacity threshold");
+    out.capacity = estimateImportCapacity({ thresholds: {...THRESHOLDS,stopMb}, observations: r.records.uploaded, ...id, currentMb: Number(cap.database_mb), existingListens: existing });
     if (cap.status === "stop" || cap.status === "critical" || out.capacity.verdict === "stop")
-      fail(`refusing: capacity (now ${cap.database_mb} MB, projected peak ${out.capacity.peakMb} MB, stop at ${cap.stop_mb ?? 350} MB)`);
+      fail(`refusing: capacity (now ${cap.database_mb} MB, projected peak ${out.capacity.peakMb} MB, stop at ${stopMb} MB)`);
     out.upload = await importParsed(parsed, t, { source: SOURCE, declaredComplete: o.declareComplete, maxChunks: o.maxChunks, retries: 4,
       onProgress: (p) => p.phase === "upload" && stderr.write(`\rchunks ${p.done}/${p.total}`) });
     stderr.write("\n");

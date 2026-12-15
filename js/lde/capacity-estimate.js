@@ -15,7 +15,7 @@ export const BYTES = Object.freeze({
   stagingListen: 300,     // blue/green peak while a new build and run stage: +92 MB / 305,600
 });
 
-export const THRESHOLDS = Object.freeze({ warnMb: 300, stopMb: 350, criticalMb: 425, planLimitMb: 500 });
+export const THRESHOLDS = Object.freeze({ warnMb: 300, stopMb: 400, criticalMb: 425, planLimitMb: 500 });
 
 const MB = 1048576;
 const round1 = (x) => Math.round(x * 10) / 10;

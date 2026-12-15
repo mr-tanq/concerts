@@ -220,7 +220,8 @@ test("capacity estimate: errs high, and gives a verdict only with the current si
   const ok = estimateImportCapacity({ observations: 144_557, sourceTracks: 60_000, recordings: 50_000, artists: 9_000, currentMb: 20 });
   assert.equal(ok.verdict, "ok");
   assert.ok(ok.peakMb < 300);
-  assert.equal(estimateImportCapacity({ observations: 144_557, sourceTracks: 60_000, recordings: 50_000, artists: 9_000, currentMb: 200 }).verdict, "stop");
+  assert.equal(estimateImportCapacity({ observations: 144_557, sourceTracks: 60_000, recordings: 50_000, artists: 9_000, currentMb: 200 }).verdict, "warn");
+  assert.equal(estimateImportCapacity({ observations: 144_557, sourceTracks: 60_000, recordings: 50_000, artists: 9_000, currentMb: 250 }).verdict, "stop");
   // Measured LDE.1b figure for 144k Last.fm + 180k Spotify: the coefficients must not under-estimate it.
   const bench = estimateImportCapacity({ observations: 324_235, sourceTracks: 85_779, recordings: 53_548, artists: 8_969, margin: 0, currentMb: 8.8 });
   assert.ok(bench.servedMb >= 183, `served ${bench.servedMb} vs measured 183 (lde schema, one build) + projection`);

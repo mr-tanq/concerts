@@ -8,7 +8,7 @@ must never push the database there.
 |---|---|---|
 | ok | < 300 MB | normal |
 | **warn** | ≥ 300 MB | plan ahead: prune review items, drop stale builds, or move history to Pro |
-| **stop** | ≥ 350 MB | `lde_capacity_status()` reports `stop`; `lde_import_begin` / `lde_import_put_chunk` / `lde_build_start` refuse (LDE.1b) |
+| **stop** | ≥ 400 MiB | `lde_capacity_status()` reports `stop`; `lde_import_begin` / `lde_import_put_chunk` / `lde_build_start` refuse (LDE.1b) |
 | **critical** | ≥ 425 MB | act now: read-only mode is close |
 
 Production on 6 December 2026: **12 MB**. The LDE.0 estimate for the full
@@ -49,3 +49,6 @@ classification. The import client checks it before every chunk.
   below the limits instead of relying on cleanup.
 - Projects pause after 7 days with no database activity. The relay's daily
   use prevents this.
+
+
+The Deep Listening migration changes the default operational stop to 400 MiB. A server with the earlier release can still report 350 MiB. Always honor the lower limit. The read-only capacity report uses the new policy and respects stricter local settings. Check the deployed RPC separately before acting. No production change follows from updating a checkout.

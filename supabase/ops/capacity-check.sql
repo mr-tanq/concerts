@@ -10,12 +10,12 @@
 --
 -- Policy (docs/lde/CAPACITY.md):
 --   warn      >= 300 MB  plan: prune, compact, or move history off Free
---   stop      >= 350 MB  LDE imports refuse to start (lde_capacity_status)
+--   stop      >= 400 MB  LDE imports refuse to start (lde_capacity_status)
 --   critical  >= 425 MB  imminent read-only mode; act now
 -- Prints sizes and relation names only — never row contents.
 -- =====================================================================
 with t as (
-  select 300::bigint as warn_mb, 350::bigint as stop_mb, 425::bigint as critical_mb, 500::bigint as plan_limit_mb
+  select 300::bigint as warn_mb, least(400, nullif(current_setting('lde.capacity_stop_mb',true),'')::numeric) as stop_mb, 425::bigint as critical_mb, 500::bigint as plan_limit_mb
 ), db as (
   select pg_database_size(current_database()) as bytes
 ), rels as (

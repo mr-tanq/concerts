@@ -97,14 +97,14 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Install PostgreSQL 17 (server) and 18 (client) from apt.postgresql.org
+      - name: Install PostgreSQL 17 and 18 from apt.postgresql.org
         run: |
           set -e
           sudo apt-get install -y -q postgresql-common
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
           # No auto-started clusters: the tests start their own throwaway ones.
           echo 'create_main_cluster = false' | sudo tee -a /etc/postgresql-common/createcluster.conf
-          sudo apt-get install -y -q --no-install-recommends postgresql-17 postgresql-client-18
+          sudo apt-get install -y -q --no-install-recommends postgresql-17 postgresql-18 postgresql-client-18
           /usr/lib/postgresql/17/bin/postgres --version
           /usr/lib/postgresql/18/bin/pg_dump --version
       - name: LDE database tests on PostgreSQL 17, with the 18-to-17 backup/restore test
@@ -117,3 +117,9 @@ jobs:
         run: |
           shopt -s globstar
           node --test --test-concurrency=1 scripts/lde/**/*.test.mjs
+      - name: Diagnostic private rehearsal on PostgreSQL 18
+        env:
+          LDE_REQUIRE_PG: "1"
+          PG_BIN: /usr/lib/postgresql/18/bin
+          LDE_REHEARSAL_SOURCE_BIN: /usr/lib/postgresql/17/bin
+        run: node --test scripts/lde/db/spotify-rehearse.test.mjs

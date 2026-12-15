@@ -100,7 +100,7 @@ hash and whether a rebuild is pending.
   completed run replaces the owner's other runs (dropped, O(1)). Rebuilding
   or deleting a build drops its runs too (`_drop_build_partitions`).
   `lde_delete_all` removes everything.
-- **Capacity.** The 300 MB warning and 350 MB stop are unchanged. A run
+- **Capacity.** Deep Listening retains the 300 MiB warning and sets the stop to 400 MiB. A run
   does not start if the database plus its projected size
   (100 bytes per listen at the peak, + 10 % + 1 MB) reaches the stop
   (`lde_capacity_projected_stop`). A running run halts at the critical

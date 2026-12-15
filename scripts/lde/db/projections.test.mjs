@@ -394,7 +394,7 @@ test("LDE.5 projections", { skip }, async (t) => {
     assert.equal(count(`select count(*) from lde.proj_runs`), runsBefore, "nothing started");
     // The default thresholds are unchanged by LDE.5.
     const cap = a.call("lde_capacity_status");
-    assert.deepEqual([cap.warn_mb, cap.stop_mb, cap.critical_mb], [300, 350, 425]);
+    assert.deepEqual([cap.warn_mb, cap.stop_mb, cap.critical_mb], [300, 400, 425]);
     // The estimate errs high: the measured run is smaller than projected.
     const run = a.call("lde_projection_status").runs[0];
     assert.ok(run.mb > 0);
