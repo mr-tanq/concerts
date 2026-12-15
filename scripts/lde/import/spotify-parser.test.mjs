@@ -90,7 +90,7 @@ test("content classification: music, podcast, audiobook, video, unknown", async 
   const audio = await parseExport([file("Streaming_History_Audio_2023_0.json", records),
     file("Streaming_History_Video_2023.json", [rec(9, { master_metadata_track_name: null, master_metadata_album_artist_name: null, spotify_track_uri: null,
       episode_name: "Synthetic Video Ep", episode_show_name: "Synthetic Show", spotify_episode_uri: "spotify:episode:SYNV" })])]);
-  assert.deepEqual(audio.report.content, { music: 1, podcast: 1, audiobook: 1, unknown: 2, video: 1 });
+  assert.deepEqual(audio.report.content, { music: 1, podcast: 2, audiobook: 1, unknown: 2 });
   const pod = audio.rows.find((r) => r.content === "podcast");
   assert.deepEqual([pod.artist, pod.track, pod.album], ["Synthetic Show", "Synthetic Episode", null]);
 });
@@ -227,4 +227,18 @@ test("CLI: dry run by default, counts only, refuses repository paths and CI uplo
   const report = path.join(dir, "report.json");
   assert.equal(cli([dir, "--report", report]).status, 0);
   assert.equal(JSON.parse(readFileSync(report, "utf8")).report.records.valid, 30);
+});
+
+test("mixed media follows metadata and has identical keys after anonymisation",async()=>{
+  const mixed=[rec(1),rec(2,{episode_name:"Episode",episode_show_name:"Show"}),
+    rec(3,{audiobook_title:"Book"}),rec(4,{master_metadata_track_name:null})];
+  const keys=[];
+  const video=await parseExport([file("Streaming_History_Video_SENSITIVE.json",mixed)],
+    {onVideoMusicKey:k=>keys.push(k)});
+  const audio=await parseExport([file("part-0.json",mixed)]);
+  assert.deepEqual(video.rows,audio.rows);
+  assert.equal(video.manifestHash,audio.manifestHash);
+  assert.deepEqual(keys,[video.rows[0].key]);
+  assert.deepEqual(video.report.content,{music:1,podcast:1,audiobook:1,unknown:1});
+  assert.doesNotMatch(JSON.stringify(video),/SENSITIVE/);
 });

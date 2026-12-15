@@ -26,7 +26,7 @@
 // same files (in any order) yields the same keys. Keys are computed BEFORE
 // the private-session filter, so opting in later does not change any key.
 
-export const PARSER_VERSION = "spotify-ext-1";
+export const PARSER_VERSION = "spotify-ext-2";
 export const CHUNK_SIZE = 1000;
 
 // Fields documented for the extended export (old and new names).
@@ -90,7 +90,7 @@ function intOrNull(v) {
  * Classify one record. Returns { row, canonical, private, reasons[] } or
  * { invalid: code }. `row` lacks `key` (added once ordinals are known).
  */
-export function normalizeRecord(rec, { keepCountry = false, video = false } = {}) {
+export function normalizeRecord(rec, { keepCountry = false } = {}) {
   if (rec === null || typeof rec !== "object" || Array.isArray(rec)) return { invalid: "not_an_object" };
   const ts = normalizeTs(rec.ts);
   if (!ts) return { invalid: rec.ts == null ? "missing_ts" : "bad_ts" };
@@ -109,12 +109,12 @@ export function normalizeRecord(rec, { keepCountry = false, video = false } = {}
   const bookUri = str(rec.audiobook_chapter_uri) || str(rec.audiobook_uri);
 
   let content, a, t, al, uri;
-  if (track || trackUri) { content = video ? "video" : "music"; a = artist; t = track; al = album; uri = trackUri; }
-  else if (episode || episodeUri) { content = video ? "video" : "podcast"; a = show; t = episode; al = null; uri = episodeUri; }
-  else if (book || chapter || bookUri) { content = "audiobook"; a = book; t = chapter; al = null; uri = bookUri; }
-  else { content = "unknown"; a = null; t = null; al = null; uri = null; }
-  // A music row without both names cannot be identified: keep it, as unknown.
-  if (content === "music" && (!a || !t)) content = "unknown";
+  // Explicit series and chapter metadata wins over generic track fields.
+  // Container names are unreliable, especially for mixed Video exports.
+  if (book || chapter || bookUri) { content = "audiobook"; a = book; t = chapter; al = null; uri = bookUri; }
+  else if (episode || episodeUri || show) { content = "podcast"; a = show; t = episode; al = null; uri = episodeUri; }
+  else if (track && artist) { content = "music"; a = artist; t = track; al = album; uri = trackUri; }
+  else { content = "unknown"; a = artist; t = track; al = album; uri = trackUri; }
 
   const reasons = [];
   const reason = (v) => {
@@ -140,7 +140,7 @@ export function normalizeRecord(rec, { keepCountry = false, video = false } = {}
   const canonical = JSON.stringify([
     ts, ms, trackUri, track, artist, album, episodeUri, episode, show, bookUri, book, chapter,
     rec.reason_start ?? null, rec.reason_end ?? null, boolOrNull(rec.skipped), boolOrNull(rec.shuffle),
-    boolOrNull(rec.offline), rec.offline_timestamp ?? null, rec.incognito_mode === true, video,
+    boolOrNull(rec.offline), rec.offline_timestamp ?? null, rec.incognito_mode === true, false, // reserved v1 audio key slot
   ]);
   return { row, canonical, private: rec.incognito_mode === true, reasons };
 }
@@ -170,7 +170,7 @@ export function classifyFile(name, data) {
  * files: [{ name, text }]  (text = file contents) or [{ name, data }] (parsed JSON)
  * Returns { rows, chunks, manifest, manifestHash, report } — rows carry keys.
  */
-export async function parseExport(files, { includePrivate = false, keepCountry = false, chunkSize = CHUNK_SIZE } = {}) {
+export async function parseExport(files, { includePrivate = false, keepCountry = false, chunkSize = CHUNK_SIZE, onVideoMusicKey } = {}) {
   if (!(chunkSize >= 1 && chunkSize <= 1000)) throw new Error("chunkSize must be 1..1000");
   const report = {
     parserVersion: PARSER_VERSION, options: { includePrivate, keepCountry },
@@ -209,7 +209,7 @@ export async function parseExport(files, { includePrivate = false, keepCountry =
           else if (DROPPED_FIELDS.includes(k) && rec[k] != null) report.droppedFieldsPresent[k] = (report.droppedFieldsPresent[k] || 0) + 1;
         }
       }
-      const r = normalizeRecord(rec, { keepCountry, video: kind.video });
+      const r = normalizeRecord(rec, { keepCountry });
       if (r.invalid) {
         report.records.invalid++;
         report.records.invalidReasons[r.invalid] = (report.records.invalidReasons[r.invalid] || 0) + 1;
@@ -218,9 +218,9 @@ export async function parseExport(files, { includePrivate = false, keepCountry =
       report.records.valid++;
       fileValid++;
       for (const n of r.reasons) report.notes[n] = (report.notes[n] || 0) + 1;
-      parsed.push({ ...r, file: manifestFiles.length });
+      parsed.push({ ...r, videoContainer: kind.video, file: manifestFiles.length });
     }
-    manifestFiles.push({ name: String(f.name).split(/[\\/]/).pop(), sha256: fileHash, records: data.length, valid: fileValid, bytes: text.length });
+    manifestFiles.push({ name: `part-${manifestFiles.length}.json`, sha256: fileHash, records: data.length, valid: fileValid, bytes: text.length });
   }
 
   // Occurrence ordinals over identical canonical records (stable: keys do
@@ -244,6 +244,7 @@ export async function parseExport(files, { includePrivate = false, keepCountry =
     if (p.private && !includePrivate) { report.records.privateExcluded++; continue; }
     if (p.private) report.records.privateIncluded++;
     const r = p.row;
+    if (p.videoContainer && r.content === "music") onVideoMusicKey?.(r.key);
     rows.push(r);
     report.content[r.content] = (report.content[r.content] || 0) + 1;
     const y = r.ts.slice(0, 4);

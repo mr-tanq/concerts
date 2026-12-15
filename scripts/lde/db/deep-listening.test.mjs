@@ -55,10 +55,15 @@ test("Deep Listening: gated resume, approved triples, uncertainty, swap and LIFO
     master_metadata_track_name:track,master_metadata_album_album_name:"Synthetic Album",
     reason_start:"trackdone",reason_end:"trackdone",offline:false,skipped:false,...extra});
   const parsed=await parseExport([{name:"Streaming_History_Audio_0.json",data:[
-    sp("Boundary",1),sp("Triple",600),sp("Pair",1201),sp("Ambiguous",1800),
+    sp("Boundary",1),sp("Ambiguous",1800),
+    sp("Audio podcast",5400,{episode_name:"Spoken"})]},
+    {name:"Streaming_History_Video_sensitive.json",data:[
+    sp("Triple",600),sp("Pair",1201),sp("Video podcast",5700,{episode_name:"Spoken video"}),
     sp("Offline",2400,{offline:true}),sp("Seek",3000,{reason_end:"fwdbtn"}),
     sp("Pause",3610),sp("Unknown",4200,{ms_played:null,ts:iso(4200)}),
     sp("Repeat",4800),sp("Repeat",5100)]}],{chunkSize:3});
+  assert.deepEqual(parsed.report.content,{music:10,podcast:2});
+  assert.doesNotMatch(JSON.stringify(parsed.manifest),/sensitive/);
   const dir=mkdtempSync(join(tmpdir(),"deep-test-"));
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
   const archive=join(dir,"vault.ldebak");
@@ -101,6 +106,14 @@ test("Deep Listening: gated resume, approved triples, uncertainty, swap and LIFO
   const current=id();
   const stats=api.call("lde_stats",lit("all"));
   assert.equal(stats.meta.spotify_links,2);
+  const runId=stats.meta.projection_run_id;
+  assert.equal(q(`select count(*) from lde.proj_entity e join lde.recordings r on e.entity_id=r.id
+    where e.run_id=${runId} and e.kind=2 and e.year=0 and r.title='Repeat'
+      and e.qualified=2 and e.ms_measured=382000`),"1");
+  assert.equal(q(`select count(distinct kind) from lde.proj_entity where run_id=${runId}
+    and year=0 and kind in (1,3) and ms_measured>=382000`),"2");
+  assert.equal(q(`select count(*) from lde.mart_wrapped where run_id=${runId} and year=2024 and doc::text like '%Repeat%'`),"1");
+  assert.equal(q(`select count(*) from lde.proj_affinity where run_id=${runId} and plays>=2`),"1");
   assert.equal(stats.meta.reviewed_pairs,1);
   assert.equal(q("select has_table_privilege('authenticated','lde.proj_packed','select')"),"f");
   assert.equal(q("select has_function_privilege('authenticated','lde._deep_configure(uuid,boolean,text)','execute')"),"f");

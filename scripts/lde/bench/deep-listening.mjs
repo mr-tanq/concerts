@@ -6,6 +6,7 @@ import {O} from "../db/scale-history.mjs";
 
 const c=new Cluster(), db=c.createDb("deep_scale"), o=lit(O);
 const sql=s=>c.sql(s,{db});
+const disjoint=process.argv.includes("--disjoint");
 const legacy=process.argv.includes("--legacy");
 function measure(phase) {
   const bytes=Number(sql("select pg_database_size(current_database())"));
@@ -27,7 +28,7 @@ function load(source,key,n,offset=0){
         ${spotify?"'spotify:track:'||left(md5(r.id::text),22)":"null"},r.id
       from lde.recordings r join lde.artists a on a.id=r.artist_id
       where r.id<=${lf?36000:spotify?48000:3000} on conflict do nothing;
-    with g as (select i,${instant} t,180000+(i%90)*1000 ms,
+    with g as (select i,${instant}${disjoint&&spotify?" + interval '10 minutes'":""} t,180000+(i%90)*1000 ms,
       ${lf?"1+i%36000":spotify?"case when i<=96000 then 1+i%36000 else 1+i%48000 end":"1+i%3000"} rid
       from generate_series(${offset+1},${offset+n}) i)
     insert into lde.observations(owner_id,batch_id,source_kind,record_key,source_track_id,content,
@@ -85,5 +86,20 @@ try{
   load("companion","update",60,3000);
   processAll("next");
   assert.equal(Number(sql("select count(*) from lde.observations")),375060);
-  if(!legacy) assert.equal(sql("select metrics->>'spotify_links' from lde.builds where status='active'"),"96000");
+  if(!legacy) assert.equal(sql("select metrics->>'spotify_links' from lde.builds where status='active'"),disjoint?"0":"96000");
+  if(!legacy){
+    const batch=Number(sql("select id from lde.import_batches where source_kind='spotify_extended'"));
+    let done=false;
+    for(let i=0;i<13 && !done;i++){
+      const start=performance.now();
+      const response=c.as("authenticated",`select public.lde_import_rollback(${batch},20000);`,{db,sub:O,json:true});
+      done=response.done;
+      measure("undo "+(i+1));
+      console.log("undo ms",Math.round(performance.now()-start));
+    }
+    assert.ok(done);
+    processAll("rollback");
+    assert.equal(sql("select count(*) from lde.observations"),"147060");
+    assert.equal(sql("select metrics->>'listens' from lde.builds where status='active'"),"147060");
+  }
 }finally{c.stop()}

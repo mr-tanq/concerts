@@ -42,7 +42,7 @@ export function insideGitWorktree(file) {
   }
 }
 
-function collect(inputs) {
+export function collect(inputs) {
   const out = [];
   for (const p of inputs) {
     const st = statSync(p);
@@ -83,7 +83,7 @@ export async function main(argv, env = process.env) {
   if (opts.report && (insideGitWorktree(opts.report) || insideGitWorktree(path.join(realpathSync(path.dirname(opts.report)), "report")))) fail("refusing: --report path is inside a git working tree");
 
   if (opts.report && existsSync(opts.report)) fail("report already exists");
-  const parsed = await parseExport(files.map((f,i) => ({ name: `part-${i}.json`, text: readFileSync(f, "utf8") })),
+  const parsed = await parseExport(files.map(f => ({ name: path.basename(f), text: readFileSync(f, "utf8") })),
     { includePrivate: opts.includePrivate, keepCountry: opts.keepCountry });
   const { range, unknownFields, ...report } = parsed.report;
   report.unknownFieldCount = Object.keys(unknownFields).length;

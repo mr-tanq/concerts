@@ -5,7 +5,7 @@ import { importParsed, ImportStopped } from "../../../js/lde/import-client.js";
 import { spotifyPreflight } from "./spotify-preflight.mjs";
 
 const MiB = 1048576;
-const stop = code => { throw new ImportStopped(code); };
+const stop = (code,detail) => { throw new ImportStopped(code,detail); };
 const count = n => Number.isSafeInteger(n) && n >= 0;
 
 export function attestBackup(input) {
@@ -25,7 +25,7 @@ export function attestBackup(input) {
 // predicted matches, GC, duplicates or unverified frees.
 export function livePlan(parsed, cap) {
   const d = cap?.deep;
-  if (!d || d.ready !== true || !count(d.music) || !count(d.listens) ||
+  if (!d || d.ready !== true || d.legacySpotify !== false || !count(d.music) || !count(d.listens) ||
       !count(cap.database_bytes) || !cap.database_bytes ||
       !Number.isFinite(cap.active_build_mb) || cap.active_build_mb <= 0 ||
       !Number.isFinite(cap.stop_mb) || cap.stop_mb <= 0 || !Number.isFinite(cap.warn_mb) ||
@@ -55,7 +55,7 @@ export function livePlan(parsed, cap) {
   const first = cap.database_bytes + Math.ceil(raw * 1.15) + build + projection;
   const next = cap.database_bytes + Math.ceil((raw + incoming * 220 + total * 300) * 1.15);
   const peak = Math.max(first, next);
-  if (!count(peak) || peak >= Math.min(350, cap.stop_mb) * MiB) stop("lde_capacity_projected_stop");
+  if (!count(peak) || peak >= Math.min(350, cap.stop_mb) * MiB) stop("lde_capacity_projected_stop",{first,next,peak});
   return { peak, warn: peak >= Math.min(300, cap.warn_mb) * MiB, remaining: remaining.length };
 }
 

@@ -2,6 +2,8 @@
 -- Previous migrations are immutable. The replacements below retain m1's
 -- locking, reviewed pair selection, q1, fingerprint and staged swap.
 begin;
+-- Index the referencing side for orphan cleanup on the final rollback page.
+create index observations_source_track on lde.observations(source_track_id);
 alter table lde.reviewed_matcher_config add column deep_enabled boolean not null default false;
 alter table lde.review_items drop constraint review_items_kind_check,
   add constraint review_items_kind_check check(kind in ('duplicate_suspect','spotify_ambiguous'));
@@ -230,7 +232,8 @@ begin
   n := cardinality(rws);
 
   insert into lde.listens (build_id, id, recording_id, ts_start, ts_end, start_uncert_s, ms_played, qualification, source_mask, flags)
-  select b.id, t.obs_id, t.recording_id, t.ts_start, t.ts_end, t.uncert, t.ms, t.q, t.src_bit, t.flags from unnest(rws) t;
+  select b.id, t.obs_id, t.recording_id, t.ts_start, t.ts_end, t.uncert, t.ms, t.q, t.src_bit, t.flags from unnest(rws) t
+  order by t.obs_id;  -- append in leaf PK order to reduce B-tree splits
   insert into lde.listen_evidence (build_id, observation_id, listen_id, role, match_rule, delta_ms)
   select b.id, t.obs_id, t.obs_id, t.role, 0, t.delta_ms from unnest(rws) t where t.role <> 1;
   insert into lde.review_items (owner_id, build_id, kind, observation_ids, delta_ms)
@@ -407,6 +410,10 @@ begin
           and (source_kind<>'spotify_extended' or status='rolling_back')),false),
       'listens',(ab.metrics->>'listens')::bigint,
       'music',(select count(*) from lde.observations where owner_id=o and batch_id in (select id from lde.import_batches where owner_id=o and status='committed') and content='music'),
+      -- Pre-v2 manifests may use filename-dependent keys. Require separate
+      -- operator reconciliation before admitting a v2 upload over them.
+      'legacySpotify',exists(select from lde.import_batches where owner_id=o
+        and source_kind='spotify_extended' and parser_version='spotify-ext-1' and status<>'rolled_back'),
       'batch',ib.id,'status',ib.status,'manifest',encode(ib.manifest_sha256,'hex'),
       'received',ib.rows_received,'inserted',ib.rows_inserted,
       'chunks',(select coalesce(jsonb_object_agg(chunk_no,encode(chunk_sha256,'hex')),'{}')
@@ -487,7 +494,8 @@ begin
     cross join lateral (select case e.kind when 1 then a1.norm_key when 2 then a1.norm_key || ' / ' || r2.norm_key
                                            else e.entity_id::text end as key) nk
   ) x
-  where x.kind = 1 or (x.qualified + x.source_asserted > 0 and (x.rn_p <= v_top or x.rn_m <= v_top));
+  where x.kind = 1 or (x.qualified + x.source_asserted > 0 and (x.rn_p <= v_top or x.rn_m <= v_top))
+  order by x.kind,x.entity_id;
 
   -- Every entity of the year, for the all-time steps.
   if lde._deep_enabled(pr.owner_id) and to_regclass('lde.proj_packed_r'||pr.id) is not null then
@@ -538,7 +546,7 @@ begin
              p.days,p.first_day,p.last_day,p.masks) u
       where p.run_id=pr.id and p.kind=p_kind
   ) w
-  group by w.kind, w.entity_id;
+  group by w.kind, w.entity_id order by w.kind, w.entity_id;
   return jsonb_build_object('hash', lde._proj_entity_hash(pr.id, 0::smallint, p_kind));
 end $$;
 

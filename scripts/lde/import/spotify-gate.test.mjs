@@ -9,7 +9,7 @@ const parsed = await parseExport([{ name:"synthetic.json", data:[0,1,2].map(n=>(
   offline:false,incognito_mode:false
 })) }],{chunkSize:2});
 const cap = {status:"ok",database_bytes:100*1048576,active_build_mb:12,warn_mb:300,stop_mb:350,
-  deep:{ready:true, music:60000, listens:60000, status:null}};
+  deep:{ready:true, legacySpotify:false, music:60000, listens:60000, status:null}};
 test("live estimate counts staged raw bytes once and reserves all derived work",()=>{
   const partial={...cap,deep:{...cap.deep,status:"staging",manifest:parsed.manifestHash,
     received:2,inserted:2,chunks:{0:parsed.chunks[0].hash}}};
@@ -20,6 +20,7 @@ test("live estimate counts staged raw bytes once and reserves all derived work",
   assert.throws(()=>livePlan(parsed,{...partial,deep:{...partial.deep,chunks:{0:"wrong"}}}),/conflict/);
   assert.throws(()=>livePlan(parsed,{...partial,deep:{...partial.deep,manifest:"different"}}),/conflict/);
   assert.throws(()=>livePlan(parsed,{...cap,deep:{...cap.deep,ready:false}}),/not_ready/);
+  assert.throws(()=>livePlan(parsed,{...cap,deep:{...cap.deep,legacySpotify:true}}),/not_ready/);
   assert.throws(()=>livePlan(parsed,{...cap,stop_mb:100}),/projected_stop/);
   assert.throws(()=>livePlan(parsed,{...cap,database_bytes:349*1048576,stop_mb:500}),/projected_stop/);
   assert.throws(()=>livePlan(parsed,{...cap,database_bytes:null}),/not_ready/);

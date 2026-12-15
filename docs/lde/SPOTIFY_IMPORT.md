@@ -35,7 +35,7 @@ against the owner's actual download before the LDE.3a import.**
 | `ts` | `ts`, `ts_basis = "end"` | UTC time the stream **ended**. Strict ISO-8601 with `Z`; calendar-invalid dates are rejected |
 | `ms_played` | `ms_played` | A missing value stays `null`: never 0, never estimated |
 | track / artist / album names, `spotify_track_uri` | `track`, `artist`, `album`, `uri` | Music. A row missing either name becomes `content = unknown` and is kept |
-| `episode_*` / `audiobook_*` | `content = podcast` / `audiobook` (`video` for Video files) | Kept, but never counted as music |
+| `episode_*` / `audiobook_*` | `content = podcast` / `audiobook` | Kept, but never counted as music |
 | `reason_start` / `reason_end` | small integer codes (`trackdone` = 1, …) | An unknown string becomes code 0 and is counted in `notes.unmapped_reason`. The raw string is part of the record key |
 | `skipped`, `shuffle`, `offline` | booleans, `null` when absent | Missing is not false |
 | `offline_timestamp` | `offline_ts_raw`, **verbatim** | Its unit and meaning are unverified. Not used for timing |
@@ -84,12 +84,12 @@ record_key = sha256( canonical(semantic fields) + "#" + occurrence_ordinal )[0:1
 - `importParsed` behaves as follows:
   - `lde_import_begin` is idempotent;
   - it sends only the chunks that `lde_import_status` reports as missing;
-  - it checks capacity before starting and every 25 chunks;
+  - it checks capacity before starting and every five chunks and before commit in the guarded CLI (25 chunks per invocation);
   - it commits only when the batch is complete.
 - If an import is interrupted at any point, running it again resumes it. The
   tests show that the final state equals an uninterrupted run, compared by
   listens hash.
-- `rebuild()` runs the bounded build calls and activates the result.
+- The automatic processor owns rebuild and activation.
 
 ## Dry-run report (counts only)
 
@@ -103,9 +103,9 @@ The dry run reports the following:
 - offline counts, and the count with an offline timestamp present;
 - missing `ms_played`, and missing metadata;
 - platform classes;
-- unknown field **names**, and which dropped personal fields were present;
+- number of unknown fields, and which dropped personal fields were present;
 - identical-record groups;
-- date range and chunk count.
+- chunk count (exact date range suppressed).
 
 It never includes titles, artists or individual play times.
 
@@ -114,10 +114,9 @@ It never includes titles, artists or individual play times.
 ```sh
 # 1. Dry run on your own computer. Nothing is sent anywhere.
 node scripts/lde/spotify-import.mjs ~/private/spotify-export/ --report ~/private/spotify-dry-run.json
-# 2. Upload with an OWNER SESSION token (not the service role, not a relay secret):
-LDE_SUPABASE_URL=… LDE_SUPABASE_API_KEY=<publishable key> LDE_ACCESS_TOKEN=<owner JWT> \
-  node scripts/lde/spotify-import.mjs ~/private/spotify-export/ --upload --rebuild
 ```
+
+Follow the [private rehearsal](TERMUX_PREFLIGHT.md) and [approval gates](DEEP_LISTENING.md) before considering any write.
 
 The CLI refuses three things:
 - export files or reports inside any git working tree;
@@ -135,9 +134,9 @@ will reuse the same two modules; it is not part of this milestone.
 | Minimisation | No IP, user agent, username, raw platform or country in rows; country only on opt-in. **Server-side too:** a tampered client that adds a private-session row (without opt-in) or a field outside the minimised set is refused, and nothing is stored; a country sent without opt-in is dropped |
 | Semantics | End-basis timestamp; missing `ms_played`, `skipped` and `shuffle` stay null; offline flag and timestamp kept verbatim; the parser never invents a start |
 | Private sessions | Excluded by default; opt-in includes them, flagged; keys are stable across options; different options give a different batch |
-| Classification | music, podcast, audiobook, video, unknown |
+| Classification | audio tracks and music videos as music, podcasts in both formats, audiobook, unknown |
 | Malformed records | not an object, missing or bad timestamp, calendar overflow, out of range, bad `ms_played`: reason codes only, no values |
-| Unknown fields | Reported by name, values never kept |
+| Unknown fields | Parser counts by name, CLI reports cardinality only |
 | Repeats | Identical repeated rows get distinct keys; keys are independent of order and file split |
 | Files | Duplicate files ignored; cross-file identical records reported; unsupported, invalid JSON and empty files reported |
 | Chunks | ≤ 1,000 rows each; server-verifiable hash; stable manifest |
