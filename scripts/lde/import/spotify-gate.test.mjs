@@ -43,7 +43,7 @@ test("no upload before backup, review, live warning and bounded invocation check
   assert.deepEqual(calls,["lde_capacity_status"]);
 });
 
-test("admission remains independent of packing, overlap and partial staging",()=>{
+test("legacy fallback and packed phases independently bound overlap and partial staging",()=>{
   const MiB=1048576;
   const live={...cap,database_bytes:135*MiB,active_build_mb:6,
     deep:{...cap.deep,music:147000,listens:147000}};
@@ -63,6 +63,25 @@ test("admission remains independent of packing, overlap and partial staging",()=
     return result;
   }
   const base=stopped(file,live);
+  const packed={...live,deep:{...live.deep,serverMajor:17,packed:true,buildBpl:200,projectionBpl:100,snapshot:"fixture"}};
+  const verified={major:17,snapshot:"fixture",music:147000,listens:147000,baseline:135*MiB,measured:371*MiB,
+    nextBpl:60,servedBytes:23*MiB,stageBytes:36*MiB,buildBytes:16*MiB,prefixes:{0:0},importBytes:90*MiB};
+  const plan=livePlan(file,packed,verified);
+  assert.equal(plan.first,377915536);
+  assert.equal(plan.next,405675960);
+  assert.equal(plan.components.staging,375000*220);
+  assert.ok(plan.warn);
+  assert.throws(()=>livePlan(file,packed,{...verified,snapshot:"changed"}),/rehearsal_mismatch/);
+  assert.throws(()=>livePlan(file,packed,{...verified,major:18}),/rehearsal_mismatch/);
+  for(const costs of [{nextBpl:300},{stageBytes:100*MiB},{servedBytes:90*MiB},{buildBytes:80*MiB},{measured:400*MiB}])
+    assert.throws(()=>livePlan(file,packed,{...verified,...costs}),/projected_stop/);
+  assert.throws(()=>livePlan(file,{...packed,database_bytes:136*MiB},{...verified,measured:399*MiB}),/projected_stop/);
+  const half={...packed,database_bytes:190*MiB,deep:{...packed.deep,status:"staging",
+    received:114000,inserted:114000,manifest:file.manifestHash,
+    chunks:Object.fromEntries(file.chunks.slice(0,114).map(c=>[c.no,c.hash]))}};
+  const prefix={...verified,prefixes:{114000:55*MiB}};
+  assert.equal(livePlan(file,half,prefix).components.raw,114000*300);
+  assert.throws(()=>livePlan(file,{...half,deep:{...half.deep,inserted:113999}},prefix),/projected_stop/);
   assert.equal(base.first,365540536);
   assert.equal(base.next,440175960);
   assert.equal(Object.values(base.components).reduce((a,b)=>a+b),base.next);
@@ -73,11 +92,17 @@ test("admission remains independent of packing, overlap and partial staging",()=
   const staged={...live,database_bytes:240*MiB,deep:{...live.deep,status:"staging",
     received:228000,inserted:228000,manifest:file.manifestHash,
     chunks:Object.fromEntries(file.chunks.map(c=>[c.no,c.hash]))}};
+  const resume={...staged,deep:{...staged.deep,packed:true,serverMajor:17,buildBpl:200,projectionBpl:100,snapshot:"fixture"}};
+  assert.throws(()=>livePlan(file,resume,verified),/rehearsal_mismatch/);
+  const resumed=livePlan(file,resume,{...verified,prefixes:{228000:90*MiB}});
+  assert.equal(resumed.measured,386*MiB);
+  assert.equal(resumed.components.raw,0);
   assert.equal(stopped(file,staged).next,240*MiB+Math.ceil((228000*220+375000*300)*1.15));
   // Disjoint high-cardinality identities and long identifiers must grow
   // the estimate even at constant observation count.
   const unique={...file,chunks:file.chunks.map(({no,...chunk})=>({...chunk,no,
     rows:chunk.rows.map((_,i)=>row(1+1000*no+i))}))};
+  assert.ok(stopped(unique,packed).peak>plan.peak);
   const stress=stopped(unique,live);
   assert.ok(stress.first>base.first && stress.next>base.next);
   unique.chunks[0].rows[0].uri+="x".repeat(256);

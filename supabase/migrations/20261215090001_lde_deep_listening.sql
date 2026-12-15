@@ -589,6 +589,12 @@ begin
             and pr.status='complete' and pr.version=lde._auto_proj_version() and pr.timezone=c.timezone)
         and not exists(select from lde.import_batches where owner_id=o and status in ('rolling_back','staging')
           and (source_kind<>'spotify_extended' or status='rolling_back')),false),
+      -- Bind private rehearsal evidence to the live owner configuration.
+      'buildBpl',lde._default_bytes_per_listen(),'projectionBpl',lde._proj_bytes_per_listen(),
+      'serverMajor',current_setting('server_version_num')::integer/10000,
+      'packed',exists(select from lde.listen_blocks where build_id=ab.id),
+      'snapshot',encode(sha256(lde._fingerprint(o,'m1-reviewed','q1') || convert_to(
+        (select timezone from lde.auto_config where owner_id=o),'UTF8')),'hex'),
       'listens',(ab.metrics->>'listens')::bigint,
       'music',(select count(*) from lde.observations where owner_id=o and batch_id in (select id from lde.import_batches where owner_id=o and status='committed') and content='music'),
       -- Pre-v2 manifests may use filename-dependent keys. Require separate

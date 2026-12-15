@@ -24,7 +24,7 @@ export function attestBackup(input) {
 // Current DB bytes include every received chunk. Reserve remaining raw
 // rows once, but budget ALL staged rows for derived data. No discount for
 // predicted matches, GC, duplicates or unverified frees.
-export function livePlan(parsed, cap) {
+export function livePlan(parsed, cap, evidence) {
   const d = cap?.deep;
   if (!d || d.ready !== true || d.legacySpotify !== false || !count(d.music) || !count(d.listens) ||
       !count(cap.database_bytes) || !cap.database_bytes ||
@@ -42,29 +42,56 @@ export function livePlan(parsed, cap) {
       received.add(chunk.no);
       rows += chunk.rows.length;
     }
+    if (evidence && Array.from(received).some(no=>!Number.isSafeInteger(no)||no<0||no>=received.size))
+      stop("lde_chunk_conflict");
     if (rows !== d.received) stop("lde_manifest_conflict");
   } else if (d.status !== null && d.status !== "committed") stop("lde_batch_in_progress");
+  const packed = d.packed === true && d.serverMajor === 17;
+  if(packed && (!count(d.buildBpl)||!d.buildBpl||!count(d.projectionBpl)||!d.projectionBpl))
+    stop("lde_deep_not_ready");
   const remaining = parsed.chunks.filter(c => !received.has(c.no)).flatMap(c => c.rows);
-  const { counts } = spotifyPreflight({ ...parsed, rows: remaining });
-  const raw = counts.observations * 300 + counts.sourceTracks * 270 + counts.recordings * 260 +
-    counts.artists * 180 + counts.uriBytes;
+  const bytes = rows => {
+    const { counts } = spotifyPreflight({ ...parsed, rows });
+    return counts.observations * 300 + counts.sourceTracks * 270 + counts.recordings * 260 +
+      counts.artists * 180 + counts.uriBytes;
+  };
+  // put_chunk interns identities before inserting observations. Only a
+  // verified, fully inserted prefix can already own an exact metadata tuple.
+  const raw = evidence && received.size && d.received===d.inserted
+    ? bytes(parsed.chunks.flatMap(c=>c.rows))-bytes(parsed.chunks.slice(0,received.size).flatMap(c=>c.rows))
+    : bytes(remaining);
   const incoming = remaining.length + (d.status === "staging" ? d.inserted : 0);
   const total = d.music + incoming;
   const bpl = d.listens >= 1000 ? Math.ceil((cap.active_build_mb + 0.001) * MiB / d.listens) : 200;
-  const build = Math.ceil(total * Math.max(170, bpl) * 1.1);
-  const projection = Math.ceil(total * 110) + MiB;
+  const buildFloor = packed ? Math.max(200,d.buildBpl) : 170;
+  const build = Math.ceil(total * Math.max(buildFloor,bpl,evidence?.nextBpl ?? 0) * 11 / 10);
+  const projection = Math.ceil(total * (packed ? Math.max(100,d.projectionBpl) : 100) * 11 / 10) + MiB;
   const first = cap.database_bytes + Math.ceil(raw * 1.15) + build + projection;
-  const served = incoming * 220, staging = total * 300;
+  // Server gates run in sequence. The build-start allowance is virtual.
+  // Projection starts with the physical packed build already on disk.
+  // Keep the larger guard and bound both by observed generation costs.
+  if (evidence && (evidence.major!==17 || !packed || !d.snapshot || d.snapshot !== evidence.snapshot || d.music !== evidence.music ||
+      d.listens !== evidence.listens || !["nextBpl","buildBytes","stageBytes","servedBytes","measured","baseline","importBytes"]
+        .every(k=>count(evidence[k])))) stop("lde_rehearsal_mismatch");
+  const served = Math.max(incoming * 220, evidence?.servedBytes ?? 0);
+  const staging = packed ? Math.max(build, Math.max(total * 64, evidence?.buildBytes ?? 0) + projection,
+    evidence?.stageBytes ?? 0) : total * 300;
   const next = cap.database_bytes + Math.ceil((raw + served + staging) * 1.15);
   // Aggregate byte counts only. Keep the two independent estimates auditable.
   const components = { database:cap.database_bytes, raw, served, staging,
     reserve:next-cap.database_bytes-raw-served-staging };
-  const peak = Math.max(first, next);
-  if (!count(peak) || peak >= Math.min(THRESHOLDS.stopMb, cap.stop_mb) * MiB) stop("lde_capacity_projected_stop",{first,next,peak,components});
-  return { first, next, peak, components, warn: peak >= Math.min(THRESHOLDS.warnMb, cap.warn_mb) * MiB, remaining: remaining.length };
+  // Recheck the independent reserved peak against live growth. During
+  // staging only the bytes observed at the same prefix can offset growth.
+  const prefix = d.status === "staging" ? d.received : 0;
+  const offset = evidence?.prefixes?.[prefix];
+  if(evidence && (!count(offset) || offset>evidence.importBytes)) stop("lde_rehearsal_mismatch");
+  const measured = evidence ? evidence.measured + Math.max(0,cap.database_bytes-evidence.baseline-offset) : 0;
+  const peak = Math.max(first, next, measured);
+  if (!count(peak) || peak >= Math.min(THRESHOLDS.stopMb, cap.stop_mb) * MiB) stop("lde_capacity_projected_stop",{first,next,peak,components,measured,packed});
+  return { first, next, peak, components, measured, packed, warn: peak >= Math.min(THRESHOLDS.warnMb, cap.warn_mb) * MiB, remaining: remaining.length };
 }
 
-export async function guardedSpotify(parsed, transport, { backupAt, reviewed, warnings, maxChunks = 25, rollback } = {}) {
+export async function guardedSpotify(parsed, transport, { backupAt, reviewed, warnings, evidence, maxChunks = 25, rollback } = {}) {
   const report = spotifyPreflight(parsed);
   if (!reviewed || !count(maxChunks) || !maxChunks || maxChunks > 25) stop("lde_review_required");
   if (!rollback && (!parsed.rows.length || parsed.manifest.options.includePrivate ||
@@ -82,7 +109,8 @@ export async function guardedSpotify(parsed, transport, { backupAt, reviewed, wa
           if (!count(rollback) || d?.batch !== rollback || d.manifest !== parsed.manifestHash ||
               !["committed","staging","rolling_back"].includes(d.status)) stop("lde_rollback_mismatch");
         } else if (!(d?.status === "committed" && d.manifest === parsed.manifestHash)) {
-          const plan = livePlan(parsed,cap);
+          // The packed reduction is only available to verified CLI callers.
+          const plan = livePlan(parsed,evidence ? cap : {...cap,deep:{...d,packed:false}},evidence);
           if ((plan.warn || report.warnings.length) && !warnings) stop("lde_warning_review_required");
           if (fn === "lde_import_commit" && (plan.remaining || d.batch !== args.p_batch))
             stop("lde_manifest_conflict");
