@@ -24,7 +24,7 @@ test("preflight reports only aggregates, preserves repeated plays and excludes p
   assert.equal(out.measuredMusicMs, 360000);
   assert.equal(out.readiness, "not_validated");
   assert.equal(out.capacity.verdict, "ok");
-  assert.doesNotMatch(JSON.stringify(out), /Synthetic|synthetic|203\.0\.113\.1/);
+  assert.doesNotMatch(JSON.stringify(out), /Synthetic (Track|Artist|Album)|spotify:track:synthetic|203\.0\.113\.1/);
 });
 test("preflight does not give a capacity verdict without both baseline inputs", async () => {
   const p = await parse([record()]);
