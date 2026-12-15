@@ -16,6 +16,13 @@ const before=process.argv.includes("--before");
 const ambiguous=process.argv.includes("--ambiguous");
 const major=Number(sql("select current_setting('server_version_num')::int/10000"));
 const MiB=1048576;
+// Synthetic 185c7a6 control, identical on PG17 and PG18.
+const control={
+  baseline:"6f26a6e85c4139396d39fcb9701f0b3785539f788741201d74624950d02a4cdb",
+  first:"c57ac28f04374a97bf24c32f4812711d2638ebd862c08dbc51617886b3e32885",
+  next:"926f585363ace16cc4589e15b334ed62f3f6fde8c89085af82c0c6e6c4a711ae",
+  rollback:"e025b5b79254a8c5da693ab8cd4261aa1015b7771ace80e794083a22078ae14f",
+};
 let baseline,peak=0,spill=0;
 const legacy=process.argv.includes("--legacy");
 function measure(phase) {
@@ -58,6 +65,38 @@ function load(source,key,n,offset=0){
     vacuum analyze;`);
   measure(key);
 }
+// Run separately from capacity sampling. Only disposable synthetic copies.
+// Mix 128 tenants in the same time range to stress narrower keys and BRIN.
+function indexStudy(){
+  for(const mixed of [false,true]){
+    sql(`create unlogged table public.probe as
+      select case when ${mixed} then md5((id%128)::text)::uuid else owner_id end owner_id,
+        case when ${mixed} then batch_id*128+id%128 else batch_id end batch_id,
+        t_sort,content,source_kind,record_key,id,repeat('x',62) padding
+      from lde.observations order by id;
+      analyze public.probe;`);
+    const owner=mixed?"md5('0')::uuid":o;
+    for(const [name,index,predicate] of [
+      ["time","(owner_id,t_sort)","t_sort>='2015-03-01' and t_sort<'2015-04-01'"],
+      ["timeOnly","(t_sort)","t_sort>='2015-03-01' and t_sort<'2015-04-01'"],
+      ["music","(owner_id,t_sort) where content='music'","t_sort>='2015-03-01' and t_sort<'2015-04-01'"],
+      ["batch","(owner_id,batch_id)","batch_id="+(mixed?384:3)],
+      ["batchOnly","(batch_id)","batch_id="+(mixed?384:3)],
+      ["range","using brin(batch_id) with(pages_per_range=16)","batch_id="+(mixed?384:3)]
+    ]){
+      sql(`create index candidate on public.probe ${index}`);
+      const bytes=Number(sql("select pg_relation_size('public.candidate')"));
+      const query=`explain (analyze,buffers,format json) select id from public.probe
+        where owner_id=${owner} and content='music' and ${predicate} limit 20000`;
+      const runs=Array.from({length:3},()=>JSON.parse(sql(query))[0]).sort((a,b)=>a["Execution Time"]-b["Execution Time"]);
+      const p=runs[1].Plan;
+      console.log("candidate",mixed,name,bytes,p.Plans[0]["Node Type"],p["Actual Rows"],
+        p["Shared Hit Blocks"]+p["Shared Read Blocks"],runs[1]["Execution Time"]);
+      sql("drop index public.candidate");
+    }
+    sql("drop table public.probe");
+  }
+}
 function processAll(label){
   // Sample after every committed unit, including before cleanup.
   // pg_stat_database can defer publishing until CALL returns. Bound spill
@@ -65,14 +104,16 @@ function processAll(label){
   sql(`set log_temp_files=0;
     set log_min_error_statement=panic;
     create or replace procedure public.deep_run() language plpgsql as $$
-    declare u jsonb; snap json;
+    declare u jsonb; snap json; started timestamptz; tag text;
 
     begin
       for i in 1..2000 loop
-        raise log 'synthetic-unit %',i;
+        select coalesce(left(plan[steps_done+1],1),'?') into tag from lde.proj_runs where status='building';
+        raise log 'synthetic-unit % %',i,coalesce(tag,(select phase from lde.auto_state));
+        started:=clock_timestamp();
         u:=lde._auto_work(${o});
         exit when not (u->>'did')::boolean;
-        insert into public.samples select i,case when u->>'action'='step' then phase else u->>'action' end,pg_database_size(current_database()) from lde.auto_state;
+        insert into public.samples select i,case when u->>'action'='step' then phase else u->>'action' end,pg_database_size(current_database()),coalesce(tag,u->>'action'),extract(epoch from clock_timestamp()-started)*1000 from lde.auto_state;
         if exists(select from lde.proj_runs where status='building' and plan[steps_done+1]='c') then
           insert into public.scratch select pg_total_relation_size(to_regclass('lde.proj_packed_r'||id))
             from lde.proj_runs where status='building';
@@ -89,15 +130,23 @@ function processAll(label){
     call public.deep_run();`);
   console.log(label,sql("select action,round(max(bytes)/1048576.0,2) from public.samples group by action order by min(i)"));
   peak=Math.max(peak,Number(sql("select max(bytes) from public.samples")));
-  let unit=0;
+  console.log("timings",label,sql("select tag,round(sum(ms)),round(max(ms)) from public.samples group by tag order by tag"));
+  const hash=sql("select metrics->>'projection_hash' from lde.proj_runs where status='complete'");
+  console.log("hashes",label,hash);
+  if(!legacy&&!ambiguous&&!disjoint) assert.equal(hash,control[label],label);
+  let unit=0,tag;
+  const byTag={};
   const log=readFileSync(c.dir+"/log","utf8");
   assert.match(log,/synthetic-unit 1/);
   for(const line of log.split("\n")){
-    if(/LOG: .*synthetic-unit [0-9]+/.test(line)) unit=0;
+    const marker=/LOG: .*synthetic-unit [0-9]+ (\w+)/.exec(line);
+    if(marker){unit=0;tag=marker[1];}
     const match=/temporary file: .*size (\d+)/.exec(line);
     if(match) unit+=Number(match[1]);
+    if(tag) byTag[tag]=Math.max(byTag[tag]||0,unit);
     spill=Math.max(spill,unit);
   }
+  console.log("spill profile",JSON.stringify(byTag));
   console.log("max unit spill",spill);
   console.log("scratch",label,sql("select max(bytes) from public.scratch"));
   console.log("profile",label,sql("select snap from public.profiles"));
@@ -112,9 +161,9 @@ try{
   console.log({before,major,ambiguous,disjoint});
   if(before){
     c.bootstrap(db,{upTo:"20261214090000_lm2_artist_tracks_around.sql"});
-    sql(execFileSync("git",["show","62da1fa4ca4b5ccba3b6a05584313c557a2cb6a1:supabase/migrations/20261215090000_lde_deep_listening.sql"],{encoding:"utf8"}));
+    sql(execFileSync("git",["show","185c7a669a4152e4f9a288d467125c12a54bcb4c:supabase/migrations/20261215090000_lde_deep_listening.sql"],{encoding:"utf8"}));
   } else c.bootstrap(db);
-  sql(`create table public.scratch(bytes bigint);create table public.profiles(snap json);create table public.samples(i int,action text,bytes bigint);
+  sql(`create table public.scratch(bytes bigint);create table public.profiles(snap json);create table public.samples(i int,action text,bytes bigint,tag text,ms numeric);
     insert into auth.users(id) values(${o});
     insert into lde.owner_state(owner_id) values(${o});
     insert into lde.reviewed_matcher_config(owner_id,enabled,deep_enabled) values(${o},true,${!legacy});
@@ -127,11 +176,19 @@ try{
   measure("catalog");
   load("lastfm_export","lastfm",144000);
   load("companion","device",3000);
+  if(process.argv.includes("--indexes")){
+    load("spotify_extended","spotify",228000);
+    indexStudy();
+  } else runHistory();
+}finally{c.stop()}
+
+function runHistory(){
   processAll("baseline");
   const digest=()=>sql(`select md5(string_agg(md5(l::text),'' order by id))
     from (select id,recording_id,ts_start,ts_end,ms_played,qualification,source_mask,flags
-    from ${before?"lde.listens":"lde._canonical"} where build_id=(select id from lde.builds where status='active') and id<=147000) l`);
+    from lde._canonical where build_id=(select id from lde.builds where status='active') and id<=147000) l`);
   const original=digest();
+  let generic;
   if(!legacy){
     const cap=c.as("authenticated","select public.lde_capacity_status();",{db,sub:O,json:true});
     cap.database_bytes=Math.max(135*MiB,cap.database_bytes);
@@ -140,10 +197,24 @@ try{
       return {content:"music",artist:"Synthetic Artist "+Math.ceil(r/6),track:"Synthetic Recording "+r,
         album:"Synthetic Album "+r%3000,uri:"spotify:track:"+String(r).padStart(22,"0")};
     });
-    try{console.log("generic",livePlan({chunks:[{rows}],report:{files:{},records:{}}},cap));}
-    catch(e){assert.equal(e.code,"lde_capacity_projected_stop");console.log("generic",e.detail);}
+    try{generic=livePlan({chunks:[{rows}],report:{files:{},records:{}}},cap);}
+    catch(e){assert.equal(e.code,"lde_capacity_projected_stop");generic=e.detail;}
+    console.log("generic",generic);
   }
+  const startLoad=performance.now();
   load("spotify_extended","spotify",228000);
+  console.log("load ms",Math.round(performance.now()-startLoad));
+  console.log("indexes",sql("select indexrelname, pg_relation_size(indexrelid) from pg_stat_user_indexes where schemaname='lde' and relname='observations'"));
+  for(const [name,where] of Object.entries({
+    month:"t_sort>='2015-03-01' and t_sort<'2015-04-01'",
+    track:"source_track_id=54000",
+    batch:"batch_id=3 limit 1000",
+    dedup:"source_kind='spotify_extended' and record_key=decode(md5('spotify1'),'hex')"
+  })){
+    const plan=JSON.parse(sql(`explain (analyze,buffers,format json) select id from lde.observations where owner_id=${o} and ${where}`))[0];
+    const node=plan.Plan;
+    console.log("plan",name,node["Node Type"],node.Plans?.[0]?.["Index Name"]||node["Index Name"],node["Actual Rows"],node["Shared Hit Blocks"]+node["Shared Read Blocks"],plan["Execution Time"]);
+  }
   console.log("metadata",metadataProfile(sql));
   processAll("first");
   load("companion","update",60,3000);
@@ -155,7 +226,7 @@ try{
       from lde.listen_evidence where match_rule=2 and build_id=(select id from lde.builds where status='active')`).split("|").map(Number);
     console.log("truth",{tp,fp,fn:(disjoint?0:96000)-tp});
     assert.equal(tp,disjoint?0:ambiguous?95000:96000);
-    assert.equal(fp,ambiguous&&before?1000:0);
+    assert.equal(fp,0);
   }
   if(!legacy){
     const batch=Number(sql("select id from lde.import_batches where source_kind='spotify_extended'"));
@@ -171,7 +242,9 @@ try{
     processAll("rollback");
     assert.equal(digest(),original);
     assert.equal(sql("select count(*) from lde.observations"),"147060");
+    // Sensitivity only. Do not mix measured spill into the independent gate.
+    console.log("generic plus growth and observed spill",generic.peak+30*MiB+spill);
     console.log("measured",budget({restored:baseline,peak,current:135*MiB,growth:30*MiB,spill}),{approval:false});
     assert.equal(sql("select metrics->>'listens' from lde.builds where status='active'"),"147060");
   }
-}finally{c.stop()}
+}

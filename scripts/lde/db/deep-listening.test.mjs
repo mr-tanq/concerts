@@ -118,6 +118,14 @@ test("Deep Listening: gated resume, approved triples, uncertainty, swap and LIFO
   const stats=api.call("lde_stats",lit("all"));
   assert.equal(stats.meta.spotify_links,2);
   const runId=stats.meta.projection_run_id;
+  // A repeated key just after flushing a block must abort the whole write.
+  assert.match(c.sqlError(`select lde._store_entities(p,1900::smallint,array(
+    select row(2,least(i,513),1,0,0,0,1,1,1,null,null,1)::lde.entity_agg
+    from generate_series(1,514) i order by i)) from lde.proj_runs p where p.id=${runId}`,{db}),/lde_duplicate_entity/);
+  assert.equal(q(`select count(*) from lde.proj_blocks where run_id=${runId} and year=1900`),"0");
+  assert.match(c.sqlError(`select lde._store_entities(p,0::smallint,
+    array[row(2,17,1,0,0,0,1,1,1,null,null,1)::lde.entity_agg],2)
+    from lde.proj_runs p where p.id=${runId}`,{db}),/lde_duplicate_entity/);
   assert.equal(q(`select count(*) from lde._entities e join lde.recordings r on e.entity_id=r.id
     where e.run_id=${runId} and e.kind=2 and e.year=0 and r.title='Repeat'
       and e.qualified=2 and e.ms_measured=382000`),"1");

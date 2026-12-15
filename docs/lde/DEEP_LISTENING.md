@@ -36,11 +36,11 @@ The migration rebinds an explicit list of reader signatures, retaining the origi
 
 Each block belongs to a separately droppable RLS partition. No API role gets direct access. Commit uniqueness is checked on expanded canonical IDs before activation and on entity keys before packing. Secondary evidence keeps its observation key. Projection and canonical size accounting includes block leaves and their indexes. A packed active build reserves at least the existing default bytes per listen in server estimates, including when switching back. The operator livePlan coefficients, 15% rehearsal reserve, thresholds and separate approval requirements remain intact.
 
-The trade-off is decompression for reads, especially arbitrary lookup by observation ID. Check latency, spill and transaction deadlines on a representative restore. One set-based validation pass checks membership instead of repeatedly expanding the snapshot for each evidence record. Old releases that read only row tables cannot serve packed builds. Switch off through the existing private configuration and finish an approved blue/green row rebuild with independent capacity checks before any downgrade. Preserve the encrypted backup.
+The trade-off is decompression for reads, especially arbitrary lookup by observation ID. Check latency, spill and transaction deadlines on a representative restore. Separate set joins check membership and non-reuse without expanding the snapshot per evidence record. Old releases that read only row tables cannot serve packed builds. Switch off through the existing private configuration and finish an approved blue/green row rebuild with independent capacity checks before any downgrade. Preserve the encrypted backup.
 
 ## Rehearsal
 
-Use a non-root account with PostgreSQL 17 tools and Node 20+. Repeat on PostgreSQL 18 for diagnostics only. The comparison needs the existing Git object 62da1fa. No database URL is used.
+Use a non-root account with PostgreSQL 17 tools and Node 20+. Repeat on PostgreSQL 18 for diagnostics only. The comparison needs the existing Git object 185c7a6. No database URL is used.
 
 ```sh
 LDE_REQUIRE_PG=1 node --test scripts/lde/db/deep-listening.test.mjs scripts/lde/import/spotify*.test.mjs
@@ -87,6 +87,46 @@ The legacy engine admits some runs below stop which later cross it while growing
 Insert listens and yearly/all-time entity projections in primary key order to reduce B-tree page splits without dropping indexes. Same preseeded fixture, now also exercising paged rollback. The disjoint variant shifts Spotify timestamps outside the search window while keeping the same identity distribution.
 
 Before indexing rollback, ordered writes measured 283.75 and 321.63 MiB with 96,000 links, or 290.11 and 330.48 MiB without links. However, the last undo page also removes 48,000 orphan source tracks. Without an index on observations.source_track_id each foreign-key check can scan the surviving history. The migration includes that index and the benchmark prints per-page timings including final identity cleanup. Budget its space during migration and subsequent ingestion, and schedule the index build with a reviewed lock window. See the [PR verification results](https://github.com/mr-tanq/concerts/pull/193) for the indexed runs. Verify hosted transaction deadlines separately.
+
+## Capacity review against 185c7a6
+
+Keep production blocked. All fixtures in this section are synthetic. The measurements include the second full build, retention of the previous generation until swap, another 60 device plays, paged Spotify undo and a recovery build. Compare the four projection hashes and the independent post-rollback digest. Timings are local elapsed times under varying concurrent test load. They do not predict hosted latency.
+
+The annual step aggregates one entity kind at a time. Only the identity, day, qualification, source and milliseconds enter the distinct-day sort. Artists are retained in full. Tracks and albums use the union of two limited rankings with the original C-collated tie keys. The positive-play filter still runs after both limits. Scratch groups by kind and the low three identity bits. Each all-time step reduces eight groups sequentially, with the same identity always in one group. Ordered packing checks uniqueness across 512-item boundaries. Skew and unusually dense years can still spill. The complete year and its aggregates still occupy backend memory.
+
+Activation checks canonical uniqueness on narrow IDs after filtering mandatory fields. The independent total includes invalid rows, so any invalid or repeated ID fails. A separate join rejects reuse of a secondary observation. Indexed raw endpoint probes must validate exactly the full evidence count against the unique canonical keys under the existing lock. No change to strict-v2, reviewed decisions, work_mem, owner predicates or swap boundaries.
+
+### First full build, high overlap
+
+| Maximum temporary writes per unit, MiB | PG17 before | PG17 after | PG18 before | PG18 after |
+|---|---:|---:|---:|---:|
+| Annual | 56.07 | 12.86 | 56.07 | 10.18 |
+| All-time kind | 41.40 | 7.84 | 41.40 | 7.84 |
+| Final hash | 18.95 | 18.95 | 13.13 | 13.13 |
+| Swap | 59.99 | 18.99 | 59.31 | 18.31 |
+
+The repeated control exposed more activation spill than the earlier 56.07 MiB annual maximum. Compare against the larger value. These are sums of logged bytes within each unit. Do not add independent maxima across units. PG17 packed scratch immediately before cleanup increased from 5.40 to 6.66 MiB. The change trades some stored space for smaller intermediate joins and sorts. Full database peaks include that cost.
+
+### Observation indexes
+
+Run `node scripts/lde/bench/deep-listening.mjs --indexes` separately. The disposable copies compare freshly built indexes with identical predicates and report the median of three EXPLAIN ANALYZE runs. The 128-tenant layout deliberately interleaves owners. The probe covers retrieval only and keeps its relations out of capacity measurements.
+
+| PG17 mixed owners | MiB | Shared blocks | ms |
+|---|---:|---:|---:|
+| Owner and time | 14.55 | 25 | 0.079 |
+| Time alone | 7.65 | 70 | 0.500 |
+| Owner and time for music only | 14.55 | 25 | 0.079 |
+| Owner and batch | 2.59 | 1,788 | 9.278 |
+| Batch alone | 2.61 | 1,789 | 4.452 |
+| BRIN batch, 16 pages per range | 0.03 | 4,688 | 40.214 |
+
+Retain the existing indexes. A music-only predicate saves nothing on the music fixture and misses non-music paths. Batch alone saved only 72 KiB on one owner and grew on mixed owners. BRIN was competitive for contiguous batches but expensive under interleaving. The live-shaped incremental fixture uses 8.05 MiB for the primary key, 26.73 for exact owner/source/record-key uniqueness, 2.36 for batch, 18.25 for time and 5.99 for orphan cleanup. The 16-byte source keys occupy 6,000,000 payload bytes. Of 7,394,559 source metadata bytes, 3,142,677 were distinct. Even perfect interning saves at most 4.06 MiB of those payloads before dictionary and reference overhead. Do not truncate keys or assume compression.
+
+### Independent bounds and next architecture
+
+The generic gate still reserves every unseen identity, all remaining raw rows and derived work on all staged observations. Its first and subsequent peaks are 348.61 and 419.78 MiB. A fully staged 240 MiB synthetic database still fails before commit. Tests also vary identity cardinality and URI width independently. Incremental observation storage was about 336 bytes per added row including indexes, already above the 300-byte base before its margin. The preseeded catalog cannot validate a discount for new artists or recordings. Metadata width, repeated page splits and temporary allocations have no universal bound in this fixture. The benchmark separately prints a stress total adding 30 MiB and observed spill to the generic peak. This sensitivity calculation cannot admit an import.
+
+If both gates cannot pass, prototype immutable owner-scoped monthly segments with a compact exact record-key directory. Preserve every raw field and source key in typed columns with reversible per-segment dictionaries. Keep new writes in an indexed tail. Reference unchanged canonical segments from a new generation manifest only after checking all dependent windows, matcher version, exclusions, review ledger, identity mappings and source coverage. Rebuild affected neighbors including strict-v2 boundary candidates. Publish a complete manifest and projections in one transaction. Pin the previous manifest for undo, including later device activity, and reclaim only unreferenced segments. Test the all-dirty case, restore, interruption, concurrent reads and worst-case identities before deriving any replacement bounds. Reuse alone cannot guarantee a smaller first import. The existing generic peak needs more than 69.78 MiB of defensible reductions even before extra growth and spill.
 
 ## Private capacity decision before deployment
 

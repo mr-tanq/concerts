@@ -36,3 +36,41 @@ test("no upload before backup, review, live warning and bounded invocation check
   await assert.rejects(guardedSpotify(parsed,t,opts),/warning_review_required/);
   assert.deepEqual(calls,["lde_capacity_status"]);
 });
+
+test("admission remains independent of packing, overlap and partial staging",()=>{
+  const MiB=1048576;
+  const live={...cap,database_bytes:135*MiB,active_build_mb:6,
+    deep:{...cap.deep,music:147000,listens:147000}};
+  const row=i=>({content:"music",artist:"Artist "+Math.ceil(i/6),track:"Track "+i,
+    album:"Album "+i%3000,uri:"spotify:track:"+String(i).padStart(22,"0")});
+  const catalog=Array.from({length:48000},(_,i)=>row(i+1));
+  const file={manifestHash:"fixture",report:{files:{},records:{}},
+    chunks:Array.from({length:228},(_,no)=>({no,hash:"chunk"+no,
+      rows:Array.from({length:1000},(_,i)=>catalog[(1000*no+i)%catalog.length])}))};
+  function stopped(input,state){
+    let result;
+    assert.throws(()=>livePlan(input,state),e=>{
+      result=e.detail;
+      return e.code==="lde_capacity_projected_stop";
+    });
+    assert.equal(result.peak,Math.max(result.first,result.next));
+    return result;
+  }
+  const base=stopped(file,live);
+  assert.equal(base.first,365540536);
+  assert.equal(base.next,440175960);
+  // No credit for full overlap or predicted deduplication. At commit the
+  // received bytes are already on disk and all derived rows remain due.
+  const staged={...live,database_bytes:240*MiB,deep:{...live.deep,status:"staging",
+    received:228000,inserted:228000,manifest:file.manifestHash,
+    chunks:Object.fromEntries(file.chunks.map(c=>[c.no,c.hash]))}};
+  assert.equal(stopped(file,staged).next,240*MiB+Math.ceil((228000*220+375000*300)*1.15));
+  // Disjoint high-cardinality identities and long identifiers must grow
+  // the estimate even at constant observation count.
+  const unique={...file,chunks:file.chunks.map(({no,...chunk})=>({...chunk,no,
+    rows:chunk.rows.map((_,i)=>row(1+1000*no+i))}))};
+  const stress=stopped(unique,live);
+  assert.ok(stress.first>base.first && stress.next>base.next);
+  unique.chunks[0].rows[0].uri+="x".repeat(256);
+  assert.ok(stopped(unique,live).peak>stress.peak);
+});

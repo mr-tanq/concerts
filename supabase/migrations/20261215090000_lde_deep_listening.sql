@@ -479,9 +479,9 @@ begin
                     and d.kind = 'exclude_observation' and (d.payload ->> 'observation_id')::bigint = x.id);
   select count(*) into ev from lde.listen_evidence where build_id = b.id;
   select count(*) into li from lde._canonical where build_id = b.id;
-  if lde._deep_enabled(o) and li<>(select count(distinct id) filter(
-    where recording_id is not null and qualification is not null and source_mask is not null
-      and flags is not null) from lde._canonical where build_id=b.id)
+  if lde._deep_enabled(o) and li<>(select count(distinct id) from lde._canonical where build_id=b.id
+      and recording_id is not null and qualification is not null and source_mask is not null
+      and flags is not null)
     then raise exception 'lde_build_invariant_failed'; end if;
   per_obs := coalesce((b.metrics -> 'counts' ->> 'duplicate_suspect')::bigint, 0);
   -- Invariant 2 (m0): no cross-source merge, so the only stored evidence is
@@ -490,23 +490,25 @@ begin
   if b.matcher_version='m1-reviewed' or exists(select 1 from lde.owner_state s join lde.builds ab on ab.id=s.active_build_id where s.owner_id=o and ab.matcher_version='m1-reviewed') then
     if not exists(select 1 from lde.proj_runs p where p.owner_id=o and p.build_id=b.id and p.status='complete'
       and p.version=lde._auto_proj_version()) then raise exception 'lde_reviewed_projection_required'; end if;
-    -- Validate all endpoints in two set joins. A correlated existence
-    -- test would decompress the complete snapshot for every evidence row.
+    -- Scan the snapshot twice with narrow evidence keys. Probe raw
+    -- endpoints by primary key instead of hashing both observation heaps.
+    if exists(select from lde._canonical z join lde.listen_evidence e
+      on e.build_id=z.build_id and e.observation_id=z.id
+      where z.build_id=b.id and e.role=2) then raise exception 'lde_build_invariant_failed'; end if;
     if (select count(*) from lde.listen_evidence e
-      left join lde._canonical l on l.build_id=b.id and l.id=e.listen_id
-      left join lde._canonical z on z.build_id=b.id and z.id=e.observation_id
-      left join lde.observations x on x.id=e.observation_id and x.owner_id=o
-      left join lde.observations c on c.id=e.listen_id and c.owner_id=o
-      where e.build_id=b.id and e.role=2 and (l.id is null or x.id is null or c.id is null
-        or not ((e.match_rule=1 and x.source_kind='lastfm_export' and c.source_kind='companion')
+      join lde._canonical l on l.build_id=b.id and l.id=e.listen_id
+      join lateral (select source_kind,batch_id,start_est,ms_played,source_track_id
+        from lde.observations where id=e.observation_id and owner_id=o offset 0) x on true
+      join lateral (select source_kind,batch_id,start_est
+        from lde.observations where id=e.listen_id and owner_id=o offset 0) c on true
+      where e.build_id=b.id and e.role=2 and ((e.match_rule=1 and x.source_kind='lastfm_export' and c.source_kind='companion')
           or (e.match_rule=2 and lde._deep_enabled(o) and x.source_kind='spotify_extended'
             and c.source_kind in ('companion','lastfm_export') and l.ms_played=x.ms_played
             and x.batch_id=any(b.batch_ids) and c.batch_id=any(b.batch_ids)
             and x.ms_played is not null and l.source_mask & 1=1 and abs(e.delta_ms)<=2000 and x.start_est is not null and c.start_est is not null
             and abs(extract(epoch from x.start_est-c.start_est))<=2
             and exists(select from lde.source_tracks st where st.id=x.source_track_id and st.recording_id=l.recording_id))) is true
-        or z.id is not null)
-    )<>0 then raise exception 'lde_build_invariant_failed'; end if;
+    )<>cross_pairs then raise exception 'lde_build_invariant_failed'; end if;
   end if;
   if lde._deep_enabled(o) then
     if (select count(distinct listen_id) from lde.listen_evidence where build_id=b.id and match_rule=2)
@@ -615,7 +617,7 @@ end $$;
 -- The array columns share one ordering. No truncation or changed rankings.
 create table lde.proj_packed (
   run_id bigint not null references lde.proj_runs(id) on delete cascade,
-  kind smallint not null, ids bigint[], qualified integer[], asserted integer[],
+  bucket smallint not null, kind smallint not null, ids bigint[], qualified integer[], asserted integer[],
   indeterminate integer[], short integer[], measured bigint[], known integer[],
   days integer[], first_day date[], last_day date[], masks smallint[]
 ) partition by list(run_id);
@@ -630,64 +632,96 @@ language sql immutable set search_path = pg_catalog, pg_temp as $$
   select array['proj_day','proj_entity','proj_work','proj_album','proj_affinity','mart_wrapped','proj_week','proj_packed','proj_blocks']
 $$;
 
-create function lde._store_entities(pr lde.proj_runs, y smallint, vals lde.entity_agg[])
+create function lde._store_entities(pr lde.proj_runs, y smallint, vals lde.entity_agg[], bucket integer default 0)
 returns void language plpgsql set search_path=pg_catalog,pg_temp as $$
+declare item lde.entity_agg; buf lde.entity_agg[]:='{}'; prev lde.entity_agg; n integer:=bucket;
 begin
   if lde._deep_enabled(pr.owner_id) and to_regclass('lde.proj_blocks_r'||pr.id) is not null then
-    if cardinality(vals)<>(select count(distinct (kind,entity_id)) filter(
-      where entity_id is not null and qualified is not null and source_asserted is not null
-        and indeterminate is not null and not_qualified is not null and ms_measured is not null
-        and listens_ms_known is not null and active_days is not null and source_mask is not null)
-      from unnest(vals))
-      then raise exception 'lde_duplicate_entity'; end if;
-    insert into lde.proj_blocks
-    select pr.id,y,t.kind,t.grp,array_agg(t.item order by t.entity_id)
-    from (select e.kind,e.entity_id,e as item,
-      ((row_number() over(partition by e.kind order by e.entity_id)-1)/512)::integer grp
-      from unnest(vals) e) t group by t.kind,t.grp;
+    -- Both callers supply sorted rows. Check strict order as we pack,
+    -- avoiding a DISTINCT sort and a second window over wide composites.
+    foreach item in array vals loop
+      if item.kind is null or item.entity_id is null or item.qualified is null or item.source_asserted is null
+        or item.indeterminate is null or item.not_qualified is null or item.ms_measured is null
+        or item.listens_ms_known is null or item.active_days is null or item.source_mask is null
+        or (item.kind,item.entity_id)<=(prev.kind,prev.entity_id)
+        or (y=0 and (item.entity_id & 7)<>bucket)
+        then raise exception 'lde_duplicate_entity'; end if;
+      if cardinality(buf)=512 or item.kind<>prev.kind then
+        insert into lde.proj_blocks values(pr.id,y,prev.kind,n,buf);
+        n:=n+8;
+        buf:='{}';
+      end if;
+      buf:=array_append(buf,item);
+      prev:=item;
+    end loop;
+    if cardinality(buf)>0 then insert into lde.proj_blocks values(pr.id,y,prev.kind,n,buf); end if;
   else
     insert into lde.proj_entity select pr.id,y,e.* from unnest(vals) e order by e.kind,e.entity_id;
   end if;
 end $$;
-revoke all on function lde._store_entities(lde.proj_runs,smallint,lde.entity_agg[])
+revoke all on function lde._store_entities(lde.proj_runs,smallint,lde.entity_agg[],integer)
  from public,anon,authenticated,service_role;
 
 create or replace function lde._proj_step_year(pr lde.proj_runs, p_year integer) returns jsonb
 language plpgsql set search_path = pg_catalog, pg_temp as $$
-declare rws lde.proj_row[]; ents lde.entity_agg[]; v_top integer := lde._proj_year_top(); v_entities jsonb;
+declare part lde.entity_agg[]; winners lde.entity_agg[]; rws lde.proj_row[]; ents lde.entity_agg[]; v_top integer := lde._proj_year_top(); v_entities jsonb;
 begin
   select coalesce(array_agg(z), '{}') into rws
   from lde._proj_rows(pr.owner_id, pr.build_id, pr.timezone, make_date(p_year, 1, 1)::timestamp, make_date(p_year + 1, 1, 1)::timestamp) z;
-  select coalesce(array_agg(e), '{}') into ents from lde._proj_entities(rws) e;
-
-  -- Year rows. The order and the natural key are those of lde._proj_rank,
-  -- so the stored top is exactly what a ranking of the year shows.
-  perform lde._store_entities(pr,p_year::smallint,array(
-    select row(v.*)::lde.entity_agg from (
-  select x.kind, x.entity_id, x.qualified, x.source_asserted, x.indeterminate, x.not_qualified,
-         x.ms_measured, x.listens_ms_known, x.active_days, x.first_day, x.last_day, x.source_mask
-  from (
-    select e.*,
-           row_number() over (partition by e.kind order by (e.qualified + e.source_asserted) desc, e.ms_measured desc, nk.key collate "C") as rn_p,
-           row_number() over (partition by e.kind order by e.ms_measured desc, (e.qualified + e.source_asserted) desc, nk.key collate "C") as rn_m
-    from unnest(ents) e
-    left join lde.recordings r2 on e.kind = 2 and r2.id = e.entity_id
-    left join lde.artists a1 on e.kind in (1, 2) and a1.id = case e.kind when 1 then e.entity_id else r2.artist_id end
-    cross join lateral (select case e.kind when 1 then a1.norm_key when 2 then a1.norm_key || ' / ' || r2.norm_key
-                                           else e.entity_id::text end as key) nk
-  ) x
-  where x.kind = 1 or (x.qualified + x.source_asserted > 0 and (x.rn_p <= v_top or x.rn_m <= v_top))
-  order by x.kind,x.entity_id
-    ) v));
+  -- Group one kind at a time. ProjectSet streams composites without
+  -- materializing the full year in a FunctionScan tuplestore.
+  ents:='{}';
+  for k in 1..3 loop
+    select array(
+      select row(k::smallint, id,
+        (count(*) filter (where q='qualified'))::integer,
+        (count(*) filter (where q='source_asserted'))::integer,
+        (count(*) filter (where q='indeterminate'))::integer,
+        (count(*) filter (where q='not_qualified'))::integer,
+        coalesce(sum(ms),0)::bigint, count(ms)::integer,
+        (count(distinct day) filter (where q in ('qualified','source_asserted')))::integer,
+        min(day) filter (where q in ('qualified','source_asserted')),
+        max(day) filter (where q in ('qualified','source_asserted')),
+        coalesce(bit_or(src) filter (where q in ('qualified','source_asserted')),0)::smallint)::lde.entity_agg
+      from (
+        -- Keep the composite out of the distinct-day sort.
+        select case k when 1 then (t).artist_id when 2 then (t).recording_id else (t).album_key end id,
+          (t).q q,(t).ms ms,(t).lt::date as day,(t).src_bit src
+        from (select unnest(rws) t) u where (t).flags & 34=0 offset 0
+      ) narrow where id is not null group by id order by id
+    ) into part;
+    ents:=ents||part;
+    if k=1 then
+      winners:=part;
+    else
+      -- Rank narrow keys with two bounded top-N sorts. Apply play
+      -- eligibility only after both limits, as in the original windows.
+      with keys as materialized (
+        select (e).entity_id id, (e).qualified+(e).source_asserted plays,(e).ms_measured ms,
+          case k when 2 then a.norm_key||' / '||r.norm_key else (e).entity_id::text end collate "C" nk
+        from (select unnest(part) e) u
+        left join lde.recordings r on k=2 and r.id=(e).entity_id
+        left join lde.artists a on a.id=r.artist_id
+      ), top_ids as (
+        (select id from keys order by plays desc,ms desc,nk limit v_top)
+        union
+        (select id from keys order by ms desc,plays desc,nk limit v_top)
+      )
+      select winners||array(select e from (select unnest(part) e) u
+        join top_ids on id=(e).entity_id where (e).qualified+(e).source_asserted>0
+        order by (e).entity_id) into winners;
+    end if;
+  end loop;
+  perform lde._store_entities(pr,p_year::smallint,winners);
 
   -- Every entity of the year, for the all-time steps.
   if lde._deep_enabled(pr.owner_id) and to_regclass('lde.proj_packed_r'||pr.id) is not null then
     insert into lde.proj_packed
-      select pr.id,e.kind,array_agg(e.entity_id),array_agg(e.qualified),array_agg(e.source_asserted),
+      select pr.id,(e.entity_id & 7)::smallint,e.kind,array_agg(e.entity_id),array_agg(e.qualified),array_agg(e.source_asserted),
         array_agg(e.indeterminate),array_agg(e.not_qualified),array_agg(e.ms_measured),
         array_agg(e.listens_ms_known),array_agg(e.active_days),array_agg(e.first_day),
         array_agg(e.last_day),array_agg(e.source_mask)
-      from (select * from unnest(ents) order by kind,entity_id) e group by e.kind;
+      from (select (item).* from (select unnest(ents) item) stream) e group by e.kind,(e.entity_id & 7);
   else
   insert into lde.proj_work (run_id, year, kind, entity_id, qualified, source_asserted, indeterminate, not_qualified,
                              ms_measured, listens_ms_known, active_days, first_day, last_day, source_mask)
@@ -700,12 +734,12 @@ begin
   -- (years run in order, so this does not depend on import order).
   insert into lde.proj_album (run_id, album_key, artist_id, title)
   select pr.id, u.album_key, min(u.artist_id), min(u.album_raw collate "C")
-  from unnest(rws) u where u.album_key is not null and u.flags & 34 = 0
+  from (select (item).* from (select unnest(rws) item) stream) u where u.album_key is not null and u.flags & 34 = 0
   group by u.album_key
   on conflict (run_id, album_key) do nothing;
 
   select jsonb_build_object(p_year::text, jsonb_object_agg(z.kind::text, z.n)) into v_entities from (
-    select e.kind, count(*) filter (where e.qualified + e.source_asserted > 0) as n from unnest(ents) e group by e.kind) z;
+    select e.kind, count(*) filter (where e.qualified + e.source_asserted > 0) as n from (select (item).* from (select unnest(ents) item) stream) e group by e.kind) z;
   return jsonb_build_object('hash', lde._proj_entity_hash(pr.id, p_year::smallint, null), 'entities', coalesce(v_entities, '{}'::jsonb));
 end $$;
 
@@ -714,6 +748,7 @@ end $$;
 create or replace function lde._proj_step_alltime(pr lde.proj_runs, p_kind smallint) returns jsonb
 language plpgsql set search_path = pg_catalog, pg_temp as $$
 begin
+  for shard in 0..7 loop
   perform lde._store_entities(pr,0::smallint,array(
     select row(v.*)::lde.entity_agg from (
   select w.kind, w.entity_id, sum(w.qualified)::integer, sum(w.source_asserted)::integer, sum(w.indeterminate)::integer,
@@ -722,15 +757,16 @@ begin
   from (
     select kind,entity_id,qualified,source_asserted,indeterminate,not_qualified,ms_measured,
       listens_ms_known,active_days,first_day,last_day,source_mask
-      from lde.proj_work where run_id=pr.id and kind=p_kind
+      from lde.proj_work where run_id=pr.id and kind=p_kind and (entity_id & 7)=shard
     union all
     select p.kind,u.* from lde.proj_packed p cross join lateral
       unnest(p.ids,p.qualified,p.asserted,p.indeterminate,p.short,p.measured,p.known,
              p.days,p.first_day,p.last_day,p.masks) u
-      where p.run_id=pr.id and p.kind=p_kind
+      where p.run_id=pr.id and p.kind=p_kind and p.bucket=shard
   ) w
   group by w.kind, w.entity_id order by w.kind, w.entity_id
-    ) v));
+    ) v),shard);
+  end loop;
   return jsonb_build_object('hash', lde._proj_entity_hash(pr.id, 0::smallint, p_kind));
 end $$;
 
