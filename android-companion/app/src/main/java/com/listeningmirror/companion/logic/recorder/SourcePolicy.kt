@@ -23,6 +23,13 @@ enum class CountRule {
     QUALIFIED_WITH_IDENTITY,
     /** As above, and the artist must be resolved (not unknown or uploader-only). Owner decision D4. */
     QUALIFIED_WITH_RESOLVED_ARTIST,
+    /**
+     * Ambient: a recognized song counts once it was heard for 30 s, with a
+     * complete identity. Music in the room cannot be skipped by the owner,
+     * and recognition gives no track length. Owner decision (15 Dec 2026):
+     * ambient listening counts like any other.
+     */
+    HEARD_WITH_IDENTITY,
 }
 
 data class SourcePolicy(
@@ -43,12 +50,14 @@ object SourcePolicies {
             CountRule.QUALIFIED_WITH_RESOLVED_ARTIST),
         // Any other media app: unknown terms, unknown content (podcasts,
         // audiobooks, video calls with media sessions…). Not recordable.
+        // Music recognized around the phone by Ambient mode. Ambient only
+        // listens while the phone itself plays nothing, so a song is never
+        // recorded twice. Owner decision (15 Dec 2026), see the doc.
+        SourcePolicy(SourceMapper.SOURCE_AMBIENT, "Ambient (music around you)", PolicyStatus.REVIEWED_LOCAL_PERSONAL, true,
+            CountRule.HEARD_WITH_IDENTITY),
         SourcePolicy(SourceMapper.SOURCE_UNKNOWN, "Other media apps", PolicyStatus.NOT_REVIEWED, false,
             CountRule.QUALIFIED_WITH_IDENTITY),
     )
-    // Ambient (Shazam/SongRec) recognitions are deliberately absent: the
-    // endpoint is unofficial and its terms are not reviewed for storing
-    // results, so LDE.4a does not record them (see the doc).
 
     fun forSource(source: String): SourcePolicy? = ALL.firstOrNull { it.source == source }
 

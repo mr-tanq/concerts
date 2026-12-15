@@ -6,11 +6,10 @@ Status: implemented in Companion **1.4-local-recorder** (versionCode 13). The re
 
 When the owner turns it on, the Companion writes each finished play to a private outbox on the phone. A play covers one listen to one track in one app, from start to end.
 
-**What it records:** Spotify, YouTube Music and YouTube, each switchable separately.
+**What it records:** Spotify, YouTube Music and YouTube, and, since LDE.4c, the songs Ambient mode recognizes around the phone (§10). Each source can be switched separately.
 
 **What it never records:**
-- any other media app (podcast apps, browsers, video calls, …);
-- ambient (Shazam/SongRec) recognitions.
+- any other media app (podcast apps, browsers, video calls, …).
 
 **What it reads:** the same Android MediaSession information that the Mirror relay already reads. It does not listen to audio, read notification content, or call any provider API.
 
@@ -128,7 +127,7 @@ The recorder does not use any provider's API, SDK or website. It reads what Andr
 | YouTube Music (`youtube_music_android`) | YouTube Terms of Service | Prohibits accessing the service by automated means (robots, scrapers) and collecting identifying information about users. Allows personal, non-commercial use. | The Companion does not access YouTube's service at all. It reads the phone's local media session for the owner's own playback. **Enabled (reviewed, local personal).** |
 | YouTube (`youtube_android`) | YouTube Terms of Service | As above | **Enabled**, with the D4 count rule (an unresolved artist is not counted). |
 | Other media apps (`android_media`) | None | Unknown apps, unknown terms, and unknown content (podcasts, audiobooks, calls) | **Not reviewed: cannot be enabled.** |
-| Ambient recognitions | The SongRec/Shazam endpoint is unofficial; storing its results is not reviewed | n/a | **Not recorded in 4a.** This is stricter than the architecture summary, which said "recorded but not counted". |
+| Ambient recognitions (`ambient_android`) | The SongRec/Shazam endpoint is unofficial; its terms do not cover storing results | Artist, title and album of a song the owner heard, kept for the owner only; no audio is kept | **Enabled since LDE.4c, by owner decision (15 December 2026)**, accepting that the endpoint is unofficial. Counted like any other listening (§10). In 4a it was not recorded. |
 | Android / Google Play | Google Play User Data policy: prominent disclosure and consent for unexpected background collection, plus a Data safety section | The Companion is sideloaded, not on Play | The spirit is followed anyway: off by default, an in-app disclosure that says what, where and why, explicit consent before the first recording, and easy export and deletion. |
 
 **Sources** (accessed for this review):
@@ -279,3 +278,27 @@ If any criterion fails, record the scenario (without track names) and fix it und
 - **Recording switched off:** plays in progress are discarded rather than stored, so switching off takes effect at once.
 - **Storage:** the outbox uses the platform `SQLiteDatabase` with an absolute path in `noBackupFilesDir`, not `SQLiteOpenHelper` (which would place it under `databases/`, a folder that is backed up). The manifest's default `allowBackup` therefore does not affect it.
 - **Upload, batching and `history_write` pairing:** remain LDE.4b.
+
+## 10. Ambient recognitions (LDE.4c)
+
+Owner decision, 15 December 2026: songs that Ambient mode recognizes around the phone (radio, TV, a room) are recorded and **count like any other listening**, with no marker in the statistics.
+
+**How a song becomes a play.** Ambient is not an Android media session, so the recorder files it under a package name of its own (`listeningmirror.ambient`, which no app can use) and source `ambient_android`. The tracker then applies its normal rules:
+- a play starts at the first recognition of a song;
+- played time grows while the same song keeps being recognized (about every 30 s, since Shazam states no track length);
+- it ends when another song is recognized (`TRACK_CHANGE`), or after 3 minutes with nothing recognized (`STOPPED`, ended where the song was last heard).
+
+**Safeguards:**
+- **Quiet moments.** A moment with no recognition (a quiet passage, talk over the song, a failed request) stops the clock but keeps the play open. If the same song is recognized again within 3 minutes, it continues the same play, so a song is not counted twice. The silent time is not counted.
+- **Stale recognitions.** If no recognition arrives for 4 minutes (the loop's longest wait plus margin), the clock stops. Time never grows for music nobody heard. In that rare case, at most those 4 minutes are credited.
+- **No double counting with the phone.** Ambient listens only while the phone itself plays nothing, so a Spotify song from the phone's speaker is never also an ambient play.
+- **Relay unchanged.** The Mirror receives ambient exactly as before; the recorder is fed from the same point, wrapped so it cannot affect recognition.
+
+**Counting.** Recognition never states a track length, and the owner cannot skip music in the room. So a song heard for 30 s or more is qualified; a shorter one (a jingle) is kept but not counted. The phone (`PlayRules`) and the Vault agree: the Vault stores ambient plays with q1's natural-end code (`reason_end` 1, migration `20261215090000_lde4c_ambient_ingest.sql`).
+
+**Consent.** The notice is now version 3 and mentions ambient. Recording pauses until the owner accepts it again ("Review the updated notice…"). The Ambient source is on by default and can be switched off on its own.
+
+**Known limitations:**
+- Music recognized from another of the owner's devices (Spotify on a computer near the phone) is counted as ambient. If that Spotify history is also imported, the song is counted twice. The Vault does not merge sources (m0).
+- Time is measured from the first recognition, so the start of a song heard before Ambient matched it is not counted.
+- Tests: `AmbientRecorderTests` (phone), `scripts/lde/db/ambient-ingest.test.mjs` (Vault).

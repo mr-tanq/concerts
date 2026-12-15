@@ -440,7 +440,8 @@ class RecorderTrackerTests {
         p.see()
         assertTrue(p.done.isEmpty())
         assertFalse(SourcePolicies.recordable(SourceMapper.SOURCE_UNKNOWN))
-        assertNull(SourcePolicies.forSource("ambient"), "ambient recognitions are not a recordable source")
+        assertNull(SourcePolicies.forSource("ambient"), "only the recorder's own ambient id is a source")
+        assertTrue(SourcePolicies.recordable(SourceMapper.SOURCE_AMBIENT), "ambient recognitions are recorded (owner decision)")
     }
 
     @Test fun turningASourceOffDiscardsItsPlayInProgress() {

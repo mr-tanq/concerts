@@ -163,6 +163,7 @@ object CloudPolicy {
         com.listeningmirror.companion.logic.SourceMapper.SOURCE_SPOTIFY,
         com.listeningmirror.companion.logic.SourceMapper.SOURCE_YOUTUBE_MUSIC,
         com.listeningmirror.companion.logic.SourceMapper.SOURCE_YOUTUBE,
+        com.listeningmirror.companion.logic.SourceMapper.SOURCE_AMBIENT,
     )
     const val NOT_REVIEWED = "not_reviewed_for_cloud"
 }

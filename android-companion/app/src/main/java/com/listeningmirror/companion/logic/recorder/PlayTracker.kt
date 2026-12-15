@@ -431,7 +431,7 @@ class PlayTracker(
         if (p.playedMs <= 0) return StepResult(droppedEmpty = 1)
         val flags = p.flags or extraFlags
         val end = endElapsedMs.coerceAtLeast(p.startElapsedMs)
-        val q = PlayRules.qualify(p.playedMs, p.identity.durationMs)
+        val q = PlayRules.qualify(p.identity.source, p.playedMs, p.identity.durationMs)
         val play = CompletedPlay(
             clientPlayId = p.clientPlayId, source = p.identity.source, packageName = p.packageName,
             artist = p.identity.artist, track = p.identity.track, album = p.identity.album,
