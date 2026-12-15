@@ -1,5 +1,7 @@
 package com.listeningmirror.companion.logic.recorder
 
+import com.listeningmirror.companion.logic.SourceMapper
+
 /**
  * Qualification, confidence and "countable" for one finished play.
  *
@@ -21,6 +23,18 @@ package com.listeningmirror.companion.logic.recorder
 object PlayRules {
     const val MIN_TRACK_MS = 30_000L
     const val MAX_THRESHOLD_MS = 240_000L
+
+    /**
+     * Ambient plays with no stated duration (recognition never gives one):
+     * heard for 30 s is qualified. The Vault applies the same rule, through
+     * the natural-end path of q1 (the upload marks ambient plays so).
+     */
+    fun qualify(source: String, playedMs: Long, statedDurationMs: Long?): Qualification {
+        if (source == SourceMapper.SOURCE_AMBIENT && (statedDurationMs == null || statedDurationMs <= 0)) {
+            return if (playedMs >= MIN_TRACK_MS) Qualification.QUALIFIED else Qualification.NOT_QUALIFIED
+        }
+        return qualify(playedMs, statedDurationMs)
+    }
 
     fun qualify(playedMs: Long, statedDurationMs: Long?): Qualification {
         if (statedDurationMs != null && statedDurationMs > 0) {
@@ -47,7 +61,7 @@ object PlayRules {
         if (q != Qualification.QUALIFIED) return false
         if (PlayFlags.has(flags, PlayFlags.IDENTITY_INCOMPLETE)) return false
         return when (policy.countRule) {
-            CountRule.QUALIFIED_WITH_IDENTITY -> true
+            CountRule.QUALIFIED_WITH_IDENTITY, CountRule.HEARD_WITH_IDENTITY -> true
             CountRule.QUALIFIED_WITH_RESOLVED_ARTIST -> !PlayFlags.has(flags, PlayFlags.ARTIST_UNRESOLVED)
         }
     }

@@ -516,3 +516,28 @@ Expected advisor change: `authenticated_security_definer_function_executable` fo
 **Rollback:** `supabase/ops/lm2-tracks-around-rollback.sql` (drops the function only; tested in `scripts/lde/db/tracks-around.test.mjs`).
 
 **`lde-deploy-verify.sql`:** the script detects the new stage `lm2t` (41 `lde_*` RPCs from the prepared migrations) and is tested at that stage in the deploy rehearsal and the cross-version backup test. Note: production already has 44 public `lde_*` functions, more than the prepared migrations create. The extra functions come from the similarity migrations, which were applied outside this list. So the function-count row can fail on production regardless of this migration. Reconciling that is a separate task.
+
+## 15. LDE.4c ambient plays (prepared, NOT applied)
+
+One file, needing explicit owner approval, a fresh verified backup first (section 2), and one transaction:
+`supabase/migrations/20261215090000_lde4c_ambient_ingest.sql`. It adds no table, column, index or row. It replaces two function bodies, each with only these lines changed:
+- `lde_device_upload` also accepts `ambient_android` (app 4), and stores those plays with `reason_end` 1 (q1's natural end), so a song heard for 30 s counts;
+- `lde_listening_history` names app 4.
+
+Other sources are validated, stored and qualified exactly as before. Grants are re-applied unchanged.
+
+**Order.** Apply the migration first, then install the Companion build with LDE.4c. A phone that uploads ambient plays before the migration gets `source_not_allowed` for them. They are set aside on the phone and counted, not lost, but they will not be sent again.
+
+**Post-deployment verification (owner, read-only):**
+
+```sql
+select position('ambient_android' in p.prosrc) > 0 as accepts_ambient,
+       has_function_privilege('anon', p.oid, 'EXECUTE') as anon,
+       has_function_privilege('authenticated', p.oid, 'EXECUTE') as authenticated
+from pg_proc p where p.oid = to_regprocedure('public.lde_device_upload(uuid,text,jsonb)');
+-- expected: true, true, false
+select app, count(*) from lde.companion_observations group by app order by app;
+-- after the new Companion has uploaded: app 4 appears
+```
+
+**Rollback:** `supabase/ops/lde4c-rollback.sql`. It restores both functions exactly as LDE.4b and LDE.6c defined them, tested in `scripts/lde/db/ambient-ingest.test.mjs`. Ambient plays already stored are kept and keep counting. To remove them, delete the device history.

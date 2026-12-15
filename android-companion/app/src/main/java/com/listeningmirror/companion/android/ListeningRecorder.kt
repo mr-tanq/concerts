@@ -6,10 +6,14 @@ import android.os.HandlerThread
 import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
+import com.listeningmirror.companion.logic.recorder.AmbientHeard
+import com.listeningmirror.companion.logic.recorder.AmbientObservations
+import com.listeningmirror.companion.logic.recorder.AmbientState
 import com.listeningmirror.companion.logic.recorder.Clock
 import com.listeningmirror.companion.logic.recorder.EngineCounters
 import com.listeningmirror.companion.logic.recorder.EngineHealth
 import com.listeningmirror.companion.logic.recorder.LazyRecorderStore
+import com.listeningmirror.companion.logic.recorder.Observation
 import com.listeningmirror.companion.logic.recorder.ObservationMapper
 import com.listeningmirror.companion.logic.recorder.RecorderEngine
 import com.listeningmirror.companion.logic.recorder.RecorderSettings
@@ -24,7 +28,8 @@ import java.util.UUID
  * thread, every step is wrapped so a recorder fault can never reach the
  * relay, the Mirror or ambient recognition, and it has no network code at
  * all: plays stay in noBackupFilesDir until the owner exports or deletes
- * them. Logs carry counts and exception types only, never track data.
+ * them (or History Sync uploads them, when activated). Songs that Ambient
+ * mode recognizes are fed in as one more source (onAmbient). Logs carry counts and exception types only, never track data.
  */
 class ListeningRecorder(context: Context) {
     private val appContext = context.applicationContext
@@ -50,9 +55,21 @@ class ListeningRecorder(context: Context) {
     /** The provider's latest session list (a reference, no copy), replayed when recording is turned on. */
     @Volatile private var latestSessions: List<RawSessionSnapshot>? = null
 
+    /** What Ambient mode last recognized, and since when it has heard nothing. */
+    @Volatile private var ambient: AmbientState? = null
+    /** Recorder thread: the ambient state of the last observation handed to the engine. */
+    private var ambientSeen: AmbientState? = null
+
     // Event-driven: scheduled only when the engine has a deadline (a play is
-    // open, a write must be retried). Nothing open = no timer at all.
-    private val tickRunnable = Runnable { guarded("tick") { engine?.tick(now()) } }
+    // open, a write must be retried) or ambient's observation is about to
+    // change by itself (a stale recognition, the end of its grace period).
+    // Nothing open = no timer at all.
+    private val tickRunnable = Runnable {
+        guarded("tick") {
+            val due = AmbientObservations.nextChangeElapsedMs(ambientSeen, SystemClock.elapsedRealtime() - 1)
+            if (due != null && due <= SystemClock.elapsedRealtime()) observeNow() else engine?.tick(now())
+        }
+    }
 
     fun start() {
         post("start") {
@@ -86,11 +103,46 @@ class ListeningRecorder(context: Context) {
             post("observe") {
                 // The engine checks settings when this runs, not when it was
                 // queued, so observations queued behind "turn off" are ignored.
-                engine?.observe(ObservationMapper.fromSessions(sessions, clock.elapsedMs), clock)
+                engine?.observe(observations(sessions, clock), clock)
             }
         } catch (e: Exception) {
             Log.w(TAG, "observe dropped: ${e.javaClass.simpleName}")
         }
+    }
+
+    /**
+     * Called by Ambient mode with each recognition, or null when it hears no
+     * song (no match, too quiet, the phone itself playing, ambient off).
+     * Never throws; repeated nulls cost nothing.
+     */
+    fun onAmbient(heard: AmbientHeard?) {
+        if (stopped) return
+        val before = ambient
+        val next = (before ?: AmbientState(null, null)).next(heard, SystemClock.elapsedRealtime())
+        if (next == before || (before == null && heard == null)) return
+        ambient = next
+        if (!accepting) return
+        try {
+            post("ambient") { observeNow() }
+        } catch (e: Exception) {
+            Log.w(TAG, "ambient dropped: ${e.javaClass.simpleName}")
+        }
+    }
+
+    /** Recorder thread: one observation of every app and of ambient, now. */
+    private fun observeNow() {
+        val clock = now()
+        engine?.observe(observations(latestSessions ?: emptyList(), clock), clock)
+    }
+
+    /** Recorder thread only. */
+    private fun observations(sessions: List<RawSessionSnapshot>, clock: Clock): List<Observation> {
+        val a = ambient
+        ambientSeen = a
+        return AmbientObservations.merge(
+            ObservationMapper.fromSessions(sessions, clock.elapsedMs),
+            AmbientObservations.at(a, clock.elapsedMs),
+        )
     }
 
     /**
@@ -109,9 +161,9 @@ class ListeningRecorder(context: Context) {
             // latest one so a track already playing is picked up now, not at
             // its next media event. Positions are re-derived for this instant.
             val sessions = latestSessions
-            if (e.settings.enabled && sessions != null) {
+            if (e.settings.enabled && (sessions != null || ambient != null)) {
                 val clock = now()
-                e.observe(ObservationMapper.fromSessions(sessions, clock.elapsedMs), clock)
+                e.observe(observations(sessions ?: emptyList(), clock), clock)
             }
             saved
         }
@@ -177,8 +229,12 @@ class ListeningRecorder(context: Context) {
         accepting = e == null || !e.isStarted || e.settings.enabled
         handler.removeCallbacks(tickRunnable)
         if (stopped || e == null) return
-        val delay = try { e.nextWakeDelayMs(now()) } catch (ex: Exception) { null } ?: return
-        handler.postDelayed(tickRunnable, delay)
+        val engineDelay = try { e.nextWakeDelayMs(now()) } catch (ex: Exception) { null }
+        // Only while recording: ambient's next change, if the engine would sleep past it.
+        val nowMs = SystemClock.elapsedRealtime()
+        val ambientDelay = if (accepting && e.isStarted) AmbientObservations.nextChangeElapsedMs(ambientSeen, nowMs)?.let { it - nowMs } else null
+        val delay = listOfNotNull(engineDelay, ambientDelay).minOrNull() ?: return
+        handler.postDelayed(tickRunnable, delay.coerceAtLeast(0L))
     }
 
     private fun now() = Clock(SystemClock.elapsedRealtime(), System.currentTimeMillis())

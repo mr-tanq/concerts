@@ -19,6 +19,7 @@ import com.listeningmirror.companion.ambient.AmbientRecognitionResult
 import com.listeningmirror.companion.ambient.AmbientStatus
 import com.listeningmirror.companion.ambient.ShazamRecognitionClient
 import com.listeningmirror.companion.logic.AmbientPositionAnchor
+import com.listeningmirror.companion.logic.recorder.AmbientHeard
 import com.listeningmirror.companion.model.CurrentListeningState
 import com.listeningmirror.companion.transport.AmbientControlClient
 import com.listeningmirror.companion.transport.DeviceIdentity
@@ -113,7 +114,7 @@ class AmbientRecognitionService : Service() {
             recorder.cancel()
             recognitionWorker?.interrupt()
             recognitionWorker = null
-            RelayPublisherHolder.get()?.onAmbientState(null)
+            publishAmbient(null)
             AmbientStatus.update(
                 running = true,
                 phase = "REMOTE READY · ambient off",
@@ -193,7 +194,7 @@ class AmbientRecognitionService : Service() {
             }
 
             if (ObservationHub.hasPlayingDeviceMedia()) {
-                RelayPublisherHolder.get()?.onAmbientState(null)
+                publishAmbient(null)
                 AmbientStatus.update(
                     running = true,
                     phase = "WAITING · active device playback has priority",
@@ -239,7 +240,7 @@ class AmbientRecognitionService : Service() {
                         AmbientConfig.MIN_PEAK_DBFS,
                     )
                     if (!usable) {
-                        RelayPublisherHolder.get()?.onAmbientState(null)
+                        publishAmbient(null)
                         AmbientStatus.update(
                             running = true,
                             phase = "TOO QUIET · no Shazam request sent",
@@ -268,7 +269,7 @@ class AmbientRecognitionService : Service() {
 
                     if (result != null) {
                         val elapsedSinceCaptureStartMs = recognitionReceivedElapsedMs - captureStartedElapsedMs
-                        RelayPublisherHolder.get()?.onAmbientState(result.toState(elapsedSinceCaptureStartMs))
+                        publishAmbient(result.toState(elapsedSinceCaptureStartMs))
                         AmbientStatus.update(
                             running = true,
                             phase = "MATCH · Shazam · smart wait",
@@ -290,7 +291,7 @@ class AmbientRecognitionService : Service() {
                 }
                 if (matched) continue
 
-                RelayPublisherHolder.get()?.onAmbientState(null)
+                publishAmbient(null)
                 AmbientStatus.update(
                     running = true,
                     phase = "NO MATCH · Shazam · retrying soon",
@@ -315,6 +316,22 @@ class AmbientRecognitionService : Service() {
                 val retry = if (rateLimited) 60_000L else 15_000L
                 if (!sleepRecognition(retry, generation)) break
             }
+        }
+    }
+
+    /**
+     * One place for what Ambient hears: the relay (Mirror) as before, and the
+     * listening recorder (LDE), which records recognized songs like any
+     * other source when recording is on. Neither can throw into this loop.
+     */
+    private fun publishAmbient(state: CurrentListeningState?) {
+        RelayPublisherHolder.get()?.onAmbientState(state)
+        try {
+            ListeningRecorder.current?.onAmbient(state?.let {
+                AmbientHeard.of(it.artist, it.track, it.album, it.durationMs, it.positionMs, SystemClock.elapsedRealtime())
+            })
+        } catch (_: Exception) {
+            // The recorder logs its own faults; recognition carries on.
         }
     }
 
@@ -368,7 +385,7 @@ class AmbientRecognitionService : Service() {
         controlWorker?.interrupt()
         recognitionWorker = null
         controlWorker = null
-        RelayPublisherHolder.get()?.onAmbientState(null)
+        publishAmbient(null)
         AmbientStatus.update(running = false, phase = "OFF")
     }
 

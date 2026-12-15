@@ -248,7 +248,7 @@ provider API is used.
 | YouTube Music (`youtube_music_android`) | The YouTube Terms of Service prohibit automated access and collecting other users' data; they allow personal, non-commercial use | **Allowed for owner-only storage.** The service is not accessed. The data is the owner's own playback |
 | YouTube (`youtube_android`) | As above | **Allowed**, with D4 enforced on the server: unresolved artists are stored as `video` and never counted |
 | Other media apps (`android_media`) | Unknown | **Not reviewed: never uploaded.** `CloudPolicy` on the phone sets such plays aside without sending them, and the server refuses them too (`source_not_allowed`). They are not recorded in 4a anyway |
-| Ambient recognitions | An unofficial endpoint, not reviewed | Not recorded, not uploaded |
+| Ambient recognitions (`ambient_android`) | An unofficial endpoint; its terms do not cover storing results | **Allowed for owner-only storage since LDE.4c, by owner decision (15 December 2026).** Only artist, title, album and timing of songs the owner heard are uploaded, never audio. Counted like any other listening ([COMPANION_RECORDER.md §10](COMPANION_RECORDER.md#10-ambient-recognitions-lde4c)) |
 | The storage provider (Supabase) | The project's region, the provider's terms and its data-processing terms decide where the data sits and who processes it | **To be confirmed by the owner before activation:** the project region, and that the plan's terms are acceptable for personal listening history. The Vault already holds (or will hold) imported Spotify history under the same conditions |
 
 Data minimisation is enforced on the server, not only on the phone: there is

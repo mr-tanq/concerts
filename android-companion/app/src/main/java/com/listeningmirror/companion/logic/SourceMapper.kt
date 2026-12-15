@@ -18,6 +18,15 @@ object SourceMapper {
     const val SOURCE_YOUTUBE_MUSIC = "youtube_music_android"
     const val SOURCE_UNKNOWN = "android_media"
 
+    /**
+     * Music recognized around the phone by Ambient mode (radio, TV, a room).
+     * The recorder's and the Listening Vault's source id. The relay keeps its
+     * own id for the same music (AmbientConfig.SOURCE), unchanged.
+     */
+    const val SOURCE_AMBIENT = "ambient_android"
+    /** Not an Android package: the key the recorder files ambient plays under. */
+    const val PACKAGE_AMBIENT = "listeningmirror.ambient"
+
     fun sourceFor(packageName: String): String = when (packageName) {
         PACKAGE_SPOTIFY -> SOURCE_SPOTIFY
         PACKAGE_YOUTUBE -> SOURCE_YOUTUBE
