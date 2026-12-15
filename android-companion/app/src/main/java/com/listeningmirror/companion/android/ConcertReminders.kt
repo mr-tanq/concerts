@@ -184,7 +184,9 @@ object ConcertReminders {
         val open = PendingIntent.getActivity(
             context,
             r.concertId.hashCode(),
-            Intent(Intent.ACTION_VIEW, Uri.parse(APP_URL)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            Intent(Intent.ACTION_VIEW, Uri.parse(APP_URL).buildUpon()
+                .encodedFragment("concert=" + Uri.encode(r.concertId)).build())
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val notification = Notification.Builder(context, CHANNEL_ID)
