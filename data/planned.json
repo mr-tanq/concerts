@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-12-16T14:54:24.275Z",
+    "lastUpdated": "2026-12-16T22:38:48.970Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -362,7 +362,7 @@
           "status": "confirmed",
           "sourceUrl": "https://www.013.nl/programma/128536/morrissey",
           "sourceKind": "official",
-          "checkedAt": "2026-12-14T00:27:51.209Z",
+          "checkedAt": "2026-12-16T22:38:15.037Z",
           "evidence": "19:00 Zaal open",
           "at": "2026-12-28T18:00:00.000Z"
         },
@@ -373,7 +373,7 @@
           "status": "confirmed",
           "sourceUrl": "https://www.013.nl/programma/128536/morrissey",
           "sourceKind": "official",
-          "checkedAt": "2026-12-14T00:27:51.209Z",
+          "checkedAt": "2026-12-16T22:38:15.037Z",
           "evidence": "20:20 Aanvang",
           "at": "2026-12-28T19:20:00.000Z"
         },
@@ -385,7 +385,7 @@
           "status": "confirmed",
           "sourceUrl": "https://www.013.nl/programma/128536/morrissey",
           "sourceKind": "official",
-          "checkedAt": "2026-12-14T00:27:51.209Z",
+          "checkedAt": "2026-12-16T22:38:15.037Z",
           "evidence": "20:20 Aanvang",
           "at": "2026-12-28T19:20:00.000Z",
           "derivedFrom": "programme-start"
@@ -397,7 +397,7 @@
           "status": "confirmed",
           "sourceUrl": "https://www.013.nl/programma/128536/morrissey",
           "sourceKind": "official",
-          "checkedAt": "2026-12-14T00:27:51.209Z",
+          "checkedAt": "2026-12-16T22:38:15.037Z",
           "evidence": "23:00 Einde",
           "at": "2026-12-28T22:00:00.000Z"
         },
@@ -406,25 +406,25 @@
             "url": "https://www.podiuminfo.nl/concert/461633/Morrissey/013/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-14T00:27:51.209Z"
+            "checkedAt": "2026-12-16T22:38:15.037Z"
           },
           {
             "url": "https://www.013.nl/programma/128536/morrissey",
             "kind": "official",
             "label": "013.nl",
-            "checkedAt": "2026-12-14T00:27:51.209Z"
+            "checkedAt": "2026-12-16T22:38:15.037Z"
           }
         ],
-        "lastCheckedAt": "2026-12-14T00:27:51.209Z",
-        "lastAttemptAt": "2026-12-14T00:27:51.209Z",
+        "lastCheckedAt": "2026-12-16T22:38:15.037Z",
+        "lastAttemptAt": "2026-12-16T22:38:15.037Z",
         "checks": {
           "initial": "2026-12-13T00:01:58.370Z",
-          "periodic": "2026-12-14T00:27:51.209Z"
+          "periodic": "2026-12-16T22:38:15.037Z"
         },
         "lastError": null,
         "noSupport": null,
         "refreshRequestedAt": null,
-        "lastOfficialCheckedAt": "2026-12-14T00:27:51.209Z",
+        "lastOfficialCheckedAt": "2026-12-16T22:38:15.037Z",
         "checkStatus": "official",
         "discovery": {
           "version": 2,
@@ -963,6 +963,128 @@
       "planning": {
         "plannedAt": "2026-09-04T13:08:25.368Z",
         "originalScore": 48
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-03-05",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": "19:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://gashouder.nl/programma/bonobo",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-16T22:38:15.037Z",
+          "evidence": "19:00 DEUREN OPEN",
+          "at": "2027-03-05T18:00:00.000Z"
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": "20:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.mojo.nl/concerten/bonobo",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-16T22:38:15.037Z",
+          "evidence": "Aanvang: 20:00",
+          "at": "2027-03-05T19:00:00.000Z"
+        },
+        "support": [],
+        "main": {
+          "name": "Bonobo",
+          "time": "20:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.mojo.nl/concerten/bonobo",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-16T22:38:15.037Z",
+          "evidence": "Aanvang: 20:00",
+          "at": "2027-03-05T19:00:00.000Z",
+          "derivedFrom": "programme-start"
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/492859/Bonobo/Gashouder/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-16T22:38:15.037Z"
+          },
+          {
+            "url": "https://gashouder.nl/programma/bonobo",
+            "kind": "official",
+            "label": "gashouder.nl",
+            "checkedAt": "2026-12-16T22:38:15.037Z"
+          },
+          {
+            "url": "https://www.mojo.nl/concerten/bonobo",
+            "kind": "official",
+            "label": "mojo.nl",
+            "checkedAt": "2026-12-16T22:38:15.037Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-16T22:38:15.037Z",
+        "lastAttemptAt": "2026-12-16T22:38:15.037Z",
+        "checks": {
+          "initial": "2026-12-16T22:38:15.037Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-16T22:38:15.037Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/492859/Bonobo/Gashouder/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://gashouder.nl/programma",
+              "status": "fetch-failed",
+              "reason": "HTTP 404"
+            },
+            {
+              "url": "https://gashouder.nl/sitemap.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://gashouder.nl/__sitemap__/nl-NL.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://gashouder.nl/programma/bonobo",
+              "status": "fetched"
+            },
+            {
+              "url": "https://gashouder.nl/programma/bonobo",
+              "status": "verified"
+            },
+            {
+              "url": "https://mojo.nl/agenda?query=Bonobo",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.mojo.nl/concerten/bonobo",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.mojo.nl/concerten/bonobo",
+              "status": "verified"
+            }
+          ],
+          "configured": [
+            "gashouder.nl",
+            "mojo.nl"
+          ],
+          "requests": 7
+        },
+        "availability": "published"
       }
     },
     {
@@ -2445,14 +2567,15 @@
             "url": "https://www.podiuminfo.nl/concert/478274/Greenleaf/Vera/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-16T09:18:06.455Z"
+            "checkedAt": "2026-12-16T22:38:15.037Z"
           }
         ],
-        "lastCheckedAt": "2026-12-16T09:18:06.455Z",
-        "lastAttemptAt": "2026-12-16T09:18:06.455Z",
+        "lastCheckedAt": "2026-12-16T22:38:15.037Z",
+        "lastAttemptAt": "2026-12-16T22:38:15.037Z",
         "checks": {
           "initial": "2026-12-10T18:58:02.367Z",
-          "before48h": "2026-12-16T09:18:06.455Z"
+          "before48h": "2026-12-16T09:18:06.455Z",
+          "before24h": "2026-12-16T22:38:15.037Z"
         },
         "lastError": null,
         "noSupport": null,
@@ -3921,6 +4044,106 @@
       "planning": {
         "plannedAt": "2026-10-18T04:15:56.626Z",
         "originalScore": 33
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-03-04",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": "20:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.neushoorn.nl/events/slomosa",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-16T22:38:15.037Z",
+          "evidence": "Deuren open:20:00",
+          "at": "2027-03-04T19:00:00.000Z"
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": "20:45",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.neushoorn.nl/events/slomosa",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-16T22:38:15.037Z",
+          "evidence": "Aanvang:20:45",
+          "at": "2027-03-04T19:45:00.000Z"
+        },
+        "support": [],
+        "main": {
+          "name": "Slomosa",
+          "time": "20:45",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.neushoorn.nl/events/slomosa",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-16T22:38:15.037Z",
+          "evidence": "Aanvang:20:45",
+          "at": "2027-03-04T19:45:00.000Z",
+          "derivedFrom": "programme-start"
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/496318/Slomosa/Neushoorn/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-16T22:38:15.037Z"
+          },
+          {
+            "url": "https://www.neushoorn.nl/events/slomosa",
+            "kind": "official",
+            "label": "neushoorn.nl",
+            "checkedAt": "2026-12-16T22:38:15.037Z",
+            "identityUrl": "https://neushoorn.stager.co/shop/neushoorn/events/111684128",
+            "adapter": "venue-with-ticket-date"
+          }
+        ],
+        "lastCheckedAt": "2026-12-16T22:38:15.037Z",
+        "lastAttemptAt": "2026-12-16T22:38:15.037Z",
+        "checks": {
+          "initial": "2026-12-16T22:38:15.037Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-16T22:38:15.037Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/496318/Slomosa/Neushoorn/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://neushoorn.nl/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.neushoorn.nl/events/slomosa",
+              "status": "fetched"
+            },
+            {
+              "url": "https://neushoorn.stager.co/shop/neushoorn/events/111684128",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.neushoorn.nl/events/slomosa",
+              "status": "verified"
+            }
+          ],
+          "configured": [
+            "neushoorn.nl"
+          ],
+          "requests": 4
+        },
+        "availability": "published"
       }
     },
     {
@@ -4748,7 +4971,7 @@
         },
         "sources": [],
         "lastCheckedAt": null,
-        "lastAttemptAt": "2026-12-14T20:26:46.371Z",
+        "lastAttemptAt": "2026-12-16T22:38:15.037Z",
         "checks": {},
         "lastError": "No matching source could be checked",
         "noSupport": null,
@@ -4952,14 +5175,15 @@
             "url": "https://www.podiuminfo.nl/concert/482144/City-of-the-Sun/Paard/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-16T09:18:06.455Z"
+            "checkedAt": "2026-12-16T22:38:15.037Z"
           }
         ],
-        "lastCheckedAt": "2026-12-16T09:18:06.455Z",
-        "lastAttemptAt": "2026-12-16T09:18:06.455Z",
+        "lastCheckedAt": "2026-12-16T22:38:15.037Z",
+        "lastAttemptAt": "2026-12-16T22:38:15.037Z",
         "checks": {
           "initial": "2026-12-10T18:58:02.367Z",
-          "before48h": "2026-12-16T09:18:06.455Z"
+          "before48h": "2026-12-16T09:18:06.455Z",
+          "before24h": "2026-12-16T22:38:15.037Z"
         },
         "lastError": null,
         "noSupport": null,
@@ -7224,6 +7448,78 @@
       "planning": {
         "plannedAt": "2026-12-05T21:54:26.790Z",
         "originalScore": 45
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-03-04",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [],
+        "main": {
+          "name": "NTO",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/501698/NTO/Melkweg/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-16T22:38:15.037Z"
+          },
+          {
+            "url": "https://www.melkweg.nl/nl/agenda/nto-04-03-2027/",
+            "kind": "official",
+            "label": "melkweg.nl",
+            "checkedAt": "2026-12-16T22:38:15.037Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-16T22:38:15.037Z",
+        "lastAttemptAt": "2026-12-16T22:38:15.037Z",
+        "checks": {
+          "initial": "2026-12-16T22:38:15.037Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-16T22:38:15.037Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/501698/NTO/Melkweg/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://melkweg.nl/nl/agenda/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.melkweg.nl/nl/agenda/nto-04-03-2027/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.melkweg.nl/nl/agenda/nto-04-03-2027/",
+              "status": "verified-no-times"
+            }
+          ],
+          "configured": [
+            "melkweg.nl"
+          ],
+          "requests": 3
+        },
+        "availability": "not-published"
       }
     },
     {
@@ -7825,7 +8121,7 @@
         },
         "sources": [],
         "lastCheckedAt": null,
-        "lastAttemptAt": "2026-12-16T14:54:23.131Z",
+        "lastAttemptAt": "2026-12-16T22:38:15.037Z",
         "checks": {},
         "lastError": "No matching source could be checked",
         "noSupport": null,
