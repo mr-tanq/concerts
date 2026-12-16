@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-12-16T09:17:47.227Z",
+    "lastUpdated": "2026-12-16T09:18:26.973Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -2445,26 +2445,26 @@
             "url": "https://www.podiuminfo.nl/concert/478274/Greenleaf/Vera/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-10T18:58:02.367Z"
+            "checkedAt": "2026-12-16T09:18:06.455Z"
           }
         ],
-        "lastCheckedAt": "2026-12-10T18:58:02.367Z",
-        "lastAttemptAt": "2026-12-16T03:43:52.845Z",
+        "lastCheckedAt": "2026-12-16T09:18:06.455Z",
+        "lastAttemptAt": "2026-12-16T09:18:06.455Z",
         "checks": {
-          "initial": "2026-12-10T18:58:02.367Z"
+          "initial": "2026-12-10T18:58:02.367Z",
+          "before48h": "2026-12-16T09:18:06.455Z"
         },
-        "lastError": "No matching source could be checked",
+        "lastError": null,
         "noSupport": null,
         "refreshRequestedAt": null,
         "lastOfficialCheckedAt": null,
-        "checkStatus": "failed",
+        "checkStatus": "secondary-only",
         "discovery": {
           "version": 2,
           "attempts": [
             {
               "url": "https://www.podiuminfo.nl/concert/478274/Greenleaf/Vera/",
-              "status": "fetch-failed",
-              "reason": "The operation was aborted due to timeout"
+              "status": "fetched"
             },
             {
               "url": "https://vera-groningen.nl/events/",
@@ -4952,26 +4952,26 @@
             "url": "https://www.podiuminfo.nl/concert/482144/City-of-the-Sun/Paard/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-10T18:58:02.367Z"
+            "checkedAt": "2026-12-16T09:18:06.455Z"
           }
         ],
-        "lastCheckedAt": "2026-12-10T18:58:02.367Z",
-        "lastAttemptAt": "2026-12-16T03:43:52.845Z",
+        "lastCheckedAt": "2026-12-16T09:18:06.455Z",
+        "lastAttemptAt": "2026-12-16T09:18:06.455Z",
         "checks": {
-          "initial": "2026-12-10T18:58:02.367Z"
+          "initial": "2026-12-10T18:58:02.367Z",
+          "before48h": "2026-12-16T09:18:06.455Z"
         },
-        "lastError": "No matching source could be checked",
+        "lastError": null,
         "noSupport": null,
         "refreshRequestedAt": null,
         "lastOfficialCheckedAt": null,
-        "checkStatus": "failed",
+        "checkStatus": "secondary-only",
         "discovery": {
           "version": 2,
           "attempts": [
             {
               "url": "https://www.podiuminfo.nl/concert/482144/City-of-the-Sun/Paard/",
-              "status": "fetch-failed",
-              "reason": "The operation was aborted due to timeout"
+              "status": "fetched"
             },
             {
               "url": "https://paard.nl/agenda/",
@@ -7825,7 +7825,7 @@
         },
         "sources": [],
         "lastCheckedAt": null,
-        "lastAttemptAt": "2026-12-16T03:43:52.845Z",
+        "lastAttemptAt": "2026-12-16T09:18:06.455Z",
         "checks": {},
         "lastError": "No matching source could be checked",
         "noSupport": null,
@@ -7837,8 +7837,7 @@
           "attempts": [
             {
               "url": "https://www.podiuminfo.nl/concert/506209/Groundation/Korzo/",
-              "status": "fetch-failed",
-              "reason": "The operation was aborted due to timeout"
+              "status": "fetched"
             }
           ],
           "configured": [],
