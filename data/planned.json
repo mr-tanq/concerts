@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-12-17T08:09:37.329Z",
+    "lastUpdated": "2026-12-17T08:10:26.041Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -3923,6 +3923,71 @@
       "planning": {
         "plannedAt": "2026-10-13T17:00:57.024Z",
         "originalScore": 70
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-03-10",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [],
+        "main": {
+          "name": "Trentemøller",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": "22:30",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://muziekgieterij.nl/",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-17T08:09:53.243Z",
+          "evidence": "endDate: 2027-03-10T21:30:00+00:00",
+          "at": "2027-03-10T21:30:00.000Z"
+        },
+        "sources": [
+          {
+            "url": "https://muziekgieterij.nl/",
+            "kind": "official",
+            "label": "muziekgieterij.nl",
+            "checkedAt": "2026-12-17T08:09:53.243Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-17T08:09:53.243Z",
+        "lastAttemptAt": "2026-12-17T08:09:53.243Z",
+        "checks": {
+          "initial": "2026-12-17T08:09:53.243Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-17T08:09:53.243Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://muziekgieterij.nl/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://muziekgieterij.nl/",
+              "status": "verified"
+            }
+          ],
+          "configured": [
+            "muziekgieterij.nl"
+          ],
+          "requests": 1
+        },
+        "availability": "published"
       }
     },
     {
@@ -3947,6 +4012,117 @@
       "planning": {
         "plannedAt": "2026-10-14T11:48:12.332Z",
         "originalScore": 35
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-03-12",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": "19:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.paradiso.nl/programma/hazlett/2929730",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-17T08:09:53.243Z",
+          "evidence": "Zaal open: 19:00",
+          "at": "2027-03-12T18:00:00.000Z"
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [
+          {
+            "name": "SUPPORT",
+            "time": "19:30",
+            "dayOffset": 0,
+            "status": "confirmed",
+            "sourceUrl": "https://www.paradiso.nl/programma/hazlett/2929730",
+            "sourceKind": "official",
+            "checkedAt": "2026-12-17T08:09:53.243Z",
+            "evidence": "Voorprogramma: 19:30",
+            "at": "2027-03-12T18:30:00.000Z"
+          }
+        ],
+        "main": {
+          "name": "Hazlett",
+          "time": "20:30",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.paradiso.nl/programma/hazlett/2929730",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-17T08:09:53.243Z",
+          "evidence": "Hoofdprogramma: 20:30",
+          "at": "2027-03-12T19:30:00.000Z"
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/498392/Hazlett/Paradiso/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-17T08:09:53.243Z"
+          },
+          {
+            "url": "https://www.paradiso.nl/programma/hazlett/2929730",
+            "kind": "official",
+            "label": "paradiso.nl",
+            "checkedAt": "2026-12-17T08:09:53.243Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-17T08:09:53.243Z",
+        "lastAttemptAt": "2026-12-17T08:09:53.243Z",
+        "checks": {
+          "initial": "2026-12-17T08:09:53.243Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-17T08:09:53.243Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/498392/Hazlett/Paradiso/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://paradiso.nl/programma",
+              "status": "fetched"
+            },
+            {
+              "url": "https://paradiso.nl/sitemap.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.paradiso.nl/sitemap/event_1.xml",
+              "status": "fetch-failed",
+              "reason": "The operation was aborted due to timeout"
+            },
+            {
+              "url": "https://www.paradiso.nl/sitemap/event_2.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.paradiso.nl/programma/hazlett/2929730",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.paradiso.nl/programma/hazlett/2929730",
+              "status": "verified"
+            }
+          ],
+          "configured": [
+            "paradiso.nl"
+          ],
+          "requests": 6
+        },
+        "availability": "published"
       }
     },
     {
@@ -6564,6 +6740,145 @@
       "planning": {
         "plannedAt": "2026-11-29T21:13:25.193Z",
         "originalScore": 45
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-03-13",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": "19:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://bibelot.net/programma/ellende-at-sunken-dk-duir-it/",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-17T08:09:53.243Z",
+          "evidence": "Deuren open 19:00",
+          "at": "2027-03-13T18:00:00.000Z"
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": "19:30",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://bibelot.net/programma/ellende-at-sunken-dk-duir-it/",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-17T08:09:53.243Z",
+          "evidence": "Aanvang 19:30",
+          "at": "2027-03-13T18:30:00.000Z",
+          "unassigned": true
+        },
+        "support": [
+          {
+            "name": "Sunken",
+            "time": null
+          },
+          {
+            "name": "Duir",
+            "time": null
+          }
+        ],
+        "main": {
+          "name": "Ellende",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/503811/Ellende-Sunken-Duir/Bibelot/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-17T08:09:53.243Z"
+          },
+          {
+            "url": "https://bibelot.net/programma/ellende-at-sunken-dk-duir-it/",
+            "kind": "official",
+            "label": "bibelot.net",
+            "checkedAt": "2026-12-17T08:09:53.243Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-17T08:09:53.243Z",
+        "lastAttemptAt": "2026-12-17T08:09:53.243Z",
+        "checks": {
+          "initial": "2026-12-17T08:09:53.243Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-17T08:09:53.243Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/503811/Ellende-Sunken-Duir/Bibelot/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://bibelot.net/programma/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://bibelot.net/programma/page/2/",
+              "status": "fetch-failed",
+              "reason": "HTTP 404"
+            },
+            {
+              "url": "https://bibelot.net/programma/page/3/",
+              "status": "fetch-failed",
+              "reason": "HTTP 404"
+            },
+            {
+              "url": "https://bibelot.net/programma/page/4/",
+              "status": "fetch-failed",
+              "reason": "HTTP 404"
+            },
+            {
+              "url": "https://bibelot.net/programma/page/5/",
+              "status": "fetch-failed",
+              "reason": "HTTP 404"
+            },
+            {
+              "url": "https://bibelot.net/programma/page/6/",
+              "status": "fetch-failed",
+              "reason": "HTTP 404"
+            },
+            {
+              "url": "https://bibelot.net/programma/page/7/",
+              "status": "fetch-failed",
+              "reason": "HTTP 404"
+            },
+            {
+              "url": "https://bibelot.net/programma/page/8/",
+              "status": "fetch-failed",
+              "reason": "HTTP 404"
+            },
+            {
+              "url": "https://bibelot.net/sitemap.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://bibelot.net/programma-sitemap.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://bibelot.net/programma/ellende-at-sunken-dk-duir-it/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://bibelot.net/programma/ellende-at-sunken-dk-duir-it/",
+              "status": "verified"
+            }
+          ],
+          "configured": [
+            "bibelot.net"
+          ],
+          "requests": 12
+        },
+        "availability": "published"
       }
     },
     {
@@ -9376,13 +9691,13 @@
             "url": "https://www.podiuminfo.nl/concert/492632/Wolvennest-Satanic-Witch/Groene-Engel/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-17T08:09:17.820Z"
+            "checkedAt": "2026-12-17T08:09:53.243Z"
           }
         ],
-        "lastCheckedAt": "2026-12-17T08:09:17.820Z",
-        "lastAttemptAt": "2026-12-17T08:09:17.820Z",
+        "lastCheckedAt": "2026-12-17T08:09:53.243Z",
+        "lastAttemptAt": "2026-12-17T08:09:53.243Z",
         "checks": {
-          "initial": "2026-12-17T08:09:17.820Z"
+          "initial": "2026-12-17T08:09:53.243Z"
         },
         "lastError": null,
         "noSupport": null,
@@ -9431,6 +9746,125 @@
       "planning": {
         "plannedAt": "2026-12-17T08:09:13.886Z",
         "originalScore": 0
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-03-04",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [],
+        "main": {
+          "name": "Eivør",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/490256/Eivor/TivoliVredenburg/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-17T08:09:53.243Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-17T08:09:53.243Z",
+        "lastAttemptAt": "2026-12-17T08:09:53.243Z",
+        "checks": {
+          "initial": "2026-12-17T08:09:53.243Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": null,
+        "checkStatus": "secondary-only",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/490256/Eivor/TivoliVredenburg/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://tivolivredenburg.nl/agenda/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.tivolivredenburg.nl/agenda/page/2/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://tivolivredenburg.nl/agenda/page/2/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://tivolivredenburg.nl/agenda/page/3/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://tivolivredenburg.nl/agenda/page/4/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://tivolivredenburg.nl/agenda/page/5/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://tivolivredenburg.nl/agenda/page/6/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://tivolivredenburg.nl/agenda/page/7/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://tivolivredenburg.nl/sitemap.xml",
+              "status": "fetch-failed",
+              "reason": "HTTP 404"
+            },
+            {
+              "url": "https://tivolivredenburg.nl/sitemap_index.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.tivolivredenburg.nl/seo-feed/sf-production-sitemap-xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.tivolivredenburg.nl/event-sitemap.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.tivolivredenburg.nl/page-sitemap.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.tivolivredenburg.nl/sf_venue_room-sitemap.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.tivolivredenburg.nl/sf_genre-sitemap.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.tivolivredenburg.nl/page-categories-sitemap.xml",
+              "status": "fetched"
+            }
+          ],
+          "configured": [
+            "tivolivredenburg.nl"
+          ],
+          "requests": 17
+        },
+        "availability": "official-unverified"
       }
     }
   ]
