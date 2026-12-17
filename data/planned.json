@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-12-17T09:49:13.552Z",
+    "lastUpdated": "2026-12-17T16:34:53.651Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -1529,6 +1529,83 @@
       "planning": {
         "plannedAt": "2026-09-18T10:52:59.980Z",
         "originalScore": 46
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-03-15",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [
+          {
+            "name": "TÖRZS",
+            "time": null
+          }
+        ],
+        "main": {
+          "name": "Oh Hiroshima",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/494662/Oh-Hiroshima-TORZS/Baroeg/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-17T16:34:01.491Z"
+          },
+          {
+            "url": "https://baroeg.nl/productie/oh-hiroshima-torzs/",
+            "kind": "official",
+            "label": "baroeg.nl",
+            "checkedAt": "2026-12-17T16:34:01.491Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-17T16:34:01.491Z",
+        "lastAttemptAt": "2026-12-17T16:34:01.491Z",
+        "checks": {
+          "initial": "2026-12-17T16:34:01.491Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-17T16:34:01.491Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/494662/Oh-Hiroshima-TORZS/Baroeg/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://baroeg.nl/agenda/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://baroeg.nl/productie/oh-hiroshima-torzs/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://baroeg.nl/productie/oh-hiroshima-torzs/",
+              "status": "verified-no-times"
+            }
+          ],
+          "configured": [
+            "baroeg.nl"
+          ],
+          "requests": 3
+        },
+        "availability": "not-published"
       }
     },
     {
@@ -2567,16 +2644,16 @@
             "url": "https://www.podiuminfo.nl/concert/478274/Greenleaf/Vera/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-17T09:48:53.718Z"
+            "checkedAt": "2026-12-17T16:34:01.491Z"
           }
         ],
-        "lastCheckedAt": "2026-12-17T09:48:53.718Z",
-        "lastAttemptAt": "2026-12-17T09:48:53.718Z",
+        "lastCheckedAt": "2026-12-17T16:34:01.491Z",
+        "lastAttemptAt": "2026-12-17T16:34:01.491Z",
         "checks": {
           "initial": "2026-12-10T18:58:02.367Z",
           "before48h": "2026-12-16T09:18:06.455Z",
           "before24h": "2026-12-16T22:38:15.037Z",
-          "sameDay": "2026-12-17T09:48:53.718Z"
+          "sameDay": "2026-12-17T16:34:01.491Z"
         },
         "lastError": null,
         "noSupport": null,
@@ -2851,24 +2928,14 @@
           "status": "confirmed",
           "sourceUrl": "https://www.mojo.nl/concerten/nothing-but-thieves",
           "sourceKind": "official",
-          "checkedAt": "2026-12-13T00:01:58.370Z",
+          "checkedAt": "2026-12-17T16:34:01.491Z",
           "evidence": "Aanvang: 20:00",
-          "at": "2027-01-16T19:00:00.000Z"
+          "at": "2027-01-16T19:00:00.000Z",
+          "unassigned": true
         },
         "support": [
           {
-            "name": "Gang of Youths en Opener Tom A Smith",
-            "time": "20:00",
-            "dayOffset": 0,
-            "status": "confirmed",
-            "sourceUrl": "https://www.mojo.nl/concerten/nothing-but-thieves",
-            "sourceKind": "official",
-            "checkedAt": "2026-12-13T00:01:58.370Z",
-            "evidence": "Support act Gang of Youths en Opener Tom A Smith De Passage 100, 1101 AX Amsterdam \n                                            Aanvang: 20:00",
-            "at": "2027-01-16T19:00:00.000Z"
-          },
-          {
-            "name": "Gang Of Youths",
+            "name": "Gang of Youths",
             "time": null
           },
           {
@@ -2889,31 +2956,32 @@
             "url": "https://www.podiuminfo.nl/concert/474112/Nothing-But-Thieves/Ziggo-Dome/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-13T00:01:58.370Z"
+            "checkedAt": "2026-12-17T16:34:01.491Z"
           },
           {
             "url": "https://www.ziggodome.nl/events/9a1ecf64-aaa6-43ab-8dbe-6e1b5f608d97/",
             "kind": "official",
             "label": "ziggodome.nl",
-            "checkedAt": "2026-12-13T00:01:58.370Z",
+            "checkedAt": "2026-12-17T16:34:01.491Z",
             "adapter": "ziggo-public-programme"
           },
           {
             "url": "https://www.mojo.nl/concerten/nothing-but-thieves",
             "kind": "official",
             "label": "mojo.nl",
-            "checkedAt": "2026-12-13T00:01:58.370Z"
+            "checkedAt": "2026-12-17T16:34:01.491Z"
           }
         ],
-        "lastCheckedAt": "2026-12-13T00:01:58.370Z",
-        "lastAttemptAt": "2026-12-13T00:01:58.370Z",
+        "lastCheckedAt": "2026-12-17T16:34:01.491Z",
+        "lastAttemptAt": "2026-12-17T16:34:01.491Z",
         "checks": {
-          "initial": "2026-12-13T00:01:58.370Z"
+          "initial": "2026-12-13T00:01:58.370Z",
+          "periodic": "2026-12-17T16:34:01.491Z"
         },
         "lastError": null,
         "noSupport": null,
         "refreshRequestedAt": null,
-        "lastOfficialCheckedAt": "2026-12-13T00:01:58.370Z",
+        "lastOfficialCheckedAt": "2026-12-17T16:34:01.491Z",
         "checkStatus": "official",
         "discovery": {
           "version": 2,
@@ -5518,7 +5586,7 @@
         },
         "sources": [],
         "lastCheckedAt": null,
-        "lastAttemptAt": "2026-12-14T23:38:45.476Z",
+        "lastAttemptAt": "2026-12-17T16:34:01.491Z",
         "checks": {},
         "lastError": "No matching source could be checked",
         "noSupport": null,
@@ -5607,16 +5675,16 @@
             "url": "https://www.podiuminfo.nl/concert/482144/City-of-the-Sun/Paard/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-17T09:48:53.718Z"
+            "checkedAt": "2026-12-17T16:34:01.491Z"
           }
         ],
-        "lastCheckedAt": "2026-12-17T09:48:53.718Z",
-        "lastAttemptAt": "2026-12-17T09:48:53.718Z",
+        "lastCheckedAt": "2026-12-17T16:34:01.491Z",
+        "lastAttemptAt": "2026-12-17T16:34:01.491Z",
         "checks": {
           "initial": "2026-12-10T18:58:02.367Z",
           "before48h": "2026-12-16T09:18:06.455Z",
           "before24h": "2026-12-16T22:38:15.037Z",
-          "sameDay": "2026-12-17T09:48:53.718Z"
+          "sameDay": "2026-12-17T16:34:01.491Z"
         },
         "lastError": null,
         "noSupport": null,
@@ -5636,7 +5704,8 @@
             },
             {
               "url": "https://paard.nl/agenda/page/2/",
-              "status": "fetched"
+              "status": "fetch-failed",
+              "reason": "The operation was aborted due to timeout"
             },
             {
               "url": "https://paard.nl/agenda/page/3/",
@@ -7128,13 +7197,14 @@
             "url": "https://www.podiuminfo.nl/concert/481882/Sabrina-Starke-Weather-the-Storm/PHIL/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-13T00:02:56.623Z"
+            "checkedAt": "2026-12-17T16:34:01.491Z"
           }
         ],
-        "lastCheckedAt": "2026-12-13T00:02:56.623Z",
-        "lastAttemptAt": "2026-12-13T00:02:56.623Z",
+        "lastCheckedAt": "2026-12-17T16:34:01.491Z",
+        "lastAttemptAt": "2026-12-17T16:34:01.491Z",
         "checks": {
-          "initial": "2026-12-13T00:02:56.623Z"
+          "initial": "2026-12-13T00:02:56.623Z",
+          "periodic": "2026-12-17T16:34:01.491Z"
         },
         "lastError": null,
         "noSupport": null,
@@ -7153,16 +7223,21 @@
               "status": "fetched"
             },
             {
-              "url": "https://philhaarlem.nl/sitemap.xml",
-              "status": "fetched"
-            },
-            {
               "url": "https://philhaarlem.nl/agenda/sabrina-starke",
               "status": "fetched"
             },
             {
               "url": "https://philhaarlem.nl/agenda/sabrina-starke",
               "status": "identity-unverified"
+            },
+            {
+              "url": "https://philhaarlem.nl/agenda/sabrina-starke/bestel/45043120-8f51-30ee-bdf9-42b58a5e8f08",
+              "status": "fetch-failed",
+              "reason": "Redirect outside venue"
+            },
+            {
+              "url": "https://philhaarlem.nl/sitemap.xml",
+              "status": "fetched"
             },
             {
               "url": "https://philhaarlem.nl/en/agenda/sabrina-starke",
@@ -7223,7 +7298,7 @@
             "philhaarlem.nl",
             "patronaat.nl"
           ],
-          "requests": 16
+          "requests": 17
         },
         "availability": "official-unverified"
       }
@@ -9135,13 +9210,14 @@
             "url": "https://www.podiuminfo.nl/concert/459815/Ten-Years-After/Boerderij/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-13T00:02:56.623Z"
+            "checkedAt": "2026-12-17T16:34:01.491Z"
           }
         ],
-        "lastCheckedAt": "2026-12-13T00:02:56.623Z",
-        "lastAttemptAt": "2026-12-13T00:02:56.623Z",
+        "lastCheckedAt": "2026-12-17T16:34:01.491Z",
+        "lastAttemptAt": "2026-12-17T16:34:01.491Z",
         "checks": {
-          "initial": "2026-12-13T00:02:56.623Z"
+          "initial": "2026-12-13T00:02:56.623Z",
+          "periodic": "2026-12-17T16:34:01.491Z"
         },
         "lastError": null,
         "noSupport": null,
