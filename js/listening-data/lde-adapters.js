@@ -169,6 +169,15 @@ export function ldeToIdentity(r) {
       .map((t) => ({ name: t.name, artist: t.artist, playcount: Number(t.plays) || 0, url: null })),
     topAlbums: (r.topAlbums?.items || []).slice(0, LIMITS.topAlbums)
       .map((a) => ({ name: a.name, artist: a.artist, playcount: Number(a.plays) || 0, url: null, image: null })),
+    // Independent, server-ordered rankings. Zero/unknown time is not a
+    // duration ranking entry, and it never changes the ordinary play views.
+    measuredRankings: r.measured?.state === "complete"
+      ? Object.fromEntries(Object.entries(r.measured.rankings).map(([key, result]) => [
+        key, result.items.filter((x) => x.listening_ms_measured > 0).map((x) => ({
+          ...toArtist(x), ...(x.artist ? { artist: x.artist } : {}),
+          ...(key === "albums" ? { image: null } : {}), measuredMs: x.listening_ms_measured,
+        })),
+      ])) : null,
     recentTracks: [],
   };
 }

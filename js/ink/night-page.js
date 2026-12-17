@@ -17,7 +17,7 @@ import { venueKey } from "../archive-stats.js";
 import { scheduleRows, scheduleCountdown, artistLabel } from "../concert-schedule.js";
 import { attachScheduleRefresh } from "../schedule-refresh.js";
 import { artistKeys, seriesFor } from "./artist-identity.js";
-import { echoFor, echoSentence, renderEcho, ECHO_LABEL, ECHO_LEGEND } from "./echo.js";
+import { echoFor, echoSentence, renderEcho, echoVisible, echoLabel, ECHO_LEGEND } from "./echo.js";
 import { livedMarks, trustedSetlists, historyCompleteBefore } from "./setlist-lived.js";
 import { esc, node, icon, sectionLabel, landscapeArt, pageBar, wireBar, wireDoors, routeAttrs, longDate, dayMonthYear, plural, shortDate, listeningNote } from "./ui.js";
 
@@ -385,10 +385,10 @@ function echoSection(doc, ctx, c, ts, listening, today) {
     const e = echoFor(ts, seriesFor(ts, name), c.date, { today, role });
     if (e.state === "pending") { pending.push(e); continue; }
     if (e.state === "ready" && e.quiet) { quiet.push(artistLabel(name)); continue; }
-    if (e.state !== "ready") { unknown.push(artistLabel(name)); continue; }
+    if (!echoVisible(e)) { unknown.push(artistLabel(name)); continue; }
     any = true;
     const item = node(doc, `<div class="ink-echo-item"><p class="ink-echo-item__head"><a href="#/artist/${encodeURIComponent(artistKeys(name)[0])}" data-artist="${esc(artistKeys(name)[0])}">${esc(artistLabel(name))}</a>
-      <span class="ix-chip ink-echo-item__cat">${esc(ECHO_LABEL[e.category])}${e.provisional ? " · so far" : ""}</span></p></div>`);
+      <span class="ix-chip ink-echo-item__cat">${esc(echoLabel(e))}${e.provisional ? " · so far" : ""}</span></p></div>`);
     item.append(renderEcho(doc, e, { label: name, compact: seen.length > 2 }));
     item.append(node(doc, `<p class="ix-lede ink-echo-item__line">${esc(echoSentence(e))}</p>`));
     s.append(item);

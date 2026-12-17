@@ -143,6 +143,10 @@ test("a closed, read-only allowlist: no projection writes, affinity, import or d
   await assert.rejects(client.top("artist", "bad", 10), { code: "bad_period" }, "server codes only, without the lde_ prefix");
   // The typed reads map to the allowlisted RPCs with named arguments.
   assert.deepEqual(await client.top("track", "2024", 5), { fn: "lde_top", owner: "user-a", args: { p_kind: "track", p_period: "2024", p_limit: 5 } });
+  const byTime = await client.top("track", "2024", 5, { order: "ms" });
+  assert.deepEqual(byTime.args, { p_kind: "track", p_period: "2024", p_limit: 5, p_order: "ms" });
+  assert.deepEqual((await client.top("track", "2024", 5)).args, { p_kind: "track", p_period: "2024", p_limit: 5 });
+  assert.throws(() => client.top("track", "2024", 5, { order: "unknown" }), { code: "bad_order" });
   assert.deepEqual((await client.stats("week")).args, { p_grain: "week" });
   assert.equal((await client.coverage()).fn, "lde_coverage_report");
   assert.equal((await client.status()).fn, "lde_projection_status");

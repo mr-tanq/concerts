@@ -8,7 +8,7 @@
 
 import { artistKeys, resolveArtist, seriesFor, lookupBy } from "./artist-identity.js";
 import { strataModel, renderStrata } from "./strata.js";
-import { echoFor, echoSentence, renderEcho, echoTable, ECHO_LABEL, ECHO_LEGEND } from "./echo.js";
+import { echoFor, echoSentence, renderEcho, echoTable, echoVisible, echoLabel, ECHO_LEGEND } from "./echo.js";
 import { upcomingFor } from "./unfinished.js";
 import { relatedFor } from "./related.js";
 import { esc, node, icon, sectionLabel, landscapeArt, headerKind, headerArt, pageBar, wireBar, wireDoors, routeAttrs, nightTicket,
@@ -134,7 +134,7 @@ export function renderArtistPage(id, ctx, nav) {
   // ---- the Echo of each night
   if (ts && nights.length) {
     const results = nights.map((c) => ({ c, e: echoFor(ts, entry, c.date, { today, role: roleIn(c, keys) }) }));
-    const shown = results.filter((r) => r.e.state === "ready" && !r.e.quiet);
+    const shown = results.filter((r) => echoVisible(r.e));
     const s = node(doc, `<section class="ink-section" aria-labelledby="ink-echo-h">${sectionLabel("The Echo", "ink-echo-h")}</section>`);
     const newest = shown.slice().reverse();
     let earlier = null;
@@ -144,7 +144,7 @@ export function renderArtistPage(id, ctx, nav) {
       const d = shortDate(c.date);
       const item = node(doc, `<div class="ink-echo-item">
         <p class="ink-echo-item__head"><a href="#/night/${encodeURIComponent(c.id)}" data-night="${esc(c.id)}">${esc(c.isFestival && c.festivalName ? c.festivalName : c.venue)}, ${d.day} ${d.month} ${d.year}</a>
-        <span class="ix-chip ink-echo-item__cat" aria-label="Pattern">${esc(ECHO_LABEL[e.category])}${e.provisional ? " · so far" : ""}</span></p>
+        <span class="ix-chip ink-echo-item__cat" aria-label="${e.state === "recorded" ? "Coverage" : "Pattern"}">${esc(echoLabel(e))}${e.provisional ? " · so far" : ""}</span></p>
       </div>`);
       item.append(renderEcho(doc, e, { label: `${name} around ${dayMonthYear(c.date)}` }));
       item.append(node(doc, `<p class="ix-lede ink-echo-item__line">${esc(echoSentence(e))}</p>`));
@@ -154,10 +154,10 @@ export function renderArtistPage(id, ctx, nav) {
       into.append(item);
     });
     if (shown.length) s.append(node(doc, `<p class="ink-legend">${esc(ECHO_LEGEND)}</p>`));
-    const missing = results.filter((r) => r.e.state !== "ready");
+    const missing = results.filter((r) => r.e.state !== "ready" && r.e.state !== "recorded");
     if (missing.length) {
       const why = (e) => e.state === "pending" ? "the Echo appears two weeks after the night"
-        : e.reason === "source_boundary" ? "the weeks around it cross a change of listening source"
+        : e.reason === "source_boundary" ? "no single source has confirmed coverage of both windows"
         : "some weeks around it have no confirmed data";
       s.append(node(doc, `<details class="ink-details"><summary>${plural(missing.length, "night")} without an Echo</summary><ul class="ink-plain-list">${missing.map(({ c, e }) => `<li>${esc(dayMonthYear(c.date))}: ${esc(why(e))}.</li>`).join("")}</ul></details>`));
     }

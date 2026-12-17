@@ -11,7 +11,7 @@ import { ldeToIdentity, countsIndex, tracksByArtist, monthKeyIn } from "../js/li
 import { selfView, createListeningDataController } from "../js/listening-data/index.js";
 import { compareListening } from "../js/listening-data/parity.js";
 import { SECTIONS } from "../js/listening-data/provider.js";
-import { initIdentity, renderHero } from "../js/identity.js";
+import { initIdentity, renderHero, renderExplore } from "../js/identity.js";
 
 function memoryStorage() {
   const m = new Map();
@@ -68,7 +68,15 @@ function vaultClient({ sources = ["lastfm_export"], scale = 1, needsRebuild = fa
       if (fn === "lde_stats" && args.p_grain === "all") return { rows: [{ period: "all", plays: total, qualified: 0, source_asserted: total, indeterminate: 3, not_qualified: 0,
         listening_ms_measured: share === null ? 0 : 3_600_000 * 100, listens_measured: share === null ? 0 : 10, listens_unmeasured: 5, share_measured: share }], meta };
       if (fn === "lde_stats" && args.p_grain === "year") return { rows: [{ period: "2024", plays: Math.round(total * 0.6 * 1) }, { period: "2025", plays: total - Math.round(total * 0.6) }], meta };
-      if (fn === "lde_top") return { kind: args.p_kind, period: args.p_period, entities: ARTISTS.length, items: items(args.p_kind), meta };
+      if (fn === "lde_top") {
+        const order = args.p_order || "plays";
+        const ranked = order === "ms" ? [
+          { rank: 1, name: "Synthetic Long", artist: args.p_kind === "artist" ? undefined : "Synthetic Band", plays: 1, listening_ms_measured: 18_000_000 },
+          { rank: 2, name: "Synthetic Short", artist: args.p_kind === "artist" ? undefined : "Synthetic Band", plays: 7, listening_ms_measured: 90_000 },
+          { rank: 3, name: "Synthetic Unknown", artist: args.p_kind === "artist" ? undefined : "Synthetic Band", plays: 20, listening_ms_measured: 0 },
+        ] : items(args.p_kind);
+        return { kind: args.p_kind, period: args.p_period, order, entities: ARTISTS.length, items: ranked.slice(0, args.p_limit), meta };
+      }
       if (fn === "lde_coverage_report") return {
         sources: Object.fromEntries(sources.map((s) => [s, { first_day: "2015-03-01", last_day: "2026-12-01", gap_months: [], plays: total, share_measured: share }])),
         months_with_multiple_sources: sources.length > 1 ? ["2020-01", "2020-02"] : [], meta };
@@ -77,7 +85,7 @@ function vaultClient({ sources = ["lastfm_export"], scale = 1, needsRebuild = fa
     // The typed read methods of js/lde/owner-client.js.
     status() { return this.call("lde_projection_status", {}); },
     stats(grain) { return this.call("lde_stats", { p_grain: grain }); },
-    top(kind, period, limit) { return this.call("lde_top", { p_kind: kind, p_period: period, p_limit: limit }); },
+    top(kind, period, limit, o = {}) { return this.call("lde_top", { p_kind: kind, p_period: period, p_limit: limit, ...(o.order ? { p_order: o.order } : {}) }); },
     coverage() { return this.call("lde_coverage_report", {}); },
   };
 }
@@ -140,6 +148,99 @@ test("the vault adapter builds the identity view the existing components read", 
   assert.equal(ds.timeseries, null, "no weekly per-artist series in LDE.5");
   assert.ok(!ds.capabilities.has("weeklyArtistSeries") && !ds.capabilities.has("recentTracks"));
   assert.deepEqual(v.listening, { measuredMs: 360_000_000, shareMeasured: 0.4 });
+});
+
+test("measured rankings use independent bounded server reads and preserve play indexes", async () => {
+  const client = vaultClient({ share: 0.4 });
+  const ds = await createLdeProvider({ client, isSignedIn: signedIn }).load({ now: new Date("2026-12-08T12:00:00Z") });
+  assert.equal(ds.identity.topArtistsOverall[0].name, "Synthetic Alpha");
+  assert.equal(ds.identity.artistCounts.overall["synthetic long"], undefined);
+  const m = ds.identity.measuredRankings;
+  assert.deepEqual(Object.keys(m), ["artistsOverall", "artistsMonth", "tracks", "albums"]);
+  assert.deepEqual(m.artistsOverall.map((a) => [a.name, a.measuredMs]), [["Synthetic Long", 18_000_000], ["Synthetic Short", 90_000]]);
+  assert.equal(m.tracks[0].artist, "Synthetic Band");
+  assert.equal(m.albums[0].image, null);
+  assert.deepEqual(client.calls.filter(([,a]) => a.p_order === "ms").map(([,a]) => [a.p_kind, a.p_period, a.p_limit]),
+    [["artist","all",12], ["artist","2026-12",8], ["track","all",12], ["album","all",8]]);
+  const noTime = vaultClient();
+  assert.equal((await createLdeProvider({ client: noTime, isSignedIn: signedIn }).load()).identity.measuredRankings, null);
+  assert.ok(!noTime.calls.some(([,a]) => a.p_order === "ms"));
+});
+
+test("measured ranking errors do not replace play rankings; a changed run is never mixed", async () => {
+  for (const failure of ["network", "invalid"]) {
+    const client = vaultClient({ share: 0.4 });
+    const read = client.top.bind(client);
+    client.top = async (k,p,l,o) => {
+      const result = await read(k,p,l,o);
+      if (o?.order !== "ms") return result;
+      if (failure === "network") throw new Error("offline");
+      return { ...result, order: "plays" };
+    };
+    const ds = await createLdeProvider({ client, isSignedIn: signedIn }).load();
+    assert.equal(ds.state, "ok");
+    assert.equal(ds.identity.measuredRankings, null);
+    assert.ok(ds.quality.notes.some((n) => /Measured-time rankings are temporarily unavailable/.test(n)));
+    assert.equal(ds.identity.topArtistsOverall[0].name, "Synthetic Alpha");
+  }
+  const client = vaultClient({ share: 0.4 });
+  const read = client.top.bind(client);
+  client.top = async (k,p,l,o) => {
+    const result = await read(k,p,l,o);
+    return o?.order === "ms" ? { ...result, meta: { ...result.meta, projection_hash: "other" } } : result;
+  };
+  const ds = await createLdeProvider({ client, isSignedIn: signedIn }).load();
+  assert.equal(ds.state, "projecting");
+  assert.equal(ds.identity, null);
+  assert.equal(client.invalidated, 2);
+});
+
+test("Self switches existing artist, song and album rankings and falls back without time", async () => {
+  const data = (await createLdeProvider({ client: vaultClient({ share: 0.4 }), isSignedIn: signedIn }).load()).identity;
+  function element(html = "") {
+    const children = [], events = {}, queries = new Map();
+    return { html, children, events, dataset: {}, classList: { add() {} }, setAttribute() {},
+      appendChild(n) { children.push(n); }, set innerHTML(v) { children.length = 0; this.html = v; },
+      addEventListener(name, fn) { events[name] = fn; },
+      querySelector(selector) {
+        if (!html.includes(selector === "[data-period]" ? "data-period" : selector.replace(/^\./, ""))) return null;
+        if (!queries.has(selector)) queries.set(selector, element());
+        return queries.get(selector);
+      },
+      querySelectorAll(selector) {
+        if (selector !== "[data-t]") return [];
+        return ["artists", "songs", "albums"].map((t) => {
+          const key = "tab:" + t;
+          if (!queries.has(key)) { const e = element(); e.dataset.t = t; queries.set(key, e); }
+          return queries.get(key);
+        });
+      }
+    };
+  }
+  const dump = (n) => n.html + n.children.map(dump).join("");
+  initIdentity({ el: element, esc: String });
+  const root = element();
+  renderExplore(root, data);
+  assert.match(dump(root), /Synthetic Alpha/);
+  assert.match(dump(root), /900×/);
+  root.children.find((n) => n.html.includes('aria-label="Rank by measured listening time"')).events.click();
+  assert.match(dump(root), /Synthetic Long/);
+  assert.match(dump(root), /5h 0m/);
+  assert.doesNotMatch(dump(root), /Synthetic Alpha|Synthetic Unknown/);
+  const bar = () => root.children.find((n) => n.html.includes("explore-modes"));
+  bar().querySelectorAll("[data-t]")[1].events.click();
+  assert.match(dump(root), /Synthetic Band/);
+  assert.match(dump(root), /5h 0m/);
+  bar().querySelectorAll("[data-t]")[2].events.click();
+  assert.match(dump(root), /5h 0m/);
+  bar().querySelectorAll("[data-t]")[0].events.click();
+  bar().querySelector("[data-period]").events.click();
+  assert.match(dump(root), /This month/);
+  assert.match(dump(root), /Synthetic Long/);
+  bar().querySelector("[data-period]").events.click();
+  renderExplore(root, snapshotFixture().identity);
+  assert.doesNotMatch(dump(root), /Rank by measured listening time|Synthetic Long/);
+  assert.match(dump(root), /Synthetic Alpha/);
 });
 
 test("counts: incomplete rankings are marked incomplete; collisions are summed; tracks are grouped per artist", () => {

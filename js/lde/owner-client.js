@@ -121,8 +121,13 @@ export function createOwnerClient({
     /** Statistics for a grain: all, year, month, week or day. `fresh` skips the cache (its meta says whether a rebuild is pending). */
     stats: (grain, { fresh = false, projection = null } = {}) => api.call("lde_stats", { p_grain: grain }, { fresh, projection }),
     /** Ranking of artists, tracks or albums for a period (all, YYYY, YYYY-MM, YYYY-MM-DD). */
-    top: (kind, period, limit, { fresh = false, projection = null } = {}) =>
-      api.call("lde_top", { p_kind: kind, p_period: period, p_limit: limit }, { fresh, projection }),
+    top: (kind, period, limit, { fresh = false, projection = null, order = "plays" } = {}) => {
+      if (!["plays", "ms"].includes(order)) throw new OwnerClientError("bad_order");
+      // Keep the existing default call shape; the cache key includes p_order
+      // for the distinct measured-time ranking.
+      return api.call("lde_top", { p_kind: kind, p_period: period, p_limit: limit,
+        ...(order === "ms" ? { p_order: "ms" } : {}) }, { fresh, projection });
+    },
     /** Coverage, provenance and gaps per source. */
     coverage: ({ fresh = false, projection = null } = {}) => api.call("lde_coverage_report", {}, { fresh, projection }),
     /** One page of the weekly artist series (artists by all-time rank from `cursor`; at most `limit`, server-bounded). */

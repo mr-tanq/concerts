@@ -9,7 +9,7 @@ import fs from "node:fs";
 import { readInkPreview, writeInkPreview, applyInkPreviewFromHash, parseRoute, routeHash, INK_PREVIEW_KEY } from "../js/ink/preview.js";
 import { createRouter } from "../js/ink/router.js";
 import { artistKey, artistKeys, resolveArtist, sameArtist, seriesFor, countFor, lookupBy } from "../js/ink/artist-identity.js";
-import { echoFor, echoSentence, weekOfNight, oneSourceCovers, echoGeometry, ECHO } from "../js/ink/echo.js";
+import { echoFor, echoSentence, weekOfNight, oneSourceCovers, echoGeometry, echoLabel, echoVisible, echoTable, renderEcho, ECHO } from "../js/ink/echo.js";
 import { strataModel, strataGeometry } from "../js/ink/strata.js";
 import { upcomingFor, unfinishedBusiness, listeningRanks } from "../js/ink/unfinished.js";
 import { relatedFor } from "../js/ink/related.js";
@@ -195,25 +195,67 @@ test("Echo windows are always equal: N before and N after, the night's week in n
   assert.equal(none.readyFrom, "2021-07-04");
 });
 
-test("no Echo where a week is unknown or the windows cross a change of source", () => {
+test("incomplete coverage shows recorded plays only, never a classified Echo", () => {
   // A week inside the before-window that no source covers and has no plays.
   const gapTs = vault({ a: { name: "A", weeks: weeks([["2021-07-04", 9]]) } });
   gapTs.meta.weekStarts = gapTs.meta.weekStarts.filter((w) => w !== "2021-05-23");
   assert.equal(echoFor(gapTs, gapTs.artists.a, NIGHT, { today: "2022-01-01" }).reason, "gap");
   // Unconfirmed weeks: 0 plays there is unknown, not silence.
   const unc = echoCase({ before: 0, after: 4, unconfirmed: ["2021-07-04"], history: { "2021-07-04": 0 } });
-  assert.equal(unc.state, "insufficient");
+  assert.equal(unc.state, "recorded");
+  assert.equal(unc.category, undefined);
+  assert.equal(unc.baseline, undefined);
+  assert.equal(unc.ratio, undefined);
+  assert.equal(unc.quiet, undefined);
+  assert.equal(unc.after.find((w) => w.week === "2021-07-04").known, false);
+  assert.match(echoSentence(unc), /No recorded plays.*Coverage incomplete or unconfirmed/);
   // Two sources, the boundary inside the windows.
   const spans = [{ source: "lastfm_export", from: "2019-01-06T12:00:00.000Z", to: "2021-06-01T00:00:00.000Z" },
     { source: "spotify_extended", from: "2021-06-01T00:00:00.000Z", to: "2024-01-01T00:00:00.000Z" }];
   const split = echoCase({ before: 1, after: 6, spans });
-  assert.equal(split.state, "insufficient");
+  assert.equal(split.state, "recorded");
   assert.equal(split.reason, "source_boundary");
-  assert.equal(echoSentence(split), null);
+  assert.equal(echoLabel(split), "Recorded plays");
+  assert.ok(echoVisible(split));
+  assert.match(echoSentence(split), /8 recorded plays.*48 recorded plays/);
+  assert.doesNotMatch(echoSentence(split), /×|because|rise|return|discovered|quieter/i);
   assert.equal(oneSourceCovers(spans, "2021-07-04", "2021-08-01"), true);
   assert.equal(oneSourceCovers([], "2021-07-04", "2021-08-01"), false);
   // The legacy snapshot is never read for concert features.
   assert.equal(echoFor({ meta: { weekStarts: ["2021-01-03"] }, artists: {} }, null, NIGHT, { today: "2022-01-01" }).reason, "no_vault");
+});
+
+test("observed-only Echo skips unknown pulses and never renders missing weeks as zero", () => {
+  const all = echoCase({ before: 0, after: 3, spans: [],
+    unconfirmed: Array.from({ length: 8 }, (_, i) => addW("2021-06-13", i - 8)) });
+  assert.equal(all.state, "recorded");
+  assert.equal(all.beforeTotal, 0);
+  assert.equal(all.afterTotal, 24);
+  assert.ok(all.before.every((w) => !w.known));
+  assert.ok(echoGeometry(all).pulses.filter((p) => p.side === "before").every((p) => !p.known));
+  const doc = { createElement: () => ({ append() {}, innerHTML: "" }),
+    createElementNS: () => ({ setAttribute() {}, innerHTML: "" }) };
+  let svg;
+  doc.createElementNS = () => (svg = { setAttribute() {}, innerHTML: "" });
+  renderEcho(doc, all);
+  assert.equal((svg.innerHTML.match(/ink-echo__pulse--after/g) || []).length, 8);
+  assert.doesNotMatch(svg.innerHTML, /ink-echo__zero|ink-echo__band|ink-echo__pulse--before/);
+  const table = echoTable(doc, all);
+  assert.match(table.innerHTML, /Recorded plays/);
+  assert.equal((table.innerHTML.match(/<td>Unknown<\/td>/g) || []).length, 8);
+  const empty = echoCase({ before: 0, after: 0, spans: [] });
+  assert.equal(empty.state, "insufficient");
+  assert.equal(echoSentence(empty), null);
+  const recent = echoCase({ before: 0, after: 2, spans: [], today: "2021-07-12" });
+  assert.equal(recent.state, "recorded");
+  assert.equal(recent.n, 3);
+  assert.match(echoSentence(recent), /so far/);
+  const earlier = vault({ a: { name: "Synthetic artist", weeks: { "2021-06-20": 4 } } },
+    { first: "2021-06-06", spans: [] });
+  assert.equal(echoFor(earlier, earlier.artists.a, NIGHT, { today: "2022-01-01" }).state, "insufficient");
+  const incomplete = vault({ a: { name: "Synthetic artist", weeks: { "2021-06-20": 4 } } }, { spans: [] });
+  incomplete.meta.artistsComplete = false;
+  assert.equal(echoFor(incomplete, incomplete.artists.a, NIGHT, { today: "2022-01-01" }).state, "insufficient");
 });
 
 test("Echo categories follow §9.2 with floors, and the wording never claims a cause", () => {
