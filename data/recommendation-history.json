@@ -410,7 +410,8 @@
     "rec-podiuminfo-471862",
     "rec-podiuminfo-484468",
     "rec-rst-ir-tivolivredenburg-2026-12-16",
-    "rec-podiuminfo-474111"
+    "rec-podiuminfo-474111",
+    "rec-podiuminfo-506209"
   ],
   "plannedIds": [
     "rec-mono-botanique-2027-02-18",
@@ -566,6 +567,82 @@
     "rec-podiuminfo-505260"
   ],
   "dismissed": [
+    {
+      "id": "rec-podiuminfo-506209",
+      "source": "podiuminfo",
+      "sourceId": "506209",
+      "artist": "Groundation",
+      "lineup": [
+        "Groundation"
+      ],
+      "supportingArtists": [],
+      "date": "2026-12-17",
+      "time": null,
+      "venue": "Korzo",
+      "city": "Den Haag",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/15086/100_Editors_3.jpg",
+      "ticketUrl": null,
+      "sourceUrl": "https://www.podiuminfo.nl/concert/506209/Groundation/Korzo/",
+      "recommendationId": "rec-podiuminfo-506209",
+      "planning": {
+        "plannedAt": "2026-12-07T23:55:52.482Z",
+        "originalScore": 48
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2026-12-17",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [],
+        "main": {
+          "name": "Groundation",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [],
+        "lastCheckedAt": null,
+        "lastAttemptAt": "2026-12-17T02:49:57.351Z",
+        "checks": {},
+        "lastError": "No matching source could be checked",
+        "noSupport": null,
+        "refreshRequestedAt": "2026-12-14T23:30:05.546Z",
+        "lastOfficialCheckedAt": null,
+        "checkStatus": "failed",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/506209/Groundation/Korzo/",
+              "status": "fetched"
+            }
+          ],
+          "configured": [],
+          "requests": 1
+        },
+        "availability": "unsupported-venue"
+      },
+      "match": {
+        "score": 48,
+        "label": "Strong match",
+        "reason": "Known artist: Groundation",
+        "matchedArtists": [
+          "Groundation"
+        ]
+      },
+      "dismissedAt": "2026-12-17T07:30:59.866Z"
+    },
     {
       "id": "rec-podiuminfo-474111",
       "source": "podiuminfo",
