@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-12-17T08:08:45.363Z",
+    "lastUpdated": "2026-12-17T08:09:00.951Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -2567,16 +2567,16 @@
             "url": "https://www.podiuminfo.nl/concert/478274/Greenleaf/Vera/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-17T05:26:53.758Z"
+            "checkedAt": "2026-12-17T08:08:37.235Z"
           }
         ],
-        "lastCheckedAt": "2026-12-17T05:26:53.758Z",
-        "lastAttemptAt": "2026-12-17T05:26:53.758Z",
+        "lastCheckedAt": "2026-12-17T08:08:37.235Z",
+        "lastAttemptAt": "2026-12-17T08:08:37.235Z",
         "checks": {
           "initial": "2026-12-10T18:58:02.367Z",
           "before48h": "2026-12-16T09:18:06.455Z",
           "before24h": "2026-12-16T22:38:15.037Z",
-          "sameDay": "2026-12-17T05:26:53.758Z"
+          "sameDay": "2026-12-17T08:08:37.235Z"
         },
         "lastError": null,
         "noSupport": null,
@@ -3166,7 +3166,7 @@
           "status": "confirmed",
           "sourceUrl": "https://effenaar.nl/agenda/moonspell",
           "sourceKind": "official",
-          "checkedAt": "2026-10-28T20:44:10.284Z",
+          "checkedAt": "2026-12-17T08:08:37.235Z",
           "evidence": "Zaal open om 18:30",
           "at": "2027-03-07T17:30:00.000Z"
         },
@@ -3177,7 +3177,7 @@
           "status": "confirmed",
           "sourceUrl": "https://effenaar.nl/agenda/moonspell",
           "sourceKind": "official",
-          "checkedAt": "2026-10-28T20:44:10.284Z",
+          "checkedAt": "2026-12-17T08:08:37.235Z",
           "evidence": "Programme start: 19:00",
           "at": "2027-03-07T18:00:00.000Z",
           "unassigned": true
@@ -3205,24 +3205,25 @@
             "url": "https://www.podiuminfo.nl/concert/497443/Moonspell/Effenaar/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-10-28T20:44:10.284Z"
+            "checkedAt": "2026-12-17T08:08:37.235Z"
           },
           {
             "url": "https://effenaar.nl/agenda/moonspell",
             "kind": "official",
             "label": "effenaar.nl",
-            "checkedAt": "2026-10-28T20:44:10.284Z"
+            "checkedAt": "2026-12-17T08:08:37.235Z"
           }
         ],
-        "lastCheckedAt": "2026-10-28T20:44:10.284Z",
-        "lastAttemptAt": "2026-10-28T20:44:10.284Z",
+        "lastCheckedAt": "2026-12-17T08:08:37.235Z",
+        "lastAttemptAt": "2026-12-17T08:08:37.235Z",
         "checks": {
-          "manual": "2026-10-28T20:44:10.284Z"
+          "manual": "2026-10-28T20:44:10.284Z",
+          "periodic": "2026-12-17T08:08:37.235Z"
         },
         "lastError": null,
         "noSupport": null,
         "refreshRequestedAt": "2026-10-28T20:43:55.499Z",
-        "lastOfficialCheckedAt": "2026-10-28T20:44:10.284Z",
+        "lastOfficialCheckedAt": "2026-12-17T08:08:37.235Z",
         "checkStatus": "official",
         "discovery": {
           "version": 2,
@@ -4169,6 +4170,60 @@
       "planning": {
         "plannedAt": "2026-10-18T04:16:01.028Z",
         "originalScore": 33
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-03-05",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [],
+        "main": {
+          "name": "SLOMOSA",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/496319/SLOMOSA/Paard/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-17T08:08:37.235Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-17T08:08:37.235Z",
+        "lastAttemptAt": "2026-12-17T08:08:37.235Z",
+        "checks": {
+          "initial": "2026-12-17T08:08:37.235Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": null,
+        "checkStatus": "secondary-only",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/496319/SLOMOSA/Paard/",
+              "status": "fetched"
+            }
+          ],
+          "configured": [
+            "paard.nl"
+          ],
+          "requests": 1
+        },
+        "availability": "official-unverified"
       }
     },
     {
@@ -4193,6 +4248,116 @@
       "planning": {
         "plannedAt": "2026-10-18T04:16:05.471Z",
         "originalScore": 33
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-03-07",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": "19:30",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://muziekgieterij.nl/en/event/slomosa-2027-03-07/",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-17T08:08:37.235Z",
+          "evidence": "Doors open19:30",
+          "at": "2027-03-07T18:30:00.000Z"
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": "21:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://muziekgieterij.nl/en/event/slomosa-2027-03-07/",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-17T08:08:37.235Z",
+          "evidence": "Start21:00",
+          "at": "2027-03-07T20:00:00.000Z"
+        },
+        "support": [],
+        "main": {
+          "name": "Slomosa",
+          "time": "21:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://muziekgieterij.nl/en/event/slomosa-2027-03-07/",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-17T08:08:37.235Z",
+          "evidence": "Start21:00",
+          "at": "2027-03-07T20:00:00.000Z",
+          "derivedFrom": "programme-start"
+        },
+        "end": {
+          "name": "END",
+          "time": "22:30",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://muziekgieterij.nl/en/event/slomosa-2027-03-07/",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-17T08:08:37.235Z",
+          "evidence": "endDate: 2027-03-07T21:30:00+00:00",
+          "at": "2027-03-07T21:30:00.000Z"
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/496484/Slomosa/Muziekgieterij/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-17T08:08:37.235Z"
+          },
+          {
+            "url": "https://muziekgieterij.nl/en/event/slomosa-2027-03-07/",
+            "kind": "official",
+            "label": "muziekgieterij.nl",
+            "checkedAt": "2026-12-17T08:08:37.235Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-17T08:08:37.235Z",
+        "lastAttemptAt": "2026-12-17T08:08:37.235Z",
+        "checks": {
+          "initial": "2026-12-17T08:08:37.235Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-17T08:08:37.235Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/496484/Slomosa/Muziekgieterij/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://muziekgieterij.nl/agenda/",
+              "status": "fetch-failed",
+              "reason": "HTTP 404"
+            },
+            {
+              "url": "https://muziekgieterij.nl/sitemap.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://muziekgieterij.nl/event-sitemap.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://muziekgieterij.nl/en/event/slomosa-2027-03-07/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://muziekgieterij.nl/en/event/slomosa-2027-03-07/",
+              "status": "verified"
+            }
+          ],
+          "configured": [
+            "muziekgieterij.nl"
+          ],
+          "requests": 5
+        },
+        "availability": "published"
       }
     },
     {
@@ -4610,6 +4775,58 @@
       "planning": {
         "plannedAt": "2026-10-31T13:21:26.069Z",
         "originalScore": 45
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-03-07",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [],
+        "main": {
+          "name": "Truckfighters",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/500578/Truckfighters/Metropool/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-17T08:08:37.235Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-17T08:08:37.235Z",
+        "lastAttemptAt": "2026-12-17T08:08:37.235Z",
+        "checks": {
+          "initial": "2026-12-17T08:08:37.235Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": null,
+        "checkStatus": "secondary-only",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/500578/Truckfighters/Metropool/",
+              "status": "fetched"
+            }
+          ],
+          "configured": [],
+          "requests": 1
+        },
+        "availability": "unsupported-venue"
       }
     },
     {
@@ -4719,6 +4936,44 @@
       "planning": {
         "plannedAt": "2026-11-01T06:06:50.845Z",
         "originalScore": 45
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-03-06",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [],
+        "main": {
+          "name": "Into The Void Eindhoven",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [],
+        "lastCheckedAt": null,
+        "lastAttemptAt": "2026-12-17T08:08:37.235Z",
+        "checks": {},
+        "lastError": "No matching source could be checked",
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": null,
+        "checkStatus": "failed",
+        "discovery": {
+          "version": 2,
+          "attempts": [],
+          "configured": [],
+          "requests": 0
+        },
+        "availability": "unsupported-venue"
       }
     },
     {
@@ -5176,16 +5431,16 @@
             "url": "https://www.podiuminfo.nl/concert/482144/City-of-the-Sun/Paard/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-17T05:26:53.758Z"
+            "checkedAt": "2026-12-17T08:08:37.235Z"
           }
         ],
-        "lastCheckedAt": "2026-12-17T05:26:53.758Z",
-        "lastAttemptAt": "2026-12-17T05:26:53.758Z",
+        "lastCheckedAt": "2026-12-17T08:08:37.235Z",
+        "lastAttemptAt": "2026-12-17T08:08:37.235Z",
         "checks": {
           "initial": "2026-12-10T18:58:02.367Z",
           "before48h": "2026-12-16T09:18:06.455Z",
           "before24h": "2026-12-16T22:38:15.037Z",
-          "sameDay": "2026-12-17T05:26:53.758Z"
+          "sameDay": "2026-12-17T08:08:37.235Z"
         },
         "lastError": null,
         "noSupport": null,
