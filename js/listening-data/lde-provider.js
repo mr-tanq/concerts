@@ -76,9 +76,41 @@ export function sameProjection(responses, expect) {
   return responses.every((x) => !!x?.meta && keys.every((k) => expect[k] != null && String(x.meta[k] ?? "") === String(expect[k])));
 }
 
+// These four small rankings use the server's measured-time order, not a
+// re-sort of the truncated play lists. A transient failure must not take
+// ordinary play rankings or the weekly series away. A moving projection or
+// session, however, invalidates the entire attempt just like any other read.
+async function readMeasured(client, o, expect, monthKey) {
+  const requests = [
+    ["artistsOverall", "artist", "all", LIMITS.topArtists],
+    ["artistsMonth", "artist", monthKey, LIMITS.topArtistsMonth],
+    ["tracks", "track", "all", LIMITS.topTracks],
+    ["albums", "album", "all", LIMITS.topAlbums],
+  ];
+  const results = await Promise.allSettled(requests.map(async ([key, kind, period, limit]) => {
+    const response = await client.top(kind, period, limit, { ...o, order: "ms" });
+    if (!sameProjection([response], expect)) throw mismatch();
+    if (response.order !== "ms" || response.kind !== kind || response.period !== period
+        || !Array.isArray(response.items) || response.items.length > limit
+        || response.items.some((x, i) => !Number.isSafeInteger(x?.listening_ms_measured)
+          || x.listening_ms_measured < 0 || !Number.isSafeInteger(x.plays) || x.plays <= 0
+          || typeof x.name !== "string" || (kind !== "artist" && typeof x.artist !== "string")
+          || (i > 0 && x.listening_ms_measured > response.items[i - 1].listening_ms_measured)))
+      throw new Error("measured_ranking_invalid");
+    return [key, response];
+  }));
+  for (const result of results) {
+    if (result.status === "rejected" && ["projection_mismatch", "projection_not_ready", "superseded"].includes(result.reason?.code))
+      throw result.reason;
+  }
+  if (results.some((r) => r.status === "rejected")) return { state: "unavailable" };
+  return { state: "complete", rankings: Object.fromEntries(results.map((r) => r.value)) };
+}
+
 function buildDataset(r, status) {
   const identity = ldeToIdentity(r);
   const quality = ldeQuality({ meta: r.meta, statsAll: r.statsAll, coverage: r.coverage, status });
+  if (r.measured?.state === "unavailable") quality.notes.push("Measured-time rankings are temporarily unavailable; play rankings are unchanged.");
   if (!(identity.profile.totalScrobbles > 0)) return unusable("empty", { quality });
   const capabilities = new Set(["hero", "rankings", "artistCounts", "artistTracks"]);
   // Weekly series: complete, or not used at all (the snapshot serves
@@ -156,7 +188,9 @@ export function createLdeProvider({ client, isSignedIn }) {
           if (!sameProjection(Object.values(all), expect)) throw mismatch();
           // All basic reads have already passed the same-projection check.
           // Let the owner see those figures before the larger paged series.
-          const basic = { ...all, meta: statsAll?.meta, monthKey, weekly: { state: "loading" } };
+          const measured = Number(statsAll?.rows?.[0]?.listening_ms_measured) > 0
+            ? await readMeasured(client, o, expect, monthKey) : { state: "no_duration" };
+          const basic = { ...all, meta: statsAll?.meta, monthKey, measured, weekly: { state: "loading" } };
           if (typeof onProgress === "function" && typeof client.weeklySeries === "function") {
             const partial = buildDataset(basic, status);
             if (partial.identity) onProgress(partial);

@@ -11,7 +11,9 @@
 //     confirmed by a source declared complete: insights.js knownThroughout);
 //   - both windows must lie inside ONE source's declared complete period, so
 //     a change of source cannot read as a change of listening;
-//   - otherwise the state is "insufficient" and no Echo is drawn.
+//   - otherwise, from a complete paged vault read only, positive recorded
+//     plays can be displayed descriptively ("recorded"). No inference of
+//     silence, change, discovery, return, ratio or baseline is made.
 //
 // Wording never says "because of the show" (§5).
 
@@ -91,16 +93,24 @@ export function echoFor(timeseries, entry, nightDate, { today, role = "headliner
   const base = { nightWeek, n, provisional: n < ECHO.finalWeeks, before, after, night };
 
   const startBefore = before[0].week, endAfter = addWeeks(after[n - 1].week, 1);
-  if (before.some((w) => !w.known) || after.some((w) => !w.known)
-      || !knownThroughout(series, startBefore, nightWeek) || !knownThroughout(series, addWeeks(nightWeek, 1), endAfter)) {
-    return { ...base, state: "insufficient", reason: "gap" };
-  }
-  if (!oneSourceCovers(timeseries.meta.sourceSpans, startBefore, endAfter)) {
-    return { ...base, state: "insufficient", reason: "source_boundary" };
-  }
-
   const beforeTotal = before.reduce((s, w) => s + w.plays, 0);
   const afterTotal = after.reduce((s, w) => s + w.plays, 0);
+  // A descriptive fallback is not a classified Echo. Require the validated
+  // full vault series, both windows inside the recorded range, and actual
+  // recorded plays in at least one of the windows. Unknown weeks remain gaps.
+  const incomplete = (reason) => {
+    if (timeseries.meta.artistsComplete !== true || timeseries.meta.backfillComplete !== true
+        || startBefore < coverage.weeks[0] || beforeTotal + afterTotal === 0)
+      return { ...base, state: "insufficient", reason };
+    return { ...base, state: "recorded", reason, beforeTotal, afterTotal };
+  };
+  if (before.some((w) => !w.known) || after.some((w) => !w.known)
+      || !knownThroughout(series, startBefore, nightWeek) || !knownThroughout(series, addWeeks(nightWeek, 1), endAfter)) {
+    return incomplete("gap");
+  }
+  if (!oneSourceCovers(timeseries.meta.sourceSpans, startBefore, endAfter)) {
+    return incomplete("source_boundary");
+  }
 
   // Baseline: the mean of the 52 weeks before the night's week, known weeks only.
   const year = Array.from({ length: ECHO.baselineWeeks }, (_, i) => week(i - ECHO.baselineWeeks)).filter((w) => w.known);
@@ -160,6 +170,10 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** One sentence, per §5. Null when there is nothing to say. */
 export function echoSentence(e) {
+  if (e?.state === "recorded") {
+    const recorded = (n) => n > 0 ? plural(n, "recorded play") : "No recorded plays";
+    return `${recorded(e.beforeTotal)} in the ${plural(e.n, "week")} before; ${recorded(e.afterTotal)} in the ${plural(e.n, "week")} after${e.provisional ? " so far" : ""}. Coverage incomplete or unconfirmed; totals may be incomplete.`;
+  }
   if (e?.state !== "ready" || e.quiet) return null;
   const span = plural(e.n, "week");
   const soFar = e.provisional ? " so far" : "";
@@ -182,6 +196,10 @@ function ratioText(e) {
 
 export const ECHO_LABEL = Object.freeze({ rise: "Rise", sustained: "Sustained", return: "Return", discovered: "Discovered", steady: "Steady", quieter: "Quieter" });
 
+// A recorded-only result has no pattern label and is never a quiet result.
+export const echoVisible = (e) => e?.state === "recorded" || (e?.state === "ready" && !e.quiet);
+export const echoLabel = (e) => e.state === "recorded" ? "Recorded plays" : ECHO_LABEL[e.category];
+
 // ---------------------------------------------------------------- drawing
 //
 // The night is a vertical accent line; N weeks either side. Each week is a
@@ -203,14 +221,14 @@ export function echoGeometry(e, { width = 320, height = 120, pad = 8 } = {}) {
   const pulses = weeks.map((w, j) => {
     const i = j < e.n ? j : j + 1;
     const h = (w.plays / max) * amp;
-    return { week: w.week, plays: w.plays, side: j < e.n ? "before" : "after", cx: x(i), w: pulseW, h, top: mid - h, bottom: mid + h };
+    return { week: w.week, plays: w.plays, known: w.known, side: j < e.n ? "before" : "after", cx: x(i), w: pulseW, h, top: mid - h, bottom: mid + h };
   });
   const nightX = x(e.n);
   const band = e.baseline != null ? (e.baseline / max) * amp : null;
   return { width, height, mid, max, pulses, nightX, band };
 }
 
-export const ECHO_LEGEND = "Each pulse is one week; its height is the plays that week. The line is the night. The dashed band, where shown, is the weekly average of the year before. Hatching is texture, not data.";
+export const ECHO_LEGEND = "Each pulse is one week; its height is the plays that week. The line is the night. The dashed band, where shown, is the weekly average of the year before. Hatching is texture, not data. Gaps are weeks with unknown coverage, not silence.";
 
 export function renderEcho(doc, e, { label = "", compact = false, legend: withLegend = false } = {}) {
   const g = echoGeometry(e, compact ? { width: 300, height: 70, pad: 4 } : {});
@@ -220,7 +238,7 @@ export function renderEcho(doc, e, { label = "", compact = false, legend: withLe
   svg.setAttribute("viewBox", `0 0 ${g.width} ${g.height}`);
   svg.setAttribute("class", "ink-echo__svg");
   svg.setAttribute("role", "img");
-  svg.setAttribute("aria-label", `${label ? `${label}: ` : ""}${e.beforeTotal} plays in the ${e.n} weeks before the night, ${e.afterTotal} in the ${e.n} weeks after.`);
+  svg.setAttribute("aria-label", `${label ? `${label}: ` : ""}${e.beforeTotal} ${e.state === "recorded" ? "recorded " : ""}plays in the ${e.n} weeks before the night, ${e.afterTotal} in the ${e.n} weeks after.${e.state === "recorded" ? " Coverage incomplete or unconfirmed; gaps are unknown." : ""}`);
   const id = `echo-hatch-${Math.random().toString(36).slice(2, 8)}`;
   let markup = `<defs><pattern id="${id}" width="3" height="3" patternUnits="userSpaceOnUse"><path d="M0 1.5H3" class="ink-echo__hatch"/></pattern></defs>`;
   if (g.band != null) {
@@ -228,6 +246,8 @@ export function renderEcho(doc, e, { label = "", compact = false, legend: withLe
   }
   markup += `<line class="ink-echo__axis" x1="0" x2="${g.width}" y1="${g.mid}" y2="${g.mid}"/>`;
   for (const p of g.pulses) {
+    // A missing value is a gap on the axis, never a zero pulse.
+    if (!p.known) continue;
     if (p.h <= 0) { markup += `<line class="ink-echo__zero" x1="${(p.cx - p.w / 2).toFixed(2)}" x2="${(p.cx + p.w / 2).toFixed(2)}" y1="${g.mid}" y2="${g.mid}"/>`; continue; }
     const d = `M${(p.cx - p.w / 2).toFixed(2)} ${g.mid}L${p.cx.toFixed(2)} ${p.top.toFixed(2)}L${(p.cx + p.w / 2).toFixed(2)} ${g.mid}L${p.cx.toFixed(2)} ${p.bottom.toFixed(2)}Z`;
     markup += `<path class="ink-echo__pulse ink-echo__pulse--${p.side}" d="${d}" fill="url(#${id})"><title>${fmtWeek(p.week)} · ${plural(p.plays, "play")}</title></path>`;
@@ -238,7 +258,7 @@ export function renderEcho(doc, e, { label = "", compact = false, legend: withLe
   if (withLegend && !compact) {
     const legend = doc.createElement("figcaption");
     legend.className = "ink-legend";
-    legend.textContent = `Each pulse is one week; its height is the plays that week. The line is the night. ${g.band != null ? "The dashed band is the weekly average of the year before. " : ""}Hatching is texture, not data.`;
+    legend.textContent = `Each pulse is one week; its height is the plays that week. The line is the night. ${g.band != null ? "The dashed band is the weekly average of the year before. " : ""}Hatching is texture, not data.${e.state === "recorded" ? " Gaps are weeks with unknown coverage, not silence." : ""}`;
     wrap.append(legend);
   }
   return wrap;
@@ -249,10 +269,10 @@ export function echoTable(doc, e) {
   const table = doc.createElement("table");
   table.className = "ink-table";
   const rows = [
-    ...e.before.map((w) => [fmtWeek(w.week), w.plays, "before"]),
-    [fmtWeek(e.night.week), e.night.plays, "the night's week (in neither window)"],
-    ...e.after.map((w) => [fmtWeek(w.week), w.plays, "after"]),
+    ...e.before.map((w) => [fmtWeek(w.week), w.known ? w.plays : "Unknown", "before"]),
+    [fmtWeek(e.night.week), e.night.known ? e.night.plays : "Unknown", "the night's week (in neither window)"],
+    ...e.after.map((w) => [fmtWeek(w.week), w.known ? w.plays : "Unknown", "after"]),
   ];
-  table.innerHTML = `<thead><tr><th scope="col">Week of</th><th scope="col">Plays</th><th scope="col"></th></tr></thead><tbody>${rows.map(([a, b, c]) => `<tr><td>${a}</td><td>${b}</td><td>${c}</td></tr>`).join("")}</tbody>`;
+  table.innerHTML = `<thead><tr><th scope="col">Week of</th><th scope="col">${e.state === "recorded" ? "Recorded plays" : "Plays"}</th><th scope="col"></th></tr></thead><tbody>${rows.map(([a, b, c]) => `<tr><td>${a}</td><td>${b}</td><td>${c}</td></tr>`).join("")}</tbody>`;
   return table;
 }

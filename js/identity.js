@@ -230,9 +230,25 @@ function renderVaultHero(root, data, status) {
 
 let exploreTab = "artists";
 let exploreArtistsShowAll = false;
+let exploreMetric = "plays";
+
+function measuredLabel(ms) {
+  const minutes = Math.floor(ms / 60_000);
+  if (!minutes) return "<1 min";
+  const hours = Math.floor(minutes / 60);
+  return hours ? `${withCommas(hours)}h ${minutes % 60}m` : `${minutes} min`;
+}
+
+function rankingValue(playcount, measuredMs) {
+  return measuredMs == null ? `${withCommas(playcount)}×` : measuredLabel(measuredMs);
+}
 
 export function renderExplore(root, data) {
   const { el } = renderDeps;
+  const hasMeasured = data.meta?.source === "lde" && !!data.measuredRankings;
+  if (!hasMeasured) exploreMetric = "plays";
+  const byTime = exploreMetric === "ms";
+  const monthLabel = data.meta?.source === "lde" ? "This month" : "Past month";
   root.innerHTML = "";
   root.appendChild(el(`<div class="section-heading">Rankings</div>`));
 
@@ -242,7 +258,7 @@ export function renderExplore(root, data) {
         <button class="explore-mode ${exploreTab === "artists" ? "on" : ""}" data-t="artists">Artists</button>
         <button class="explore-mode ${exploreTab === "songs" ? "on" : ""}" data-t="songs">Songs</button>
         <button class="explore-mode ${exploreTab === "albums" ? "on" : ""}" data-t="albums">Albums</button>
-        ${exploreTab === "artists" ? `<button class="explore-mode explore-period" data-period aria-label="Period: ${mode === "month" ? "past month" : "all time"}. Tap to switch.">${mode === "month" ? "Past month" : "All time"} ⇄</button>` : ""}
+        ${exploreTab === "artists" ? `<button class="explore-mode explore-period" data-period aria-label="Period: ${mode === "month" ? monthLabel : "all time"}. Tap to switch.">${mode === "month" ? monthLabel : "All time"} ⇄</button>` : ""}
       </div>
     </div>
   `);
@@ -257,52 +273,64 @@ export function renderExplore(root, data) {
     renderExplore(root, data);
   });
   root.appendChild(tabBar);
+  if (hasMeasured) {
+    const metric = el(`<button class="plain-act" aria-pressed="${byTime}" aria-label="Rank by measured listening time">${byTime ? "Measured time" : "Plays"} ⇄</button>`);
+    metric.addEventListener("click", () => {
+      exploreMetric = byTime ? "plays" : "ms";
+      exploreArtistsShowAll = false;
+      renderExplore(root, data);
+    });
+    root.appendChild(metric);
+    if (byTime) root.appendChild(el(`<p class="hero-footnote">Recorded time only, including measured partial playback. Unknown durations are excluded.</p>`));
+  }
 
   const body = el(`<div></div>`);
   root.appendChild(body);
 
-  if (exploreTab === "artists") renderExploreArtists(body, data);
-  else if (exploreTab === "songs") renderExploreSongs(body, data);
-  else renderExploreAlbums(body, data);
+  if (exploreTab === "artists") renderExploreArtists(body, data, byTime);
+  else if (exploreTab === "songs") renderExploreSongs(body, data, byTime);
+  else renderExploreAlbums(body, data, byTime);
 }
 
-function renderExploreArtists(host, data) {
+function renderExploreArtists(host, data, byTime = false) {
   const { el } = renderDeps;
   host.innerHTML = "";
 
 
   const list = el(`<div></div>`);
-  const artists = mode === "month" ? data.topArtistsMonth : data.topArtistsOverall;
+  const artists = byTime ? data.measuredRankings[mode === "month" ? "artistsMonth" : "artistsOverall"]
+    : mode === "month" ? data.topArtistsMonth : data.topArtistsOverall;
   if (!artists?.length) {
-    list.appendChild(el(`<p class="void">${mode === "month" ? "Nothing tracked over the past month." : "Nothing tracked yet."}</p>`));
+    list.appendChild(el(`<p class="void">${byTime ? "No measured time for ranked artists in this period." : mode === "month" ? "Nothing tracked in this period." : "Nothing tracked yet."}</p>`));
   } else {
     const shown = exploreArtistsShowAll ? artists : artists.slice(0, 5);
     shown.forEach((a, i) => {
-      const row = rankRow(i + 1, a.name, null, a.playcount, photoFor(a.name));
+      const row = rankRow(i + 1, a.name, null, a.playcount, photoFor(a.name), byTime ? a.measuredMs : null);
       row.classList.add("is-tappable");
       row.addEventListener("click", () => openArtistSheet(a.name));
       list.appendChild(row);
     });
     if (!exploreArtistsShowAll && artists.length > 5) {
       const more = el(`<button class="plain-act explore-more">Show ${artists.length - 5} more</button>`);
-      more.addEventListener("click", () => { exploreArtistsShowAll = true; renderExploreArtists(host, data); });
+      more.addEventListener("click", () => { exploreArtistsShowAll = true; renderExploreArtists(host, data, byTime); });
       list.appendChild(more);
     }
   }
   host.appendChild(list);
 }
 
-function renderExploreSongs(host, data) {
+function renderExploreSongs(host, data, byTime = false) {
   const { el } = renderDeps;
   host.innerHTML = "";
-  if (!data.topTracks?.length) {
-    host.appendChild(el(`<p class="void">Nothing tracked yet.</p>`));
+  const tracks = byTime ? data.measuredRankings.tracks : data.topTracks;
+  if (!tracks?.length) {
+    host.appendChild(el(`<p class="void">${byTime ? "No measured time for ranked songs." : "Nothing tracked yet."}</p>`));
     return;
   }
   const list = el(`<div></div>`);
   const status = el(`<p class="status" id="top-tracks-status"></p>`);
-  data.topTracks.slice(0, 5).forEach((t, i) => {
-    const row = rankRow(i + 1, t.name, t.artist, t.playcount, false);
+  tracks.slice(0, 5).forEach((t, i) => {
+    const row = rankRow(i + 1, t.name, t.artist, t.playcount, false, byTime ? t.measuredMs : null);
     row.classList.add("is-tappable");
     makePlayable(row, t.name, t.artist);
     list.appendChild(row);
@@ -311,15 +339,16 @@ function renderExploreSongs(host, data) {
   host.appendChild(status);
 }
 
-function renderExploreAlbums(host, data) {
+function renderExploreAlbums(host, data, byTime = false) {
   const { el } = renderDeps;
   host.innerHTML = "";
-  if (!data.topAlbums?.length) {
-    host.appendChild(el(`<p class="void">Nothing tracked yet.</p>`));
+  const albums = byTime ? data.measuredRankings.albums : data.topAlbums;
+  if (!albums?.length) {
+    host.appendChild(el(`<p class="void">${byTime ? "No measured time for ranked albums." : "Nothing tracked yet."}</p>`));
     return;
   }
   const gallery = el(`<div class="album-gallery"></div>`);
-  data.topAlbums.slice(0, 10).forEach((a) => gallery.appendChild(albumCard(a)));
+  albums.slice(0, 10).forEach((a) => gallery.appendChild(albumCard(a, byTime)));
   host.appendChild(gallery);
 }
 
@@ -356,13 +385,13 @@ export function renderRightNow(root, data) {
 
 }
 
-function albumCard(a) {
+function albumCard(a, byTime = false) {
   const { el, esc } = renderDeps;
   const card = el(`
     <div class="album-card ${a.image ? "" : "is-empty"}">
       <div class="album-card-caption">
         <div class="album-card-name">${esc(a.name)}</div>
-        <div class="album-card-count">${withCommas(a.playcount)}× · ${esc(a.artist)}</div>
+        <div class="album-card-count">${esc(rankingValue(a.playcount, byTime ? a.measuredMs : null))} · ${esc(a.artist)}</div>
       </div>
     </div>
   `);
@@ -370,7 +399,7 @@ function albumCard(a) {
   return card;
 }
 
-function rankRow(rank, title, subtitle, playcount, photo) {
+function rankRow(rank, title, subtitle, playcount, photo, measuredMs = null) {
   const { el, esc } = renderDeps;
   const hasPhotoSlot = photo !== false;
   const row = el(`
@@ -380,7 +409,7 @@ function rankRow(rank, title, subtitle, playcount, photo) {
         <div class="rank-name">${esc(title)}</div>
         ${subtitle ? `<div class="rank-sub">${esc(subtitle)}</div>` : ""}
       </div>
-      <div class="rank-count">${withCommas(playcount)}×</div>
+      <div class="rank-count">${esc(rankingValue(playcount, measuredMs))}</div>
     </div>
   `);
   if (hasPhotoSlot) setArtistPhoto(row.querySelector(".rank-photo"), photo);
