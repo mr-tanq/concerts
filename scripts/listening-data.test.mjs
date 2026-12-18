@@ -484,3 +484,44 @@ test("hero distinguishes loading from unavailable without showing old statistics
   assert.equal(renderHero(root,null),false);
   assert.match(root.html,/aren’t ready yet/);
 });
+
+test("early vault start: owner mode reads before the public files and the view does not depend on them", async () => {
+  const { identity, timeseries } = snapshotFixture();
+  const auth = { onChange: () => () => {} };
+  const changes = [];
+  const client = vaultClient();
+  const ctl = createListeningDataController({ mode: "lde", vaultOnly: true, provider: createLdeProvider({ client, isSignedIn: signedIn }), auth, onChange: (v) => changes.push(v) });
+  // As app.js does at init: an empty placeholder until the public files land.
+  ctl.setSnapshot(null, null);
+  await ctl.refresh();
+  assert.ok(client.calls.length > 0, "the vault is read before the snapshot exists");
+  const early = ctl.view;
+  assert.equal(early.source, "lde");
+  const reportBefore = ctl.report;
+  // The public files arrive: the view is the same object (nothing re-renders),
+  // only the private comparison report is computed again against them.
+  ctl.setSnapshot(identity, timeseries);
+  assert.equal(ctl.view, early);
+  assert.notEqual(ctl.report, reportBefore);
+  assert.equal(ctl.report.kind, "lde-dual-run-report");
+  // Compared with a controller that started after the files: identical view.
+  const late = createListeningDataController({ mode: "lde", vaultOnly: true, provider: createLdeProvider({ client: vaultClient(), isSignedIn: signedIn }), auth });
+  late.setSnapshot(identity, timeseries);
+  await late.refresh();
+  assert.deepEqual(JSON.parse(JSON.stringify({ ...early, identity: null })), JSON.parse(JSON.stringify({ ...late.view, identity: null })));
+  assert.deepEqual(early.identity.topArtistsOverall, late.view.identity.topArtistsOverall);
+  assert.equal(changes.length, 1);
+});
+
+test("app.js starts the vault read at init but attaches it to the views at the same point as before", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+  const init = src.slice(src.indexOf("async function init() {"));
+  assert.ok(init.indexOf("beginVaultRead();") > 0 && init.indexOf("beginVaultRead();") < init.indexOf('loadRequiredJSON("data/recommendations.json"'),
+    "the read starts before the first public file is requested");
+  assert.match(src, /function beginVaultRead\(\) \{\n  if \(ldeMode !== "lde" \|\| listeningData\) return null;/, "owner mode only");
+  assert.match(src, /async function startListeningData\(\) \{\n  if \(ldeMode === "off" \|\| listeningData \|\| !archiveViewData\) return;/, "the views attach it only after the public files, as before");
+  assert.match(src, /function onVaultListeningChange\(\) \{\n[^\n]*\n  if \(!listeningData\) \{ vaultChangeWaiting = true; return; \}/, "no view changes before it is attached");
+  assert.match(src, /if \(vaultChangeWaiting\) \{ vaultChangeWaiting = false; onVaultListeningChange\(\); \}/);
+  assert.match(src, /await \(listeningData \|\| await beginVaultRead\(\)\?\.catch\(\(\) => null\)\)\?\.refreshNow\(\);/, "a Magic Link sign-in refreshes the early reader");
+});

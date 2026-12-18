@@ -184,7 +184,29 @@ function vaultConcertData() {
     timeseriesData: view?.sections?.timeline === "lde" ? view.timeseries : null,
   };
 }
+// The vault is read from the start of the page (owner mode only), alongside
+// the public files, instead of after them; the views still attach it at the
+// same moment as before, so nothing renders earlier or in another order.
+let vaultEarly = null;        // Promise of the controller started at init
+let vaultChangeWaiting = false;
+function beginVaultRead() {
+  if (ldeMode !== "lde" || listeningData) return null;
+  if (!vaultEarly) {
+    vaultEarly = import("./listening-data/app-bridge.js").then(({ createAppListeningData }) => {
+      const controller = createAppListeningData({ mode: ldeMode, onChange: onVaultListeningChange });
+      // Owner mode never shows the public snapshot; the real one replaces
+      // this empty placeholder (used only by the private comparison report).
+      controller.setSnapshot(null, null);
+      controller.maybeRefresh();
+      return controller;
+    });
+    vaultEarly.catch(() => {});
+  }
+  return vaultEarly;
+}
 function onVaultListeningChange() {
+  // Data that arrives before the views attach the vault is shown when they do.
+  if (!listeningData) { vaultChangeWaiting = true; return; }
   if(!privateSessionCurrent())document.querySelector("dialog.concert-search[data-private-search]")?.close();
   if (archiveViewData) renderSelfPanel();
   // Refresh only the caught-up support suggestions, not the concert deck.
@@ -199,10 +221,18 @@ function onVaultListeningChange() {
 async function startListeningData() {
   if (ldeMode === "off" || listeningData || !archiveViewData) return;
   try {
-    const { createAppListeningData } = await import("./listening-data/app-bridge.js");
-    listeningData = createAppListeningData({ mode: ldeMode, onChange: onVaultListeningChange });
+    const early = beginVaultRead();
+    let controller;
+    if (early) controller = await early;
+    else {
+      const { createAppListeningData } = await import("./listening-data/app-bridge.js");
+      controller = createAppListeningData({ mode: ldeMode, onChange: onVaultListeningChange });
+    }
+    if (listeningData) return;
+    listeningData = controller;
     listeningData.setSnapshot(archiveViewData.identityData, archiveViewData.timeseriesData);
     listeningData.maybeRefresh();
+    if (vaultChangeWaiting) { vaultChangeWaiting = false; onVaultListeningChange(); }
     inkRouter?.refresh();
   } catch (err) {
     // Personal views remain unavailable; only a code-free message is logged.
@@ -4396,7 +4426,8 @@ async function handleVaultCallback() {
     await completeVaultSignIn(cb.code);
     showVaultNotice("Signed in to the Listening Vault.");
     await startListeningData();
-    await listeningData?.refreshNow();
+    // Before the public files land, the early reader is the one to refresh.
+    await (listeningData || await beginVaultRead()?.catch(() => null))?.refreshNow();
   } catch (err) {
     showVaultNotice(CALLBACK_TEXT[err?.code] || CALLBACK_TEXT.link_error, "bad", 0);
   }
@@ -4417,6 +4448,7 @@ async function init() {
   });
   adoptConfigFromUrl();
   markConnected();
+  beginVaultRead();
   void handleVaultCallback();
   // artistPhoto: Mirror's last-resort artwork when a song has no cover.
   initMirror({
