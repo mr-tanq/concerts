@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-12-18T00:30:20.812Z",
+    "lastUpdated": "2026-12-18T00:30:59.617Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -689,7 +689,7 @@
           "status": "confirmed",
           "sourceUrl": "https://www.mojo.nl/concerten/megadeth",
           "sourceKind": "official",
-          "checkedAt": "2026-12-18T00:29:40.466Z",
+          "checkedAt": "2026-12-18T00:30:34.002Z",
           "evidence": "Aanvang: 20:00",
           "at": "2027-03-24T19:00:00.000Z"
         },
@@ -701,7 +701,7 @@
           "status": "confirmed",
           "sourceUrl": "https://www.mojo.nl/concerten/megadeth",
           "sourceKind": "official",
-          "checkedAt": "2026-12-18T00:29:40.466Z",
+          "checkedAt": "2026-12-18T00:30:34.002Z",
           "evidence": "Aanvang: 20:00",
           "at": "2027-03-24T19:00:00.000Z",
           "derivedFrom": "programme-start"
@@ -715,25 +715,25 @@
             "url": "https://www.afaslive.nl/agenda/megadeth",
             "kind": "official",
             "label": "afaslive.nl",
-            "checkedAt": "2026-12-18T00:29:40.466Z"
+            "checkedAt": "2026-12-18T00:30:34.002Z"
           },
           {
             "url": "https://www.mojo.nl/concerten/megadeth",
             "kind": "official",
             "label": "mojo.nl",
-            "checkedAt": "2026-12-18T00:29:40.466Z"
+            "checkedAt": "2026-12-18T00:30:34.002Z"
           }
         ],
-        "lastCheckedAt": "2026-12-18T00:29:40.466Z",
-        "lastAttemptAt": "2026-12-18T00:29:40.466Z",
+        "lastCheckedAt": "2026-12-18T00:30:34.002Z",
+        "lastAttemptAt": "2026-12-18T00:30:34.002Z",
         "checks": {
           "manual": "2026-10-25T20:31:58.907Z",
-          "periodic": "2026-12-18T00:29:40.466Z"
+          "periodic": "2026-12-18T00:30:34.002Z"
         },
         "lastError": null,
         "noSupport": null,
         "refreshRequestedAt": "2026-10-25T20:31:44.305Z",
-        "lastOfficialCheckedAt": "2026-12-18T00:29:40.466Z",
+        "lastOfficialCheckedAt": "2026-12-18T00:30:34.002Z",
         "checkStatus": "official",
         "discovery": {
           "version": 2,
@@ -4726,33 +4726,47 @@
             "url": "https://www.podiuminfo.nl/concert/499340/Other-Lives/Melkweg/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-18T00:29:40.466Z"
+            "checkedAt": "2026-12-18T00:30:34.002Z"
+          },
+          {
+            "url": "https://www.melkweg.nl/nl/agenda/other-lives-24-03-2027/",
+            "kind": "official",
+            "label": "melkweg.nl",
+            "checkedAt": "2026-12-18T00:30:34.002Z"
           }
         ],
-        "lastCheckedAt": "2026-12-18T00:29:40.466Z",
-        "lastAttemptAt": "2026-12-18T00:29:40.466Z",
+        "lastCheckedAt": "2026-12-18T00:30:34.002Z",
+        "lastAttemptAt": "2026-12-18T00:30:34.002Z",
         "checks": {
-          "initial": "2026-12-18T00:29:40.466Z"
+          "initial": "2026-12-18T00:30:34.002Z"
         },
         "lastError": null,
         "noSupport": null,
         "refreshRequestedAt": null,
-        "lastOfficialCheckedAt": null,
-        "checkStatus": "secondary-only",
+        "lastOfficialCheckedAt": "2026-12-18T00:30:34.002Z",
+        "checkStatus": "official",
         "discovery": {
           "version": 2,
           "attempts": [
             {
               "url": "https://www.podiuminfo.nl/concert/499340/Other-Lives/Melkweg/",
               "status": "fetched"
+            },
+            {
+              "url": "https://www.melkweg.nl/nl/agenda/other-lives-24-03-2027/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.melkweg.nl/nl/agenda/other-lives-24-03-2027/",
+              "status": "verified-no-times"
             }
           ],
           "configured": [
             "melkweg.nl"
           ],
-          "requests": 1
+          "requests": 2
         },
-        "availability": "official-unverified"
+        "availability": "not-published"
       }
     },
     {
@@ -8456,7 +8470,7 @@
           "status": "confirmed",
           "sourceUrl": "https://www.paradiso.nl/programma/she-keeps-bees/2961000",
           "sourceKind": "official",
-          "checkedAt": "2026-12-18T00:29:40.466Z",
+          "checkedAt": "2026-12-18T00:30:34.002Z",
           "evidence": "Zaal open: 19:00",
           "at": "2027-03-22T18:00:00.000Z"
         },
@@ -8472,7 +8486,7 @@
           "status": "confirmed",
           "sourceUrl": "https://www.paradiso.nl/programma/she-keeps-bees/2961000",
           "sourceKind": "official",
-          "checkedAt": "2026-12-18T00:29:40.466Z",
+          "checkedAt": "2026-12-18T00:30:34.002Z",
           "evidence": "Hoofdprogramma: 19:30",
           "at": "2027-03-22T18:30:00.000Z"
         },
@@ -8483,7 +8497,7 @@
           "status": "confirmed",
           "sourceUrl": "https://www.paradiso.nl/programma/she-keeps-bees/2961000",
           "sourceKind": "official",
-          "checkedAt": "2026-12-18T00:29:40.466Z",
+          "checkedAt": "2026-12-18T00:30:34.002Z",
           "evidence": "endDate: 2027-03-22T20:30:00+01:00",
           "at": "2027-03-22T19:30:00.000Z"
         },
@@ -8492,24 +8506,24 @@
             "url": "https://www.podiuminfo.nl/concert/505970/She-Keeps-Bees/Paradiso/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-18T00:29:40.466Z"
+            "checkedAt": "2026-12-18T00:30:34.002Z"
           },
           {
             "url": "https://www.paradiso.nl/programma/she-keeps-bees/2961000",
             "kind": "official",
             "label": "paradiso.nl",
-            "checkedAt": "2026-12-18T00:29:40.466Z"
+            "checkedAt": "2026-12-18T00:30:34.002Z"
           }
         ],
-        "lastCheckedAt": "2026-12-18T00:29:40.466Z",
-        "lastAttemptAt": "2026-12-18T00:29:40.466Z",
+        "lastCheckedAt": "2026-12-18T00:30:34.002Z",
+        "lastAttemptAt": "2026-12-18T00:30:34.002Z",
         "checks": {
-          "initial": "2026-12-18T00:29:40.466Z"
+          "initial": "2026-12-18T00:30:34.002Z"
         },
         "lastError": null,
         "noSupport": null,
         "refreshRequestedAt": null,
-        "lastOfficialCheckedAt": "2026-12-18T00:29:40.466Z",
+        "lastOfficialCheckedAt": "2026-12-18T00:30:34.002Z",
         "checkStatus": "official",
         "discovery": {
           "version": 2,
@@ -10356,19 +10370,25 @@
             "url": "https://www.podiuminfo.nl/concert/483405/Alkinoos-Ioannidis/Melkweg/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-18T00:29:40.466Z"
+            "checkedAt": "2026-12-18T00:30:34.002Z"
+          },
+          {
+            "url": "https://www.melkweg.nl/nl/agenda/alkinoos-ioannidis-13-03-2027/",
+            "kind": "official",
+            "label": "melkweg.nl",
+            "checkedAt": "2026-12-18T00:30:34.002Z"
           }
         ],
-        "lastCheckedAt": "2026-12-18T00:29:40.466Z",
-        "lastAttemptAt": "2026-12-18T00:29:40.466Z",
+        "lastCheckedAt": "2026-12-18T00:30:34.002Z",
+        "lastAttemptAt": "2026-12-18T00:30:34.002Z",
         "checks": {
-          "initial": "2026-12-18T00:29:40.466Z"
+          "initial": "2026-12-18T00:30:34.002Z"
         },
         "lastError": null,
         "noSupport": null,
         "refreshRequestedAt": null,
-        "lastOfficialCheckedAt": null,
-        "checkStatus": "secondary-only",
+        "lastOfficialCheckedAt": "2026-12-18T00:30:34.002Z",
+        "checkStatus": "official",
         "discovery": {
           "version": 2,
           "attempts": [
@@ -10378,31 +10398,23 @@
             },
             {
               "url": "https://melkweg.nl/nl/agenda/",
-              "status": "fetch-failed",
-              "reason": "HTTP 202"
+              "status": "fetched"
             },
             {
-              "url": "https://melkweg.nl/sitemap.xml",
-              "status": "fetch-failed",
-              "reason": "HTTP 202"
+              "url": "https://www.melkweg.nl/nl/agenda/alkinoos-ioannidis-13-03-2027/",
+              "status": "fetched"
             },
             {
-              "url": "https://melkweg.nl/sitemap_index.xml",
-              "status": "fetch-failed",
-              "reason": "HTTP 202"
-            },
-            {
-              "url": "https://melkweg.nl/wp-sitemap.xml",
-              "status": "fetch-failed",
-              "reason": "HTTP 202"
+              "url": "https://www.melkweg.nl/nl/agenda/alkinoos-ioannidis-13-03-2027/",
+              "status": "verified-no-times"
             }
           ],
           "configured": [
             "melkweg.nl"
           ],
-          "requests": 5
+          "requests": 3
         },
-        "availability": "official-unverified"
+        "availability": "not-published"
       }
     },
     {
@@ -10433,6 +10445,133 @@
       "planning": {
         "plannedAt": "2026-12-18T00:29:28.610Z",
         "originalScore": 0
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-03-14",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [],
+        "main": {
+          "name": "Iris Hond",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/505354/Iris-Hond/Paard/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-18T00:30:34.002Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-18T00:30:34.002Z",
+        "lastAttemptAt": "2026-12-18T00:30:34.002Z",
+        "checks": {
+          "initial": "2026-12-18T00:30:34.002Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": null,
+        "checkStatus": "secondary-only",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/505354/Iris-Hond/Paard/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://paard.nl/agenda/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://paard.nl/agenda/page/2/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://paard.nl/agenda/page/3/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://paard.nl/agenda/page/4/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://paard.nl/agenda/page/5/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://paard.nl/agenda/page/6/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://paard.nl/agenda/page/7/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://paard.nl/agenda/page/8/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://paard.nl/sitemap.xml",
+              "status": "fetch-failed",
+              "reason": "HTTP 404"
+            },
+            {
+              "url": "https://paard.nl/sitemap_index.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.paard.nl/event-sitemap.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.paard.nl/event-sitemap2.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.paard.nl/event-sitemap3.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.paard.nl/event/iris-hond/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.paard.nl/event/iris-hond/",
+              "status": "identity-unverified"
+            },
+            {
+              "url": "https://www.paard.nl/event-sitemap4.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.paard.nl/event-sitemap5.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.paard.nl/event-sitemap6.xml",
+              "status": "fetched"
+            }
+          ],
+          "configured": [
+            "paard.nl"
+          ],
+          "requests": 18
+        },
+        "availability": "official-unverified"
       }
     },
     {
