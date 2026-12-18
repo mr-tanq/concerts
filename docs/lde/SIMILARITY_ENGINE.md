@@ -1,5 +1,12 @@
 # Similarity Engine — provider validation
 
+> **Current status:** see the [dated roadmap](ROADMAP.md). S6.1b is deployed
+> and the diagnostic table exists. S6.2 is merged but **not applied** (18 December
+> read-only function-body check). The deployed tick still reads the empty daily
+> aggregate for the active packed build; green cron is not successful discovery.
+> Earlier phase and deployment notes below are historical. Follow only the S6.2
+> gates for its separately approved rollout.
+
 Phase S1: no production changes. The existing complete Vault weekly projection is the source for private seed selection (top 100 all-time plus top 40 recent observed weeks within 90 days). Counts are not exported. The public fixture probe reads no Vault, user files, or credentials. Public examples are the four artists supplied for acceptance testing, not a seed list read from the owner. It validates exact name/ID matches and reports ambiguity, missing results, HTTP errors and actual target membership by provider. It does not imply the APIs will always find a requested artist. ListenBrainz radio returns related artists with recording popularity, not calibrated similarity scores. MusicBrainz is used for identity resolution, not fabricated genre-based matches. Deezer uses anonymous public catalogue endpoints and fails closed if unavailable. No unofficial access or bypass.
 
 Run: node --test scripts/similarity-engine.test.mjs; node scripts/similarity-provider-probe.mjs. CI also runs a bounded live probe, no schedule or credentials. A green run means the probe completed, not that providers or target relationships succeeded. Inspect SIMILARITY_PROVIDER_PROBE before enabling providers. Ambiguous names (notably MONO) require a reviewed MBID/Deezer ID; no guessed first result.
@@ -26,7 +33,7 @@ Real production aggregate verification (2026-12-12): 22 cache responses, 300 rel
 
 Replaces the separate For you section. A signed-in owner sees fresh private direct and similar suggestions inside the existing swipe deck, with existing Pass / Later / Interested. Ranking and explanation stay in memory; explicit Interested sends only the neutral public event record to the existing Going persistence, without score or seed. Pass and Bring back remain private and use existing S5 RPCs; private passes are displayed alongside existing Set aside records. No extra confirmation or intermediate Add to Deciding. Existing public decisions and cards retain priority, private duplicates are excluded, session changes clear private cards, and no external artwork is loaded for an unacted-on private suggestion. No SQL changes. Catalogue coverage and legacy crawler cutover remain separate.
 
-## S6 — identity resolution (prepared, not applied)
+## S6 — identity resolution (original deployment procedure)
 
 **Why.** Checked read-only on 12 December 2026: most Deezer refresh attempts end
 as *ambiguous*, because a Deezer name search often returns several artists with
@@ -127,7 +134,7 @@ touched. Attempts re-evaluated by S6 keep their schedule and are retried by
 the S4 rules. To stop all refresh immediately instead, use
 `similarity-refresh-pause.sql`.
 
-## S6.1a — provider diagnostics (prepared, not applied)
+## S6.1a — provider diagnostics (original deployment procedure)
 
 S6 currently collapses transport errors into a generic failure and loses HTTP
 status. This narrowly scoped first step records the latest response for each
@@ -172,7 +179,7 @@ Error-specific cooldown changes (including enforcing provider Retry-After and
 deferring rather than failing ambiguous candidates) are intentionally a separate,
 reviewable follow-up, not part of this diagnostics-only change.
 
-## S6.1b — adaptive provider backoff (prepared)
+## S6.1b — adaptive provider backoff (original deployment procedure)
 
 After S6.1a, replace the blanket 24-hour provider pause for new transient
 failures with host-specific consecutive-failure tracking. Wait at least

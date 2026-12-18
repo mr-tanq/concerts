@@ -1,5 +1,11 @@
 # Private concert discovery cutover (P4 / independence phase 2)
 
+> **Current status:** see the [dated roadmap](ROADMAP.md) and the last section,
+> Owner-requested early cutover. The earlier phase descriptions below are
+> historical. Public workflows now collect only neutral events; personalized
+> ranking runs in the authenticated session. Incomplete catalogue coverage and
+> missing similarity evidence are distinct, not verified empty results.
+
 ## Phase 2a — candidate preview, not production activation
 
 The existing automatic crawler runs in public GitHub Actions and writes personalized matches, explanations and caches to the public repository. Do not give that runner the owner's private affinity or credentials. Existing privacy guards stay unchanged.

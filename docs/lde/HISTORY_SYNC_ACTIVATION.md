@@ -1,11 +1,17 @@
 # Companion History Sync: single-owner activation
 
+> **Current status:** see the [dated roadmap](ROADMAP.md). Ingestion is enabled
+> and a paired device has uploaded (read-only check, 18 December). The initial
+> activation gates below are historical; battery/soak acceptance is not implied.
+> Do not re-pair, reset, revoke or re-enable a working device just to follow this
+> old activation procedure.
+
 This runbook turns on continuous listening-history collection from the
 owner's Android Companion into the owner's Listening Vault. It covers the
 gates, the activation candidate build, the owner's controls in Listening
 Mirror Settings, activation, verification and the emergency pause.
 
-**Status (9 December 2026): prepared, NOT activated.**
+**Historical status (9 December 2026): prepared, NOT activated at that time.**
 - Production ingestion stays disabled: `lde4b_ingestion_disabled` is ok, with
   0 owners with ingestion on, 0 devices and 0 pairing codes.
 - The published Companion (`companion-latest`) cannot activate.

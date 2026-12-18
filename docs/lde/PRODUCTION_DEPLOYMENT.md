@@ -1,5 +1,11 @@
 # Listening Vault production deployment (LDE.1a + LDE.1b + LDE.4b + LDE.5 + LDE.6b)
 
+> **Current status:** see the [dated roadmap](ROADMAP.md). The initial empty-vault
+> deployment and gate tables below are historical records. The vault is now
+> populated and processing; do not replay these initial setup/activation steps.
+> Future SQL changes still require separate approval, backup, rehearsal, capacity
+> and rollback checks.
+
 Status, 8 December 2026: **deployed.** The owner applied LDE.1a, LDE.1b and
 LDE.4b after a verified encrypted backup and the API exposure check. All 21
 checks of `lde-deploy-verify.sql` passed at stage `lde4b`. The Mirror and the
