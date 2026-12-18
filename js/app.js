@@ -9,7 +9,7 @@ import { setlistTrackNames, createSetlistPlaylist } from "./warmup-spotify-playl
 import { removeArchiveRecord, mountArchiveRemoval } from "./archive-remove.js?v=archive-remove-20261025";
 import { mutateJSONFiles } from "./github-transaction.js?v=atomic-concerts-20261016";
 import { isTributeBilling, normalizeSupportNames } from "./artist-lineup.js";
-import { bundledArtistPhoto, mountSupportDiscovery } from "./concert-discovery.js?v=support-all-20261213";
+import { bundledArtistPhoto, mountSupportDiscovery, privateDiscoveryNotice } from "./concert-discovery.js?v=discovery-status-20261218";
 import { shareConcertImage } from "./concert-share.js?v=share-photos-20261028";
 import { mountTicketSwap, ticketSwapHint, mountTicketSwapCheck } from "./concert-ticketswap.js?v=premium-ticket-intelligence";
 import { seasonSummary, listeningWindow } from "./going-season.js?v=season-20261021";
@@ -36,7 +36,7 @@ import { getGithubConfig, saveGithubConfig, getFile, putFile, putBinaryFile, tes
 import { getReadSecret, saveReadSecret, clearReadSecret } from "./relay-config.js";
 import { getSpotifyConfig, saveSpotifyConfig, isSpotifyConnected, beginSpotifyLogin, disconnectSpotify } from "./spotify-auth.js";
 import { fetchRelayState } from "./relay-client.js";
-import { openConcertSearch } from "./concert-search.js?v=lde-location-20261212";
+import { openConcertSearch } from "./concert-search.js?v=discovery-status-20261218";
 import { concertSearchState, sameSearchConcert } from "./concert-search-model.js?v=festival-browse-20261031";
 import { overlayOpened, pageChanged, startPage, watchSheetRoot } from "./back-nav.js";
 import { initSheetGestures } from "./sheet-gestures.js";
@@ -98,7 +98,7 @@ const TABS = ["mirror", "realm", "concerts", "identity", "archive"];
 // three sequential API round-trips made the deck feel broken. If a commit
 // fails we surface it and push the card back onto the deck.
 let deckQueue = [];
-let privateDiscoverySnapshot=null,privateDiscoveryLoad=null,privateDiscoveryAt=0;
+let privateDiscoverySnapshot=null,privateDiscoveryLoad=null,privateDiscoveryAt=0,privateDiscoveryFailed=false;
 let privateHidden=[],privatePassed=[],privateSuppressed=[];
 const privatePending=new Set();
 let privateDecisionRevision=0;
@@ -2258,6 +2258,21 @@ function privateSessionCurrent() {
     listeningData.view?.sections?.timeline==="lde";
 }
 function activeConcertView(){return document.querySelector("#panel-concerts .switch .on")?.dataset.v;}
+function currentPrivateDiscoveryNotice(){
+  return privateDiscoveryNotice({
+    enabled:ldeMode==="lde",
+    signedIn:listeningData?listeningData.auth.isSignedIn():null,
+    ready:privateSessionCurrent(),loading:!!privateDiscoveryLoad,
+    failed:privateDiscoveryFailed,snapshot:privateDiscoverySnapshot
+  });
+}
+function updatePrivateDiscoveryNotice(){
+  const status=document.querySelector("#panel-concerts .caughtup .discovery-status");
+  if(status){
+    const text=currentPrivateDiscoveryNotice();
+    if(status.textContent!==text)status.textContent=text;
+  }
+}
 function applyPrivateDeck() {
   if(!privateSessionCurrent()||!privateDiscoverySnapshot||
       privateDiscoverySnapshot.epoch!==listeningData.auth.epoch())return;
@@ -2267,7 +2282,7 @@ function applyPrivateDeck() {
   deckQueue=state.queue;privateSuppressed=state.suppressed;privatePassed=state.passed;
 }
 function clearPrivateDeck() {
-  privateDiscoverySnapshot=null;privateDiscoveryLoad=null;privateDiscoveryAt=0;
+  privateDiscoverySnapshot=null;privateDiscoveryLoad=null;privateDiscoveryAt=0;privateDiscoveryFailed=false;
   privateHidden=[];privatePassed=[];privatePending.clear();privateDecisionRevision++;
   deckQueue=[...deckQueue.filter(c=>!c.privateDiscovery),...privateSuppressed];privateSuppressed=[];
 }
@@ -2277,14 +2292,19 @@ function refreshPrivateDiscovery(force=false) {
     const hadPrivate=!!privateDiscoverySnapshot||deckQueue.some(c=>c.privateDiscovery);
     clearPrivateDeck();
     if(hadPrivate&&(view==="stage"||view==="aside"))renderConcertsShell(view);
-    if(!privateSessionCurrent())return;
+    if(!privateSessionCurrent()){updatePrivateDiscoveryNotice();return;}
   }
-  if(privateDiscoveryLoad||(!force&&Date.now()-privateDiscoveryAt<5*60_000))return;
+  if(privateDiscoveryLoad||(!force&&Date.now()-privateDiscoveryAt<5*60_000)){
+    updatePrivateDiscoveryNotice();return;
+  }
   const data=listeningData,epoch=data.auth.epoch(),revision=privateDecisionRevision;
-  const token={};privateDiscoveryLoad=token;privateDiscoveryAt=Date.now();
+  const token={};privateDiscoveryLoad=token;privateDiscoveryAt=Date.now();privateDiscoveryFailed=false;
+  const current=()=>privateDiscoveryLoad===token&&privateSessionCurrent()&&
+    epoch===data.auth.epoch()&&revision===privateDecisionRevision;
+  updatePrivateDiscoveryNotice();
   void data.loadPrivateDiscovery(dutchToday()).then(snapshot=>{
-    if(privateDiscoveryLoad!==token||!snapshot||!privateSessionCurrent()||
-      epoch!==data.auth.epoch()||revision!==privateDecisionRevision)return;
+    if(!current())return;
+    if(!snapshot){privateDiscoveryAt=0;privateDiscoveryFailed=true;return;}
     const oldHead=deckQueue[0]?.id,oldCount=deckQueue.length,oldPassed=privatePassed.length;
     privateDiscoverySnapshot=snapshot;privateHidden=[...snapshot.hidden];
     applyPrivateDeck();
@@ -2292,7 +2312,11 @@ function refreshPrivateDiscovery(force=false) {
     if(active==="stage"&&(oldHead!==deckQueue[0]?.id||oldCount!==deckQueue.length||oldPassed!==privatePassed.length))
       renderConcertsShell("stage");
     else if(active==="aside"&&oldPassed!==privatePassed.length)renderConcertsShell("aside");
-  }).catch(()=>{}).finally(()=>{if(privateDiscoveryLoad===token)privateDiscoveryLoad=null;});
+  }).catch(()=>{
+    if(current())privateDiscoveryFailed=true;
+  }).finally(()=>{
+    if(privateDiscoveryLoad===token){privateDiscoveryLoad=null;updatePrivateDiscoveryNotice();}
+  });
 }
 function renderStage(body) {
   body.innerHTML = "";
@@ -2552,6 +2576,7 @@ function mountVaultSupport(host) {
     imageFor,
     formatDate: fullDate,
     openConcert: openNight,
+    statusText: currentPrivateDiscoveryNotice(),
   });
 }
 function caughtUp() {

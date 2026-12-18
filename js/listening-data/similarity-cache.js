@@ -23,6 +23,17 @@ export function normalizeSimilarityEntry(entry,now=Date.now()){
  return {seed:entry.seed,seedId:entry.seedId,source:entry.source,state:"ok",fetchedAt:new Date(fetched).toISOString(),edges:[...edges.values()]};
 }
 const cacheKey=e=>JSON.stringify([key(e.seed),e.source]);
+// Status only: the ranking below still applies its own identity checks.
+// An empty, expired or malformed cache is not proof of no related artists.
+export function similarityCacheAvailability(entries,now=Date.now()){
+ if(!Array.isArray(entries)||!entries.length)return "unavailable";
+ let fresh=0;
+ for(const raw of entries){
+  try{const e=normalizeSimilarityEntry(raw,now);if(now-Date.parse(e.fetchedAt)<ttl)fresh++;}
+  catch{}
+ }
+ return fresh===0?"unavailable":fresh<entries.length?"partial":"ok";
+}
 // Replacement only on a complete successful provider response, including
 // a verified empty response. An outage/ambiguous name cannot erase evidence.
 export function updateSimilarityCache(entries,attempt,now=Date.now()){
