@@ -2,6 +2,7 @@
 // writes. The public day index supplies candidates; each own page verifies
 // its event. A bounded request budget is intentionally reported as incomplete.
 import * as cheerio from "cheerio";
+import { usableConcertImageForArtists } from "../../js/concert-image-quality.js";
 import { isTributeBilling } from "../../js/artist-lineup.js";
 import { parseConcertPageTitle, parseConcertCountry } from "../sources/podiuminfo.mjs";
 import { discoverFestivals } from "../sources/festivalinfo.mjs";
@@ -84,7 +85,7 @@ function normalizePublicEvent(e,source,countries,startDate,endDate,now,ttl) {
   return {source,sourceId:String(e.concertId),date:e.date,endDate:end,
     venue:e.venue,city:e.city,country:e.country,lineup:[...new Set(e.lineup)],
     festivalName:e.festivalName||null,isFestival:!!e.isFestival,
-    sourceUrl:safeHTTPS(e.url),image:safeHTTPS(e.image),ticketUrl:safeHTTPS(e.ticketUrl),
+    sourceUrl:safeHTTPS(e.url),image:source==='podiuminfo'?usableConcertImageForArtists(safeHTTPS(e.image),e.lineup):safeHTTPS(e.image),ticketUrl:safeHTTPS(e.ticketUrl),
     checkedAt:new Date(checkedAt).toISOString(),stale:now-checkedAt>=ttl};
 }
 
