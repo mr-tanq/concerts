@@ -69,11 +69,17 @@ export function extractSets(item) {
   const raw = item?.sets?.set ?? item?.set;
   return (Array.isArray(raw) ? raw : raw ? [raw] : []).map((set,i) => {
     const songs = Array.isArray(set.song) ? set.song : set.song ? [set.song] : [];
+    const rows = songs.map(song => ({
+      title: typeof song === 'string' ? song : song?.name,
+      cover: typeof song?.cover?.name === 'string' ? song.cover.name.trim() : null
+    })).filter(row => typeof row.title === 'string' && row.title.trim());
+    const covers = rows.map(row => row.cover && row.cover.length <= 300
+      && !/[\u0000-\u001f\u007f]/.test(row.cover) ? row.cover : null);
     return {
       name: String(set.name || (set.encore ? `Encore ${set.encore}`
         : i ? `Set ${i+1}` : 'Set')),
-      songs: songs.map(s => typeof s === 'string' ? s : s?.name)
-        .filter(s => typeof s === 'string' && s.trim()).map(s=>s.trim())
+      songs: rows.map(row => row.title.trim()),
+      ...(covers.some(Boolean) ? {coverArtists:covers} : {})
     };
   }).filter(set=>set.songs.length);
 }
@@ -89,7 +95,7 @@ function saved(c, artist, item, matchType, evidence) {
   return {
     artist, sets, songCount: sets.reduce((n,s)=>n+s.songs.length,0),
     sourceUrl: setlistURL(item.url), setlistFmId: item.id,
-    matchingVersion: 5, matchType, targetIdentity: targetIdentity(c,artist),
+    matchingVersion: 5, coverMetadataVersion: 1, matchType, targetIdentity: targetIdentity(c,artist),
     tourEvidence: evidence || null,
     sourceEvent: {
       artist:item.artist.name, date:iso(item.eventDate),
@@ -277,4 +283,32 @@ export function shouldCheckSetlist(previous, c, artist, now = Date.now()) {
     ? 86400000 : 7*86400000;
   const age = now-Date.parse(previous.lastExactCheckAt || previous.checkedAt);
   return !Number.isFinite(age) || age >= interval;
+}
+
+
+// Old confirmed sets retain their song order and provenance. Refresh only
+// cover credits by the stored ID, within the regular job's request budget.
+export function shouldCheckCovers(previous,c,artist,now=Date.now()) {
+  return previous?.matchType === 'exact' && previous.coverMetadataVersion !== 1
+    && previous.targetIdentity === targetIdentity(c,artist)
+    && [4,5].includes(previous.matchingVersion)
+    && typeof previous.setlistFmId === 'string' && !!previous.setlistFmId
+    && previous.sets?.length && !shouldCheckSetlist(previous,c,artist,now)
+    && (!previous.coverMetadataCheckedAt
+      || now-Date.parse(previous.coverMetadataCheckedAt) >= 7*86400000);
+}
+
+export async function refreshCoverMetadata(previous,c,artist,get,now=Date.now()) {
+  const checkedAt = new Date(now).toISOString();
+  const item = await get('https://api.setlist.fm/rest/1.0/setlist/'
+    + encodeURIComponent(previous.setlistFmId));
+  const kept = {...previous,coverMetadataCheckedAt:checkedAt};
+  if (!exactEvent(c,artist,item) || item.id !== previous.setlistFmId) return kept;
+  const sets = extractSets(item);
+  const shape = sets => JSON.stringify(sets.map(set => [set.name,set.songs]));
+  if (shape(sets) !== shape(previous.sets)) return kept;
+  return {...kept,coverMetadataVersion:1,sets:previous.sets.map((set,i) => {
+    const {coverArtists:old,...rest} = set;
+    return {...rest,...(sets[i].coverArtists ? {coverArtists:sets[i].coverArtists} : {})};
+  })};
 }

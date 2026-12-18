@@ -13,7 +13,7 @@ import { echoFor, echoSentence, weekOfNight, oneSourceCovers, echoGeometry, echo
 import { strataModel, strataGeometry } from "../js/ink/strata.js";
 import { upcomingFor, unfinishedBusiness, listeningRanks } from "../js/ink/unfinished.js";
 import { relatedFor } from "../js/ink/related.js";
-import { titleKey, livedMarks, trustedSetlists, historyCompleteBefore } from "../js/ink/setlist-lived.js";
+import { titleKey, livedMarks, trustedSetlists, historyCompleteBefore, historyCompleteAround, livedSummary, livedCounts, livedSongCredits, readLived } from "../js/ink/setlist-lived.js";
 import { nightMoment } from "../js/ink/night-page.js";
 import { nightPhotoPath, fitScale } from "../js/ink/night-photo.js";
 import { scheduleRows, scheduleMarkup } from "../js/concert-schedule.js";
@@ -376,7 +376,7 @@ test("song titles match only with certainty", () => {
 
 test("Setlist You Lived marks: before, none earlier in the WHOLE history, more since only after 4+ equal weeks", () => {
   const songs = ["Ashes in the Snow", "Halcyon", "Ely", "Moonlight", "Gerbera (Live)"];
-  const reading = { available: true, history_complete: true, weeks_after: 2, tracks: [
+  const reading = { available: true, history_complete: true, comparison_complete: true, weeks_after: 2, tracks: [
     { title: "Ashes in the Snow - Remastered", plays_before: 40, plays_window_before: 1, plays_after: 9 },
     { title: "Halcyon (Beautiful Days)", plays_before: 3, plays_window_before: 0, plays_after: 0 },
     { title: "Moonlight", plays_before: 0, plays_window_before: 0, plays_after: 5 },
@@ -385,7 +385,7 @@ test("Setlist You Lived marks: before, none earlier in the WHOLE history, more s
   const m = livedMarks(songs, reading);
   assert.deepEqual(m.rows.map((r) => r.mark), ["before", "before", "none-before", "none-before", "before"]);
   assert.equal(m.rows.some((r) => r.moreSince), false, "the morning after: no 'played more since'");
-  assert.deepEqual(m.summary, { before: 3, noneBefore: 2, moreSince: 0, weeksAfter: 2 });
+  assert.deepEqual(m.summary, { before: 3, noneBefore: 2, unknownBefore: 0, moreSince: 0, moreRecorded: 0, comparisonUnknown: 5, weeksAfter: 2 });
   const later = livedMarks(songs, { ...reading, weeks_after: 6 });
   assert.deepEqual(later.rows.map((r) => r.moreSince), [true, false, false, true, true]);
   // "No earlier plays recorded" needs a complete history.
@@ -476,4 +476,71 @@ test("Setlist You Lived: whole prior history from one declared source; truncated
   const reading = { available: true, history_complete: true, weeks_after: 8, tracks: [{ title: "Fjara", plays_before: 2, plays_window_before: 0, plays_after: 5 }] };
   assert.deepEqual(livedMarks(["Fjara", "Ótta"], reading).rows.map((r) => r.mark), ["before", "none-before"]);
   assert.deepEqual(livedMarks(["Fjara", "Ótta"], { ...reading, truncated: true }).rows.map((r) => r.mark), ["before", null]);
+});
+
+
+test("setlist keeps unknown separate from zero while showing actual recorded counts", () => {
+  const reading = { available: true, artists_matched: 1, weeks_after: 8, tracks:[
+    { title:"One", plays_before:12, plays_window_before:2, plays_after:8 },
+    { title:"Two", plays_before:0, plays_window_before:0, plays_after:4 },
+    { title:"Four / Five", plays_before:4, plays_window_before:1, plays_after:1 },
+  ] };
+  const songs = ["One","Two","Three","Four"];
+  const m = livedMarks(songs,reading);
+  assert.deepEqual(m.rows.map(r => [r.before,r.windowBefore,r.after]), [[12,2,8],[null,null,4],[null,null,null],[null,null,null]]);
+  assert.equal(m.summary.unknownBefore,3);
+  assert.equal(m.summary.moreRecorded,2);
+  assert.equal(m.summary.comparisonUnknown,4);
+  assert.equal(m.summary.moreSince,0);
+  assert.match(livedSummary(m.summary),/3 earlier histories unconfirmed/);
+  assert.doesNotMatch(livedSummary(m.summary),/0 with no earlier|0 played more/);
+  assert.match(livedCounts(m.rows[0]),/12 recorded before concert week.*8 wk before\/after: 2 \/ 8/);
+  assert.match(livedCounts(m.rows[1]),/unconfirmed.*— \/ 4/);
+  const complete = {...reading,history_complete:true,comparison_complete:true};
+  const verified=livedMarks(songs,complete);
+  assert.deepEqual(verified.rows.map(r => r.mark),["before","none-before","none-before",null]);
+  assert.equal(verified.summary.moreSince,2);
+  assert.equal(verified.rows[2].before,0);
+  const truncated=livedMarks(songs,{...complete,truncated:true});
+  assert.equal(truncated.rows[1].before,null);
+  assert.equal(truncated.summary.moreSince,0);
+  assert.equal(truncated.summary.moreRecorded,0);
+  assert.equal(livedMarks(["Never"],{...complete,artists_matched:0,tracks:[]}).rows[0].before,null);
+  assert.equal(livedMarks(["Malformed"],{...complete,tracks:[{title:"Malformed",plays_before:null,plays_after:0}]}).rows[0].mark,null);
+  const zero=livedMarks(["Never"],{...complete,tracks:[]});
+  assert.match(livedSummary(zero.summary),/1 with no earlier plays recorded.*0 played more since/);
+});
+
+test("comparison coverage requires both equal windows of known weeks under one source", () => {
+  const date="2022-03-16", w=weekOfNight(date);
+  const ts=vault({}, {first:addW(w,-8),count:17});
+  assert.equal(historyCompleteAround(ts,date,8),true);
+  assert.equal(historyCompleteAround({...ts,meta:{...ts.meta,unconfirmedWeekStarts:[addW(w,1)]}},date,8),false);
+  assert.equal(historyCompleteAround({...ts,meta:{...ts.meta,weekStarts:ts.meta.weekStarts.slice(1)}},date,8),false);
+  const split=[{from:addW(w,-8)+"T12:00Z",to:w+"T12:00Z"},{from:w+"T12:00Z",to:addW(w,9)+"T12:00Z"}];
+  assert.equal(historyCompleteAround({...ts,meta:{...ts.meta,sourceSpans:split}},date,8),false);
+});
+
+test("explicit covers use separate original artist reads from the same build", async () => {
+  const result={artist:"Performer",matchType:"exact",coverMetadataVersion:1,sets:[
+    {songs:["One","One","Two"], coverArtists:[null,"Original","Original"]},
+    {songs:["Three"],coverArtists:["Other"]},
+  ]};
+  assert.deepEqual(livedSongCredits(result).map(c=>c.artist),["Performer","Original","Original","Other"]);
+  assert.ok(livedSongCredits({...result,matchType:"tour-reference"}).every(c=>!c.original));
+  assert.ok(livedSongCredits({...result,coverMetadataVersion:undefined}).every(c=>!c.original));
+  const calls=[];
+  const data = (id, count) => ({available:true, artists_matched:1, weeks_after:8,
+    meta:{active_build:{id}},tracks:[{title:"One",plays_before:count,plays_window_before:1,plays_after:3}]});
+  const read = async keys => { calls.push(keys[0]); return keys[0]==="performer"?data(1,2):keys[0]==="original"?data(1,21):data(2,100); };
+  const {reading,rowReadings}=await readLived(result,"2022-03-16",vault({}),read);
+  assert.deepEqual(calls,["performer","original","other"]);
+  const m=livedMarks(livedSongCredits(result).map(c=>c.song),reading,rowReadings);
+  assert.equal(m.rows[0].before,2);
+  assert.equal(m.rows[1].before,21);
+  assert.equal(m.rows[2].before,0);
+  assert.equal(m.rows[3].before,null,"different build never mixed");
+  calls.length=0;
+  await readLived(result,"2022-03-16",vault({}),async keys=>{calls.push(keys);return null});
+  assert.equal(calls.length,1,"no cover reads when signed out");
 });

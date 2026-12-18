@@ -18,7 +18,7 @@ import { scheduleRows, scheduleCountdown, artistLabel } from "../concert-schedul
 import { attachScheduleRefresh } from "../schedule-refresh.js";
 import { artistKeys, seriesFor } from "./artist-identity.js";
 import { echoFor, echoSentence, renderEcho, echoVisible, echoLabel, ECHO_LEGEND } from "./echo.js";
-import { livedMarks, trustedSetlists, historyCompleteBefore } from "./setlist-lived.js";
+import { livedMarks, trustedSetlists, livedSongCredits, livedSummary, livedCounts, readLived } from "./setlist-lived.js";
 import { esc, node, icon, sectionLabel, landscapeArt, pageBar, wireBar, wireDoors, routeAttrs, longDate, dayMonthYear, plural, shortDate, listeningNote } from "./ui.js";
 
 const DAY = 86400000;
@@ -302,7 +302,8 @@ function setlistSections(doc, ctx, c, today, ts) {
     return [node(doc, `<section class="ink-section">${sectionLabel("The Setlist You Lived")}<p class="ix-faint">No setlist yet. It fills in by itself once it is published.</p></section>`)];
   }
   return results.map((r) => {
-    const songs = r.sets.flatMap((set) => set.songs || []).filter(Boolean);
+    const credits = livedSongCredits(r);
+    const songs = credits.map((credit) => credit.song);
     const reference = r.matchType === "similar-show" || r.matchType === "tour-reference";
     const s = node(doc, `<section class="ink-section ink-lived" aria-label="The Setlist You Lived${results.length > 1 ? `: ${esc(r.artist)}` : ""}">
       ${sectionLabel(reference ? "Likely setlist" : "The Setlist You Lived")}
@@ -313,18 +314,20 @@ function setlistSections(doc, ctx, c, today, ts) {
       <p class="ink-legend ink-lived__legend"></p>
       <div class="ink-row ink-lived__actions"></div>
     </section>`);
-    const draw = (reading) => {
-      const marks = reference ? livedMarks(songs, null) : livedMarks(songs, reading);
+    const draw = (reading, rowReadings) => {
+      const marks = reference ? livedMarks(songs, null) : livedMarks(songs, reading, rowReadings);
       const ol = s.querySelector(".ink-setlist");
       ol.replaceChildren();
       let i = 0;
       for (const set of r.sets) {
         if (r.sets.length > 1 || /encore/i.test(set.name)) ol.append(node(doc, `<li class="ink-setlist__set" aria-hidden="true">${esc(set.name)}</li>`));
-        for (const song of set.songs || []) {
+        for (const song of (set.songs || []).filter(Boolean)) {
+          const credit = credits[i];
           const m = marks.rows[i++] || {};
           const mark = m.mark === "before" ? `<span class="ink-mark ink-mark--before" title="You'd played it before">●<span class="ink-sr">You'd played it before</span></span>`
             : m.mark === "none-before" ? `<span class="ink-mark ink-mark--none" title="No earlier plays recorded">○<span class="ink-sr">No earlier plays recorded</span></span>` : `<span class="ink-mark" aria-hidden="true"></span>`;
-          const li = node(doc, `<li class="ink-setlist__song">${mark}<span class="ink-setlist__name">${esc(song)}</span>${m.moreSince ? `<span class="ink-mark ink-mark--more" title="Played more since">↑<span class="ink-sr">Played more since</span></span>` : `<span></span>`}<a class="ink-setlist__go" ${routeAttrs("track", `${r.artist}|${song}`)} aria-label="${esc(song)}: track journey">${icon("chevron")}</a></li>`);
+          const details = [credit.original ? `Original by ${credit.artist}` : "", marks.available ? livedCounts(m) : ""].filter(Boolean).join(" · ");
+          const li = node(doc, `<li class="ink-setlist__song">${mark}<span class="ink-setlist__text"><span class="ink-setlist__name">${esc(song)}</span>${details ? `<span class="ink-setlist__counts">${esc(details)}</span>` : ""}</span>${m.moreSince ? `<span class="ink-mark ink-mark--more" title="Played more since">↑<span class="ink-sr">Played more since</span></span>` : `<span></span>`}<a class="ink-setlist__go" ${routeAttrs("track", `${credit.artist}|${song}`)} aria-label="${esc(song)}: track journey">${icon("chevron")}</a></li>`);
           // The name plays the song; the arrow opens its Track Journey.
           ctx.playable(li.querySelector(".ink-setlist__name"), song, r.artist);
           ol.append(li);
@@ -334,8 +337,8 @@ function setlistSections(doc, ctx, c, today, ts) {
       if (marks.available) {
         const sum = marks.summary;
         strip.hidden = false;
-        strip.querySelector(".ix-strip__detail").textContent = `${sum.before} you'd played before · ${sum.noneBefore} with no earlier plays recorded${sum.weeksAfter >= 4 ? ` · ${sum.moreSince} played more since` : ""}`;
-        legend.textContent = "● you'd played it before · ○ no earlier plays recorded in your whole history before the night" + (sum.weeksAfter >= 4 ? " · ↑ played more in the weeks since than in the same weeks before" : "") + ". Songs without a mark could not be matched with certainty.";
+        strip.querySelector(".ix-strip__detail").textContent = livedSummary(sum);
+        legend.textContent = "● recorded before · ○ verified no earlier plays · ↑ more plays in equal, covered weeks. — means unknown, not zero. Counts exclude the concert week and may be incomplete. Cover history uses the credited original artist; recordings by the performer are not added.";
       } else {
         strip.hidden = true;
         legend.textContent = reference ? "Marks are only given for the confirmed setlist of your night." : "Marks for the songs you'd played before appear when your listening can be read from the Listening Vault.";
@@ -346,8 +349,8 @@ function setlistSections(doc, ctx, c, today, ts) {
     // (null when signed out or on error). Whether the history before the
     // night is complete is decided here, from the declared source spans.
     if (!reference && ts) {
-      ctx.tracksAround(artistKeys(r.artist), c.date)
-        .then((reading) => { if (reading?.available) draw({ ...reading, history_complete: historyCompleteBefore(ts, c.date) }); })
+      readLived(r, c.date, ts, ctx.tracksAround)
+        .then(({ reading, rowReadings }) => draw(reading, rowReadings))
         .catch(() => {});
     }
     const actions = s.querySelector(".ink-lived__actions");
