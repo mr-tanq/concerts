@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-12-18T00:29:28.610Z",
+    "lastUpdated": "2026-12-18T00:29:58.276Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -689,7 +689,7 @@
           "status": "confirmed",
           "sourceUrl": "https://www.mojo.nl/concerten/megadeth",
           "sourceKind": "official",
-          "checkedAt": "2026-10-25T20:31:58.907Z",
+          "checkedAt": "2026-12-18T00:29:40.466Z",
           "evidence": "Aanvang: 20:00",
           "at": "2027-03-24T19:00:00.000Z"
         },
@@ -701,7 +701,7 @@
           "status": "confirmed",
           "sourceUrl": "https://www.mojo.nl/concerten/megadeth",
           "sourceKind": "official",
-          "checkedAt": "2026-10-25T20:31:58.907Z",
+          "checkedAt": "2026-12-18T00:29:40.466Z",
           "evidence": "Aanvang: 20:00",
           "at": "2027-03-24T19:00:00.000Z",
           "derivedFrom": "programme-start"
@@ -715,24 +715,25 @@
             "url": "https://www.afaslive.nl/agenda/megadeth",
             "kind": "official",
             "label": "afaslive.nl",
-            "checkedAt": "2026-10-25T20:31:58.907Z"
+            "checkedAt": "2026-12-18T00:29:40.466Z"
           },
           {
             "url": "https://www.mojo.nl/concerten/megadeth",
             "kind": "official",
             "label": "mojo.nl",
-            "checkedAt": "2026-10-25T20:31:58.907Z"
+            "checkedAt": "2026-12-18T00:29:40.466Z"
           }
         ],
-        "lastCheckedAt": "2026-10-25T20:31:58.907Z",
-        "lastAttemptAt": "2026-10-25T20:31:58.907Z",
+        "lastCheckedAt": "2026-12-18T00:29:40.466Z",
+        "lastAttemptAt": "2026-12-18T00:29:40.466Z",
         "checks": {
-          "manual": "2026-10-25T20:31:58.907Z"
+          "manual": "2026-10-25T20:31:58.907Z",
+          "periodic": "2026-12-18T00:29:40.466Z"
         },
         "lastError": null,
         "noSupport": null,
         "refreshRequestedAt": "2026-10-25T20:31:44.305Z",
-        "lastOfficialCheckedAt": "2026-10-25T20:31:58.907Z",
+        "lastOfficialCheckedAt": "2026-12-18T00:29:40.466Z",
         "checkStatus": "official",
         "discovery": {
           "version": 2,
@@ -742,20 +743,12 @@
               "status": "fetched"
             },
             {
-              "url": "https://afaslive.nl/agenda",
-              "status": "fetched"
-            },
-            {
               "url": "https://www.afaslive.nl/agenda/megadeth",
               "status": "fetched"
             },
             {
               "url": "https://www.afaslive.nl/agenda/megadeth",
               "status": "verified-no-times"
-            },
-            {
-              "url": "https://mojo.nl/agenda?query=Megadeth",
-              "status": "fetched"
             },
             {
               "url": "https://www.mojo.nl/concerten/megadeth",
@@ -770,7 +763,7 @@
             "afaslive.nl",
             "mojo.nl"
           ],
-          "requests": 5
+          "requests": 3
         },
         "availability": "published"
       }
@@ -4706,6 +4699,60 @@
       "planning": {
         "plannedAt": "2026-10-21T11:29:18.166Z",
         "originalScore": 46
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-03-24",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [],
+        "main": {
+          "name": "Other Lives",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/499340/Other-Lives/Melkweg/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-18T00:29:40.466Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-18T00:29:40.466Z",
+        "lastAttemptAt": "2026-12-18T00:29:40.466Z",
+        "checks": {
+          "initial": "2026-12-18T00:29:40.466Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": null,
+        "checkStatus": "secondary-only",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/499340/Other-Lives/Melkweg/",
+              "status": "fetched"
+            }
+          ],
+          "configured": [
+            "melkweg.nl"
+          ],
+          "requests": 1
+        },
+        "availability": "official-unverified"
       }
     },
     {
@@ -4730,6 +4777,58 @@
       "planning": {
         "plannedAt": "2026-10-28T16:45:37.321Z",
         "originalScore": 51
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-03-26",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [],
+        "main": {
+          "name": "Villagers of Ioannina City",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/500025/Villagers-of-Ioannina-City/Metropool-Enschede/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-18T00:29:40.466Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-18T00:29:40.466Z",
+        "lastAttemptAt": "2026-12-18T00:29:40.466Z",
+        "checks": {
+          "initial": "2026-12-18T00:29:40.466Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": null,
+        "checkStatus": "secondary-only",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/500025/Villagers-of-Ioannina-City/Metropool-Enschede/",
+              "status": "fetched"
+            }
+          ],
+          "configured": [],
+          "requests": 1
+        },
+        "availability": "unsupported-venue"
       }
     },
     {
@@ -8345,6 +8444,111 @@
       "planning": {
         "plannedAt": "2026-12-05T21:55:29.137Z",
         "originalScore": 45
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-03-22",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": "19:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.paradiso.nl/programma/she-keeps-bees/2961000",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-18T00:29:40.466Z",
+          "evidence": "Zaal open: 19:00",
+          "at": "2027-03-22T18:00:00.000Z"
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [],
+        "main": {
+          "name": "She Keeps Bees",
+          "time": "19:30",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.paradiso.nl/programma/she-keeps-bees/2961000",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-18T00:29:40.466Z",
+          "evidence": "Hoofdprogramma: 19:30",
+          "at": "2027-03-22T18:30:00.000Z"
+        },
+        "end": {
+          "name": "END",
+          "time": "20:30",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.paradiso.nl/programma/she-keeps-bees/2961000",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-18T00:29:40.466Z",
+          "evidence": "endDate: 2027-03-22T20:30:00+01:00",
+          "at": "2027-03-22T19:30:00.000Z"
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/505970/She-Keeps-Bees/Paradiso/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-18T00:29:40.466Z"
+          },
+          {
+            "url": "https://www.paradiso.nl/programma/she-keeps-bees/2961000",
+            "kind": "official",
+            "label": "paradiso.nl",
+            "checkedAt": "2026-12-18T00:29:40.466Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-18T00:29:40.466Z",
+        "lastAttemptAt": "2026-12-18T00:29:40.466Z",
+        "checks": {
+          "initial": "2026-12-18T00:29:40.466Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-18T00:29:40.466Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/505970/She-Keeps-Bees/Paradiso/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://paradiso.nl/programma",
+              "status": "fetched"
+            },
+            {
+              "url": "https://paradiso.nl/sitemap.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.paradiso.nl/sitemap/event_1.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.paradiso.nl/sitemap/event_2.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.paradiso.nl/programma/she-keeps-bees/2961000",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.paradiso.nl/programma/she-keeps-bees/2961000",
+              "status": "verified"
+            }
+          ],
+          "configured": [
+            "paradiso.nl"
+          ],
+          "requests": 6
+        },
+        "availability": "published"
       }
     },
     {
@@ -10125,6 +10329,80 @@
       "planning": {
         "plannedAt": "2026-12-18T00:29:22.398Z",
         "originalScore": 0
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-03-13",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [],
+        "main": {
+          "name": "Alkinoos Ioannidis",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/483405/Alkinoos-Ioannidis/Melkweg/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-18T00:29:40.466Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-18T00:29:40.466Z",
+        "lastAttemptAt": "2026-12-18T00:29:40.466Z",
+        "checks": {
+          "initial": "2026-12-18T00:29:40.466Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": null,
+        "checkStatus": "secondary-only",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/483405/Alkinoos-Ioannidis/Melkweg/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://melkweg.nl/nl/agenda/",
+              "status": "fetch-failed",
+              "reason": "HTTP 202"
+            },
+            {
+              "url": "https://melkweg.nl/sitemap.xml",
+              "status": "fetch-failed",
+              "reason": "HTTP 202"
+            },
+            {
+              "url": "https://melkweg.nl/sitemap_index.xml",
+              "status": "fetch-failed",
+              "reason": "HTTP 202"
+            },
+            {
+              "url": "https://melkweg.nl/wp-sitemap.xml",
+              "status": "fetch-failed",
+              "reason": "HTTP 202"
+            }
+          ],
+          "configured": [
+            "melkweg.nl"
+          ],
+          "requests": 5
+        },
+        "availability": "official-unverified"
       }
     },
     {
