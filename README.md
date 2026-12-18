@@ -18,7 +18,7 @@ production deployment.
 
 The default Classic Mirror appearance has five tabs, built for a phone
 (installable to the home screen as a PWA). The optional Ink & Strata appearance
-uses Today / Live / Story and entity pages, on the same data and services.
+uses Today / Live / Mirror / Self / Story and entity pages, on the same data and services.
 Choose either in Settings; the Master Spec is a design reference, not a
 statement that every planned feature is live.
 
