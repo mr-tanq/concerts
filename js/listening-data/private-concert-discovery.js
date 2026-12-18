@@ -2,10 +2,24 @@
 import {rankVaultCatalogue} from "./vault-concert-ranking.js";
 import {mergePrivateDeck,privatePassedRecords,publicSuggestionRecord} from "./private-concert-model.js";
 import {searchLocation,matchesLocation} from "../concert-countries.js";
+import {similarityCacheAvailability} from "./similarity-cache.js";
 async function publicData(name){
  const response=await fetch(new URL("../../data/"+name,import.meta.url),{cache:"no-cache",credentials:"omit",signal:AbortSignal.timeout(20000)});
  if(!response.ok)throw Error("catalogue_unavailable");
  return response.json();
+}
+// Both discovery entry points keep direct matches when similarity is missing.
+// Status describes the available evidence, not the completeness of providers.
+function rankWithOptionalSimilarity({catalogue,config,today,series,entries,now=Date.now()}){
+ let similarity=config?.discovery?.includeSimilarArtists===true?similarityCacheAvailability(entries,now):"disabled";
+ const list=Array.isArray(entries)?entries:[];
+ const rank=similarityEntries=>rankVaultCatalogue({catalogue,config,today,series,similarityEntries,now});
+ try{return {ranking:rank(list),similarity};}
+ catch(error){
+  if(!list.length||similarity==="disabled")throw error;
+  similarity="unavailable";
+  return {ranking:rank([]),similarity};
+ }
 }
 export async function loadPrivateDiscovery(data,today){
  const view=data.view,auth=data.auth,epoch=auth.epoch();
@@ -19,11 +33,8 @@ export async function loadPrivateDiscovery(data,today){
  if(!current())return null;
  if(!Array.isArray(hidden))throw Error("private_discovery_unavailable");
  if(Date.now()-Date.parse(catalogue.generatedAt)>48*3600000)throw Error("catalogue_outdated");
- let similarity=Array.isArray(entries)?"ok":"unavailable",result;
- const rank=similarityEntries=>rankVaultCatalogue({catalogue,config,today,series:view.timeseries,similarityEntries});
- try{result=rank(similarity==="ok"?entries:[]);}
- catch(e){if(similarity!=="ok")throw e;similarity="unavailable";result=rank([]);}
- return {events:result.events,hidden, catalogue,epoch,today,similarity};
+ const {ranking,similarity}=rankWithOptionalSimilarity({catalogue,config,today,series:view.timeseries,entries});
+ return {events:ranking.events,hidden,catalogue,epoch,today,similarity,complete:ranking.complete};
 }
 export function privateDeckState(snapshot,queue,states,hidden,pending){
  const merged=mergePrivateDeck(queue,snapshot.events,states,hidden,pending);
@@ -38,17 +49,20 @@ export function privateLocationResults({catalogue,config,series,entries,today,pl
  const scope=searchLocation(place);
  if(scope.country&&!["NL","BE"].includes(scope.country))throw Error("Location-only listening search currently covers the Netherlands and Belgium. Enter an artist for worldwide search.");
  const candidates=catalogue.events.filter(e=>matchesLocation(e,scope));
- const ranking=rankVaultCatalogue({catalogue:{...catalogue,events:candidates},series,
-   config:{...config,location:{...config.location,searchCountries:["NL","BE"],highScoreSearchCountries:["NL","BE"]}},today,similarityEntries:entries,now});
- return {status:"complete",concerts:ranking.events.map(e=>publicSuggestionRecord(e)).filter(Boolean),
-   checkedAt:catalogue.generatedAt,coverage:{startDate:catalogue.startDate,endDate:catalogue.endDate,mode:"private-catalogue"},
-   warnings:["Location-only listening search covers the verified Netherlands and Belgium catalogue, which is still being completed."]};
+ const {ranking,similarity}=rankWithOptionalSimilarity({catalogue:{...catalogue,events:candidates},series,
+   config:{...config,location:{...config.location,searchCountries:["NL","BE"],highScoreSearchCountries:["NL","BE"]}},today,entries,now});
+ const warnings=[];
+ if(!ranking.complete)warnings.push("The verified Netherlands and Belgium catalogue has incomplete coverage.");
+ if(similarity==="unavailable"||similarity==="partial")warnings.push("Similar-artist data is incomplete; direct matches are still included.");
+ return {status:warnings.length?"partial":"complete",concerts:ranking.events.map(e=>publicSuggestionRecord(e)).filter(Boolean),
+   checkedAt:catalogue.generatedAt,coverage:{startDate:catalogue.startDate,endDate:catalogue.endDate,mode:"private-catalogue",complete:ranking.complete,similarity},
+   warnings};
 }
 export async function searchPrivateLocation(data,place,today){
  const view=data.view,epoch=data.auth.epoch();
  const isCurrent=()=>data.mode==="lde"&&data.auth.isSignedIn()&&data.auth.epoch()===epoch&&data.view?.sections?.timeline==="lde";
  if(!isCurrent()||view?.sections?.timeline!=="lde")throw Error("Sign in to the Listening Vault and let your listening statistics load first.");
- const [catalogue,config,entries]=await Promise.all([publicData("neutral-concert-catalogue.json"),publicData("config.json"),data.similarityEntries().catch(()=>[])]);
+ const [catalogue,config,entries]=await Promise.all([publicData("neutral-concert-catalogue.json"),publicData("config.json"),Promise.resolve().then(()=>data.similarityEntries()).catch(()=>null)]);
  if(!isCurrent()||data.view!==view)throw Error("Listening session changed. Search again.");
  if(Date.now()-Date.parse(catalogue.generatedAt)>48*3600000)throw Error("The concert catalogue is out of date. Try again after discovery refreshes.");
  return {result:privateLocationResults({catalogue,config,series:view.timeseries,entries,today,place}),isCurrent};

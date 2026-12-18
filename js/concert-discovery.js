@@ -112,8 +112,24 @@ export function bundledArtistPhoto(artistKey) {
   return artistKey === "barrens" ? new URL("../assets/artists/barrens.jpg", import.meta.url).href : null;
 }
 
+// The empty deck is a statement about checked evidence, never missing data.
+export function privateDiscoveryNotice({enabled,signedIn,ready,loading,failed,snapshot}={}){
+  if(!enabled)return "Personal discovery is off. No saved suggestions to decide.";
+  if(signedIn===null||signedIn===undefined)return "Waiting for the Listening Vault…";
+  if(!signedIn)return "Sign in to the Listening Vault to check new suggestions.";
+  if(!ready)return "Waiting for listening data to check new suggestions…";
+  if(loading)return "Checking concert suggestions…";
+  if(failed)return "Could not refresh concert suggestions. Some matches may be missing.";
+  if(!snapshot)return "Concert suggestions have not been checked yet.";
+  const incompleteSimilarity=snapshot.similarity==="unavailable"||snapshot.similarity==="partial";
+  if(!snapshot.complete&&incompleteSimilarity)return "No new matches in the available results. Catalogue coverage and similar-artist data are incomplete.";
+  if(!snapshot.complete)return "No new matches in the verified catalogue so far. Coverage is incomplete.";
+  if(incompleteSimilarity)return "No new matches in the available results. Similar-artist data is incomplete.";
+  return "No new matches in the checked catalogue.";
+}
+
 export function mountSupportDiscovery(host, {
-  concerts, today, counts, countsComplete, imageFor, openConcert
+  concerts, today, counts, countsComplete, imageFor, openConcert, statusText = 'No saved suggestions to decide.'
 }) {
   const choices = supportChoices(concerts, today, counts, countsComplete);
   const el = (tag, className, textValue) => {
@@ -133,7 +149,9 @@ export function mountSupportDiscovery(host, {
   host.replaceChildren();
   host.className = 'support-discovery';
   host.parentElement?.classList.add('caughtup-discovery');
-  host.append(el('p', 'discovery-status', 'All caught up. Nothing new to decide.'));
+  const status = el('p', 'discovery-status', statusText);
+  status.setAttribute('role','status');
+  host.append(status);
 
   if (!choices.length) {
     host.append(

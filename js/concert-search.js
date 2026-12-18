@@ -54,13 +54,17 @@ export function openConcertSearch({ button, stateFor, addConcert, showDeciding, 
     const location = searchLocation(request.place), scope = !location.place && !location.country ? ' worldwide' : location.country ? ` in ${location.label}` : '';
     say(concerts.length ? `${concerts.length} ${concerts.length===1?'show':'shows'} found${scope}. Choose the date and venue you want.` : `No verified matches found${scope} in the checked date range. Try the full artist name${request.place ? ' or another country, venue or city' : ''}.`);
     if(isFestivalBrowse(request.artist)) say(concerts.length ? `${concerts.length} ${concerts.length===1?'festival':'festivals'} found${scope}. Choose one to add to Deciding.` : `No verified festivals found${scope} in the checked date range. Try another location or festival name.`);
-    if (!request.artist) say(concerts.length ? `${concerts.length} shows matched to your listening in ${request.place}.` : `No verified matches in this focused search for ${request.place}. Try another location or a specific artist.`);
+    if (!request.artist) say(concerts.length ? `${concerts.length} shows matched to your listening in ${request.place}.` : result.status==='partial' ? `No matches in the available results for ${request.place}. Discovery coverage is incomplete.` : `No verified matches in this focused search for ${request.place}. Try another location or a specific artist.`);
     if (!concerts.length && result.coverage?.unavailable) say('The concert sources could not be checked. Please try again.',true);
     if (result.coverage?.startDate && result.coverage?.endDate) results.appendChild(node('p',`Dates checked: ${result.coverage.startDate} → ${result.coverage.endDate}.`,'footnote'));
     const warnings = Array.isArray(result.warnings) ? result.warnings.filter(w => typeof w === 'string' && w.trim()) : [];
     if (warnings.length) {
-      console.warn('Concert search coverage', warnings);
-      results.appendChild(node('p', 'Some concerts may be missing from these results.', 'footnote'));
+      if(!request.artist&&result.coverage?.mode==="private-catalogue"){
+        for(const warning of warnings)results.appendChild(node('p',warning,'footnote'));
+      }else{
+        console.warn('Concert search coverage', warnings);
+        results.appendChild(node('p', 'Some concerts may be missing from these results.', 'footnote'));
+      }
     }
     for (const c of concerts) {
       const row=node('div','','concert-search-result');
