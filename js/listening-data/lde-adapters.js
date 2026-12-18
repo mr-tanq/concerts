@@ -219,7 +219,11 @@ export function monthKeyIn(now, timeZone) {
 //     The components (insights.js weekCoverage) never bridge an unknown week
 //     and never read it as silence.
 
-export const WEEKLY = Object.freeze({ pageLimit: 500, maxPages: 60 });
+// pageLimit: artists per weekly page. The server caps it (2,000 from
+// 20261218090000_lde_vault_read_paths; 500 before) and bounds every page by
+// the same number of artist-weeks, so asking for more only saves round trips;
+// an older server answers with 500-artist pages and the same series.
+export const WEEKLY = Object.freeze({ pageLimit: 2000, maxPages: 60 });
 const WEEK_MS = 604_800_000;
 const addWeeks = (iso, n) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * WEEK_MS).toISOString().slice(0, 10);
 

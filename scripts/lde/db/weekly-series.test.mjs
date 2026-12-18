@@ -178,7 +178,8 @@ test("LDE.6b: weekly artist series (synthetic histories)", { skip }, async (t) =
     }
     assert.equal(Number(c.sql(`select lde._week_page_pairs()`, { db })), 20000);
     // Limits are clamped; bad cursors are refused.
-    assert.equal(a.call("lde_weekly_artist_series", 0, 100000).limit, 500);
+    // 2,000 artists since 20261218090000_lde_vault_read_paths (500 before); the pair cap is unchanged.
+    assert.equal(a.call("lde_weekly_artist_series", 0, 100000).limit, 2000);
     assert.equal(a.call("lde_weekly_artist_series", 0, 0).limit, 1);
     assert.match(a.callError("lde_weekly_artist_series", -1, 10) || "", /lde_bad_cursor/);
     assert.match(a.callError("lde_weekly_artist_series", 10_000, 10) || "", /lde_bad_cursor/);
