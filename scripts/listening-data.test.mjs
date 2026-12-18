@@ -147,7 +147,7 @@ test("the vault adapter builds the identity view the existing components read", 
   assert.deepEqual(v.recentTracks, [], "no recent plays from the vault");
   assert.equal(ds.timeseries, null, "no weekly per-artist series in LDE.5");
   assert.ok(!ds.capabilities.has("weeklyArtistSeries") && !ds.capabilities.has("recentTracks"));
-  assert.deepEqual(v.listening, { measuredMs: 360_000_000, shareMeasured: 0.4 });
+  assert.deepEqual(v.listening, { measuredMs: 360_000_000, shareMeasured: 0.4, unmeasuredPlays: 5, estimate: null });
 });
 
 test("measured rankings use independent bounded server reads and preserve play indexes", async () => {
@@ -253,7 +253,7 @@ test("counts: incomplete rankings are marked incomplete; collisions are summed; 
   assert.equal(monthKeyIn(new Date("2026-12-31T23:30:00Z"), "Europe/Amsterdam"), "2027-01", "the calendar month of the projection's time zone");
 });
 
-test("missing durations are never estimated", async () => {
+test("missing durations never become measured time; estimate is separate", async () => {
   const ds = await createLdeProvider({ client: vaultClient({ share: null }), isSignedIn: signedIn }).load();
   assert.equal(ds.identity.listening.shareMeasured, null);
   assert.ok(ds.quality.notes.some((n) => /no listening time is shown/i.test(n)));
@@ -264,9 +264,18 @@ test("missing durations are never estimated", async () => {
   assert.doesNotMatch(root.html, /≈|4 min a song/);
   const partial = await createLdeProvider({ client: vaultClient({ share: 0.25 }), isSignedIn: signedIn }).load();
   renderHero(root, { ...partial.identity, qualityNotes: partial.quality.notes });
-  assert.match(root.html, /Days measured<\/dt><dd title="Measured play time; 25% of plays have a measured duration and the others add none">4</);
+  assert.match(root.html, /Days measured<\/dt><dd title="Measured play time; 25% of eligible records \(including partial playback\) have measured duration">4</);
   assert.doesNotMatch(root.html, /measured for 25% of plays|\(preview\)/);
   assert.match(root.html, /Listening Vault<\/p>/);
+  renderHero(root, { ...partial.identity, listening: {
+    ...partial.identity.listening, estimate: {
+      estimatedAdditionalMs: 172_800_000, estimatedPlays: 2, stillUnknown: 3,
+      estimatedIncludingMeasuredMs: 532_800_000,
+    },
+  } });
+  assert.match(root.html, /Days measured<\/dt><dd[^>]*>4</);
+  assert.match(root.html, /Partial estimate: about 6 days including estimates for 2 plays/);
+  assert.match(root.html, /3 plays still have no duration/);
   renderHero(root, { ...partial.identity, qualityNotes: ["Sources are not reconciled yet", "Weekly series could not be read"], listening: { measuredMs: 60_000, shareMeasured: 0.0001 } });
   assert.match(root.html, /Days measured<\/dt><dd[^>]*>&lt;1</);
   assert.doesNotMatch(root.html, /Sources are not reconciled|Weekly series could not be read/);
