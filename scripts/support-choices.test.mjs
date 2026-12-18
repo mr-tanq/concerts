@@ -29,6 +29,18 @@ test("on the same night the least-played act comes first; repeats appear once", 
   assert.deepEqual(r.map((c) => [c.name, c.plays]), [["New Act", 0], ["Known Act", 40]]);
 });
 
+test("the caught-up view keeps today's and future opening acts without inventing listening counts", () => {
+  const concerts = [
+    night("past", "2026-12-16", "Past", ["Old Opener"]),
+    night("today", "2026-12-17", "Tonight", ["Known Opener", "Unknown Opener"]),
+    night("later", "2026-12-24", "Later", ["Future Opener"]),
+  ];
+  const choices = supportChoices(concerts, "2026-12-17", { "known opener": 5 }, false);
+  assert.deepEqual(choices.map((c) => [c.name, c.plays]), [
+    ["Known Opener", 5], ["Unknown Opener", null], ["Future Opener", null],
+  ]);
+});
+
 
 test("real-world billing patterns are separated, corrected and deduplicated without rewriting plans", () => {
   const concerts = [
