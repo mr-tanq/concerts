@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-12-18T00:30:59.617Z",
+    "lastUpdated": "2026-12-18T00:31:43.621Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -6857,6 +6857,44 @@
       "planning": {
         "plannedAt": "2026-11-25T21:54:23.470Z",
         "originalScore": 35
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-03-26",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [],
+        "main": {
+          "name": "Paaspop Schijndel",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [],
+        "lastCheckedAt": null,
+        "lastAttemptAt": "2026-12-18T00:31:19.065Z",
+        "checks": {},
+        "lastError": "No matching source could be checked",
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": null,
+        "checkStatus": "failed",
+        "discovery": {
+          "version": 2,
+          "attempts": [],
+          "configured": [],
+          "requests": 0
+        },
+        "availability": "unsupported-venue"
       }
     },
     {
@@ -8587,6 +8625,113 @@
       "planning": {
         "plannedAt": "2026-12-05T21:55:34.203Z",
         "originalScore": 45
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-03-26",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": "20:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.mojo.nl/concerten/tash-sultana",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-18T00:31:19.065Z",
+          "evidence": "Aanvang: 20:00",
+          "at": "2027-03-26T19:00:00.000Z"
+        },
+        "support": [],
+        "main": {
+          "name": "Tash Sultana",
+          "time": "20:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.mojo.nl/concerten/tash-sultana",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-18T00:31:19.065Z",
+          "evidence": "Aanvang: 20:00",
+          "at": "2027-03-26T19:00:00.000Z",
+          "derivedFrom": "programme-start"
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/452332/Tash-Sultana/Ziggo-Dome/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-18T00:31:19.065Z"
+          },
+          {
+            "url": "https://www.ziggodome.nl/events/d0574a83-ae97-4c9c-bf37-4d0b45f0098f/",
+            "kind": "official",
+            "label": "ziggodome.nl",
+            "checkedAt": "2026-12-18T00:31:19.065Z",
+            "adapter": "ziggo-public-programme"
+          },
+          {
+            "url": "https://www.mojo.nl/concerten/tash-sultana",
+            "kind": "official",
+            "label": "mojo.nl",
+            "checkedAt": "2026-12-18T00:31:19.065Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-18T00:31:19.065Z",
+        "lastAttemptAt": "2026-12-18T00:31:19.065Z",
+        "checks": {
+          "initial": "2026-12-18T00:31:19.065Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-18T00:31:19.065Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/452332/Tash-Sultana/Ziggo-Dome/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.ziggodome.nl/api/search/Tash%20Sultana",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.ziggodome.nl/api/agenda/events/d0574a83-ae97-4c9c-bf37-4d0b45f0098f",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.ziggodome.nl/events/d0574a83-ae97-4c9c-bf37-4d0b45f0098f/",
+              "status": "verified"
+            },
+            {
+              "url": "https://mojo.nl/agenda?query=Tash+Sultana",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.mojo.nl/concerten/tash-sultana",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.mojo.nl/concerten/tash-sultana",
+              "status": "verified"
+            }
+          ],
+          "configured": [
+            "ziggodome.nl",
+            "mojo.nl"
+          ],
+          "requests": 5
+        },
+        "availability": "published"
       }
     },
     {
@@ -9119,6 +9264,63 @@
       "planning": {
         "plannedAt": "2026-12-07T23:56:03.531Z",
         "originalScore": 46
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-03-26",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [
+          {
+            "name": "Band Undercoversessie",
+            "time": null
+          }
+        ],
+        "main": {
+          "name": "Bob Dylan",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/506070/Bob-Dylan-Band-Undercoversessie/De-Theaterbakkerij/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-18T00:31:19.065Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-18T00:31:19.065Z",
+        "lastAttemptAt": "2026-12-18T00:31:19.065Z",
+        "checks": {
+          "initial": "2026-12-18T00:31:19.065Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": null,
+        "checkStatus": "secondary-only",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/506070/Bob-Dylan-Band-Undercoversessie/De-Theaterbakkerij/",
+              "status": "fetched"
+            }
+          ],
+          "configured": [],
+          "requests": 1
+        },
+        "availability": "unsupported-venue"
       }
     },
     {
@@ -10472,13 +10674,13 @@
             "url": "https://www.podiuminfo.nl/concert/505354/Iris-Hond/Paard/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-18T00:30:34.002Z"
+            "checkedAt": "2026-12-18T00:31:19.065Z"
           }
         ],
-        "lastCheckedAt": "2026-12-18T00:30:34.002Z",
-        "lastAttemptAt": "2026-12-18T00:30:34.002Z",
+        "lastCheckedAt": "2026-12-18T00:31:19.065Z",
+        "lastAttemptAt": "2026-12-18T00:31:19.065Z",
         "checks": {
-          "initial": "2026-12-18T00:30:34.002Z"
+          "initial": "2026-12-18T00:31:19.065Z"
         },
         "lastError": null,
         "noSupport": null,
@@ -10602,6 +10804,111 @@
       "planning": {
         "plannedAt": "2026-12-18T00:30:20.812Z",
         "originalScore": 0
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-03-16",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": "19:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.paradiso.nl/programma/orishas/2964458",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-18T00:31:19.065Z",
+          "evidence": "Zaal open: 19:00",
+          "at": "2027-03-16T18:00:00.000Z"
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [],
+        "main": {
+          "name": "Orishas",
+          "time": "20:30",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.paradiso.nl/programma/orishas/2964458",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-18T00:31:19.065Z",
+          "evidence": "Hoofdprogramma: 20:30",
+          "at": "2027-03-16T19:30:00.000Z"
+        },
+        "end": {
+          "name": "END",
+          "time": "21:30",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.paradiso.nl/programma/orishas/2964458",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-18T00:31:19.065Z",
+          "evidence": "endDate: 2027-03-16T21:30:00+01:00",
+          "at": "2027-03-16T20:30:00.000Z"
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/507753/Orishas/Paradiso/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-18T00:31:19.065Z"
+          },
+          {
+            "url": "https://www.paradiso.nl/programma/orishas/2964458",
+            "kind": "official",
+            "label": "paradiso.nl",
+            "checkedAt": "2026-12-18T00:31:19.065Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-18T00:31:19.065Z",
+        "lastAttemptAt": "2026-12-18T00:31:19.065Z",
+        "checks": {
+          "initial": "2026-12-18T00:31:19.065Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-18T00:31:19.065Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/507753/Orishas/Paradiso/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://paradiso.nl/programma",
+              "status": "fetched"
+            },
+            {
+              "url": "https://paradiso.nl/sitemap.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.paradiso.nl/sitemap/event_1.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.paradiso.nl/sitemap/event_2.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.paradiso.nl/programma/orishas/2964458",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.paradiso.nl/programma/orishas/2964458",
+              "status": "verified"
+            }
+          ],
+          "configured": [
+            "paradiso.nl"
+          ],
+          "requests": 6
+        },
+        "availability": "published"
       }
     }
   ]
