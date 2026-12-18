@@ -2,9 +2,11 @@
 // listening history or private credentials. Separate cache and output files.
 import { readFile,writeFile,rename } from "node:fs/promises";
 import { setTimeout as sleep } from "node:timers/promises";
-import { pathToFileURL } from "node:url";
+import { pathToFileURL, fileURLToPath } from "node:url";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { concertSearchEnd } from "../js/concert-search-window.js";
-import { collectNeutralCatalogue } from "./lib/neutral-concert-catalogue.mjs";
+import { collectNeutralCatalogue, seedFirstSeen, validFirstSeen } from "./lib/neutral-concert-catalogue.mjs";
 import { refreshPodiumDayIndex } from "./sources/podiuminfo.mjs";
 const ROOT=new URL("../",import.meta.url);
 const CACHE="data/neutral-catalogue-cache.json",OUTPUT="data/neutral-concert-catalogue.json";
@@ -42,10 +44,35 @@ function network(fetchImpl=fetch){
   return {stats,indexFetcher:make("podiumindex"),podiumFetcher:make("podiuminfo"),festivalFetcher:make("festivalinfo"),officialFetcher:make("officialfestival")};
 }
 
-export async function buildDailyCatalogue({entries,previous={},startDate,endDate,countries,now=Date.now(),fetchers,requestBudget=caps.podiuminfo}){
+const INDEX="data/podiuminfo-day-cache.json";
+const idsOf=entries=>Object.values(entries||{}).flatMap(e=>Array.isArray(e?.candidates)?e.candidates.map(c=>String(c?.concertId??"")):[]);
+// Earlier stored day indexes, oldest first, to start the first-seen record
+// (used once, when the cache has no record). The stored index read before
+// this run's refresh is always one of them; git history of the same public
+// file, when available, adds the last 14 days. No other data is read.
+export async function dayIndexSnapshots({stored,now=Date.now(),git}={}){
+  const snapshots=[];
+  try{
+    const log=await git(["log","--format=%H %ct","--since=14 days ago","-n","40","--",INDEX]);
+    for(const line of log.trim().split("\n").filter(Boolean)){
+      const [sha,ct]=line.split(" ");
+      if(!/^[0-9a-f]{40}$/.test(sha)||!/^\d+$/.test(ct))continue;
+      const at=Number(ct)*1000;if(at>now)continue;
+      snapshots.push({at,ids:idsOf(JSON.parse(await git(["show",sha+":"+INDEX])).entries)});
+    }
+  }catch{/* history is optional; the stored index alone still separates new ids */}
+  const checked=Object.values(stored?.entries||{}).map(e=>Date.parse(e?.checkedAt)).filter(t=>Number.isFinite(t)&&t<=now);
+  snapshots.push({at:checked.length?Math.max(...checked):now,ids:idsOf(stored?.entries)});
+  return snapshots;
+}
+const run=promisify(execFile);
+const gitIn=root=>async args=>(await run("git",args,{cwd:fileURLToPath(root),maxBuffer:64*1024*1024})).stdout;
+
+export async function buildDailyCatalogue({entries,previous={},startDate,endDate,countries,now=Date.now(),fetchers,requestBudget=caps.podiuminfo,seedSnapshots=[]}){
   if(previous.version!==undefined&&previous.version!==1)throw Error("unknown_cache_version");
   const festivalCache=previous.festivals||{},officialCache=previous.official||{};
-  const r=await collectNeutralCatalogue({dayCacheEntries:entries,details:previous.details,attempts:previous.attempts,
+  const firstSeen=validFirstSeen(previous.firstSeen,now)?previous.firstSeen:seedFirstSeen(seedSnapshots,now);
+  const r=await collectNeutralCatalogue({dayCacheEntries:entries,details:previous.details,attempts:previous.attempts,firstSeen,
     festivalCache,officialCache,startDate,endDate,countries,now,maxDetailRequests:requestBudget,
     ...fetchers,pause:async()=>{},forceRefresh:true});
   // A full index pass is not equivalent to verified detail coverage.
@@ -53,7 +80,7 @@ export async function buildDailyCatalogue({entries,previous={},startDate,endDate
   const catalogue={version:1,generatedAt:r.generatedAt,startDate,endDate,complete:false,
     coverage:r.coverage,events:r.events};
   return {catalogue,cache:{version:1,details:r.neutralDetails,attempts:r.neutralAttempts,
-    festivals:festivalCache,official:officialCache}};
+    festivals:festivalCache,official:officialCache,firstSeen:r.neutralFirstSeen}};
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
@@ -63,9 +90,11 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const startDate=new Date().toISOString().slice(0,10),endDate=concertSearchEnd(startDate,config.discovery);
   const countries=[...new Set([...config.location.searchCountries,...(config.location.highScoreSearchCountries||[]),...(config.location.allowUnknownCountry?[null]:[])])];
   const fetchers=network();
+  // Read before the refresh: the previously stored index is the baseline.
+  const seedSnapshots=validFirstSeen(previous.firstSeen,Date.now())?[]:await dayIndexSnapshots({stored:index,git:gitIn(ROOT)});
   const refreshed=await refreshPodiumDayIndex({entries:index.entries,startDate,endDate,fetcher:fetchers.indexFetcher});
   const now=Date.now();
-  const r=await buildDailyCatalogue({entries:refreshed.entries,previous,startDate,endDate,countries,now,fetchers});
+  const r=await buildDailyCatalogue({entries:refreshed.entries,previous,startDate,endDate,countries,now,fetchers,seedSnapshots});
   r.catalogue.coverage.indexRefresh=refreshed.stats;
   r.catalogue.coverage.network=fetchers.stats;
   await save("data/podiuminfo-day-cache.json",{...index,entries:refreshed.entries});

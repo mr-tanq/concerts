@@ -63,3 +63,25 @@ If neutral index refresh is incomplete or a transport request fails, do not imme
 ## Owner-requested early cutover
 
 Retire the live legacy snapshot discovery now rather than waiting for full cold-cache coverage. The daily and manual discovery workflows run only the independent public catalogue; no scheduled or manual discovery reads the frozen profile or uses Last.fm credentials. Existing recommendation JSON and Going / Set aside / Archive are preserved, with past recommendations excluded from the deck. The owner-session ranking drives new suggestions. Explicit artist and festival search remains worldwide as before. Location-only listening search now ranks the verified NL/BE catalogue privately in the browser, never posts seeds or results to GitHub or saves them in browser storage, and rejects other explicit countries with an artist-search alternative. A user-selected event can still be added using the existing sanitized manual record. Coverage is incomplete (11,958 Podiuminfo details pending in the last observed run); temporary missing recommendations and delayed refresh of pre-cutover saved festival lineups/artwork are accepted trade-offs. Historical scripts, data and source provenance remain for rollback/audit, not active discovery. The old artwork refresh is no longer run by discovery; the neutral catalogue itself carries verified event artwork. Full coverage and real UI checks still required.
+
+## New announcements first: three request lanes
+
+Owner decision, 18 December 2026. Context: High Parasite + Nailed To Obscurity (dB's, 11 April 2027, Podiuminfo 507879) and Gogol Bordello (TivoliVredenburg, 7 August 2027, 507689) were listed in the public day index for days, but stood at positions 1,201 and 4,504 of a first-check queue ordered only by concert date. New announcements are about 110 a day (0–220 measured between 12 and 18 December), 5–10% of the daily 2,000 Podiuminfo detail requests.
+
+**First-seen record.** The neutral cache now stores, per listed Podiuminfo id, when it first appeared in the public day index (`firstSeen: {legacyAt, ids}`). Ids are pruned when they leave the index. It holds public ids and times only, never listening data. It starts once, from earlier stored day indexes: the index read before the run's refresh, plus the last 14 days of git history of `data/podiuminfo-day-cache.json` when available. Ids in the oldest snapshot form the legacy backlog. An id that appeared later keeps the time it was first stored, so announcements made just before the switch still count as new. Without history, the stored index alone is the baseline.
+
+**Lanes** (`selectDue` in `scripts/lib/neutral-concert-catalogue.mjs`):
+
+| Lane | What | Order | Share of the budget |
+|---|---|---|---|
+| fresh | never verified, first seen after the record began | oldest announcement first, then nearer date | up to 40%, served first |
+| refresh | verified concerts due again; a verified concert whose agenda entry changed goes first | most overdue first (time since check / TTL) | at least 35% |
+| backlog | never verified, listed when the record began | longest waiting, then date | at least 20% |
+
+Each lane with work gets its share first (at least one request). What is left goes to fresh announcements first, then to whichever of refresh and backlog has waited longest. A fresh concert stays fresh until it is verified: waiting never demotes it. If more than about 900 arrive in one day, the rest come first the next day. The 2,000-request limit, 1.2 s spacing, host stop on 403/429, TTLs and the privacy model are unchanged.
+
+**Report.** Catalogue coverage has `podiuminfo.queues`. For each lane it reports pending, selected and the oldest wait in hours, plus `newlySeen` and `firstSeenSince`.
+
+**Dry run on real data (18 Dec, no network).** The first run would start the record at 5 December and find 621 unverified new announcements. They fit in one run together with every due refresh and 1,328 backlog checks. Gogol Bordello would be request 476 of 2,000 instead of position 4,504.
+
+Tests: `scripts/catalogue-lanes.test.mjs`, which replays both real cases, the switch-over, the 72-hour carry-over, lane fairness, and publication plus private ranking.

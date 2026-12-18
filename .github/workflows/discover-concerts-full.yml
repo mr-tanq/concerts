@@ -31,7 +31,7 @@ jobs:
         with:
           node-version: 20
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: node --test scripts/neutral-concert-catalogue.test.mjs scripts/run-neutral-catalogue.test.mjs
+      - run: node --test scripts/neutral-concert-catalogue.test.mjs scripts/run-neutral-catalogue.test.mjs scripts/catalogue-lanes.test.mjs
       - name: Build independent public catalogue
         id: build
         run: |
