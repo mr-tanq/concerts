@@ -196,3 +196,41 @@ per allowlisted host. Rollback via
 `supabase/ops/similarity-provider-backoff-s6-1-rollback.sql` restores the
 S6 tick without deleting any listening data, cache, attempts or diagnostics.
 No claim of restored provider availability until a live response succeeds.
+
+## S6.2 — packed canonical seed compatibility (prepared; operator approval required)
+
+Deep Listening stores the active build in `lde.listen_blocks` and intentionally
+does not materialize `lde.agg_daily_artist` for packed builds. S6.1b's tick
+still reads that legacy aggregate, so its successful cron invocation can
+select no seeds despite a populated canonical build. The patch changes only
+the totals CTE to read the private `lde._canonical` compatibility view for
+both formats. It keeps qualified/source-asserted counts, duplicate/private
+exclusions, the UTC recency cutoff, deterministic 100 all-time / 40 recent
+selection, owner isolation, provider limits, cooldowns and cache semantics.
+No extra table or materialized copy is needed.
+
+Deployment is **not part of this PR or merge**. The two ops scripts are
+transactional and fail closed on a different S6.1b function-body hash or a
+busy refresh lock. They preserve the original function attributes and ACLs
+and verify the resulting body. No provider requests or configuration changes
+are made by either script.
+
+Before applying:
+1. Owner approval, fresh encrypted backup and verified restore on PG17.
+2. Verify the actual function body, ACLs, `lde._canonical` compatibility
+   view, active build and existing capacity guard/headroom. Rehearse on the
+   private restore; compare seed totals and query time/temporary space to the
+   old path, including a representative packed build. No history or reports
+   may be copied into GitHub. Do not waive the capacity limits.
+3. Apply `supabase/ops/similarity-packed-seeds.sql` as one transaction
+   under the existing refresh lock; if busy, defer rather than retry in a
+   loop. Do not clear any provider pause or force the next tick.
+4. Verify function body, privileges, unchanged cache/config and the next
+   naturally eligible tick's bounded result. Cron success alone is not
+   evidence that seeds were processed.
+
+Rollback: `supabase/ops/similarity-packed-seeds-rollback.sql` restores the
+exact prior S6.1b function under the same lock, preserving cache, attempts,
+cooldowns and listening history. If refresh must be stopped before rollback,
+use the existing owner-approved pause procedure. No new migration, activation
+of q2, credentials, schedule or paid service is introduced.
