@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-12-18T00:34:49.127Z",
+    "lastUpdated": "2026-12-18T12:44:28.104Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -4031,33 +4031,50 @@
           }
         ],
         "lastCheckedAt": "2026-10-28T20:51:06.494Z",
-        "lastAttemptAt": "2026-10-28T20:51:06.494Z",
+        "lastAttemptAt": "2026-12-18T12:44:13.923Z",
         "checks": {
           "manual": "2026-10-28T20:51:06.494Z"
         },
-        "lastError": null,
+        "lastError": "No matching source could be checked",
         "noSupport": null,
         "refreshRequestedAt": "2026-10-28T20:50:52.193Z",
         "lastOfficialCheckedAt": "2026-10-28T20:51:06.494Z",
-        "checkStatus": "official",
+        "checkStatus": "failed",
         "discovery": {
           "version": 2,
           "attempts": [
             {
               "url": "https://patronaat.nl/event/moonspell-iotunn-support-18-04-27/",
-              "status": "fetched"
+              "status": "fetch-failed",
+              "reason": "HTTP 403"
             },
             {
-              "url": "https://patronaat.nl/event/moonspell-iotunn-support-18-04-27/",
-              "status": "verified"
+              "url": "https://patronaat.nl/programma/",
+              "status": "fetch-failed",
+              "reason": "HTTP 403"
+            },
+            {
+              "url": "https://patronaat.nl/sitemap.xml",
+              "status": "fetch-failed",
+              "reason": "HTTP 403"
+            },
+            {
+              "url": "https://patronaat.nl/sitemap_index.xml",
+              "status": "fetch-failed",
+              "reason": "HTTP 403"
+            },
+            {
+              "url": "https://patronaat.nl/wp-sitemap.xml",
+              "status": "fetch-failed",
+              "reason": "HTTP 403"
             }
           ],
           "configured": [
             "patronaat.nl"
           ],
-          "requests": 1
+          "requests": 5
         },
-        "availability": "published"
+        "availability": "official-unverified"
       },
       "practical": {
         "ticketBought": true
@@ -4602,6 +4619,118 @@
       },
       "practical": {
         "ticketBought": false
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-04-16",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": "20:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.mojo.nl/concerten/damien-rice",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-18T12:44:13.923Z",
+          "evidence": "Aanvang: 20:00",
+          "at": "2027-04-16T18:00:00.000Z"
+        },
+        "support": [],
+        "main": {
+          "name": "Damien Rice",
+          "time": "20:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.mojo.nl/concerten/damien-rice",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-18T12:44:13.923Z",
+          "evidence": "Aanvang: 20:00",
+          "at": "2027-04-16T18:00:00.000Z",
+          "derivedFrom": "programme-start"
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/498847/Damien-Rice/Koninklijk-Theater-Carre/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-18T12:44:13.923Z"
+          },
+          {
+            "url": "https://www.mojo.nl/concerten/damien-rice",
+            "kind": "official",
+            "label": "mojo.nl",
+            "checkedAt": "2026-12-18T12:44:13.923Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-18T12:44:13.923Z",
+        "lastAttemptAt": "2026-12-18T12:44:13.923Z",
+        "checks": {
+          "initial": "2026-12-18T12:44:13.923Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-18T12:44:13.923Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/498847/Damien-Rice/Koninklijk-Theater-Carre/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://carre.nl/voorstellingen",
+              "status": "fetched"
+            },
+            {
+              "url": "https://carre.nl/sitemap.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://carre.nl/voorstelling/damien-rice-25th-anniversary-tour",
+              "status": "fetched"
+            },
+            {
+              "url": "https://carre.nl/voorstelling/damien-rice-25th-anniversary-tour",
+              "status": "identity-unverified"
+            },
+            {
+              "url": "https://carre.nl/sitemap_index.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://carre.nl/wp-sitemap.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://mojo.nl/agenda?query=Damien+Rice",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.mojo.nl/concerten/damien-rice",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.mojo.nl/concerten/damien-rice",
+              "status": "verified"
+            }
+          ],
+          "configured": [
+            "carre.nl",
+            "mojo.nl"
+          ],
+          "requests": 8
+        },
+        "availability": "published"
       }
     },
     {
@@ -4626,6 +4755,98 @@
       "planning": {
         "plannedAt": "2026-10-16T12:57:57.590Z",
         "originalScore": 51
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-04-17",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": "20:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.mojo.nl/concerten/damien-rice",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-18T12:44:13.923Z",
+          "evidence": "Aanvang: 20:00",
+          "at": "2027-04-17T18:00:00.000Z"
+        },
+        "support": [],
+        "main": {
+          "name": "Damien Rice",
+          "time": "20:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.mojo.nl/concerten/damien-rice",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-18T12:44:13.923Z",
+          "evidence": "Aanvang: 20:00",
+          "at": "2027-04-17T18:00:00.000Z",
+          "derivedFrom": "programme-start"
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/498848/Damien-Rice/Koninklijk-Theater-Carre/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-18T12:44:13.923Z"
+          },
+          {
+            "url": "https://www.mojo.nl/concerten/damien-rice",
+            "kind": "official",
+            "label": "mojo.nl",
+            "checkedAt": "2026-12-18T12:44:13.923Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-18T12:44:13.923Z",
+        "lastAttemptAt": "2026-12-18T12:44:13.923Z",
+        "checks": {
+          "initial": "2026-12-18T12:44:13.923Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-18T12:44:13.923Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/498848/Damien-Rice/Koninklijk-Theater-Carre/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://carre.nl/voorstelling/damien-rice-25th-anniversary-tour",
+              "status": "fetched"
+            },
+            {
+              "url": "https://carre.nl/voorstelling/damien-rice-25th-anniversary-tour",
+              "status": "identity-unverified"
+            },
+            {
+              "url": "https://www.mojo.nl/concerten/damien-rice",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.mojo.nl/concerten/damien-rice",
+              "status": "verified"
+            }
+          ],
+          "configured": [
+            "carre.nl",
+            "mojo.nl"
+          ],
+          "requests": 3
+        },
+        "availability": "published"
       }
     },
     {
@@ -5820,7 +6041,7 @@
         },
         "sources": [],
         "lastCheckedAt": null,
-        "lastAttemptAt": "2026-11-01T02:53:18.487Z",
+        "lastAttemptAt": "2026-12-18T12:44:13.923Z",
         "checks": {},
         "lastError": "No matching source could be checked",
         "noSupport": null,
@@ -6199,6 +6420,116 @@
       "planning": {
         "plannedAt": "2026-11-02T16:01:49.718Z",
         "originalScore": 46
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-04-16",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": "19:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.paradiso.nl/programma/the-cinematic-orchestra/2945509",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-18T12:44:13.923Z",
+          "evidence": "Zaal open: 19:00",
+          "at": "2027-04-16T17:00:00.000Z"
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [
+          {
+            "name": "Elliot Skinner",
+            "time": "19:30",
+            "dayOffset": 0,
+            "status": "confirmed",
+            "sourceUrl": "https://www.paradiso.nl/programma/the-cinematic-orchestra/2945509",
+            "sourceKind": "official",
+            "checkedAt": "2026-12-18T12:44:13.923Z",
+            "evidence": "Voorprogramma: 19:30",
+            "at": "2027-04-16T17:30:00.000Z"
+          }
+        ],
+        "main": {
+          "name": "The Cinematic Orchestra",
+          "time": "20:30",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.paradiso.nl/programma/the-cinematic-orchestra/2945509",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-18T12:44:13.923Z",
+          "evidence": "Hoofdprogramma: 20:30",
+          "at": "2027-04-16T18:30:00.000Z"
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/500788/The-Cinematic-Orchestra/Paradiso/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-18T12:44:13.923Z"
+          },
+          {
+            "url": "https://www.paradiso.nl/programma/the-cinematic-orchestra/2945509",
+            "kind": "official",
+            "label": "paradiso.nl",
+            "checkedAt": "2026-12-18T12:44:13.923Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-18T12:44:13.923Z",
+        "lastAttemptAt": "2026-12-18T12:44:13.923Z",
+        "checks": {
+          "initial": "2026-12-18T12:44:13.923Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-18T12:44:13.923Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/500788/The-Cinematic-Orchestra/Paradiso/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://paradiso.nl/programma",
+              "status": "fetched"
+            },
+            {
+              "url": "https://paradiso.nl/sitemap.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.paradiso.nl/sitemap/event_1.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.paradiso.nl/sitemap/event_2.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.paradiso.nl/programma/the-cinematic-orchestra/2945509",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.paradiso.nl/programma/the-cinematic-orchestra/2945509",
+              "status": "verified"
+            }
+          ],
+          "configured": [
+            "paradiso.nl"
+          ],
+          "requests": 6
+        },
+        "availability": "published"
       }
     },
     {
