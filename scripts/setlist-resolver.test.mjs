@@ -8,7 +8,7 @@ import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import vm from 'node:vm';
 import {
-  exactEvent,resolveSetlist,shouldCheckSetlist,targetIdentity
+  exactEvent,resolveSetlist,shouldCheckSetlist,targetIdentity,extractSets,shouldCheckCovers,refreshCoverMetadata
 } from './lib/setlist-resolver.mjs';
 
 const now=Date.parse('2026-10-16T12:00Z');
@@ -196,8 +196,10 @@ async function runScript(failure, kind='tour-reference') {
     await writeFile(path.join(root,'data/archive.json'),
       JSON.stringify({concerts:[c]}));
 
+    const coverOnly=kind==='exact';
     const old={
-      artist:'MONO',sets:[{name:'Set',songs:['Old']}],
+      artist:'MONO',sets:[{name:'Set',songs:coverOnly?FULL:['Old']}],
+      ...(coverOnly?{setlistFmId:'exact',songCount:FULL.length}:{}),
       matchType:kind,matchingVersion:5,
       targetIdentity:targetIdentity(c,'MONO'),
       checkedAt:'2026-01-01',lastExactCheckAt:'2026-01-01'
@@ -205,11 +207,13 @@ async function runScript(failure, kind='tour-reference') {
     await writeFile(path.join(root,'data/setlists.json'),
       JSON.stringify({setlists:{one:{artists:{mono:old}}}}));
 
+    const detail=item('exact','10-10-2026',FULL);
+    detail.sets.set[0].song[0].cover={name:'Original Artist'};
     await writeFile(path.join(root,'mock.mjs'),`
       globalThis.setTimeout=(fn)=>{queueMicrotask(fn);return 0;};
-      globalThis.fetch=async()=>({
+      globalThis.fetch=async url=>({
         status:${failure ? 500 : 200},ok:${!failure},
-        json:async()=>(${JSON.stringify(search([item('exact')]))})
+        json:async()=>new URL(url).pathname.includes('/setlist/') ? (${JSON.stringify(detail)}) : (${JSON.stringify(search([item('exact')]))})
       });
       await import('./scripts/fetch-setlists.mjs');
     `);
@@ -304,4 +308,55 @@ test('the sheet says the night was only partly noted and lists those songs',asyn
   assert.match(html,/Noted for your night: One, Two\./);
   assert.match(html,/≈ Likely setlist/);
   assert.doesNotMatch(html,/What MONO played/);
+});
+
+
+test('explicit cover credits stay aligned with the existing string song list',async()=>{
+  const event=item('exact','10-10-2026',FULL);
+  event.sets.set[0].song.splice(1,0,{name:' ',cover:{name:'Ignored'}});
+  event.sets.set[0].song[2].cover={name:'Original Artist'};
+  event.sets.set[0].song[3].cover={name:'Other Artist'};
+  const sets=extractSets(event);
+  assert.deepEqual(sets[0].songs,FULL);
+  assert.deepEqual(sets[0].coverArtists,[null,'Original Artist','Other Artist',null,null,null,null]);
+  const result=await resolveSetlist(c,'MONO',api(event),now);
+  assert.equal(result.coverMetadataVersion,1);
+  assert.deepEqual(result.sets,sets);
+});
+
+test('legacy exact setlists get bounded ID-only cover refresh, changing no song or source',async()=>{
+  const event=item('exact','10-10-2026',FULL);
+  const {coverMetadataVersion,...previous}=await resolveSetlist(c,'MONO',api(event),now);
+  assert.equal(shouldCheckSetlist(previous,c,'MONO',now),false);
+  assert.equal(shouldCheckCovers(previous,c,'MONO',now),true);
+  assert.equal(shouldCheckCovers({...previous,matchType:'tour-reference'},c,'MONO',now),false);
+  assert.equal(shouldCheckCovers({...previous,targetIdentity:'other'},c,'MONO',now),false);
+  event.sets.set[0].song[0].cover={name:'Original Artist'};
+  const urls=[];
+  const result=await refreshCoverMetadata(previous,c,'MONO',async url=>{urls.push(url);return event},now);
+  assert.deepEqual(urls,['https://api.setlist.fm/rest/1.0/setlist/exact']);
+  assert.equal(result.coverMetadataVersion,1);
+  assert.equal(result.sets[0].coverArtists[0],'Original Artist');
+  assert.deepEqual(result.sets[0].songs,previous.sets[0].songs);
+  assert.equal(result.sourceUrl,previous.sourceUrl);
+  assert.equal(shouldCheckCovers(result,c,'MONO',now),false);
+  for (const bad of [null,item('wrong','10-10-2026',FULL),item('exact','10-10-2026',['Changed'])]){
+    const retained=await refreshCoverMetadata(previous,c,'MONO',async()=>bad,now);
+    assert.deepEqual(retained.sets,previous.sets);
+    assert.equal(retained.coverMetadataVersion,undefined);
+    assert.equal(shouldCheckCovers(retained,c,'MONO',now),false);
+    assert.equal(shouldCheckCovers(retained,c,'MONO',now+8*86400000),true);
+  }
+});
+
+
+test('scheduled job uses spare lookup slot for old cover credits; failures keep the setlist',async()=>{
+  const result=await runScript(false,'exact');
+  assert.equal(result.coverMetadataVersion,1);
+  assert.equal(result.sets[0].coverArtists[0],'Original Artist');
+  assert.deepEqual(result.sets[0].songs,FULL);
+  const failed=await runScript(true,'exact');
+  assert.deepEqual(failed.sets[0].songs,FULL);
+  assert.equal(failed.coverMetadataVersion,undefined);
+  assert.ok(failed.coverMetadataCheckedAt);
 });

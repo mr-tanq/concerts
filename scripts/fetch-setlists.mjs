@@ -3,7 +3,7 @@ import {readFile,writeFile,rename} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {
-  resolveSetlist,shouldCheckSetlist,artistKey,targetIdentity
+  resolveSetlist,shouldCheckSetlist,artistKey,targetIdentity,shouldCheckCovers,refreshCoverMetadata
 } from './lib/setlist-resolver.mjs';
 
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
@@ -52,7 +52,7 @@ if (!store.setlists || typeof store.setlists!=='object'
 const now=Date.now(), stamp=new Date(now).toISOString(), today=stamp.slice(0,10);
 const past=archive.concerts.filter(c=>c.date && c.date<=today)
   .sort((a,b)=>b.date.localeCompare(a.date));
-const queue=[];
+const queue=[],coverQueue=[];
 
 for (const c of past) {
   let entry=store.setlists[c.id];
@@ -74,6 +74,7 @@ for (const c of past) {
   for (const artist of artists) {
     const previous=entry?.artists?.[artistKey(artist)];
     if (shouldCheckSetlist(previous,c,artist,now)) queue.push({c,artist});
+    else if (shouldCheckCovers(previous,c,artist,now)) coverQueue.push({c,artist,covers:true});
   }
 }
 
@@ -81,6 +82,14 @@ const lastAttempt=({c,artist})=>Date.parse(
   store.setlists[c.id]?.artists?.[artistKey(artist)]?.lastAttemptAt
   || '1970-01-01');
 queue.sort((a,b)=>lastAttempt(a)-lastAttempt(b));
+const coverAttempt=({c,artist})=>Date.parse(
+  store.setlists[c.id]?.artists?.[artistKey(artist)]?.coverMetadataCheckedAt || '1970-01-01');
+coverQueue.sort((a,b)=>coverAttempt(a)-coverAttempt(b));
+// Reserve at most four of the existing lookup slots, without starving
+// ordinary setlist discovery even when MAX_LOOKUPS is one.
+const coverSlots=Math.min(coverQueue.length, Math.max(0, Math.min(4, Math.floor(limit/5))));
+const normal=queue.slice(0,limit-coverSlots);
+const selected=[...normal,...coverQueue.slice(0,Math.min(4,limit-normal.length))];
 
 function errorCode(error) {
   const http=/Setlist API HTTP (\d{3})/.exec(
@@ -99,11 +108,17 @@ function errorCode(error) {
 }
 
 let errors=0, attempted=0, consecutiveErrors=0, stoppedReason=null;
-for (const {c,artist} of queue.slice(0,limit)) {
+for (const {c,artist,covers} of selected) {
   attempted++;
   const entry=store.setlists[c.id] ||= {artists:{}};
   const previous=entry.artists[artistKey(artist)];
   try {
+    if (covers) {
+      entry.artists[artistKey(artist)]=await refreshCoverMetadata(previous,c,artist,get,now);
+      consecutiveErrors=0;
+      console.log(`${c.date} ${artist}: cover metadata checked`);
+      continue;
+    }
     const result=await resolveSetlist(c,artist,get,now);
     const compatible=!previous?.targetIdentity
       || previous.targetIdentity===targetIdentity(c,artist);
@@ -126,7 +141,7 @@ for (const {c,artist} of queue.slice(0,limit)) {
     const code=errorCode(error);
     entry.artists[artistKey(artist)]={
       ...(previous || {artist,sets:[]}),
-      lastAttemptAt:stamp,lastError:code
+      ...(covers ? {coverMetadataCheckedAt:stamp} : {lastAttemptAt:stamp}),lastError:code
     };
     console.warn(`${c.date} ${artist}: ${code}; previous result retained`);
 
@@ -147,7 +162,7 @@ const snapshot={
     lastUpdated:stamp,checked:results.length,
     withSetlist:results.filter(r=>r.sets?.length).length,
     references:results.filter(r=>['tour-reference','similar-show'].includes(r.matchType)).length,
-    remaining:Math.max(0,queue.length-attempted+errors),errors,stoppedReason
+    remaining:Math.max(0,queue.length+coverQueue.length-attempted+errors),errors,stoppedReason
   },
   setlists:store.setlists
 };
