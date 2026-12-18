@@ -23,7 +23,7 @@ schema, security, capacity or real-device acceptance audit.
 | Private concert discovery | **Cutover implemented:** neutral public catalogue runs daily at 07:00 Amsterdam and manually, owner-session ranking drives new suggestions. Archived decisions remain. Full verified catalogue coverage and real UI checks still open. See [PRIVATE_CONCERT_DISCOVERY.md](PRIVATE_CONCERT_DISCOVERY.md). |
 | Similarity S6 / S6.1 | Refresh scheduled and enabled; diagnostic table present; deployed tick matches S6.1b. This does **not** establish current provider availability or graph coverage. |
 | Similarity S6.2 (PR #202) | **Merged, not applied.** Active packed build has no legacy daily artist seed rows, and deployed tick still uses that aggregate. No new seeds can be selected by that path. The guarded compatibility patch is ready for separate operator review, not automatic deployment. |
-| Appearance | Classic Mirror remains the default; optional Ink & Strata (Today / Live / Story) shares the existing services. The [Master Spec](../LISTENING_MIRROR_2_MASTER_SPEC.md) is not an implementation checklist marked complete. |
+| Appearance | Classic Mirror remains the default; optional Ink & Strata (Today / Live / Mirror / Self / Story) shares the existing services. The [Master Spec](../LISTENING_MIRROR_2_MASTER_SPEC.md) is not an implementation checklist marked complete. |
 
 **Open items / operator gates**
 
