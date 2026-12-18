@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-12-18T00:28:24.601Z",
+    "lastUpdated": "2026-12-18T00:29:11.095Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -1394,7 +1394,7 @@
           "status": "confirmed",
           "sourceUrl": "https://www.013.nl/programma/153847/alcest",
           "sourceKind": "official",
-          "checkedAt": "2026-12-18T00:28:08.973Z",
+          "checkedAt": "2026-12-18T00:28:57.759Z",
           "evidence": "19:00 Zaal open",
           "at": "2027-03-21T18:00:00.000Z"
         },
@@ -1405,7 +1405,7 @@
           "status": "confirmed",
           "sourceUrl": "https://www.013.nl/programma/153847/alcest",
           "sourceKind": "official",
-          "checkedAt": "2026-12-18T00:28:08.973Z",
+          "checkedAt": "2026-12-18T00:28:57.759Z",
           "evidence": "20:00 Aanvang",
           "at": "2027-03-21T19:00:00.000Z"
         },
@@ -1417,7 +1417,7 @@
             "status": "confirmed",
             "sourceUrl": "https://www.013.nl/programma/153847/alcest",
             "sourceKind": "official",
-            "checkedAt": "2026-12-18T00:28:08.973Z",
+            "checkedAt": "2026-12-18T00:28:57.759Z",
             "evidence": "20:00 Aanvang",
             "at": "2027-03-21T19:00:00.000Z",
             "derivedFrom": "programme-start"
@@ -1434,7 +1434,7 @@
           "status": "confirmed",
           "sourceUrl": "https://www.013.nl/programma/153847/alcest",
           "sourceKind": "official",
-          "checkedAt": "2026-12-18T00:28:08.973Z",
+          "checkedAt": "2026-12-18T00:28:57.759Z",
           "evidence": "22:30 Einde",
           "at": "2027-03-21T21:30:00.000Z"
         },
@@ -1443,24 +1443,24 @@
             "url": "https://www.podiuminfo.nl/concert/492970/Alcest-Agriculture/013/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-18T00:28:08.973Z"
+            "checkedAt": "2026-12-18T00:28:57.759Z"
           },
           {
             "url": "https://www.013.nl/programma/153847/alcest",
             "kind": "official",
             "label": "013.nl",
-            "checkedAt": "2026-12-18T00:28:08.973Z"
+            "checkedAt": "2026-12-18T00:28:57.759Z"
           }
         ],
-        "lastCheckedAt": "2026-12-18T00:28:08.973Z",
-        "lastAttemptAt": "2026-12-18T00:28:08.973Z",
+        "lastCheckedAt": "2026-12-18T00:28:57.759Z",
+        "lastAttemptAt": "2026-12-18T00:28:57.759Z",
         "checks": {
-          "initial": "2026-12-18T00:28:08.973Z"
+          "initial": "2026-12-18T00:28:57.759Z"
         },
         "lastError": null,
         "noSupport": null,
         "refreshRequestedAt": null,
-        "lastOfficialCheckedAt": "2026-12-18T00:28:08.973Z",
+        "lastOfficialCheckedAt": "2026-12-18T00:28:57.759Z",
         "checkStatus": "official",
         "discovery": {
           "version": 2,
@@ -2724,39 +2724,26 @@
         },
         "end": {
           "name": "END",
-          "time": "23:00",
-          "dayOffset": 0,
-          "status": "confirmed",
-          "sourceUrl": "https://zik-zak.be/agenda/oh-hiroshima-swe-torz-hun/",
-          "sourceKind": "official",
-          "checkedAt": "2026-12-18T00:28:08.973Z",
-          "evidence": "endDate: 2027-03-16T23:00:00+01:00",
-          "at": "2027-03-16T22:00:00.000Z"
+          "time": null
         },
         "sources": [
           {
             "url": "https://www.podiuminfo.nl/concert/494642/Oh-Hiroshima-Torz/Zik-Zak/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-18T00:28:08.973Z"
-          },
-          {
-            "url": "https://zik-zak.be/agenda/oh-hiroshima-swe-torz-hun/",
-            "kind": "official",
-            "label": "zik-zak.be",
-            "checkedAt": "2026-12-18T00:28:08.973Z"
+            "checkedAt": "2026-12-18T00:28:57.759Z"
           }
         ],
-        "lastCheckedAt": "2026-12-18T00:28:08.973Z",
-        "lastAttemptAt": "2026-12-18T00:28:08.973Z",
+        "lastCheckedAt": "2026-12-18T00:28:57.759Z",
+        "lastAttemptAt": "2026-12-18T00:28:57.759Z",
         "checks": {
-          "initial": "2026-12-18T00:28:08.973Z"
+          "initial": "2026-12-18T00:28:57.759Z"
         },
         "lastError": null,
         "noSupport": null,
         "refreshRequestedAt": null,
-        "lastOfficialCheckedAt": "2026-12-18T00:28:08.973Z",
-        "checkStatus": "official",
+        "lastOfficialCheckedAt": null,
+        "checkStatus": "secondary-only",
         "discovery": {
           "version": 2,
           "attempts": [
@@ -2766,27 +2753,31 @@
             },
             {
               "url": "https://zik-zak.be/agenda/liste/",
-              "status": "fetched"
+              "status": "fetch-failed",
+              "reason": "HTTP 202"
             },
             {
-              "url": "https://zik-zak.be/agenda/liste/page/2/",
-              "status": "fetched"
+              "url": "https://zik-zak.be/sitemap.xml",
+              "status": "fetch-failed",
+              "reason": "HTTP 202"
             },
             {
-              "url": "https://zik-zak.be/agenda/oh-hiroshima-swe-torz-hun/",
-              "status": "fetched"
+              "url": "https://zik-zak.be/sitemap_index.xml",
+              "status": "fetch-failed",
+              "reason": "HTTP 202"
             },
             {
-              "url": "https://zik-zak.be/agenda/oh-hiroshima-swe-torz-hun/",
-              "status": "verified"
+              "url": "https://zik-zak.be/wp-sitemap.xml",
+              "status": "fetch-failed",
+              "reason": "HTTP 202"
             }
           ],
           "configured": [
             "zik-zak.be"
           ],
-          "requests": 4
+          "requests": 5
         },
-        "availability": "published"
+        "availability": "official-unverified"
       }
     },
     {
@@ -5536,7 +5527,7 @@
         },
         "sources": [],
         "lastCheckedAt": null,
-        "lastAttemptAt": "2026-12-18T00:28:08.973Z",
+        "lastAttemptAt": "2026-12-18T00:28:57.759Z",
         "checks": {},
         "lastError": "No matching source could be checked",
         "noSupport": null,
@@ -6219,7 +6210,7 @@
           "status": "confirmed",
           "sourceUrl": "https://www.tivolivredenburg.nl/agenda/67960439/the-skatalites-20-03-2027",
           "sourceKind": "official",
-          "checkedAt": "2026-12-18T00:28:08.973Z",
+          "checkedAt": "2026-12-18T00:28:57.759Z",
           "evidence": "Deuren open 19:30",
           "at": "2027-03-20T18:30:00.000Z"
         },
@@ -6235,7 +6226,7 @@
           "status": "confirmed",
           "sourceUrl": "https://www.tivolivredenburg.nl/agenda/67960439/the-skatalites-20-03-2027",
           "sourceKind": "official",
-          "checkedAt": "2026-12-18T00:28:08.973Z",
+          "checkedAt": "2026-12-18T00:28:57.759Z",
           "evidence": "Aanvang 20:45",
           "at": "2027-03-20T19:45:00.000Z"
         },
@@ -6246,7 +6237,7 @@
           "status": "confirmed",
           "sourceUrl": "https://www.tivolivredenburg.nl/agenda/67960439/the-skatalites-20-03-2027",
           "sourceKind": "official",
-          "checkedAt": "2026-12-18T00:28:08.973Z",
+          "checkedAt": "2026-12-18T00:28:57.759Z",
           "evidence": "endDate: 2027-03-20T22:59",
           "at": "2027-03-20T21:59:00.000Z"
         },
@@ -6255,29 +6246,29 @@
             "url": "https://www.podiuminfo.nl/concert/502699/The-Skatalites/TivoliVredenburg/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-18T00:28:08.973Z"
+            "checkedAt": "2026-12-18T00:28:57.759Z"
           },
           {
             "url": "https://www.tivolivredenburg.nl/agenda/67960439/the-skatalites-20-03-2027",
             "kind": "official",
             "label": "tivolivredenburg.nl",
-            "checkedAt": "2026-12-18T00:28:08.973Z"
+            "checkedAt": "2026-12-18T00:28:57.759Z"
           }
         ],
-        "lastCheckedAt": "2026-12-18T00:28:08.973Z",
-        "lastAttemptAt": "2026-12-18T00:28:08.973Z",
+        "lastCheckedAt": "2026-12-18T00:28:57.759Z",
+        "lastAttemptAt": "2026-12-18T00:28:57.759Z",
         "checks": {
-          "initial": "2026-12-18T00:28:08.973Z"
+          "initial": "2026-12-18T00:28:57.759Z"
         },
         "lastError": null,
         "noSupport": {
           "url": "https://www.tivolivredenburg.nl/agenda/67960439/the-skatalites-20-03-2027",
           "kind": "official",
           "label": "tivolivredenburg.nl",
-          "checkedAt": "2026-12-18T00:28:08.973Z"
+          "checkedAt": "2026-12-18T00:28:57.759Z"
         },
         "refreshRequestedAt": null,
-        "lastOfficialCheckedAt": "2026-12-18T00:28:08.973Z",
+        "lastOfficialCheckedAt": "2026-12-18T00:28:57.759Z",
         "checkStatus": "official",
         "discovery": {
           "version": 2,
@@ -6584,7 +6575,7 @@
           "status": "confirmed",
           "sourceUrl": "https://www.mojo.nl/concerten/anthrax",
           "sourceKind": "official",
-          "checkedAt": "2026-12-18T00:28:08.973Z",
+          "checkedAt": "2026-12-18T00:28:57.759Z",
           "evidence": "Aanvang: 20:00",
           "at": "2027-03-16T19:00:00.000Z"
         },
@@ -6596,7 +6587,7 @@
           "status": "confirmed",
           "sourceUrl": "https://www.mojo.nl/concerten/anthrax",
           "sourceKind": "official",
-          "checkedAt": "2026-12-18T00:28:08.973Z",
+          "checkedAt": "2026-12-18T00:28:57.759Z",
           "evidence": "Aanvang: 20:00",
           "at": "2027-03-16T19:00:00.000Z",
           "derivedFrom": "programme-start"
@@ -6610,30 +6601,30 @@
             "url": "https://www.podiuminfo.nl/concert/504393/Anthrax/AFAS-Live/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-18T00:28:08.973Z"
+            "checkedAt": "2026-12-18T00:28:57.759Z"
           },
           {
             "url": "https://www.afaslive.nl/agenda/anthrax",
             "kind": "official",
             "label": "afaslive.nl",
-            "checkedAt": "2026-12-18T00:28:08.973Z"
+            "checkedAt": "2026-12-18T00:28:57.759Z"
           },
           {
             "url": "https://www.mojo.nl/concerten/anthrax",
             "kind": "official",
             "label": "mojo.nl",
-            "checkedAt": "2026-12-18T00:28:08.973Z"
+            "checkedAt": "2026-12-18T00:28:57.759Z"
           }
         ],
-        "lastCheckedAt": "2026-12-18T00:28:08.973Z",
-        "lastAttemptAt": "2026-12-18T00:28:08.973Z",
+        "lastCheckedAt": "2026-12-18T00:28:57.759Z",
+        "lastAttemptAt": "2026-12-18T00:28:57.759Z",
         "checks": {
-          "initial": "2026-12-18T00:28:08.973Z"
+          "initial": "2026-12-18T00:28:57.759Z"
         },
         "lastError": null,
         "noSupport": null,
         "refreshRequestedAt": null,
-        "lastOfficialCheckedAt": "2026-12-18T00:28:08.973Z",
+        "lastOfficialCheckedAt": "2026-12-18T00:28:57.759Z",
         "checkStatus": "official",
         "discovery": {
           "version": 2,
