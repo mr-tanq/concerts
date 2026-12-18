@@ -1,6 +1,12 @@
 # Deep Listening — production readiness
 
-**Production remains closed pending separate approval.** All numbers below come from synthetic fixtures. No production query, import, migration, configuration change or activation is part of this work.
+> **Current status:** see the [dated roadmap](ROADMAP.md). The original
+> readiness review below preceded activation. A committed Spotify import and an
+> active packed build with Deep Listening enabled were verified read-only on
+> 18 December. The active qualifier remains q1. This is not authorization for
+> any new import, q2 switch or migration; the rehearsal/capacity gates remain.
+
+**Historical readiness review (before activation).** All numbers below come from synthetic fixtures. No new production import, migration, configuration change or activation is approved by this review.
 
 Start with the [private Termux guide](TERMUX_PREFLIGHT.md). Never attach private reports or examples to an issue or PR.
 
