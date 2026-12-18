@@ -14,9 +14,9 @@
 // Rules carried over from LDE.5, never weakened here:
 //   * plays are the vault's plays (qualified + source_asserted). Indeterminate
 //     plays are not added in;
-//   * listening time is measured time only. Nothing is estimated: a play
-//     without a measured duration adds no time, and the share of measured
-//     plays travels with the figure;
+//   * measured listening time is never estimated. An optional, separately
+//     labeled partial estimate uses exact-recording evidence from the same
+//     projection; it never changes measured totals or play rankings;
 //   * cross_source_reconciled = false is carried into the quality notes and
 //     the months with more than one source are listed.
 
@@ -88,6 +88,23 @@ export function coverageSummary(coverage) {
   return { firstDay, lastDay, sources };
 }
 
+/** Validate the optional owner-only aggregate from the same projection.
+ * Never add estimates to measured data or infer unmeasured plays from nulls. */
+export function durationEstimate(meta, row) {
+  const e = meta?.duration_estimate;
+  const unknown = num(row?.listens_unmeasured);
+  const knownMs = num(row?.listening_ms_measured);
+  const count = e?.estimated_plays, extraMs = e?.estimated_additional_ms;
+  if (meta?.versions?.qualifier !== "q2-spotify30" || e?.method !== "exact-recording-mean-v1"
+      || !Number.isSafeInteger(unknown) || unknown < 0
+      || !Number.isSafeInteger(knownMs) || knownMs < 0
+      || !Number.isSafeInteger(count) || count <= 0 || count > unknown
+      || !Number.isSafeInteger(extraMs) || extraMs <= 0
+      || !Number.isSafeInteger(knownMs + extraMs)) return null;
+  return { estimatedAdditionalMs: extraMs, estimatedPlays: count,
+    stillUnknown: unknown - count, estimatedIncludingMeasuredMs: knownMs + extraMs };
+}
+
 /** Quality block of a vault dataset, from the read metadata and the coverage report. */
 export function ldeQuality({ meta, statsAll, coverage, status }) {
   const row = statsAll?.rows?.[0] || null;
@@ -102,6 +119,8 @@ export function ldeQuality({ meta, statsAll, coverage, status }) {
   if (share !== null && share > 0 && share < 1) notes.push(`Listening time is measured for ${Math.round(share * 100)}% of plays; the others add no time.`);
   if (share === null || share === 0) notes.push("No play has a measured duration, so no listening time is shown.");
   if (row && Number(row.indeterminate) > 0) notes.push("Plays the sources cannot confirm (indeterminate) are not counted.");
+  const estimate = durationEstimate(meta, row);
+  if (estimate) notes.push(`A separate partial duration estimate uses the mean measured play time of identical recordings with three or more samples; ${estimate.stillUnknown} plays still have no duration.`);
   return {
     notes,
     crossSourceReconciled: meta?.cross_source_reconciled === true ? true : false,
@@ -111,6 +130,7 @@ export function ldeQuality({ meta, statsAll, coverage, status }) {
       measuredMs: row ? num(row.listening_ms_measured) : null,
       measured: row ? num(row.listens_measured) : null,
       unmeasured: row ? num(row.listens_unmeasured) : null,
+      estimate,
     },
     classes: row ? { plays: num(row.plays), qualified: num(row.qualified), sourceAsserted: num(row.source_asserted),
       indeterminate: num(row.indeterminate), notQualified: num(row.not_qualified) } : null,
@@ -156,10 +176,12 @@ export function ldeToIdentity(r) {
       timezone: r.meta?.timezone || null,
     },
     profile: { totalScrobbles: row ? Number(row.plays) || 0 : 0, registeredAt: cov.firstDay ? `${cov.firstDay}T00:00:00.000Z` : null, url: null },
-    // Measured time only, with the share of plays it covers (never an estimate).
+    // The measured total is never estimated; the optional estimate is separate.
     listening: {
       measuredMs: row ? num(row.listening_ms_measured) : null,
       shareMeasured: row ? num(row.share_measured) : null,
+      unmeasuredPlays: row ? num(row.listens_unmeasured) : null,
+      estimate: durationEstimate(r.meta, row),
     },
     topArtistsOverall: artists.slice(0, LIMITS.topArtists).map(toArtist),
     topArtistsMonth: month.slice(0, LIMITS.topArtistsMonth).map(toArtist),

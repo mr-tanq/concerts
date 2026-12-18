@@ -181,7 +181,7 @@ export function renderHero(root, data, { loading = false } = {}) {
   return true;
 }
 
-// The Listening Vault hero shows measured listening time, never an estimate.
+// The Listening Vault hero keeps measured time and partial estimates separate.
 // Detailed quality and fallback diagnostics stay in Listening Vault settings.
 // "This month" refers to the calendar month.
 function renderVaultHero(root, data, status) {
@@ -193,11 +193,15 @@ function renderVaultHero(root, data, status) {
   const share = data.listening?.shareMeasured;
   const days = Number.isFinite(ms) && ms > 0 ? Math.round(ms / 86_400_000) : null;
   const dayLabel = days === null ? "—" : days === 0 ? "&lt;1" : withCommas(days);
+  const estimate = data.listening?.estimate;
+  const unmeasured = data.listening?.unmeasuredPlays;
+  const estimatedDays = Number.isSafeInteger(estimate?.estimatedIncludingMeasuredMs)
+    ? Math.round(estimate.estimatedIncludingMeasuredMs / 86_400_000) : null;
   const top = data.topArtistsOverall?.[0] || null;
   const month = data.topArtistsMonth?.[0] || null;
   const yearsWord = years >= 2 ? `${titleCaseSmall(yearWord(years))} years.` : "";
   const measuredTitle = Number.isFinite(share)
-    ? `Measured play time; ${Math.round(share * 100)}% of plays have a measured duration and the others add none`
+    ? `Measured play time; ${Math.round(share * 100)}% of eligible records (including partial playback) have measured duration`
     : "No play has a measured duration";
   root.appendChild(el(`
     <div class="opening self-opening" data-source="lde">
@@ -214,6 +218,10 @@ function renderVaultHero(root, data, status) {
         ${top ? `<div><dt>Most played</dt><dd><b>${esc(top.name)}</b><span>${withCommas(top.playcount)}×</span></dd></div>` : ""}
         ${month ? `<div><dt>This month</dt><dd><b>${esc(month.name)}</b><span>${withCommas(month.playcount)}×</span></dd></div>` : ""}
       </dl>
+      ${estimatedDays !== null && estimate.estimatedPlays > 0
+        ? `<p class="hero-footnote">Partial estimate: about ${withCommas(estimatedDays)} days including estimates for ${withCommas(estimate.estimatedPlays)} plays of the same recordings. ${withCommas(estimate.stillUnknown)} plays still have no duration.</p>`
+        : Number.isSafeInteger(unmeasured) && unmeasured > 0
+          ? `<p class="hero-footnote">${withCommas(unmeasured)} plays have no measured duration.</p>` : ""}
       <p class="hero-footnote">Listening Vault</p>
       ${status ? `<p class="hero-footnote" role="status">${status}</p>` : ""}
     </div>
