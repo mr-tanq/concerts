@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-12-18T00:32:18.129Z",
+    "lastUpdated": "2026-12-18T00:33:08.302Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -1505,6 +1505,98 @@
       "planning": {
         "plannedAt": "2026-09-08T13:27:44.587Z",
         "originalScore": 45
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-04-02",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": "20:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.spotgroningen.nl/programma/alcest/",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-18T00:32:41.736Z",
+          "evidence": "20:00 start of event",
+          "at": "2027-04-02T18:00:00.000Z"
+        },
+        "support": [
+          {
+            "name": "Agriculture",
+            "time": "20:00",
+            "dayOffset": 0,
+            "status": "confirmed",
+            "sourceUrl": "https://www.spotgroningen.nl/programma/alcest/",
+            "sourceKind": "official",
+            "checkedAt": "2026-12-18T00:32:41.736Z",
+            "evidence": "20:00 start of event",
+            "at": "2027-04-02T18:00:00.000Z",
+            "derivedFrom": "programme-start"
+          }
+        ],
+        "main": {
+          "name": "Alcest",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/493093/Alcest-Agriculture/SPOT-De-Oosterpoort/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-18T00:32:41.736Z"
+          },
+          {
+            "url": "https://www.spotgroningen.nl/programma/alcest/",
+            "kind": "official",
+            "label": "spotgroningen.nl",
+            "checkedAt": "2026-12-18T00:32:41.736Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-18T00:32:41.736Z",
+        "lastAttemptAt": "2026-12-18T00:32:41.736Z",
+        "checks": {
+          "initial": "2026-12-18T00:32:41.736Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-18T00:32:41.736Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/493093/Alcest/SPOT-De-Oosterpoort/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://spotgroningen.nl/programma/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.spotgroningen.nl/programma/alcest/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.spotgroningen.nl/programma/alcest/",
+              "status": "verified"
+            }
+          ],
+          "configured": [
+            "spotgroningen.nl"
+          ],
+          "requests": 3
+        },
+        "availability": "published"
       }
     },
     {
@@ -3242,6 +3334,103 @@
       "planning": {
         "plannedAt": "2026-10-04T13:25:53.602Z",
         "originalScore": 46
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-04-02",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": "19:30",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://muziekgieterij.nl/event/igorrr-secret-chiefs-3-fange-2027-04-02/",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-18T00:32:41.736Z",
+          "evidence": "Zaal open19:30",
+          "at": "2027-04-02T17:30:00.000Z"
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": "20:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://muziekgieterij.nl/event/igorrr-secret-chiefs-3-fange-2027-04-02/",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-18T00:32:41.736Z",
+          "evidence": "Aanvang20:00",
+          "at": "2027-04-02T18:00:00.000Z",
+          "unassigned": true
+        },
+        "support": [
+          {
+            "name": "Secret Chiefs 3",
+            "time": null
+          },
+          {
+            "name": "Fange",
+            "time": null
+          }
+        ],
+        "main": {
+          "name": "Igorrr",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/497224/Igorrr-Secret-Chief-3-Fange/Muziekgieterij/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-18T00:32:41.736Z"
+          },
+          {
+            "url": "https://muziekgieterij.nl/event/igorrr-secret-chiefs-3-fange-2027-04-02/",
+            "kind": "official",
+            "label": "muziekgieterij.nl",
+            "checkedAt": "2026-12-18T00:32:41.736Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-18T00:32:41.736Z",
+        "lastAttemptAt": "2026-12-18T00:32:41.736Z",
+        "checks": {
+          "initial": "2026-12-18T00:32:41.736Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-18T00:32:41.736Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/497224/Igorrr-Secret-Chief-3-Fange/Muziekgieterij/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://muziekgieterij.nl/en/event/igorrr-secret-chief-3-fange-2027-04-02/",
+              "status": "fetch-failed",
+              "reason": "Too many redirects"
+            },
+            {
+              "url": "https://muziekgieterij.nl/event/igorrr-secret-chiefs-3-fange-2027-04-02/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://muziekgieterij.nl/event/igorrr-secret-chiefs-3-fange-2027-04-02/",
+              "status": "verified"
+            }
+          ],
+          "configured": [
+            "muziekgieterij.nl"
+          ],
+          "requests": 3
+        },
+        "availability": "published"
       }
     },
     {
@@ -4867,6 +5056,116 @@
       "planning": {
         "plannedAt": "2026-10-28T16:45:49.683Z",
         "originalScore": 51
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-03-27",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": "19:30",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://muziekgieterij.nl/event/villagers-of-ioannina-city-2027-03-27/",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-18T00:32:41.736Z",
+          "evidence": "Zaal open19:30",
+          "at": "2027-03-27T18:30:00.000Z"
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": "21:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://muziekgieterij.nl/event/villagers-of-ioannina-city-2027-03-27/",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-18T00:32:41.736Z",
+          "evidence": "Aanvang21:00",
+          "at": "2027-03-27T20:00:00.000Z"
+        },
+        "support": [],
+        "main": {
+          "name": "Villagers of Ioannina city",
+          "time": "21:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://muziekgieterij.nl/event/villagers-of-ioannina-city-2027-03-27/",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-18T00:32:41.736Z",
+          "evidence": "Aanvang21:00",
+          "at": "2027-03-27T20:00:00.000Z",
+          "derivedFrom": "programme-start"
+        },
+        "end": {
+          "name": "END",
+          "time": "22:30",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://muziekgieterij.nl/event/villagers-of-ioannina-city-2027-03-27/",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-18T00:32:41.736Z",
+          "evidence": "endDate: 2027-03-27T21:30:00+00:00",
+          "at": "2027-03-27T21:30:00.000Z"
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/500027/Villagers-of-Ioannina-city/Muziekgieterij/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-18T00:32:41.736Z"
+          },
+          {
+            "url": "https://muziekgieterij.nl/event/villagers-of-ioannina-city-2027-03-27/",
+            "kind": "official",
+            "label": "muziekgieterij.nl",
+            "checkedAt": "2026-12-18T00:32:41.736Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-18T00:32:41.736Z",
+        "lastAttemptAt": "2026-12-18T00:32:41.736Z",
+        "checks": {
+          "initial": "2026-12-18T00:32:41.736Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-18T00:32:41.736Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/500027/Villagers-of-Ioannina-city/Muziekgieterij/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://muziekgieterij.nl/agenda/",
+              "status": "fetch-failed",
+              "reason": "HTTP 404"
+            },
+            {
+              "url": "https://muziekgieterij.nl/sitemap.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://muziekgieterij.nl/event-sitemap.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://muziekgieterij.nl/event/villagers-of-ioannina-city-2027-03-27/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://muziekgieterij.nl/event/villagers-of-ioannina-city-2027-03-27/",
+              "status": "verified"
+            }
+          ],
+          "configured": [
+            "muziekgieterij.nl"
+          ],
+          "requests": 5
+        },
+        "availability": "published"
       }
     },
     {
@@ -4891,6 +5190,106 @@
       "planning": {
         "plannedAt": "2026-10-28T16:46:00.362Z",
         "originalScore": 51
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-03-28",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": "19:30",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.neushoorn.nl/events/villagers-of-ioannina-city",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-18T00:32:41.736Z",
+          "evidence": "Deuren open:19:30",
+          "at": "2027-03-28T17:30:00.000Z"
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": "20:45",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.neushoorn.nl/events/villagers-of-ioannina-city",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-18T00:32:41.736Z",
+          "evidence": "Aanvang:20:45",
+          "at": "2027-03-28T18:45:00.000Z"
+        },
+        "support": [],
+        "main": {
+          "name": "Villagers of Ioannina City",
+          "time": "20:45",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.neushoorn.nl/events/villagers-of-ioannina-city",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-18T00:32:41.736Z",
+          "evidence": "Aanvang:20:45",
+          "at": "2027-03-28T18:45:00.000Z",
+          "derivedFrom": "programme-start"
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/500028/Villagers-of-Ioannina-City/Neushoorn/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-18T00:32:41.736Z"
+          },
+          {
+            "url": "https://www.neushoorn.nl/events/villagers-of-ioannina-city",
+            "kind": "official",
+            "label": "neushoorn.nl",
+            "checkedAt": "2026-12-18T00:32:41.736Z",
+            "identityUrl": "https://neushoorn.stager.co/shop/neushoorn/events/111665062",
+            "adapter": "venue-with-ticket-date"
+          }
+        ],
+        "lastCheckedAt": "2026-12-18T00:32:41.736Z",
+        "lastAttemptAt": "2026-12-18T00:32:41.736Z",
+        "checks": {
+          "initial": "2026-12-18T00:32:41.736Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-18T00:32:41.736Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/500028/Villagers-of-Ioannina-City/Neushoorn/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://neushoorn.nl/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.neushoorn.nl/events/villagers-of-ioannina-city",
+              "status": "fetched"
+            },
+            {
+              "url": "https://neushoorn.stager.co/shop/neushoorn/events/111665062",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.neushoorn.nl/events/villagers-of-ioannina-city",
+              "status": "verified"
+            }
+          ],
+          "configured": [
+            "neushoorn.nl"
+          ],
+          "requests": 4
+        },
+        "availability": "published"
       }
     },
     {
@@ -6624,6 +7023,134 @@
       "planning": {
         "plannedAt": "2026-11-24T17:08:46.240Z",
         "originalScore": 31
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-04-02",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [
+          {
+            "name": "Turpentine Valley",
+            "time": null
+          }
+        ],
+        "main": {
+          "name": "Hemelbestormer",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/503708/Hemelbestormer-Turpentine-Valley/Vera/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-18T00:32:41.736Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-18T00:32:41.736Z",
+        "lastAttemptAt": "2026-12-18T00:32:41.736Z",
+        "checks": {
+          "initial": "2026-12-18T00:32:41.736Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": null,
+        "checkStatus": "secondary-only",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/503708/Hemelbestormer-Turpentine-Valley/Vera/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://vera-groningen.nl/events/",
+              "status": "fetch-failed",
+              "reason": "HTTP 404"
+            },
+            {
+              "url": "https://vera-groningen.nl/sitemap.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.vera-groningen.nl/events-sitemap.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.vera-groningen.nl/events-sitemap2.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.vera-groningen.nl/events-sitemap3.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.vera-groningen.nl/events-sitemap4.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.vera-groningen.nl/events-sitemap5.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.vera-groningen.nl/events/hemelbestormer-2026/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://vera.stager.co/shop/default/events/111700012",
+              "status": "fetched"
+            },
+            {
+              "url": "https://vera.stager.co/shop/default/events/111707913",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.vera-groningen.nl/events/hemelbestormer-2026/",
+              "status": "identity-unverified"
+            },
+            {
+              "url": "https://www.vera-groningen.nl/events/hemelbestormer-turpentine-valley-2027/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://vera.stager.co/shop/default/events/111723514",
+              "status": "fetched"
+            },
+            {
+              "url": "https://vera.stager.co/shop/default/events/111670138",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.vera-groningen.nl/events/hemelbestormer-turpentine-valley-2027/",
+              "status": "identity-unverified"
+            },
+            {
+              "url": "https://www.vera-groningen.nl/event_file_under-sitemap.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.vera-groningen.nl/event_type-sitemap.xml",
+              "status": "fetched"
+            }
+          ],
+          "configured": [
+            "vera-groningen.nl"
+          ],
+          "requests": 16
+        },
+        "availability": "official-unverified"
       }
     },
     {
