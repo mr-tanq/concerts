@@ -25,7 +25,7 @@
 
 import * as cheerio from "cheerio";
 import { isTributeBilling } from "../../js/artist-lineup.js";
-import {podiuminfoArtistImage} from "../../js/concert-image-quality.js";
+import {podiuminfoArtistImage,usableConcertImageForArtists} from "../../js/concert-image-quality.js";
 
 const MONTHS = {
   januari: "01", februari: "02", maart: "03", april: "04", mei: "05", juni: "06",
@@ -339,12 +339,13 @@ export function parseConcertPageTitle(html, trackedSet) {
   const date = `${year}-${MONTHS[monthName.toLowerCase()]}-${day.padStart(2, "0")}`;
   const ticketHref = $('a[href*="/ticket/"]').first().attr("href") || null;
 
+  const lineup = splitLineup(lineupRaw.trim(), trackedSet);
   return {
-    lineup: splitLineup(lineupRaw.trim(), trackedSet),
+    lineup,
     venue,
     city,
     date,
-    image: extractArtistImage($, html),
+    image: extractArtistImage($, html, lineup),
     ticketUrl: ticketHref ? (ticketHref.startsWith("http") ? ticketHref : `https://www.podiuminfo.nl${ticketHref}`) : null,
     parserVersion: CONCERT_PARSER_VERSION,
   };
@@ -353,10 +354,11 @@ export function parseConcertPageTitle(html, trackedSet) {
 // Podiuminfo concert pages carry NO og:image — verified directly against a
 // live page. The artist photo does exist though, in a couple of places:
 // an <img> inside the artist link, and a markerimage= parameter on the
-// embedded map. We try both, then fall back to any artist image URL in the
-// markup. Note these are small (the ~100px "100_NAME_1.jpg" variant), so
+// embedded map. We try both, then other artist URLs in the markup, but
+// only when the portrait filename identifies a billed artist. Note these are small (the ~100px "100_NAME_1.jpg" variant), so
 // they're deliberately used as a blurred backdrop rather than sharp art.
-export function extractArtistImage($,html) {
+export function extractArtistImage($,html,lineup=[]) {
+  const match=raw=>usableConcertImageForArtists(podiuminfoArtistImage(raw),lineup);
   // Links to actual artists are the only trusted image evidence. The
   // embedded map's generic Podiuminfo marker used to be mistaken for an
   // artist portrait (the giant blue circular site logo in Going).
@@ -365,14 +367,14 @@ export function extractArtistImage($,html) {
     if(photo)return;
     const src=$(n).attr('data-src')||$(n).attr('src');
     if(!src)return;
-    try{photo=podiuminfoArtistImage(new URL(src,'https://www.podiuminfo.nl').href);}catch{}
+    try{photo=match(new URL(src,'https://www.podiuminfo.nl').href);}catch{}
   });
   if(photo)return photo;
   const marker=html.match(/markerimage=(https?:\/\/[^&"'\s]+\.(?:jpg|jpeg|png|webp))/i);
-  if(marker)photo=podiuminfoArtistImage(marker[1]);
+  if(marker)photo=match(marker[1]);
   if(photo)return photo;
   const all=html.match(/https?:\/\/[^"'\s)]*\/img\/artist\/\d+\/[^"'\s)]+\.(?:jpg|jpeg|png|webp)/gi)||[];
-  return all.map(podiuminfoArtistImage).find(Boolean)||null;
+  return all.map(match).find(Boolean)||null;
 }
 
 // Bumping this invalidates cached concert details so a parser improvement
@@ -587,7 +589,7 @@ export async function discoverEvents({
       city: parsed.city,
       country: detectCountry(parsed.city),
       date: parsed.date,
-      image: parsed.image || null,
+      image: usableConcertImageForArtists(parsed.image,parsed.lineup),
       ticketUrl: parsed.ticketUrl || null,
     });
   }

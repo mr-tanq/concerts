@@ -3,7 +3,7 @@ import { renderTicketWatchList } from './ticket-watch-panel.js';
 import { warmupArtists } from "./warmup-setlist-model.js?v=festival-discovery-20261031";
 import {canShowFestivalRevisit,hasVisitedFestival} from "./festival-revisit-model.js?v=festival-visit-20261203";
 import {festivalArtworkMatchesEdition} from "./festival-artwork.js?v=festival-images-20261111";
-import {usableConcertImage} from "./concert-image-quality.js?v=source-logo-20261111";
+import {usableConcertImage,usableConcertImageForArtists} from "./concert-image-quality.js?v=portrait-lineup-20261218";
 import { mountWarmupSetlist } from "./warmup-setlists.js?v=play-20261211";
 import { setlistTrackNames, createSetlistPlaylist } from "./warmup-spotify-playlist.js";
 import { removeArchiveRecord, mountArchiveRemoval } from "./archive-remove.js?v=archive-remove-20261025";
@@ -402,7 +402,7 @@ function imageFor(rec) {
     const artists=rec.matchedArtists || rec.match?.matchedArtists || [];
     for(const artist of artists){
       const photo=artistImages.get(normalizeKey(artist));
-      if(usableConcertImage(photo))return photo;
+      if(usableConcertImageForArtists(photo,[artist]))return photo;
     }
     return null;
   }
@@ -414,13 +414,15 @@ function imageFor(rec) {
   // for the exact same artist — that mismatch between this comment and the
   // actual order was the real cause of "blurry" (upscaled tiny thumbnail)
   // photos on the Tonight/Discover stage.
+  const billedArtists = [rec.artist, ...(Array.isArray(rec.lineup)?rec.lineup:[])];
+  const validPhoto = url => usableConcertImageForArtists(url,billedArtists);
   const byName = artistImages.get(normalizeKey(rec.artist));
-  if (usableConcertImage(byName)) return byName;
+  if (validPhoto(byName)) return byName;
 
-  if (usableConcertImage(rec.image)) return rec.image;
+  if (validPhoto(rec.image)) return rec.image;
 
   const cached = concertImageByArtist.get(normalizeKey(rec.artist));
-  if (usableConcertImage(cached)) return cached;
+  if (validPhoto(cached)) return cached;
 
   let sid = (!rec.source || rec.source === "podiuminfo") && rec.sourceId ? String(rec.sourceId) : null;
   if (!sid) {
@@ -428,11 +430,11 @@ function imageFor(rec) {
               String(rec.recommendationId || "").match(/podiuminfo-(\d+)/);
     if (m) sid = m[1];
   }
-  if (sid && usableConcertImage(concertImageBySourceId.get(sid))) return concertImageBySourceId.get(sid);
+  if (sid && validPhoto(concertImageBySourceId.get(sid))) return concertImageBySourceId.get(sid);
 
   if (rec.venue && rec.date) {
     const hit = concertImageByVenueDate.get(`${normalizeKey(rec.venue)}|${rec.date}`);
-    if (usableConcertImage(hit)) return hit;
+    if (validPhoto(hit)) return hit;
   }
   return null;
 }
@@ -500,7 +502,7 @@ function hasPendingPlannedPhoto() {
 }
 function repaintNewArtistPhotos(){
   document.querySelectorAll('[data-photo-artist]').forEach(node=>{
-    const photo=usableConcertImage(artistImages.get(node.dataset.photoArtist));
+    const photo=usableConcertImageForArtists(artistImages.get(node.dataset.photoArtist),[node.dataset.photoArtist]);
     if(photo) setPhoto(node,photo);
   });
 }
@@ -511,7 +513,7 @@ async function refreshArtistImages() {
   artistPhotoRequest=loadJSON('data/artist-images.json?refresh='+Date.now())
     .then(data=>{
       for(const [key,entry] of Object.entries(data?.artists||{})){
-        const photo=usableConcertImage(entry?.image);
+        const photo=usableConcertImageForArtists(entry?.image,[key]);
         if(photo)artistImages.set(key,photo);
       }
       repaintNewArtistPhotos();
@@ -4505,7 +4507,7 @@ async function init() {
 
     artistImages = new Map(
       Object.entries(artistImageData.artists || {})
-        .filter(([, v]) => usableConcertImage(v?.image))
+        .filter(([key, v]) => usableConcertImageForArtists(v?.image,[key]))
         .map(([key, v]) => [key, v.image])
     );
 
@@ -4513,14 +4515,14 @@ async function init() {
     concertImageByVenueDate = new Map();
     concertImageByArtist = new Map();
     for (const [id, v] of Object.entries(concertCache.entries || {})) {
-      if (!v || !usableConcertImage(v.image)) continue;
+      if (!v || !usableConcertImageForArtists(v.image,v.lineup)) continue;
       concertImageBySourceId.set(String(id), v.image);
       if (v.venue && v.date) concertImageByVenueDate.set(`${normalizeKey(v.venue)}|${v.date}`, v.image);
-      // The extractor picks the first artist link on the page, i.e. the
-      // headliner — so map the photo to lineup[0], not the whole bill.
-      const headliner = Array.isArray(v.lineup) ? v.lineup[0] : null;
-      if (headliner) {
-        const k = normalizeKey(headliner);
+      // A valid photo may belong to a support act, not the headliner.
+      // Index it only for the artist it actually identifies.
+      for (const artist of (v.lineup || [])) {
+        if (!usableConcertImageForArtists(v.image,[artist])) continue;
+        const k = normalizeKey(artist);
         if (!concertImageByArtist.has(k)) concertImageByArtist.set(k, v.image);
       }
     }

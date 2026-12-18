@@ -120,3 +120,16 @@ test("confirmed cancelled events are not published and cancellation is cached",a
   assert.equal(second.events.length,0);assert.equal(second.stats.cancelled,1);
   assert.equal(second.stats.reused,1);
 });
+
+test("reused neutral details suppress an unrelated portrait without refetching or dropping the concert",async()=>{
+  const first=await collectNeutralPodium({...opts,maxDetailRequests:1,fetcher:async()=>detail("1")});
+  first.details["1"].image="https://www.podiuminfo.nl/img/artist/999/100_Editors_1.jpg";
+  const r=await collectNeutralPodium({...opts,details:first.details,maxDetailRequests:0,fetcher:async()=>assert.fail()});
+  assert.equal(r.events.length,1);
+  assert.equal(r.events[0].image,null);
+  assert.equal(r.stats.requests,0);
+  assert.equal(r.stats.reused,1);
+  first.details["1"].image="https://www.podiuminfo.nl/img/artist/1/100_Synthetic_1_2.jpg";
+  const valid=await collectNeutralPodium({...opts,details:first.details,maxDetailRequests:0,fetcher:async()=>assert.fail()});
+  assert.equal(valid.events[0].image,first.details["1"].image);
+});
