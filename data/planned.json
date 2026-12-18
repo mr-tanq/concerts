@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-12-18T00:33:08.302Z",
+    "lastUpdated": "2026-12-18T00:34:49.127Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -1645,6 +1645,128 @@
       "planning": {
         "plannedAt": "2026-09-14T20:56:04.171Z",
         "originalScore": 52
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-04-08",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": "19:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://gashouder.nl/programma/ry-x",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-18T00:34:21.705Z",
+          "evidence": "19:00 DEUREN OPEN",
+          "at": "2027-04-08T17:00:00.000Z"
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": "20:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://gashouder.nl/programma/ry-x",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-18T00:34:21.705Z",
+          "evidence": "20:00 START SHOW",
+          "at": "2027-04-08T18:00:00.000Z"
+        },
+        "support": [],
+        "main": {
+          "name": "RY X",
+          "time": "20:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://gashouder.nl/programma/ry-x",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-18T00:34:21.705Z",
+          "evidence": "20:00 START SHOW",
+          "at": "2027-04-08T18:00:00.000Z",
+          "derivedFrom": "programme-start"
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/494042/RY-X-DUSK/Gashouder/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-18T00:34:21.705Z"
+          },
+          {
+            "url": "https://gashouder.nl/programma/ry-x",
+            "kind": "official",
+            "label": "gashouder.nl",
+            "checkedAt": "2026-12-18T00:34:21.705Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-18T00:34:21.705Z",
+        "lastAttemptAt": "2026-12-18T00:34:21.705Z",
+        "checks": {
+          "initial": "2026-12-18T00:34:21.705Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-18T00:34:21.705Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/494042/RY-X/Gashouder/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://gashouder.nl/programma",
+              "status": "fetch-failed",
+              "reason": "HTTP 404"
+            },
+            {
+              "url": "https://gashouder.nl/sitemap.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://gashouder.nl/__sitemap__/nl-NL.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://gashouder.nl/programma/ry-x",
+              "status": "fetched"
+            },
+            {
+              "url": "https://gashouder.nl/programma/ry-x",
+              "status": "verified"
+            },
+            {
+              "url": "https://mojo.nl/agenda?query=RY+X",
+              "status": "fetched"
+            },
+            {
+              "url": "https://mojo.nl/sitemap.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://mojo.nl/sitemap_index.xml",
+              "status": "fetch-failed",
+              "reason": "HTTP 404"
+            },
+            {
+              "url": "https://mojo.nl/wp-sitemap.xml",
+              "status": "fetch-failed",
+              "reason": "HTTP 404"
+            }
+          ],
+          "configured": [
+            "gashouder.nl",
+            "mojo.nl"
+          ],
+          "requests": 9
+        },
+        "availability": "published"
       }
     },
     {
@@ -9283,6 +9405,104 @@
       "planning": {
         "plannedAt": "2026-12-05T21:56:06.871Z",
         "originalScore": 45
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-04-07",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": "19:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.paradiso.nl/programma/modeselektor/2950670",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-18T00:34:21.705Z",
+          "evidence": "Zaal open: 19:00",
+          "at": "2027-04-07T17:00:00.000Z"
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [],
+        "main": {
+          "name": "Modeselektor",
+          "time": "20:30",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.paradiso.nl/programma/modeselektor/2950670",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-18T00:34:21.705Z",
+          "evidence": "Hoofdprogramma: 20:30",
+          "at": "2027-04-07T18:30:00.000Z"
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/502043/Modeselektor/Paradiso/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-18T00:34:21.705Z"
+          },
+          {
+            "url": "https://www.paradiso.nl/programma/modeselektor/2950670",
+            "kind": "official",
+            "label": "paradiso.nl",
+            "checkedAt": "2026-12-18T00:34:21.705Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-18T00:34:21.705Z",
+        "lastAttemptAt": "2026-12-18T00:34:21.705Z",
+        "checks": {
+          "initial": "2026-12-18T00:34:21.705Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-18T00:34:21.705Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/502043/Modeselektor/Paradiso/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://paradiso.nl/programma",
+              "status": "fetched"
+            },
+            {
+              "url": "https://paradiso.nl/sitemap.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.paradiso.nl/sitemap/event_1.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.paradiso.nl/sitemap/event_2.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.paradiso.nl/programma/modeselektor/2950670",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.paradiso.nl/programma/modeselektor/2950670",
+              "status": "verified"
+            }
+          ],
+          "configured": [
+            "paradiso.nl"
+          ],
+          "requests": 6
+        },
+        "availability": "published"
       }
     },
     {
@@ -9307,6 +9527,101 @@
       "planning": {
         "plannedAt": "2026-12-05T21:56:18.381Z",
         "originalScore": 45
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-04-14",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": "19:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.013.nl/programma/161583/16-horsepower",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-18T00:34:21.705Z",
+          "evidence": "19:00 Zaal open",
+          "at": "2027-04-14T17:00:00.000Z"
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": "20:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.013.nl/programma/161583/16-horsepower",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-18T00:34:21.705Z",
+          "evidence": "20:00 Aanvang",
+          "at": "2027-04-14T18:00:00.000Z"
+        },
+        "support": [],
+        "main": {
+          "name": "16 Horsepower",
+          "time": "20:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.013.nl/programma/161583/16-horsepower",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-18T00:34:21.705Z",
+          "evidence": "20:00 Aanvang",
+          "at": "2027-04-14T18:00:00.000Z",
+          "derivedFrom": "programme-start"
+        },
+        "end": {
+          "name": "END",
+          "time": "22:30",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.013.nl/programma/161583/16-horsepower",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-18T00:34:21.705Z",
+          "evidence": "22:30 Einde",
+          "at": "2027-04-14T20:30:00.000Z"
+        },
+        "sources": [
+          {
+            "url": "https://www.013.nl/programma/161583/16-horsepower",
+            "kind": "official",
+            "label": "013.nl",
+            "checkedAt": "2026-12-18T00:34:21.705Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-18T00:34:21.705Z",
+        "lastAttemptAt": "2026-12-18T00:34:21.705Z",
+        "checks": {
+          "initial": "2026-12-18T00:34:21.705Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-18T00:34:21.705Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/498015/16-Horsepower-Grand-Opening-Roadburn-2027/013/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://013.nl/programma",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.013.nl/programma/161583/16-horsepower",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.013.nl/programma/161583/16-horsepower",
+              "status": "verified"
+            }
+          ],
+          "configured": [
+            "013.nl"
+          ],
+          "requests": 3
+        },
+        "availability": "published"
       }
     },
     {
@@ -9331,6 +9646,88 @@
       "planning": {
         "plannedAt": "2026-12-05T21:56:23.659Z",
         "originalScore": 45
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-04-14",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": "19:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.paradiso.nl/programma/rodrigo-y-gabriela/2895335",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-18T00:34:21.705Z",
+          "evidence": "Zaal open: 19:00",
+          "at": "2027-04-14T17:00:00.000Z"
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [],
+        "main": {
+          "name": "Rodrigo y Gabriela",
+          "time": "20:30",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.paradiso.nl/programma/rodrigo-y-gabriela/2895335",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-18T00:34:21.705Z",
+          "evidence": "Hoofdprogramma: 20:30",
+          "at": "2027-04-14T18:30:00.000Z"
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/478997/Rodrigo-y-Gabriela/Paradiso/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-18T00:34:21.705Z"
+          },
+          {
+            "url": "https://www.paradiso.nl/programma/rodrigo-y-gabriela/2895335",
+            "kind": "official",
+            "label": "paradiso.nl",
+            "checkedAt": "2026-12-18T00:34:21.705Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-18T00:34:21.705Z",
+        "lastAttemptAt": "2026-12-18T00:34:21.705Z",
+        "checks": {
+          "initial": "2026-12-18T00:34:21.705Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-18T00:34:21.705Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/478997/Rodrigo-y-Gabriela/Paradiso/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.paradiso.nl/programma/rodrigo-y-gabriela/2895335",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.paradiso.nl/programma/rodrigo-y-gabriela/2895335",
+              "status": "verified"
+            }
+          ],
+          "configured": [
+            "paradiso.nl"
+          ],
+          "requests": 2
+        },
+        "availability": "published"
       }
     },
     {
@@ -9764,6 +10161,49 @@
       "planning": {
         "plannedAt": "2026-12-07T08:00:34.378Z",
         "originalScore": 40
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-04-12",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [],
+        "main": {
+          "name": "16 Horsepower",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [],
+        "lastCheckedAt": null,
+        "lastAttemptAt": "2026-12-18T00:34:21.705Z",
+        "checks": {},
+        "lastError": "No matching source could be checked",
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": null,
+        "checkStatus": "failed",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/498044/16-Horsepower/De-Zwerver/",
+              "status": "fetched"
+            }
+          ],
+          "configured": [],
+          "requests": 1
+        },
+        "availability": "unsupported-venue"
       }
     },
     {
