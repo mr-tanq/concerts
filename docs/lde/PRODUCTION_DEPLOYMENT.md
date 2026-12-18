@@ -549,3 +549,62 @@ select app, count(*) from lde.companion_observations group by app order by app;
 ```
 
 **Rollback:** `supabase/ops/lde4c-rollback.sql`. It restores both functions exactly as LDE.4b and LDE.6c defined them, tested in `scripts/lde/db/ambient-ingest.test.mjs`. Ambient plays already stored are kept and keep counting. To remove them, delete the device history.
+
+## 16. Vault read paths (prepared, NOT applied)
+
+**Status:** prepared, not applied. Apply only after explicit owner approval and a fresh verified backup (section 2), in one transaction:
+`supabase/migrations/20261218090000_lde_vault_read_paths.sql`.
+
+**What it changes.** Two read functions over the existing projections, packed or row layout alike. Nothing is stored and no data is copied: no table, column, index, row, grant, cron schedule, counting rule or projection step changes.
+- `lde._proj_rank`, used by `lde_top`, Wrapped and discovery:
+  - before, it looked up the name of every entity in the period (about 54,000 recordings all time) only to break ties by name;
+  - now it first ranks on the numbers, keeps every row that can still reach the requested places (all ties of the last place included), and looks up names only for those;
+  - same order, same tie-break, same items.
+- `lde_weekly_artist_series`:
+  - before, it computed the run's first and last week again on every page, one anchor per artist-year row;
+  - now it computes them per week-year first, so the values are the same;
+  - the artists-per-page cap rises from 500 to 2,000. The weeks-per-page cap (20,000) is unchanged. A client asking for 500 gets exactly the old pages.
+
+**Why.** Measured on a production-shaped synthetic history (341,000 listens; 13,199 / 52,949 / 30,345 all-time artists / tracks / albums), packed build, PostgreSQL 16, median of 5 runs. Script: `scripts/lde/bench/vault-read-benchmark.mjs`.
+
+| Read | Before | After |
+|---|---:|---:|
+| Weekly series, every page at 500 artists (30 pages) | 26.2 s | 4.5 s |
+| Weekly series at 2,000 artists (17 pages; app after this PR) | — | 3.6 s |
+| Opening reads, critical path (status, then 7 in parallel, then 4 in parallel) | 755 ms | 297 ms |
+| `lde_top` track, all time, 500 | 390 ms | 159 ms |
+| `lde_top` album, all time, 8 | 218 ms | 85 ms |
+| `lde_top` track, all time, 12, by measured time | 352 ms | 124 ms |
+
+- Every response was compared before and after: 15 reads plus every weekly page, byte-identical jsonb.
+- Automatic processing of a 60-play update:
+  - took 47.5 s before and 47.3 s after, with the same projection hash;
+  - the Wrapped step, which uses `_proj_rank`, went from 1.56 s to 0.93 s;
+  - peak database size was 267.2 MiB before and 266.3 MiB after.
+- Storage: the migration adds 48 KiB of catalogue (function text) and no relation.
+- The synthetic history has 305,278 artist-weeks, against about 63,000 in production. The weekly numbers are therefore conservative.
+
+**Compatibility.**
+- Packed (Deep Listening) and row builds read the same way, through `lde._entities` and `lde.proj_week`. Both are tested.
+- The qualifier version (q1, or a future q2) is not read by these functions. A q2 build is ranked by the same code.
+- Reads stay pinned to `lde._proj_ready` (one complete run of the active build), and every response carries that run's meta. A new projection is still published only by the existing swap transaction, so builds never mix.
+- Owner-only: `SECURITY DEFINER` bodies keep `lde._owner()`. Grants are preserved and checked.
+
+**Procedure (owner):**
+1. Fresh verified backup (section 2).
+2. Run sections A and B of `supabase/ops/lde-vault-read-paths-verify.sql`, which are read-only.
+   - A must show `t|t|t`: the deployed bodies are the 18 December baseline.
+   - Keep the digest from B.
+3. Apply the migration.
+4. Run sections C and B again.
+   - C must be all true.
+   - B must give the same digest as before.
+5. Merge or deploy the client change (`WEEKLY.pageLimit` 2,000). An older server answers it with 500-artist pages, so the order of steps 3 and 5 is free.
+
+**Rollback:** `supabase/ops/lde-vault-read-paths-rollback.sql`.
+- It restores both bodies byte for byte; the md5 values to check are listed in the file.
+- Responses stay identical.
+- Tested in `scripts/lde/db/vault-read-paths.test.mjs`, together with:
+  - re-applying the migration;
+  - refusing an unrecognised deployed body;
+  - the same projection hash for a projection made after the migration.
