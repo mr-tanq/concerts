@@ -94,7 +94,13 @@ export function createListeningDataController({ mode, provider, auth, vaultOnly 
     get vaultState() { return lde?.state || (mode === "off" ? "off" : "unknown"); },
     get qualityNotes() { return view?.notes || (lde ? selfView(snapshot, lde, { vaultOnly }).notes : []); },
 
-    setSnapshot(identity, timeseries) { snapshot = snapshotDataset(identity, timeseries); },
+    setSnapshot(identity, timeseries) {
+      snapshot = snapshotDataset(identity, timeseries);
+      // A vault read that finished before the public files arrived is
+      // compared again against them (the private report only; the view is
+      // unchanged, and owner mode never shows the snapshot).
+      if (lde && mode !== "off") report = compareListening(snapshot, lde, { now: now() });
+    },
 
     /** Read the vault (unless the flag is off) and update view and report. Never throws. */
     async refresh() {
