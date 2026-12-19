@@ -4479,6 +4479,17 @@ async function init() {
   const loginParams = new URLSearchParams(location.search);
   const spotifyReturn = loginParams.has("code") || (loginParams.has("error") && loginParams.get("state") === "mirror");
   let firstTab = spotifyReturn ? "mirror" : "concerts";
+  // Start the Live reads while the Ink shell's module and stylesheet load.
+  // Keep the original all-settled gate: render only after the selected
+  // shell exists and the same required data and optional artwork settle.
+  const liveData = Promise.allSettled([
+    loadRequiredJSON("data/recommendations.json", "concerts"),
+    loadRequiredJSON("data/planned.json", "concerts"),
+    loadRequiredJSON("data/recommendation-history.json", "dismissedIds"),
+    loadJSON("data/podiuminfo-cache.json").catch(() => ({ entries: {} })),
+    loadJSON("data/artist-images.json").catch(() => ({ artists: {} })),
+    loadJSON("data/festival-images.json").catch(() => ({ editions: {} })),
+  ]);
   if (inkShellOn) {
     // The shell first: its Today panel and navigation must exist before the
     // first tab is chosen. If it cannot load, the classic layout carries on.
@@ -4526,14 +4537,7 @@ async function init() {
   let historyData = null;
   try {
     const [recsResult, plannedResult, historyResult, cacheResult, imagesResult, festivalImagesResult] =
-      await Promise.allSettled([
-        loadRequiredJSON("data/recommendations.json", "concerts"),
-        loadRequiredJSON("data/planned.json", "concerts"),
-        loadRequiredJSON("data/recommendation-history.json", "dismissedIds"),
-        loadJSON("data/podiuminfo-cache.json").catch(() => ({ entries: {} })),
-        loadJSON("data/artist-images.json").catch(() => ({ artists: {} })),
-        loadJSON("data/festival-images.json").catch(() => ({ editions: {} })),
-      ]);
+      await liveData;
 
     const concertCache = cacheResult.value || { entries: {} };
     const artistImageData = imagesResult.value || { artists: {} };
