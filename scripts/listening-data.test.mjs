@@ -525,3 +525,107 @@ test("app.js starts the vault read at init but attaches it to the views at the s
   assert.match(src, /if \(vaultChangeWaiting\) \{ vaultChangeWaiting = false; onVaultListeningChange\(\); \}/);
   assert.match(src, /await \(listeningData \|\| await beginVaultRead\(\)\?\.catch\(\(\) => null\)\)\?\.refreshNow\(\);/, "a Magic Link sign-in refreshes the early reader");
 });
+
+test("the first weekly page overlaps measured rankings without delaying basic statistics", async () => {
+  const client = vaultClient({ share: 0.4 });
+  const top = client.top.bind(client);
+  let releaseRanks, releaseWeekly, weeklyReads = 0;
+  const ranksGate = new Promise(resolve => { releaseRanks = resolve; });
+  const weeklyGate = new Promise(resolve => { releaseWeekly = resolve; });
+  client.top = async (kind, period, limit, o) => {
+    if (o?.order === "ms") await ranksGate;
+    return top(kind, period, limit, o);
+  };
+  client.weeklySeries = async () => {
+    weeklyReads++;
+    await weeklyGate;
+    return { available: false, reason: "weekly_not_projected", meta: META() };
+  };
+  const progress = [];
+  const pending = createLdeProvider({ client, isSignedIn: signedIn }).load({
+    onProgress: ds => progress.push(ds),
+  });
+  const turn = () => new Promise(resolve => setImmediate(resolve));
+  try {
+    await turn();
+    assert.equal(weeklyReads, 1, "first weekly page is already in flight");
+    assert.equal(progress.length, 0, "rankings still pending");
+    releaseRanks();
+    await turn();
+    assert.equal(progress.length, 1, "basic statistics do not wait for weekly page");
+    assert.equal(progress[0].quality.weekly.state, "loading");
+    assert.equal(progress[0].identity.measuredRankings.artistsOverall[0].name, "Synthetic Long");
+  } finally {
+    releaseRanks();
+    releaseWeekly();
+    await pending;
+  }
+  assert.equal(weeklyReads, 1, "prefetched page is consumed, not fetched again");
+  const result = await pending;
+  assert.equal(result.quality.weekly.state, "not_projected");
+  assert.deepEqual(result.identity, progress[0].identity);
+});
+
+test("a measured projection mismatch drains the prefetched page before retry", async () => {
+  const client = vaultClient({ share: 0.4 });
+  const top = client.top.bind(client);
+  client.top = async (kind, period, limit, o) => {
+    const value = await top(kind, period, limit, o);
+    return o?.order === "ms"
+      ? { ...value, meta: { ...value.meta, projection_hash: "different" } }
+      : value;
+  };
+  let release, weeklyReads = 0;
+  const gate = new Promise(resolve => { release = resolve; });
+  client.weeklySeries = async cursor => {
+    assert.equal(cursor, 0, "failed measured reads must not start more pages");
+    weeklyReads++;
+    await gate;
+    return { available: true, next_cursor: 1, meta: META() };
+  };
+  const progress = [];
+  const pending = createLdeProvider({ client, isSignedIn: signedIn }).load({ onProgress: ds => progress.push(ds) });
+  try {
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(weeklyReads, 1);
+    assert.equal(client.calls.filter(([fn]) => fn === "lde_projection_status").length, 1);
+    assert.equal(client.invalidated, 0, "no retry while the old request is still in flight");
+  } finally {
+    release();
+    await pending;
+  }
+  assert.equal(weeklyReads, 2, "one first page for each attempt");
+  assert.equal((await pending).state, "projecting");
+  assert.equal((await pending).identity, null);
+  assert.ok(progress.every(ds => ds === null));
+});
+
+test("an early weekly prefetch failure leaves measured and play rankings available", async () => {
+  const client = vaultClient({ share: 0.4 });
+  const top = client.top.bind(client);
+  let release, weeklyReads = 0;
+  const gate = new Promise(resolve => { release = resolve; });
+  client.top = async (kind, period, limit, o) => {
+    if (o?.order === "ms") await gate;
+    return top(kind, period, limit, o);
+  };
+  client.weeklySeries = async () => {
+    weeklyReads++;
+    throw new Error("offline");
+  };
+  const pending = createLdeProvider({ client, isSignedIn: signedIn }).load();
+  try {
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(weeklyReads, 1, "weekly request rejected while rankings were pending");
+  } finally {
+    release();
+    await pending;
+  }
+  const ds = await pending;
+  assert.equal(weeklyReads, 1);
+  assert.equal(ds.state, "ok");
+  assert.equal(ds.quality.weekly.state, "error");
+  assert.equal(ds.timeseries, null);
+  assert.ok(ds.identity.measuredRankings);
+  assert.equal(ds.identity.topArtistsOverall[0].name, "Synthetic Alpha");
+});
