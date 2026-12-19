@@ -120,7 +120,10 @@ export function countArtists(concerts) {
 }
 
 export function getOverview(concerts) {
-  const artists = countArtists(concerts);
+  return overviewWithArtists(concerts, countArtists(concerts));
+}
+
+function overviewWithArtists(concerts, artists) {
   return {
     totalConcerts: concerts.length,
     uniqueArtists: artists.length,
@@ -133,8 +136,12 @@ export function getOverview(concerts) {
 }
 
 export function getSignature(concerts) {
+  return signatureWithArtists(concerts, countArtists(concerts));
+}
+
+function signatureWithArtists(concerts, artists) {
   return {
-    topArtist: countArtists(concerts)[0] || null,
+    topArtist: artists[0] ? { ...artists[0] } : null,
     topVenue: countBy(concerts, venueKey)[0] || null,
     topCity: countBy(concerts, (c) => c.city)[0] || null,
   };
@@ -153,8 +160,12 @@ export function getPeakYear(concerts) {
 }
 
 export function getPatterns(concerts, topN = 5) {
+  return patternsWithArtists(concerts, countArtists(concerts), topN);
+}
+
+function patternsWithArtists(concerts, artists, topN = 5) {
   return {
-    mostSeenArtists: countArtists(concerts).slice(0, topN),
+    mostSeenArtists: artists.slice(0, topN).map(artist => ({ ...artist })),
     recurringRooms: countBy(concerts, venueKey).slice(0, topN),
     topCities: countBy(concerts, (c) => c.city).slice(0, topN),
   };
@@ -180,10 +191,14 @@ export function getOnThisDay(concerts, today = new Date()) {
 // Options for the Explore filters, each with its own counts so the pills
 // can be ordered by how much of the archive they actually represent.
 export function getExploreOptions(concerts) {
+  return exploreWithArtists(concerts, countArtists(concerts));
+}
+
+function exploreWithArtists(concerts, artists) {
   return {
     year: countBy(concerts, (c) => String(c.date || "").slice(0, 4))
       .sort((a, b) => b.name.localeCompare(a.name)),
-    artist: countArtists(concerts),
+    artist: artists,
     city: countBy(concerts, (c) => c.city),
     venue: countBy(concerts, venueKey),
   };
@@ -208,15 +223,18 @@ export function filterConcerts(concerts, { mode, value } = {}) {
 }
 
 export function buildArchiveView(concerts, today = new Date()) {
+  // Reuse the normalized artist counts for this build only. Copy the rows
+  // exposed by signature and patterns so callers cannot mutate Explore.
+  const artists = countArtists(concerts);
   return {
-    overview: getOverview(concerts),
-    signature: getSignature(concerts),
+    overview: overviewWithArtists(concerts, artists),
+    signature: signatureWithArtists(concerts, artists),
     milestones: getMilestones(concerts),
     peakYear: getPeakYear(concerts),
-    patterns: getPatterns(concerts),
+    patterns: patternsWithArtists(concerts, artists),
     timeline: getTimeline(concerts),
     onThisDay: getOnThisDay(concerts, today),
-    explore: getExploreOptions(concerts),
+    explore: exploreWithArtists(concerts, artists),
   };
 }
 
