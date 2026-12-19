@@ -7,7 +7,7 @@ import {usableConcertImage,usableConcertImageForArtists} from "./concert-image-q
 import { mountWarmupSetlist } from "./warmup-setlists.js?v=play-20261211";
 import { setlistTrackNames, createSetlistPlaylist } from "./warmup-spotify-playlist.js";
 import { removeArchiveRecord, mountArchiveRemoval } from "./archive-remove.js?v=archive-remove-20261025";
-import { mutateJSONFiles } from "./github-transaction.js?v=atomic-concerts-20261016";
+import { mutateJSONFiles } from "./github-transaction.js?v=fast-save-20261219";
 import { isTributeBilling, normalizeSupportNames } from "./artist-lineup.js";
 import { bundledArtistPhoto, mountSupportDiscovery, privateDiscoveryNotice } from "./concert-discovery.js?v=discovery-status-20261218";
 import { shareConcertImage } from "./concert-share.js?v=share-photos-20261028";
@@ -697,8 +697,11 @@ async function planConcertRemote(rec) {
 
     const record = plannedRecordFrom(rec);
     const dup = planned.concerts.some(c => sameSearchConcert(c, record));
-    if (!dup) planned.concerts.push(record);
-    planned.meta.lastUpdated = new Date().toISOString();
+    // Already planned: touch nothing, so a repeated Interested makes no commit.
+    if (!dup) {
+      planned.concerts.push(record);
+      planned.meta.lastUpdated = new Date().toISOString();
+    }
 
     if (!history.plannedIds.includes(rec.id)) history.plannedIds.push(rec.id);
     // Revisited festivals leave Set aside when explicitly planned.
