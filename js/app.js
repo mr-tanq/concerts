@@ -1040,6 +1040,7 @@ function showInkSelf(id) {
   const have = inkSelfAvailable();
   const want = have.includes(id) ? id : "overview";
   for (const v of panel.querySelectorAll(":scope > .ink-self-view")) v.hidden = v.dataset.selfView !== want;
+  if (want === "history" && panel.classList.contains("active")) startSelfHistory();
   if (want === "discover") renderInkSelfDiscover();
 }
 // Music discovery, from the listening and the similarity cache in the vault.
@@ -1055,22 +1056,30 @@ function renderInkSelfDiscover() {
 // with the LDE flag on (the bridge is never loaded otherwise). The element
 // persists across Self re-renders so its pages and filters survive them.
 let selfHistoryRoot = null;
+let selfHistoryReady = null;
 let historyArtwork = null;
 function mountSelfHistory(selfPanel) {
   if (ldeMode === "off") return;
   if (!selfHistoryRoot) {
     selfHistoryRoot = el(`<section id="self-history-root" class="history" aria-labelledby="history-heading"></section>`);
-    Promise.all([import("./listening-data/app-bridge.js"), loadHistoryArtwork(), import("./artwork-lookup.js")])
-      .then(([{ mountListeningHistory }, artwork, lookup]) => {
-        historyArtwork = artwork;
-        // Covers missing from the bundled set come from the public catalogues
-        // (iTunes, then MusicBrainz / Cover Art Archive), as in Wrapped and Mirror.
-        const coverFor = ({ artist, album, track }) => (album ? lookup.findAlbumArtwork({ artist, album }) : lookup.findArtwork({ artist, track }));
-        mountListeningHistory(selfHistoryRoot, { el, esc, artworkFor: localHistoryArtwork, coverFor, playSong });
-      })
-      .catch(() => { selfHistoryRoot.innerHTML = ""; });
   }
   selfPanel.appendChild(selfHistoryRoot);
+  // Classic shows History inline. In Ink, the root exists for the segment
+  // but its reader starts only when that segment is actually on screen.
+  if (!inkShell) startSelfHistory();
+}
+
+function startSelfHistory() {
+  if (!selfHistoryRoot || selfHistoryReady) return;
+  selfHistoryReady = Promise.all([import("./listening-data/app-bridge.js"), historyArtwork ? null : loadHistoryArtwork(), import("./artwork-lookup.js")])
+    .then(([{ mountListeningHistory }, artwork, lookup]) => {
+      if (!historyArtwork && artwork) historyArtwork = artwork;
+      // Covers missing from the bundled set come from the public catalogues
+      // (iTunes, then MusicBrainz / Cover Art Archive), as in Wrapped and Mirror.
+      const coverFor = ({ artist, album, track }) => (album ? lookup.findAlbumArtwork({ artist, album }) : lookup.findArtwork({ artist, track }));
+      return mountListeningHistory(selfHistoryRoot, { el, esc, artworkFor: localHistoryArtwork, coverFor, playSong });
+    })
+    .catch(() => { selfHistoryRoot.innerHTML = ""; });
 }
 
 // LDE.7: Wrapped, one story deck per year, from the vault. Only with the LDE

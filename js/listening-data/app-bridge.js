@@ -9,8 +9,6 @@ import { createLdeProvider } from "./lde-provider.js";
 import { createListeningDataController } from "./index.js";
 import { loadPrivateDiscovery, privateDeckState, searchPrivateLocation } from "./private-concert-discovery.js";
 
-import { mountListeningHistory as mountHistoryView } from "./listening-history.js";
-
 export { mountVaultSettings } from "./vault-settings.js";
 
 /**
@@ -18,7 +16,8 @@ export { mountVaultSettings } from "./vault-settings.js";
  * the reviewed owner client. `artworkFor` may only suggest images hosted on
  * this site; the view refuses any other origin and draws a monogram.
  */
-export function mountListeningHistory(root, { el, esc, artworkFor, coverFor, playSong }) {
+export async function mountListeningHistory(root, { el, esc, artworkFor, coverFor, playSong }) {
+  const { mountListeningHistory: mountHistoryView } = await import("./listening-history.js");
   return mountHistoryView(root, { el, esc, artworkFor, coverFor, playSong, client: ownerClient(), auth: ownerAuth(), base: root.ownerDocument?.baseURI });
 }
 
