@@ -49,13 +49,13 @@ const mismatch = () => Object.assign(new Error("projection_mismatch"), { code: "
  * saying why not (never a partial series). A projection change or a run
  * that is no longer ready is thrown, so the whole load retries.
  */
-async function readWeekly(client, o, expect) {
+async function readWeekly(client, o, expect, firstPage = null) {
   if (typeof client.weeklySeries !== "function") return { state: "unsupported" };
   const pages = [];
   let cursor = 0;
   try {
     for (let i = 0; i < WEEKLY.maxPages; i++) {
-      const p = await client.weeklySeries(cursor, WEEKLY.pageLimit, o);
+      const p = await (i === 0 && firstPage ? firstPage : client.weeklySeries(cursor, WEEKLY.pageLimit, o));
       if (!sameProjection([p], expect)) throw mismatch();
       if (p.available === false) return { state: p.reason === "weekly_not_projected" ? "not_projected" : "unavailable" };
       pages.push(p);
@@ -188,15 +188,31 @@ export function createLdeProvider({ client, isSignedIn }) {
           if (!sameProjection(Object.values(all), expect)) throw mismatch();
           // All basic reads have already passed the same-projection check.
           // Let the owner see those figures before the larger paged series.
-          const measured = Number(statsAll?.rows?.[0]?.listening_ms_measured) > 0
-            ? await readMeasured(client, o, expect, monthKey) : { state: "no_duration" };
+          const hasMeasured = Number(statsAll?.rows?.[0]?.listening_ms_measured) > 0;
+          // Overlap just the first weekly page with the four measured-time
+          // rankings. Further pages remain sequential, and the basic view
+          // can still appear before the first page finishes.
+          const firstPage = hasMeasured && typeof client.weeklySeries === "function"
+            ? Promise.resolve().then(() => client.weeklySeries(0, WEEKLY.pageLimit, o)) : null;
+          // Attach a handler immediately: the prefetched page can reject
+          // before the measured reads finish. readWeekly handles the error.
+          firstPage?.catch(() => {});
+          let measured;
+          try {
+            measured = hasMeasured ? await readMeasured(client, o, expect, monthKey) : { state: "no_duration" };
+          } catch (e) {
+            // Drain the single in-flight page before invalidating/retrying;
+            // do not fetch more weekly pages for an invalid measured run.
+            await firstPage?.catch(() => {});
+            throw e;
+          }
           const basic = { ...all, meta: statsAll?.meta, monthKey, measured, weekly: { state: "loading" } };
           if (typeof onProgress === "function" && typeof client.weeklySeries === "function") {
             const partial = buildDataset(basic, status);
             if (partial.identity) onProgress(partial);
           }
           // No incomplete weekly data is ever published.
-          const weekly = await readWeekly(client, o, expect);
+          const weekly = await readWeekly(client, o, expect, firstPage);
           r = { ...basic, weekly };
         } catch (e) {
           // The projection changed between the status and the reads: drop
