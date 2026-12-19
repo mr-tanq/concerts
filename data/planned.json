@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-12-19T02:26:27.994Z",
+    "lastUpdated": "2026-12-19T06:26:01.910Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -11871,6 +11871,102 @@
       },
       "practical": {
         "ticketBought": true
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-04-11",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": "19:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://dbstudio.nl/event/dbs-tivolivredenburg-present-high-parasite-uk/",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-19T06:25:45.669Z",
+          "evidence": "19:00 Aanvang",
+          "unassigned": true,
+          "at": "2027-04-11T17:00:00.000Z"
+        },
+        "support": [
+          {
+            "name": "Nailed To Obscurity",
+            "time": null
+          },
+          {
+            "name": "NAILED TO OBSCURITY (DE) - dB's Studio",
+            "time": null
+          }
+        ],
+        "main": {
+          "name": "High Parasite",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": "22:30",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://dbstudio.nl/event/dbs-tivolivredenburg-present-high-parasite-uk/",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-19T06:25:45.669Z",
+          "evidence": "endDate: 2027-04-11T22:30:00+02:00",
+          "at": "2027-04-11T20:30:00.000Z"
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/507879/High-Parasite-Nailed-To-Obscurity/dBs/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-19T06:25:45.669Z"
+          },
+          {
+            "url": "https://dbstudio.nl/event/dbs-tivolivredenburg-present-high-parasite-uk/",
+            "kind": "official",
+            "label": "dbstudio.nl",
+            "checkedAt": "2026-12-19T06:25:45.669Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-19T06:25:45.669Z",
+        "lastAttemptAt": "2026-12-19T06:25:45.669Z",
+        "checks": {
+          "initial": "2026-12-19T06:25:45.669Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-19T06:25:45.669Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/507879/High-Parasite-Nailed-To-Obscurity/dBs/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://dbstudio.nl/agenda/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://dbstudio.nl/event/dbs-tivolivredenburg-present-high-parasite-uk/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://dbstudio.nl/event/dbs-tivolivredenburg-present-high-parasite-uk/",
+              "status": "verified"
+            }
+          ],
+          "configured": [
+            "dbstudio.nl"
+          ],
+          "requests": 3
+        },
+        "availability": "published"
       }
     },
     {
@@ -11904,6 +12000,85 @@
       "planning": {
         "plannedAt": "2026-12-18T13:04:30.105Z",
         "originalScore": 0
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-04-01",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [
+          {
+            "name": "Ontaard",
+            "time": null
+          }
+        ],
+        "main": {
+          "name": "Texoprint",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/508236/Texoprint-Ontaard/Patronaat/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-19T06:25:45.669Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-19T06:25:45.669Z",
+        "lastAttemptAt": "2026-12-19T06:25:45.669Z",
+        "checks": {
+          "initial": "2026-12-19T06:25:45.669Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": null,
+        "checkStatus": "secondary-only",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/508236/Texoprint-Ontaard/Patronaat/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://patronaat.nl/programma/",
+              "status": "fetch-failed",
+              "reason": "HTTP 403"
+            },
+            {
+              "url": "https://patronaat.nl/sitemap.xml",
+              "status": "fetch-failed",
+              "reason": "HTTP 403"
+            },
+            {
+              "url": "https://patronaat.nl/sitemap_index.xml",
+              "status": "fetch-failed",
+              "reason": "HTTP 403"
+            },
+            {
+              "url": "https://patronaat.nl/wp-sitemap.xml",
+              "status": "fetch-failed",
+              "reason": "HTTP 403"
+            }
+          ],
+          "configured": [
+            "patronaat.nl"
+          ],
+          "requests": 5
+        },
+        "availability": "official-unverified"
       }
     },
     {
@@ -12099,6 +12274,58 @@
       "planning": {
         "plannedAt": "2026-12-18T13:04:49.705Z",
         "originalScore": 0
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-04-03",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [],
+        "main": {
+          "name": "Iris Hond",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/505357/Iris-Hond/Vorstin/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-19T06:25:45.669Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-19T06:25:45.669Z",
+        "lastAttemptAt": "2026-12-19T06:25:45.669Z",
+        "checks": {
+          "initial": "2026-12-19T06:25:45.669Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": null,
+        "checkStatus": "secondary-only",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/505357/Iris-Hond/Vorstin/",
+              "status": "fetched"
+            }
+          ],
+          "configured": [],
+          "requests": 1
+        },
+        "availability": "unsupported-venue"
       }
     },
     {
@@ -12803,6 +13030,121 @@
       "planning": {
         "plannedAt": "2026-12-19T02:26:19.451Z",
         "originalScore": 39
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-01-16",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": "20:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.mojo.nl/concerten/nothing-but-thieves",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-19T06:25:45.669Z",
+          "evidence": "Aanvang: 20:00",
+          "at": "2027-01-16T19:00:00.000Z",
+          "unassigned": true
+        },
+        "support": [
+          {
+            "name": "Gang of Youths",
+            "time": null
+          },
+          {
+            "name": "Tom A. Smith",
+            "time": null
+          }
+        ],
+        "main": {
+          "name": "Nothing But Thieves",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/474112/Nothing-But-Thieves/Ziggo-Dome/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-19T06:25:45.669Z"
+          },
+          {
+            "url": "https://www.mojo.nl/concerten/nothing-but-thieves",
+            "kind": "official",
+            "label": "mojo.nl",
+            "checkedAt": "2026-12-19T06:25:45.669Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-19T06:25:45.669Z",
+        "lastAttemptAt": "2026-12-19T06:25:45.669Z",
+        "checks": {
+          "initial": "2026-12-19T06:25:45.669Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-19T06:25:45.669Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/474112/Nothing-But-Thieves/Ziggo-Dome/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.ziggodome.nl/api/search/Nothing%20But%20Thieves",
+              "status": "fetch-failed",
+              "reason": "HTTP 403"
+            },
+            {
+              "url": "https://ziggodome.nl/agenda",
+              "status": "fetch-failed",
+              "reason": "HTTP 403"
+            },
+            {
+              "url": "https://ziggodome.nl/sitemap.xml",
+              "status": "fetch-failed",
+              "reason": "HTTP 403"
+            },
+            {
+              "url": "https://ziggodome.nl/sitemap_index.xml",
+              "status": "fetch-failed",
+              "reason": "HTTP 403"
+            },
+            {
+              "url": "https://ziggodome.nl/wp-sitemap.xml",
+              "status": "fetch-failed",
+              "reason": "HTTP 403"
+            },
+            {
+              "url": "https://mojo.nl/agenda?query=Nothing+But+Thieves",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.mojo.nl/concerten/nothing-but-thieves",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.mojo.nl/concerten/nothing-but-thieves",
+              "status": "verified"
+            }
+          ],
+          "configured": [
+            "ziggodome.nl",
+            "mojo.nl"
+          ],
+          "requests": 8
+        },
+        "availability": "published"
       }
     },
     {
@@ -12991,6 +13333,44 @@
       "planning": {
         "plannedAt": "2026-12-19T02:26:27.993Z",
         "originalScore": 30
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-01-13",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [],
+        "main": {
+          "name": "Eurosonic Noorderslag (ESNS)",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [],
+        "lastCheckedAt": null,
+        "lastAttemptAt": "2026-12-19T06:25:45.669Z",
+        "checks": {},
+        "lastError": "No matching source could be checked",
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": null,
+        "checkStatus": "failed",
+        "discovery": {
+          "version": 2,
+          "attempts": [],
+          "configured": [],
+          "requests": 0
+        },
+        "availability": "unsupported-venue"
       }
     }
   ]
