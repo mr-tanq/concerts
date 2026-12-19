@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-12-19T02:25:36.748Z",
+    "lastUpdated": "2026-12-19T02:25:42.189Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -3144,134 +3144,6 @@
             "bibelot.net"
           ],
           "requests": 12
-        },
-        "availability": "published"
-      }
-    },
-    {
-      "id": "planned-podiuminfo-474112",
-      "source": "podiuminfo",
-      "sourceId": "474112",
-      "artist": "Nothing But Thieves",
-      "lineup": [
-        "Nothing But Thieves"
-      ],
-      "supportingArtists": [],
-      "date": "2027-01-16",
-      "time": null,
-      "venue": "Ziggo Dome",
-      "city": "Amsterdam",
-      "country": "NL",
-      "isFestival": false,
-      "image": "https://www.festivalinfo.nl/img/artist/85352/100_Nothing_But_Thieves_5.jpg",
-      "ticketUrl": "https://www.podiuminfo.nl/ticket/135506/cd/Nothing-But-Thieves-The-Stray-Dogs-World-Tour/Ziggo-Dome/",
-      "sourceUrl": "https://www.podiuminfo.nl/concert/474112/Nothing-But-Thieves/Ziggo-Dome/",
-      "recommendationId": "rec-podiuminfo-474112",
-      "planning": {
-        "plannedAt": "2026-10-03T14:56:13.873Z",
-        "originalScore": 39
-      },
-      "schedule": {
-        "version": 1,
-        "date": "2027-01-16",
-        "timeZone": "Europe/Amsterdam",
-        "doors": {
-          "name": "DOORS",
-          "time": null
-        },
-        "start": {
-          "name": "PROGRAMME START",
-          "time": "20:00",
-          "dayOffset": 0,
-          "status": "confirmed",
-          "sourceUrl": "https://www.mojo.nl/concerten/nothing-but-thieves",
-          "sourceKind": "official",
-          "checkedAt": "2026-12-19T02:25:29.925Z",
-          "evidence": "Aanvang: 20:00",
-          "at": "2027-01-16T19:00:00.000Z",
-          "unassigned": true
-        },
-        "support": [
-          {
-            "name": "Gang of Youths",
-            "time": null
-          },
-          {
-            "name": "Tom A. Smith",
-            "time": null
-          }
-        ],
-        "main": {
-          "name": "Nothing But Thieves",
-          "time": null
-        },
-        "end": {
-          "name": "END",
-          "time": null
-        },
-        "sources": [
-          {
-            "url": "https://www.podiuminfo.nl/concert/474112/Nothing-But-Thieves/Ziggo-Dome/",
-            "kind": "secondary",
-            "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-19T02:25:29.925Z"
-          },
-          {
-            "url": "https://www.ziggodome.nl/events/9a1ecf64-aaa6-43ab-8dbe-6e1b5f608d97/",
-            "kind": "official",
-            "label": "ziggodome.nl",
-            "checkedAt": "2026-12-17T16:34:01.491Z",
-            "adapter": "ziggo-public-programme"
-          },
-          {
-            "url": "https://www.mojo.nl/concerten/nothing-but-thieves",
-            "kind": "official",
-            "label": "mojo.nl",
-            "checkedAt": "2026-12-19T02:25:29.925Z"
-          }
-        ],
-        "lastCheckedAt": "2026-12-19T02:25:29.925Z",
-        "lastAttemptAt": "2026-12-19T02:25:29.925Z",
-        "checks": {
-          "initial": "2026-12-13T00:01:58.370Z",
-          "periodic": "2026-12-19T02:25:29.925Z"
-        },
-        "lastError": null,
-        "noSupport": null,
-        "refreshRequestedAt": null,
-        "lastOfficialCheckedAt": "2026-12-19T02:25:29.925Z",
-        "checkStatus": "official",
-        "discovery": {
-          "version": 2,
-          "attempts": [
-            {
-              "url": "https://www.podiuminfo.nl/concert/474112/Nothing-But-Thieves/Ziggo-Dome/",
-              "status": "fetched"
-            },
-            {
-              "url": "https://www.ziggodome.nl/api/search/Nothing%20But%20Thieves",
-              "status": "fetch-failed",
-              "reason": "HTTP 403"
-            },
-            {
-              "url": "https://www.ziggodome.nl/api/agenda/events/9a1ecf64-aaa6-43ab-8dbe-6e1b5f608d97",
-              "status": "fetch-failed",
-              "reason": "HTTP 403"
-            },
-            {
-              "url": "https://www.mojo.nl/concerten/nothing-but-thieves",
-              "status": "fetched"
-            },
-            {
-              "url": "https://www.mojo.nl/concerten/nothing-but-thieves",
-              "status": "verified"
-            }
-          ],
-          "configured": [
-            "ziggodome.nl",
-            "mojo.nl"
-          ],
-          "requests": 4
         },
         "availability": "published"
       }
