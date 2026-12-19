@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-12-19T02:24:34.767Z",
+    "lastUpdated": "2026-12-19T02:24:53.728Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -3186,7 +3186,7 @@
           "status": "confirmed",
           "sourceUrl": "https://www.mojo.nl/concerten/nothing-but-thieves",
           "sourceKind": "official",
-          "checkedAt": "2026-12-17T16:34:01.491Z",
+          "checkedAt": "2026-12-19T02:24:36.103Z",
           "evidence": "Aanvang: 20:00",
           "at": "2027-01-16T19:00:00.000Z",
           "unassigned": true
@@ -3214,32 +3214,32 @@
             "url": "https://www.podiuminfo.nl/concert/474112/Nothing-But-Thieves/Ziggo-Dome/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-17T16:34:01.491Z"
+            "checkedAt": "2026-12-19T02:24:36.103Z"
           },
           {
             "url": "https://www.ziggodome.nl/events/9a1ecf64-aaa6-43ab-8dbe-6e1b5f608d97/",
             "kind": "official",
             "label": "ziggodome.nl",
-            "checkedAt": "2026-12-17T16:34:01.491Z",
+            "checkedAt": "2026-12-19T02:24:36.103Z",
             "adapter": "ziggo-public-programme"
           },
           {
             "url": "https://www.mojo.nl/concerten/nothing-but-thieves",
             "kind": "official",
             "label": "mojo.nl",
-            "checkedAt": "2026-12-17T16:34:01.491Z"
+            "checkedAt": "2026-12-19T02:24:36.103Z"
           }
         ],
-        "lastCheckedAt": "2026-12-17T16:34:01.491Z",
-        "lastAttemptAt": "2026-12-17T16:34:01.491Z",
+        "lastCheckedAt": "2026-12-19T02:24:36.103Z",
+        "lastAttemptAt": "2026-12-19T02:24:36.103Z",
         "checks": {
           "initial": "2026-12-13T00:01:58.370Z",
-          "periodic": "2026-12-17T16:34:01.491Z"
+          "periodic": "2026-12-19T02:24:36.103Z"
         },
         "lastError": null,
         "noSupport": null,
         "refreshRequestedAt": null,
-        "lastOfficialCheckedAt": "2026-12-17T16:34:01.491Z",
+        "lastOfficialCheckedAt": "2026-12-19T02:24:36.103Z",
         "checkStatus": "official",
         "discovery": {
           "version": 2,
@@ -6381,7 +6381,7 @@
         },
         "sources": [],
         "lastCheckedAt": null,
-        "lastAttemptAt": "2026-12-17T16:34:01.491Z",
+        "lastAttemptAt": "2026-12-19T02:24:36.103Z",
         "checks": {},
         "lastError": "No matching source could be checked",
         "noSupport": null,
@@ -8256,14 +8256,14 @@
             "url": "https://www.podiuminfo.nl/concert/481882/Sabrina-Starke-Weather-the-Storm/PHIL/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-17T16:34:01.491Z"
+            "checkedAt": "2026-12-19T02:24:36.103Z"
           }
         ],
-        "lastCheckedAt": "2026-12-17T16:34:01.491Z",
-        "lastAttemptAt": "2026-12-17T16:34:01.491Z",
+        "lastCheckedAt": "2026-12-19T02:24:36.103Z",
+        "lastAttemptAt": "2026-12-19T02:24:36.103Z",
         "checks": {
           "initial": "2026-12-13T00:02:56.623Z",
-          "periodic": "2026-12-17T16:34:01.491Z"
+          "periodic": "2026-12-19T02:24:36.103Z"
         },
         "lastError": null,
         "noSupport": null,
@@ -8318,46 +8318,30 @@
             },
             {
               "url": "https://patronaat.nl/programma/",
-              "status": "fetched"
+              "status": "fetch-failed",
+              "reason": "HTTP 403"
             },
             {
               "url": "https://patronaat.nl/sitemap.xml",
-              "status": "fetched"
+              "status": "fetch-failed",
+              "reason": "HTTP 403"
             },
             {
-              "url": "https://patronaat.nl/pt_event-sitemap.xml",
-              "status": "fetched"
+              "url": "https://patronaat.nl/sitemap_index.xml",
+              "status": "fetch-failed",
+              "reason": "HTTP 403"
             },
             {
-              "url": "https://patronaat.nl/pt_event-sitemap2.xml",
-              "status": "fetched"
-            },
-            {
-              "url": "https://patronaat.nl/pt_event-sitemap3.xml",
-              "status": "fetched"
-            },
-            {
-              "url": "https://patronaat.nl/page-sitemap.xml",
-              "status": "fetched"
-            },
-            {
-              "url": "https://patronaat.nl/pt_news-sitemap.xml",
-              "status": "fetched"
-            },
-            {
-              "url": "https://patronaat.nl/pt_location-sitemap.xml",
-              "status": "fetched"
-            },
-            {
-              "url": "https://patronaat.nl/pt_yc_page-sitemap.xml",
-              "status": "fetched"
+              "url": "https://patronaat.nl/wp-sitemap.xml",
+              "status": "fetch-failed",
+              "reason": "HTTP 403"
             }
           ],
           "configured": [
             "philhaarlem.nl",
             "patronaat.nl"
           ],
-          "requests": 17
+          "requests": 12
         },
         "availability": "official-unverified"
       }
@@ -10856,14 +10840,14 @@
             "url": "https://www.podiuminfo.nl/concert/459815/Ten-Years-After/Boerderij/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-17T16:34:01.491Z"
+            "checkedAt": "2026-12-19T02:24:36.103Z"
           }
         ],
-        "lastCheckedAt": "2026-12-17T16:34:01.491Z",
-        "lastAttemptAt": "2026-12-17T16:34:01.491Z",
+        "lastCheckedAt": "2026-12-19T02:24:36.103Z",
+        "lastAttemptAt": "2026-12-19T02:24:36.103Z",
         "checks": {
           "initial": "2026-12-13T00:02:56.623Z",
-          "periodic": "2026-12-17T16:34:01.491Z"
+          "periodic": "2026-12-19T02:24:36.103Z"
         },
         "lastError": null,
         "noSupport": null,
@@ -12080,6 +12064,141 @@
       "planning": {
         "plannedAt": "2026-12-18T13:04:44.016Z",
         "originalScore": 0
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-03-28",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": "19:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.tivolivredenburg.nl/agenda/28922874/the-game-28-03-2027",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-19T02:24:36.103Z",
+          "evidence": "Deuren open 19:00",
+          "at": "2027-03-28T17:00:00.000Z"
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": "20:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.tivolivredenburg.nl/agenda/28922874/the-game-28-03-2027",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-19T02:24:36.103Z",
+          "evidence": "Aanvang 20:00",
+          "unassigned": true,
+          "at": "2027-03-28T18:00:00.000Z"
+        },
+        "support": [],
+        "main": {
+          "name": "The Game",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": "22:29",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.tivolivredenburg.nl/agenda/28922874/the-game-28-03-2027",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-19T02:24:36.103Z",
+          "evidence": "endDate: 2027-03-28T22:29",
+          "at": "2027-03-28T20:29:00.000Z"
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/501175/The-Game/TivoliVredenburg/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-19T02:24:36.103Z"
+          },
+          {
+            "url": "https://www.tivolivredenburg.nl/agenda/28922874/the-game-28-03-2027",
+            "kind": "official",
+            "label": "tivolivredenburg.nl",
+            "checkedAt": "2026-12-19T02:24:36.103Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-19T02:24:36.103Z",
+        "lastAttemptAt": "2026-12-19T02:24:36.103Z",
+        "checks": {
+          "initial": "2026-12-19T02:24:36.103Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-19T02:24:36.103Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/501175/The-Game/TivoliVredenburg/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://tivolivredenburg.nl/agenda/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.tivolivredenburg.nl/agenda/page/2/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://tivolivredenburg.nl/agenda/page/2/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://tivolivredenburg.nl/agenda/page/3/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://tivolivredenburg.nl/agenda/page/4/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://tivolivredenburg.nl/agenda/page/5/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://tivolivredenburg.nl/agenda/page/6/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://tivolivredenburg.nl/agenda/page/7/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://tivolivredenburg.nl/sitemap.xml",
+              "status": "fetch-failed",
+              "reason": "HTTP 404"
+            },
+            {
+              "url": "https://tivolivredenburg.nl/sitemap_index.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.tivolivredenburg.nl/seo-feed/sf-production-sitemap-xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.tivolivredenburg.nl/agenda/28922874/the-game-28-03-2027",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.tivolivredenburg.nl/agenda/28922874/the-game-28-03-2027",
+              "status": "verified"
+            }
+          ],
+          "configured": [
+            "tivolivredenburg.nl"
+          ],
+          "requests": 13
+        },
+        "availability": "published"
       }
     },
     {
