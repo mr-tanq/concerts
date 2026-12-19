@@ -123,11 +123,13 @@ function loadGoingFilter() {
   return ticketedUpcoming().length ? "tickets" : "all";
 }
 function interestedUpcoming() {
+  const now = Date.now();
+  const today = dutchToday(now);
   return plannedConcerts.filter(c =>
     c.practical?.ticketBought !== true &&
-    ((c.endDate || c.date) >= dutchToday() ||
+    ((c.endDate || c.date) >= today ||
       (c.schedule?.date === c.date &&
-       Date.parse(c.schedule.end?.at) > Date.now()))
+       Date.parse(c.schedule.end?.at) > now))
   ).sort((a,b) => a.date.localeCompare(b.date));
 }
 function goingVisible() {
@@ -138,11 +140,13 @@ function goingVisible() {
 let goingSearchQuery = "";
 let goingBody = null;
 function ticketedUpcoming() {
+  const now = Date.now();
+  const today = dutchToday(now);
   return plannedConcerts.filter(c =>
     c.practical?.ticketBought === true &&
-    ((c.endDate || c.date) >= dutchToday() ||
+    ((c.endDate || c.date) >= today ||
       (c.schedule?.date === c.date &&
-       Date.parse(c.schedule.end?.at) > Date.now()))
+       Date.parse(c.schedule.end?.at) > now))
   ).sort((a,b) => a.date.localeCompare(b.date));
 }
 let goingCalendarMonth = null;
@@ -3372,10 +3376,13 @@ function pastPlannedConcerts(historyData) {
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
-function dutchToday() {
-  const parts = new Intl.DateTimeFormat("en-GB", {
+// Reuse the formatter, never the date: a long-lived phone tab must still
+// see Amsterdam midnight and DST correctly without a reload.
+let dutchDayFormatter;
+function dutchToday(at = Date.now()) {
+  const parts = (dutchDayFormatter ||= new Intl.DateTimeFormat("en-GB", {
     timeZone: "Europe/Amsterdam", year: "numeric", month: "2-digit", day: "2-digit"
-  }).formatToParts(new Date());
+  })).formatToParts(new Date(at));
   const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
   return `${values.year}-${values.month}-${values.day}`;
 }
