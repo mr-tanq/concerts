@@ -152,6 +152,7 @@ function ticketedUpcoming() {
 let goingCalendarMonth = null;
 let goingCalendarSelectedDate = null;
 let archiveConcerts = [];
+let archiveSubjectIndex = new Map();
 let archiveView = null;
 let archiveViewData = null;
 // Normal personal listening views use the private Vault only.
@@ -1152,6 +1153,7 @@ function renderRealmPanel() {
 
 function renderArchive(archiveData) {
   archiveConcerts = archiveData.concerts || [];
+  archiveSubjectIndex = buildArchiveSubjectIndex(archiveConcerts);
   const visitNotice = document.querySelector("#panel-concerts .stage .festival-visit-notice");
   if (visitNotice) visitNotice.style.display = hasVisitedFestival(deckQueue[0], archiveConcerts) ? "" : "none";
   const inkReasons = document.querySelector("#panel-concerts .stage .ink-reasons");
@@ -1637,12 +1639,27 @@ const ORDINALS = ["first","second","third","fourth","fifth","sixth","seventh","e
 // appearances count too, the same broad matching artistsOf() already uses
 // everywhere else. Shared by the memory statement and the spine's
 // first-time marker so the two can never disagree with each other.
+// Index all subjects once per archive refresh, not once per timeline row.
+// The stable ascending sort matches the previous per-subject ordering;
+// deduping the keys keeps a concert that matches twice in the list once.
+function buildArchiveSubjectIndex(concerts) {
+  const index = new Map();
+  const ordered = [...concerts].sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  for (const concert of ordered) {
+    const keys = new Set([
+      normalizeKey(concert.festivalName || concert.artist),
+      ...actuallySeenArtistsOf(concert).map(normalizeKey),
+    ]);
+    for (const key of keys) {
+      if (!index.has(key)) index.set(key, []);
+      index.get(key).push(concert);
+    }
+  }
+  return index;
+}
+
 function concertsForSubject(c) {
-  const subject = c.festivalName || c.artist;
-  const key = normalizeKey(subject);
-  return archiveConcerts
-    .filter((x) => actuallySeenArtistsOf(x).some((n) => normalizeKey(n) === key) || normalizeKey(x.festivalName || x.artist) === key)
-    .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  return archiveSubjectIndex.get(normalizeKey(c.festivalName || c.artist)) || [];
 }
 
 // Not a fact — a memory. "The third of four times you've seen them" reads
