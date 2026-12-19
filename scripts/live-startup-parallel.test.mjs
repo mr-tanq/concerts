@@ -23,7 +23,7 @@ function deferred() {
   return { promise, resolve, reject };
 }
 const turn = () => new Promise(resolve => setImmediate(resolve));
-function boot({ ink = true, search = "", failedPath = "", shellDelay, dataDelay } = {}) {
+function boot({ ink = true, search = "", failedPath = "", shellDelay, dataDelay, mode = "off" } = {}) {
   const calls = [], errors = [], shell = deferred(), live = deferred();
   const panel = { childElementCount: 0, addEventListener() {}, appendChild() {} };
   const doc = { getElementById: () => panel, addEventListener() {}, querySelector: () => null,
@@ -40,7 +40,7 @@ function boot({ ink = true, search = "", failedPath = "", shellDelay, dataDelay 
   };
   const ctx = vm.createContext({
     TABS: ["mirror", "realm", "concerts", "identity", "archive"],
-    document: doc, location: { search }, URLSearchParams, inkShellOn: ink, inkShell: null,
+    document: doc, location: { search }, URLSearchParams, inkShellOn: ink, inkShell: null, ldeMode: mode,
     adoptConfigFromUrl() {}, markConnected() {}, beginVaultRead() {}, handleVaultCallback() {},
     el: () => ({}), esc: x => x, initMirror() {}, inkShellApp: () => ({}),
     async importShell() {
@@ -125,6 +125,113 @@ test("required Live failure stays an error; optional artwork failure still rende
     assert.equal(h.calls.includes("error:concerts"), required);
     assert.ok(h.calls.includes("archive-render"));
   }
+});
+
+// Owner mode never renders archived listening stats. The public concert
+// archive must not wait on the two legacy diagnostics files.
+const legacyPaths = ["data/identity.json", "data/listening-timeseries.json"];
+test("owner boot skips both snapshots; rollback and shadow keep their original reads", async () => {
+  for (const mode of ["lde", "off", "shadow"]) {
+    const h = boot({ mode });
+    h.shell.resolve(); h.live.resolve(); await h.done;
+    const paths = h.calls.filter(x => archivePaths.includes(x));
+    if (process.env.LM_BOOT_BENCH === "1") console.log(mode, "phase 2:", paths.length, "legacy:", paths.filter(x => legacyPaths.includes(x)).length);
+    assert.deepEqual(paths, mode === "lde" ? archivePaths.filter(p => !legacyPaths.includes(p)) : archivePaths);
+    assert.ok(h.calls.includes("archive-render"));
+    assert.deepEqual(h.errors, []);
+  }
+});
+
+function comparisonHarness(mode = "lde") {
+  const calls = [], snapshots = [], first = deferred(), second = deferred();
+  let fail = false;
+  const controller = { setSnapshot(...args) { snapshots.push(args); } };
+  const ctx = vm.createContext({ ldeMode: mode, listeningData: controller,
+    loadJSON(path) {
+      calls.push(path);
+      if (fail) return Promise.reject(Error("offline"));
+      return path === legacyPaths[0] ? first.promise : second.promise;
+    } });
+  const a = app.indexOf("let comparisonSnapshotRead");
+  const b = app.indexOf("let exploreFilter", a);
+  assert.ok(a >= 0 && b > a, "comparison snapshot loader exists");
+  vm.runInContext(app.slice(a, b), ctx);
+  return { calls, snapshots, first, second, fail: () => { fail = true; }, recover: () => { fail = false; },
+    load: () => vm.runInContext("loadComparisonSnapshot()", ctx) };
+}
+test("comparison fetches each snapshot once on demand; waits for both and caches success", async () => {
+  const h = comparisonHarness();
+  assert.deepEqual(h.calls, []);
+  const a = h.load(), b = h.load();
+  assert.deepEqual(h.calls, legacyPaths);
+  h.first.resolve({ meta: {} }); await turn();
+  assert.equal(h.snapshots.length, 0);
+  h.second.resolve({ artists: {} });
+  await Promise.all([a, b]);
+  await h.load();
+  assert.deepEqual(h.calls, legacyPaths);
+  assert.deepEqual(h.snapshots, [[{ meta: {} }, { artists: {} }]]);
+});
+test("failed comparison can retry; diagnostic modes don't request files again", async () => {
+  const h = comparisonHarness();
+  h.fail();
+  await assert.rejects(h.load(), /offline/);
+  assert.equal(h.snapshots.length, 0);
+  h.recover(); h.first.resolve({ meta: {} }); h.second.resolve({ artists: {} });
+  await h.load();
+  assert.deepEqual(h.calls, [...legacyPaths, ...legacyPaths]);
+  assert.equal(h.snapshots.length, 1);
+  for (const mode of ["off", "shadow"]) {
+    const diagnostic = comparisonHarness(mode);
+    await diagnostic.load();
+    assert.deepEqual(diagnostic.calls, []);
+  }
+});
+
+// Exercise the real settings click handler without a browser or owner data.
+function reportHarness() {
+  const settings = readFileSync(new URL("../js/listening-data/vault-settings.js", import.meta.url), "utf8");
+  const source = settings.slice(settings.indexOf("export function mountVaultSettings"), settings.indexOf("const VERDICT"))
+    .replace(/^export /, "").replaceAll("import.meta.url", '"https://example.test/"');
+  const pending = deferred(), renders = [], calls = [];
+  pending.promise.catch(() => {});
+  let epoch = 0, signedIn = true;
+  const button = { isConnected: true, disabled: false, addEventListener(_type, fn) { this.click = fn; } };
+  const host = { isConnected: true, textContent: "" }, status = {};
+  const box = { isConnected: true, appendChild() {}, querySelectorAll: () => [],
+    querySelector(selector) {
+      return selector === '[data-act="report"]' ? button : selector === "[data-report]" ? host : selector === "[data-status]" ? status : null;
+    } };
+  const data = { mode: "lde", qualityNotes: [], report: {},
+    auth: { isSignedIn: () => signedIn, epoch: () => epoch, onChange: () => () => {} } };
+  const ctx = vm.createContext({ box, data, el: () => ({}), esc: x => x, STATE_TEXT: {},
+    loadComparisonSnapshot() { calls.push("load"); return pending.promise; },
+    renderReport(node, report) { renders.push({ node, report }); } });
+  vm.runInContext(source + "\nmountVaultSettings(box, {el, esc, data, loadComparisonSnapshot});", ctx);
+  return { calls, renders, button, host, pending, data, signOut() { epoch++; signedIn = false; } };
+}
+test("settings comparison waits for snapshots and never renders after session changes", async () => {
+  for (const signOut of [false, true]) {
+    const h = reportHarness();
+    assert.deepEqual(h.calls, []);
+    const click = h.button.click({ currentTarget: h.button });
+    assert.deepEqual(h.calls, ["load"]);
+    assert.equal(h.button.disabled, true);
+    assert.equal(h.renders.length, 0);
+    if (signOut) h.signOut();
+    h.pending.resolve(); await click;
+    assert.equal(h.renders.length, signOut ? 0 : 1);
+    assert.equal(h.button.disabled, false);
+  }
+});
+test("settings reports a failed snapshot read without showing a stale report", async () => {
+  const h = reportHarness();
+  const click = h.button.click({ currentTarget: h.button });
+  // The rejection is consumed by the click handler.
+  h.pending.reject(Error("offline")); await click;
+  assert.equal(h.renders.length, 0);
+  assert.match(h.host.textContent, /try again/i);
+  assert.equal(h.button.disabled, false);
 });
 
 // Opt-in controlled benchmark of the real init scheduling, not a claim about

@@ -36,9 +36,9 @@ const LINK_SENT = "If this is the owner email, a link is on its way. Open it in 
 
 /**
  * @param {HTMLElement} box
- * @param {{ el, esc, data: ReturnType<import("./app-bridge.js").createAppListeningData>, reload?: () => void }} deps
+ * @param {{ el, esc, data: ReturnType<import("./app-bridge.js").createAppListeningData>, reload?: () => void, loadComparisonSnapshot?: () => Promise<void> }} deps
  */
-export function mountVaultSettings(box, { el, esc, data, reload = () => location.reload() }) {
+export function mountVaultSettings(box, { el, esc, data, reload = () => location.reload(), loadComparisonSnapshot }) {
   const { auth } = data;
   let email = "";
   let remember = false;
@@ -116,7 +116,20 @@ export function mountVaultSettings(box, { el, esc, data, reload = () => location
     });
     box.querySelector('[data-act="refresh"]')?.addEventListener("click", async () => { await data.refreshNow(); draw(); });
     box.querySelector('[data-act="signout"]')?.addEventListener("click", async () => { remember = false; await auth.signOut(); draw(); });
-    box.querySelector('[data-act="report"]')?.addEventListener("click", () => renderReport(box.querySelector("[data-report]"), data.report, { el, esc }));
+    box.querySelector('[data-act="report"]')?.addEventListener("click", async ev => {
+      const button = ev.currentTarget, host = box.querySelector("[data-report]"), epoch = auth.epoch();
+      const current = () => host.isConnected && auth.isSignedIn() && auth.epoch() === epoch;
+      if (!current()) return;
+      button.disabled = true;
+      try {
+        await loadComparisonSnapshot?.();
+        if (current()) renderReport(host, data.report, { el, esc });
+      } catch {
+        if (current()) host.textContent = "The snapshot could not load. Try again.";
+      } finally {
+        if (button.isConnected) button.disabled = false;
+      }
+    });
     box.querySelector('[data-act="discovery-preview"]')?.addEventListener("click",async ev=>{
       const button=ev.currentTarget,host=box.querySelector("[data-discovery-preview]"),view=data.view,epoch=auth.epoch();
       if(!auth.isSignedIn()||view?.sections?.timeline!=="lde"){host.textContent="The full listening timeline must finish loading first.";return;}
