@@ -154,6 +154,7 @@ let goingCalendarSelectedDate = null;
 let archiveConcerts = [];
 let archiveSubjectIndex = new Map();
 let archiveView = null;
+let archiveSpineDirty = false;
 let archiveViewData = null;
 // Normal personal listening views use the private Vault only.
 // Explicit legacy rollback/comparison remains available for diagnostics.
@@ -1338,7 +1339,17 @@ function renderExplore() {
   }
 
   host.appendChild(bar);
+  // Archive statistics and search controls are ready immediately, but the
+  // timeline cards and their photos are only needed on the visible Archive.
+  archiveSpineDirty = true;
+  renderArchiveSpineIfVisible();
+}
+
+function renderArchiveSpineIfVisible() {
+  if (!archiveSpineDirty || !document.getElementById("panel-archive")?.classList.contains("active")) return;
+  if (!document.getElementById("spine-root")) return;
   renderSpine();
+  archiveSpineDirty = false;
 }
 
 const ARCHIVE_FILTER_LABELS = { year: "Year", artist: "Artist", city: "City", venue: "Room" };
@@ -4416,6 +4427,7 @@ function setActiveTab(name, { record = false } = {}) {
     if (t === name) nav.setAttribute("aria-current", "page");
     else nav.removeAttribute("aria-current");
   });
+  if (name === "archive") renderArchiveSpineIfVisible();
   inkShell?.tabChanged(name);
   window.scrollTo({ top: 0, behavior: "instant" });
 
