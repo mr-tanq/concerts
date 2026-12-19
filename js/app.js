@@ -4189,8 +4189,8 @@ function openSettings() {
   if (vaultBox) {
     import("./listening-data/app-bridge.js").then(async ({ mountVaultSettings }) => {
       await startListeningData();
-      if (listeningData) mountVaultSettings(vaultBox, { el, esc, data: listeningData, loadComparisonSnapshot });
-    }).catch(() => { vaultBox.textContent = "The Listening Vault preview could not load."; });
+      if (listeningData && vaultBox.isConnected) await mountVaultSettings(vaultBox, { el, esc, data: listeningData, loadComparisonSnapshot });
+    }).catch(() => { if (vaultBox.isConnected) vaultBox.textContent = "The Listening Vault preview could not load."; });
   }
   for (const r of veil.querySelectorAll('input[name="set-appearance"]')) r.addEventListener("change", (e) => {
     if (!e.target.checked) return;
