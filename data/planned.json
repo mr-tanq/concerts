@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-12-19T12:29:02.291Z",
+    "lastUpdated": "2026-12-19T20:32:23.002Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -1869,6 +1869,107 @@
       "planning": {
         "plannedAt": "2026-09-10T22:33:46.812Z",
         "originalScore": 45
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-04-24",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": "19:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.013.nl/programma/154895/the-pineapple-thief",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-19T20:32:13.759Z",
+          "evidence": "19:00 Zaal open",
+          "at": "2027-04-24T17:00:00.000Z"
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": "20:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.013.nl/programma/154895/the-pineapple-thief",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-19T20:32:13.759Z",
+          "evidence": "20:00 Aanvang",
+          "at": "2027-04-24T18:00:00.000Z"
+        },
+        "support": [],
+        "main": {
+          "name": "The Pineapple Thief",
+          "time": "20:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.013.nl/programma/154895/the-pineapple-thief",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-19T20:32:13.759Z",
+          "evidence": "20:00 Aanvang",
+          "at": "2027-04-24T18:00:00.000Z",
+          "derivedFrom": "programme-start"
+        },
+        "end": {
+          "name": "END",
+          "time": "22:30",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.013.nl/programma/154895/the-pineapple-thief",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-19T20:32:13.759Z",
+          "evidence": "22:30 Einde",
+          "at": "2027-04-24T20:30:00.000Z"
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/493535/The-Pineapple-Thief-An-Evening-With-Far-And-Wide/013/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-19T20:32:13.759Z"
+          },
+          {
+            "url": "https://www.013.nl/programma/154895/the-pineapple-thief",
+            "kind": "official",
+            "label": "013.nl",
+            "checkedAt": "2026-12-19T20:32:13.759Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-19T20:32:13.759Z",
+        "lastAttemptAt": "2026-12-19T20:32:13.759Z",
+        "checks": {
+          "initial": "2026-12-19T20:32:13.759Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-19T20:32:13.759Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/493535/The-Pineapple-Thief-An-Evening-With-Far-And-Wide/013/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://013.nl/programma",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.013.nl/programma/154895/the-pineapple-thief",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.013.nl/programma/154895/the-pineapple-thief",
+              "status": "verified"
+            }
+          ],
+          "configured": [
+            "013.nl"
+          ],
+          "requests": 3
+        },
+        "availability": "published"
       }
     },
     {
@@ -4710,6 +4811,128 @@
       "planning": {
         "plannedAt": "2026-10-15T11:00:50.545Z",
         "originalScore": 38
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-04-29",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": "19:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://gashouder.nl/programma/orbital",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-19T20:32:13.759Z",
+          "evidence": "19:00 Deuren open",
+          "at": "2027-04-29T17:00:00.000Z"
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": "20:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.mojo.nl/concerten/orbital",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-19T20:32:13.759Z",
+          "evidence": "Aanvang: 20:00",
+          "at": "2027-04-29T18:00:00.000Z"
+        },
+        "support": [],
+        "main": {
+          "name": "Orbital",
+          "time": "20:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.mojo.nl/concerten/orbital",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-19T20:32:13.759Z",
+          "evidence": "Aanvang: 20:00",
+          "at": "2027-04-29T18:00:00.000Z",
+          "derivedFrom": "programme-start"
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/498471/Orbital/Gashouder/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-19T20:32:13.759Z"
+          },
+          {
+            "url": "https://gashouder.nl/programma/orbital",
+            "kind": "official",
+            "label": "gashouder.nl",
+            "checkedAt": "2026-12-19T20:32:13.759Z"
+          },
+          {
+            "url": "https://www.mojo.nl/concerten/orbital",
+            "kind": "official",
+            "label": "mojo.nl",
+            "checkedAt": "2026-12-19T20:32:13.759Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-19T20:32:13.759Z",
+        "lastAttemptAt": "2026-12-19T20:32:13.759Z",
+        "checks": {
+          "initial": "2026-12-19T20:32:13.759Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-19T20:32:13.759Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/498471/Orbital/Gashouder/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://gashouder.nl/programma",
+              "status": "fetch-failed",
+              "reason": "HTTP 404"
+            },
+            {
+              "url": "https://gashouder.nl/sitemap.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://gashouder.nl/__sitemap__/nl-NL.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://gashouder.nl/programma/orbital",
+              "status": "fetched"
+            },
+            {
+              "url": "https://gashouder.nl/programma/orbital",
+              "status": "verified"
+            },
+            {
+              "url": "https://mojo.nl/agenda?query=Orbital",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.mojo.nl/concerten/orbital",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.mojo.nl/concerten/orbital",
+              "status": "verified"
+            }
+          ],
+          "configured": [
+            "gashouder.nl",
+            "mojo.nl"
+          ],
+          "requests": 7
+        },
+        "availability": "published"
       }
     },
     {
@@ -6642,6 +6865,58 @@
       "planning": {
         "plannedAt": "2026-11-04T20:23:31.558Z",
         "originalScore": 41
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-04-23",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [],
+        "main": {
+          "name": "Antimatter",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/501524/Antimatter/Spirit-of-66/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-19T20:32:13.759Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-19T20:32:13.759Z",
+        "lastAttemptAt": "2026-12-19T20:32:13.759Z",
+        "checks": {
+          "initial": "2026-12-19T20:32:13.759Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": null,
+        "checkStatus": "secondary-only",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/501524/Antimatter/Spirit-of-66/",
+              "status": "fetched"
+            }
+          ],
+          "configured": [],
+          "requests": 1
+        },
+        "availability": "unsupported-venue"
       }
     },
     {
@@ -12769,6 +13044,58 @@
       "planning": {
         "plannedAt": "2026-12-18T19:34:14.556Z",
         "originalScore": 0
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-04-22",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": null
+        },
+        "support": [],
+        "main": {
+          "name": "Fun Lovin' Criminals",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/507778/Fun-Lovin-Criminals/Metropool-Enschede/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-19T20:32:13.759Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-19T20:32:13.759Z",
+        "lastAttemptAt": "2026-12-19T20:32:13.759Z",
+        "checks": {
+          "initial": "2026-12-19T20:32:13.759Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": null,
+        "checkStatus": "secondary-only",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/507778/Fun-Lovin-Criminals/Metropool-Enschede/",
+              "status": "fetched"
+            }
+          ],
+          "configured": [],
+          "requests": 1
+        },
+        "availability": "unsupported-venue"
       }
     },
     {
@@ -12799,6 +13126,112 @@
       "planning": {
         "plannedAt": "2026-12-18T19:34:22.483Z",
         "originalScore": 0
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-04-25",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": "20:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.mojo.nl/concerten/thirty-seconds-to-mars",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-19T20:32:13.759Z",
+          "evidence": "Aanvang: 20:00",
+          "at": "2027-04-25T18:00:00.000Z"
+        },
+        "support": [],
+        "main": {
+          "name": "Thirty Seconds to Mars",
+          "time": "20:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.mojo.nl/concerten/thirty-seconds-to-mars",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-19T20:32:13.759Z",
+          "evidence": "Aanvang: 20:00",
+          "at": "2027-04-25T18:00:00.000Z",
+          "derivedFrom": "programme-start"
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/460105/Thirty-Seconds-to-Mars/AFAS-Live/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-19T20:32:13.759Z"
+          },
+          {
+            "url": "https://www.afaslive.nl/agenda/thirty-seconds-to-mars",
+            "kind": "official",
+            "label": "afaslive.nl",
+            "checkedAt": "2026-12-19T20:32:13.759Z"
+          },
+          {
+            "url": "https://www.mojo.nl/concerten/thirty-seconds-to-mars",
+            "kind": "official",
+            "label": "mojo.nl",
+            "checkedAt": "2026-12-19T20:32:13.759Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-19T20:32:13.759Z",
+        "lastAttemptAt": "2026-12-19T20:32:13.759Z",
+        "checks": {
+          "initial": "2026-12-19T20:32:13.759Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-19T20:32:13.759Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/460105/Thirty-Seconds-to-Mars/AFAS-Live/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://afaslive.nl/agenda",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.afaslive.nl/agenda/thirty-seconds-to-mars",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.afaslive.nl/agenda/thirty-seconds-to-mars",
+              "status": "verified-no-times"
+            },
+            {
+              "url": "https://mojo.nl/agenda?query=Thirty+Seconds+to+Mars",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.mojo.nl/concerten/thirty-seconds-to-mars",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.mojo.nl/concerten/thirty-seconds-to-mars",
+              "status": "verified"
+            }
+          ],
+          "configured": [
+            "afaslive.nl",
+            "mojo.nl"
+          ],
+          "requests": 5
+        },
+        "availability": "published"
       }
     },
     {
