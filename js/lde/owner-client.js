@@ -52,9 +52,10 @@ export function createOwnerClient({
   now = () => Date.now(),
 } = {}) {
   const cache = new Map(); // key -> { at, value }; memory only
+  const pending = new Map(); // same-session, same-projection cacheable RPCs in flight
   let cacheEpoch = null;   // the session epoch the cache belongs to
   let cacheGen = 0;        // bumps on every drop: a response requested before it is not cached
-  const drop = () => { cache.clear(); cacheEpoch = null; cacheGen++; };
+  const drop = () => { cache.clear(); pending.clear(); cacheEpoch = null; cacheGen++; };
   auth.onChange(drop);
   const epochOf = () => (typeof auth.epoch === "function" ? auth.epoch() : auth.ownerId());
 
@@ -97,7 +98,7 @@ export function createOwnerClient({
       const ownerId = auth.ownerId();
       if (!ownerId) { drop(); throw new OwnerClientError("signed_out"); }
       const epoch = epochOf();
-      if (cacheEpoch !== epoch) { cache.clear(); cacheEpoch = epoch; cacheGen++; }
+      if (cacheEpoch !== epoch) { cache.clear(); pending.clear(); cacheEpoch = epoch; cacheGen++; }
       // Status is how a new projection is noticed, and history must show a
       // play the moment it is uploaded: both always fresh, never cached.
       const cacheable = !fresh && fn !== "lde_projection_status" && fn !== "lde_listening_history";
@@ -108,13 +109,27 @@ export function createOwnerClient({
         cache.delete(key);                 // from another projection: never served
       }
       const gen = cacheGen;
-      const value = await rpc(fn, args, epoch);
-      // The session changed while the request ran (sign-out, a new sign-in,
-      // even by the same owner, or a rejected refresh): discard.
-      if (epochOf() !== epoch || auth.ownerId() !== ownerId) throw new OwnerClientError("superseded");
-      if (!matches(value, projection)) throw new OwnerClientError("projection_mismatch");
-      if (cacheable && gen === cacheGen) cache.set(key, { at: now(), value });
-      return value;
+      // Coalesce only identical cacheable reads with the same projection
+      // expectation. Fresh reads (including status and history) stay separate.
+      const pendingKey = cacheable ? JSON.stringify([ownerId, key, projection ?
+        [projection.build_id, projection.projection_run_id, projection.projection_hash].map(v => v == null ? null : String(v)) : null]) : null;
+      let request = cacheable ? pending.get(pendingKey) : null;
+      if (!request) {
+        request = rpc(fn, args, epoch);
+        if (cacheable) pending.set(pendingKey, request);
+      }
+      try {
+        const value = await request;
+        // Every waiter still validates its own session and projection.
+        if (epochOf() !== epoch || auth.ownerId() !== ownerId) throw new OwnerClientError("superseded");
+        if (!matches(value, projection)) throw new OwnerClientError("projection_mismatch");
+        if (cacheable && gen === cacheGen) cache.set(key, { at: now(), value });
+        return value;
+      } finally {
+        // An older request may finish after invalidate() and a new request.
+        // Never detach the newer entry, and never keep failed requests.
+        if (cacheable && pending.get(pendingKey) === request) pending.delete(pendingKey);
+      }
     },
     /** Projection status of the active build (never cached). */
     status: () => api.call("lde_projection_status", {}),
