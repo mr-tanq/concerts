@@ -10,7 +10,6 @@ import { createListeningDataController } from "./index.js";
 import { loadPrivateDiscovery, privateDeckState, searchPrivateLocation } from "./private-concert-discovery.js";
 
 import { mountListeningHistory as mountHistoryView } from "./listening-history.js";
-import { mountWrapped as mountWrappedView } from "./wrapped.js";
 
 export { mountVaultSettings } from "./vault-settings.js";
 
@@ -28,7 +27,9 @@ export function mountListeningHistory(root, { el, esc, artworkFor, coverFor, pla
  * the owner's yearly documents. Same session and client as the history; only
  * images hosted on this site, otherwise a generated aura.
  */
-export function mountWrapped(root, { el, esc, artworkFor, coverFor, songFor, playSong, countryFor, home, live }) {
+export async function mountWrapped(root, { el, esc, artworkFor, coverFor, songFor, playSong, countryFor, home, live }) {
+  // The early vault read must not wait for the full-screen story renderer.
+  const { mountWrapped: mountWrappedView } = await import("./wrapped.js");
   return mountWrappedView(root, { el, esc, artworkFor, coverFor, songFor, playSong, countryFor, home, live, client: ownerClient(), auth: ownerAuth(), base: root.ownerDocument?.baseURI });
 }
 
