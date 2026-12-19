@@ -198,8 +198,8 @@ function beginVaultRead() {
   if (!vaultEarly) {
     vaultEarly = import("./listening-data/app-bridge.js").then(({ createAppListeningData }) => {
       const controller = createAppListeningData({ mode: ldeMode, onChange: onVaultListeningChange });
-      // Owner mode never shows the public snapshot; the real one replaces
-      // this empty placeholder (used only by the private comparison report).
+      // Owner mode never shows the public snapshot; keep an empty placeholder
+      // until the user requests the private comparison report.
       controller.setSnapshot(null, null);
       controller.maybeRefresh();
       return controller;
@@ -246,6 +246,25 @@ async function startListeningData() {
     if (archiveViewData) renderSelfPanel();
     inkRouter?.refresh();
   }
+}
+// Only the explicit Settings comparison needs the legacy snapshot in owner
+// mode. Keep a single successful read for this page; a failed read can retry.
+let comparisonSnapshotRead = null;
+async function loadComparisonSnapshot() {
+  if (ldeMode !== "lde" || !listeningData) return;
+  if (!comparisonSnapshotRead) {
+    const controller = listeningData;
+    comparisonSnapshotRead = Promise.all([
+      loadJSON("data/identity.json"),
+      loadJSON("data/listening-timeseries.json"),
+    ]).then(([identity, timeseries]) => {
+      controller.setSnapshot(identity, timeseries);
+    }).catch(err => {
+      comparisonSnapshotRead = null;
+      throw err;
+    });
+  }
+  await comparisonSnapshotRead;
 }
 let exploreFilter = { mode: "all", value: null };
 let archiveExploreQuery = "";
@@ -4133,7 +4152,7 @@ function openSettings() {
   if (vaultBox) {
     import("./listening-data/app-bridge.js").then(async ({ mountVaultSettings }) => {
       await startListeningData();
-      if (listeningData) mountVaultSettings(vaultBox, { el, esc, data: listeningData });
+      if (listeningData) mountVaultSettings(vaultBox, { el, esc, data: listeningData, loadComparisonSnapshot });
     }).catch(() => { vaultBox.textContent = "The Listening Vault preview could not load."; });
   }
   for (const r of veil.querySelectorAll('input[name="set-appearance"]')) r.addEventListener("change", (e) => {
@@ -4607,15 +4626,16 @@ async function init() {
     }
   });
 
-  // Phase 2.
+  // Phase 2. The owner UI uses the vault, not the two legacy diagnostics
+  // files. Explicit off/shadow modes retain their original snapshot reads.
   try {
     const [archiveResult, setlistsResult, identityResult, originsResult, timeseriesResult] =
       await Promise.allSettled([
         loadRequiredJSON("data/archive.json", "concerts"),
         loadJSON("data/setlists.json").catch(() => ({ setlists: {} })),
-        loadJSON("data/identity.json").catch(() => ({ meta: {} })),
+        ldeMode === "lde" ? null : loadJSON("data/identity.json").catch(() => ({ meta: {} })),
         loadJSON("data/artist-origins.json").catch(() => ({ artists: {} })),
-        loadJSON("data/listening-timeseries.json").catch(() => ({ meta: { weekStarts: [] }, artists: {} })),
+        ldeMode === "lde" ? null : loadJSON("data/listening-timeseries.json").catch(() => ({ meta: { weekStarts: [] }, artists: {} })),
       ]);
 
     setlists = new Map(Object.entries((setlistsResult.value || { setlists: {} }).setlists || {}));
