@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-12-19T02:24:53.728Z",
+    "lastUpdated": "2026-12-19T02:25:36.748Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -3186,7 +3186,7 @@
           "status": "confirmed",
           "sourceUrl": "https://www.mojo.nl/concerten/nothing-but-thieves",
           "sourceKind": "official",
-          "checkedAt": "2026-12-19T02:24:36.103Z",
+          "checkedAt": "2026-12-19T02:25:29.925Z",
           "evidence": "Aanvang: 20:00",
           "at": "2027-01-16T19:00:00.000Z",
           "unassigned": true
@@ -3214,32 +3214,32 @@
             "url": "https://www.podiuminfo.nl/concert/474112/Nothing-But-Thieves/Ziggo-Dome/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-19T02:24:36.103Z"
+            "checkedAt": "2026-12-19T02:25:29.925Z"
           },
           {
             "url": "https://www.ziggodome.nl/events/9a1ecf64-aaa6-43ab-8dbe-6e1b5f608d97/",
             "kind": "official",
             "label": "ziggodome.nl",
-            "checkedAt": "2026-12-19T02:24:36.103Z",
+            "checkedAt": "2026-12-17T16:34:01.491Z",
             "adapter": "ziggo-public-programme"
           },
           {
             "url": "https://www.mojo.nl/concerten/nothing-but-thieves",
             "kind": "official",
             "label": "mojo.nl",
-            "checkedAt": "2026-12-19T02:24:36.103Z"
+            "checkedAt": "2026-12-19T02:25:29.925Z"
           }
         ],
-        "lastCheckedAt": "2026-12-19T02:24:36.103Z",
-        "lastAttemptAt": "2026-12-19T02:24:36.103Z",
+        "lastCheckedAt": "2026-12-19T02:25:29.925Z",
+        "lastAttemptAt": "2026-12-19T02:25:29.925Z",
         "checks": {
           "initial": "2026-12-13T00:01:58.370Z",
-          "periodic": "2026-12-19T02:24:36.103Z"
+          "periodic": "2026-12-19T02:25:29.925Z"
         },
         "lastError": null,
         "noSupport": null,
         "refreshRequestedAt": null,
-        "lastOfficialCheckedAt": "2026-12-19T02:24:36.103Z",
+        "lastOfficialCheckedAt": "2026-12-19T02:25:29.925Z",
         "checkStatus": "official",
         "discovery": {
           "version": 2,
@@ -3250,15 +3250,13 @@
             },
             {
               "url": "https://www.ziggodome.nl/api/search/Nothing%20But%20Thieves",
-              "status": "fetched"
+              "status": "fetch-failed",
+              "reason": "HTTP 403"
             },
             {
               "url": "https://www.ziggodome.nl/api/agenda/events/9a1ecf64-aaa6-43ab-8dbe-6e1b5f608d97",
-              "status": "fetched"
-            },
-            {
-              "url": "https://www.ziggodome.nl/events/9a1ecf64-aaa6-43ab-8dbe-6e1b5f608d97/",
-              "status": "verified"
+              "status": "fetch-failed",
+              "reason": "HTTP 403"
             },
             {
               "url": "https://www.mojo.nl/concerten/nothing-but-thieves",
@@ -6381,7 +6379,7 @@
         },
         "sources": [],
         "lastCheckedAt": null,
-        "lastAttemptAt": "2026-12-19T02:24:36.103Z",
+        "lastAttemptAt": "2026-12-19T02:25:29.925Z",
         "checks": {},
         "lastError": "No matching source could be checked",
         "noSupport": null,
@@ -8256,14 +8254,14 @@
             "url": "https://www.podiuminfo.nl/concert/481882/Sabrina-Starke-Weather-the-Storm/PHIL/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-19T02:24:36.103Z"
+            "checkedAt": "2026-12-19T02:25:29.925Z"
           }
         ],
-        "lastCheckedAt": "2026-12-19T02:24:36.103Z",
-        "lastAttemptAt": "2026-12-19T02:24:36.103Z",
+        "lastCheckedAt": "2026-12-19T02:25:29.925Z",
+        "lastAttemptAt": "2026-12-19T02:25:29.925Z",
         "checks": {
           "initial": "2026-12-13T00:02:56.623Z",
-          "periodic": "2026-12-19T02:24:36.103Z"
+          "periodic": "2026-12-19T02:25:29.925Z"
         },
         "lastError": null,
         "noSupport": null,
@@ -10840,14 +10838,14 @@
             "url": "https://www.podiuminfo.nl/concert/459815/Ten-Years-After/Boerderij/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-19T02:24:36.103Z"
+            "checkedAt": "2026-12-19T02:25:29.925Z"
           }
         ],
-        "lastCheckedAt": "2026-12-19T02:24:36.103Z",
-        "lastAttemptAt": "2026-12-19T02:24:36.103Z",
+        "lastCheckedAt": "2026-12-19T02:25:29.925Z",
+        "lastAttemptAt": "2026-12-19T02:25:29.925Z",
         "checks": {
           "initial": "2026-12-13T00:02:56.623Z",
-          "periodic": "2026-12-19T02:24:36.103Z"
+          "periodic": "2026-12-19T02:25:29.925Z"
         },
         "lastError": null,
         "noSupport": null,
@@ -12796,6 +12794,119 @@
       "planning": {
         "plannedAt": "2026-12-19T02:24:34.767Z",
         "originalScore": 38
+      },
+      "schedule": {
+        "version": 1,
+        "date": "2027-01-15",
+        "timeZone": "Europe/Amsterdam",
+        "doors": {
+          "name": "DOORS",
+          "time": null
+        },
+        "start": {
+          "name": "PROGRAMME START",
+          "time": "20:00",
+          "dayOffset": 0,
+          "status": "confirmed",
+          "sourceUrl": "https://www.mojo.nl/concerten/nothing-but-thieves",
+          "sourceKind": "official",
+          "checkedAt": "2026-12-19T02:25:29.925Z",
+          "evidence": "Aanvang: 20:00",
+          "at": "2027-01-15T19:00:00.000Z",
+          "unassigned": true
+        },
+        "support": [
+          {
+            "name": "Gang of Youths",
+            "time": null
+          },
+          {
+            "name": "Tom A. Smith",
+            "time": null
+          }
+        ],
+        "main": {
+          "name": "Nothing But Thieves",
+          "time": null
+        },
+        "end": {
+          "name": "END",
+          "time": null
+        },
+        "sources": [
+          {
+            "url": "https://www.podiuminfo.nl/concert/474111/Nothing-But-Thieves/Ziggo-Dome/",
+            "kind": "secondary",
+            "label": "podiuminfo.nl",
+            "checkedAt": "2026-12-19T02:25:29.925Z"
+          },
+          {
+            "url": "https://www.mojo.nl/concerten/nothing-but-thieves",
+            "kind": "official",
+            "label": "mojo.nl",
+            "checkedAt": "2026-12-19T02:25:29.925Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-19T02:25:29.925Z",
+        "lastAttemptAt": "2026-12-19T02:25:29.925Z",
+        "checks": {
+          "initial": "2026-12-19T02:25:29.925Z"
+        },
+        "lastError": null,
+        "noSupport": null,
+        "refreshRequestedAt": null,
+        "lastOfficialCheckedAt": "2026-12-19T02:25:29.925Z",
+        "checkStatus": "official",
+        "discovery": {
+          "version": 2,
+          "attempts": [
+            {
+              "url": "https://www.podiuminfo.nl/concert/474111/Nothing-But-Thieves/Ziggo-Dome/",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.ziggodome.nl/api/search/Nothing%20But%20Thieves",
+              "status": "fetch-failed",
+              "reason": "HTTP 403"
+            },
+            {
+              "url": "https://ziggodome.nl/agenda",
+              "status": "fetch-failed",
+              "reason": "HTTP 403"
+            },
+            {
+              "url": "https://ziggodome.nl/sitemap.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://ziggodome.nl/sitemap_index.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://ziggodome.nl/wp-sitemap.xml",
+              "status": "fetch-failed",
+              "reason": "HTTP 403"
+            },
+            {
+              "url": "https://mojo.nl/agenda?query=Nothing+But+Thieves",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.mojo.nl/concerten/nothing-but-thieves",
+              "status": "fetched"
+            },
+            {
+              "url": "https://www.mojo.nl/concerten/nothing-but-thieves",
+              "status": "verified"
+            }
+          ],
+          "configured": [
+            "ziggodome.nl",
+            "mojo.nl"
+          ],
+          "requests": 8
+        },
+        "availability": "published"
       }
     }
   ]
