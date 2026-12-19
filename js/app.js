@@ -952,8 +952,9 @@ function renderSelfPanel() {
   const loadingIdentity = ldeMode === "lde" && !vaultStartFailed && !identityData &&
     (!listeningData || (listeningData.auth.isSignedIn() && listeningData.vaultState === "unknown"));
   const hasIdentity = renderHero(heroRoot, identityData, { loading: loadingIdentity });
-  // LDE.7: the owner's years in music, right under the hero.
-  mountSelfWrapped(selfPanel);
+  // Classic shows Wrapped under the hero. In Ink the same player lives in
+  // Story's Years: inkOpenWrapped mounts it on demand, not in hidden Self.
+  if (!inkShell) mountSelfWrapped(selfPanel);
 
   // Stories first (what this week says about you), then the long view, then
   // the plain rankings. "Recent listening" is left to Mirror, which shows
