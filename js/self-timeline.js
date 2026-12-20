@@ -63,6 +63,27 @@ function storyPool(pool, category, score, week) {
   return ranked.filter(t => score(t) >= threshold).slice(0, 12);
 }
 
+const MIN_TRACE_PLAYS = 5;
+
+// For a normal sparse weekly count map, the sum of ALL its nonnegative
+// integer counts is an upper bound on the plays inside the calendar.
+// Only skip when that bound is below the existing minimum. Nonstandard
+// maps/values stay on the original dense path; coverage is unchanged.
+function belowTraceMinimum(entry) {
+  const weeks = entry?.weeks;
+  if (!weeks || typeof weeks !== "object") return false;
+  const proto = Object.getPrototypeOf(weeks);
+  if (proto !== Object.prototype && proto !== null) return false;
+  let total = 0;
+  for (const key of Object.getOwnPropertyNames(weeks)) {
+    const count = Object.getOwnPropertyDescriptor(weeks, key)?.value;
+    if (!Number.isSafeInteger(count) || count < 0) return false;
+    total += count;
+    if (total >= MIN_TRACE_PLAYS) return false;
+  }
+  return true;
+}
+
 export function computeListeningLife(timeseries, archiveConcerts, options = {}) {
   const maxTraces = options.maxTraces ?? 10;
   const storyWeek = listeningStoryWeek(options.now);
@@ -92,9 +113,10 @@ export function computeListeningLife(timeseries, archiveConcerts, options = {}) 
 
   const candidates = [];
   for (const entry of Object.values(artists)) {
+    if (belowTraceMinimum(entry)) continue;
     const series = fullSeriesFor(entry, weekStarts, coverage);
     const totalPlays = series.reduce((s, w) => s + w.playcount, 0);
-    if (totalPlays < 5) continue; // too little signal to draw an honest trace
+    if (totalPlays < MIN_TRACE_PLAYS) continue; // too little signal to draw an honest trace
 
     const displayName = canonicalNameFor(canonicalNames, entry.name);
     const key = normalizeKey(displayName);
