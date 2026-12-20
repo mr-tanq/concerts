@@ -1084,6 +1084,7 @@ function renderInkSelfDiscover() {
 let selfHistoryRoot = null;
 let selfHistoryReady = null;
 let historyArtwork = null;
+let historyArtworkPending = null;
 function mountSelfHistory(selfPanel) {
   if (ldeMode === "off") return;
   if (!selfHistoryRoot) {
@@ -1097,9 +1098,8 @@ function mountSelfHistory(selfPanel) {
 
 function startSelfHistory() {
   if (!selfHistoryRoot || selfHistoryReady) return;
-  selfHistoryReady = Promise.all([import("./listening-data/app-bridge.js"), historyArtwork ? null : loadHistoryArtwork(), import("./artwork-lookup.js")])
-    .then(([{ mountListeningHistory }, artwork, lookup]) => {
-      if (!historyArtwork && artwork) historyArtwork = artwork;
+  selfHistoryReady = Promise.all([import("./listening-data/app-bridge.js"), loadHistoryArtwork(), import("./artwork-lookup.js")])
+    .then(([{ mountListeningHistory }, , lookup]) => {
       // Covers missing from the bundled set come from the public catalogues
       // (iTunes, then MusicBrainz / Cover Art Archive), as in Wrapped and Mirror.
       const coverFor = ({ artist, album, track }) => (album ? lookup.findAlbumArtwork({ artist, album }) : lookup.findArtwork({ artist, track }));
@@ -1119,9 +1119,8 @@ function mountSelfWrapped(selfPanel) {
   if (!selfWrappedRoot) {
     selfWrappedRoot = el(`<section id="self-wrapped-root" class="wrapped" aria-labelledby="wrapped-heading"></section>`);
     // The same local thumbnails as the history (public catalog, this site only).
-    selfWrappedReady = Promise.all([import("./listening-data/app-bridge.js"), historyArtwork ? null : loadHistoryArtwork(), import("./artwork-lookup.js")])
-      .then(([{ mountWrapped }, artwork, lookup]) => {
-        if (!historyArtwork && artwork) historyArtwork = artwork;
+    selfWrappedReady = Promise.all([import("./listening-data/app-bridge.js"), loadHistoryArtwork(), import("./artwork-lookup.js")])
+      .then(([{ mountWrapped }, , lookup]) => {
         // Album and song covers come from the public catalogues (iTunes, then
         // MusicBrainz / Cover Art Archive), the same lookup as Mirror's.
         const coverFor = ({ artist, album, track }) => (album ? lookup.findAlbumArtwork({ artist, album }) : lookup.findArtwork({ artist, track }));
@@ -1143,12 +1142,23 @@ function wrappedLiveData() {
 }
 
 async function loadHistoryArtwork() {
-  try {
-    const response = await fetch("data/history-artwork.json", {
-      cache: "no-cache", redirect: "error", signal: AbortSignal.timeout(3000),
-    });
-    return response.ok ? await response.json() : null;
-  } catch { return null; }
+  if (historyArtwork) return historyArtwork;
+  // History and Wrapped can mount concurrently. Share the fetch and decode,
+  // keep successful artwork for this page, and allow a later retry on failure.
+  if (!historyArtworkPending) {
+    historyArtworkPending = (async () => {
+      try {
+        const response = await fetch("data/history-artwork.json", {
+          cache: "no-cache", redirect: "error", signal: AbortSignal.timeout(3000),
+        });
+        if (!response.ok) return null;
+        const artwork = await response.json();
+        if (artwork) historyArtwork = artwork;
+        return artwork;
+      } catch { return null; }
+    })().finally(() => { historyArtworkPending = null; });
+  }
+  return historyArtworkPending;
 }
 
 // Translate a public catalog match into a local static thumbnail path.
