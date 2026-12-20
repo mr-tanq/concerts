@@ -970,6 +970,8 @@ function renderSelfPanel() {
     // Ink & Strata: an artist opens their page instead of the sheet.
     artistPage: (name) => { if (!inkShell || !name) return false; openInk(inkArtistRoute(name)); return true; } }, artistImages, archiveConcerts);
   const selfPanel = document.getElementById("panel-identity");
+  // A refresh (including sign-out) invalidates any deferred private draw.
+  selfPanel._pendingTimelineRender = null;
   selfPanel.innerHTML = "";
 
   const heroRoot = el(`<div id="self-hero-root"></div>`);
@@ -985,20 +987,24 @@ function renderSelfPanel() {
   // the plain rankings. "Recent listening" is left to Mirror, which shows
   // what's playing live.
   if (hasIdentity && timeseriesData) {
-    const life = computeListeningLife(timeseriesData, archiveConcerts, { maxTraces: 10 });
-
     const momentsRoot = el(`<div id="self-moments-root"></div>`);
     selfPanel.appendChild(momentsRoot);
-    const moments = selectEditorialMoments(life.traces, { storyWeek: life.storyWeek });
-    renderEditorialMoments(momentsRoot, moments,
-      { el, esc, photoFor: (name) => usableConcertImage(artistImages.get(normalizeKey(name))) },
-      (name) => openArtistSheet(name));
-
     selfPanel.appendChild(el(`<div class="section-heading">Your listening life</div>`));
     const lifeRoot = el(`<div id="self-life-root"></div>`);
     selfPanel.appendChild(lifeRoot);
-    renderListeningLife(lifeRoot, life, { el, esc }, (name) => openArtistSheet(name));
 
+    const renderTimeline = () => {
+      const life = computeListeningLife(timeseriesData, archiveConcerts, { maxTraces: 10 });
+      const moments = selectEditorialMoments(life.traces, { storyWeek: life.storyWeek });
+      renderEditorialMoments(momentsRoot, moments,
+        { el, esc, photoFor: (name) => usableConcertImage(artistImages.get(normalizeKey(name))) },
+        (name) => openArtistSheet(name));
+      renderListeningLife(lifeRoot, life, { el, esc }, (name) => openArtistSheet(name));
+    };
+    // Ink groups the same roots into Overview below. Don't compute or
+    // request editorial artwork until that segment is actually visible.
+    if (inkShell) selfPanel._pendingTimelineRender = renderTimeline;
+    else renderTimeline();
   }
   if (hasIdentity) {
     const exploreRoot = el(`<div id="self-explore-root"></div>`);
@@ -1042,6 +1048,11 @@ function showInkSelf(id) {
   const have = inkSelfAvailable();
   const want = have.includes(id) ? id : "overview";
   for (const v of panel.querySelectorAll(":scope > .ink-self-view")) v.hidden = v.dataset.selfView !== want;
+  if (want === "overview" && panel.classList.contains("active") && panel._pendingTimelineRender) {
+    const render = panel._pendingTimelineRender;
+    panel._pendingTimelineRender = null;
+    render();
+  }
   if (want === "history" && panel.classList.contains("active")) startSelfHistory();
   if (want === "discover") renderInkSelfDiscover();
 }
