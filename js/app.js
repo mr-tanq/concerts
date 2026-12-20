@@ -1038,7 +1038,12 @@ function arrangeInkSelf(selfPanel, hasIdentity) {
   const views = [group("overview", overview)];
   if (explore) views.push(group("artists", [explore]));
   if (selfHistoryRoot) views.push(group("history", [selfHistoryRoot]));
-  if (ldeMode !== "off") views.push(group("discover", [inkSelfDiscoverRoot ||= el(`<div class="ink-self-discover"></div>`)]));
+  // Discover has no persistent controls. A new root per Self refresh
+  // detaches any previous private results and invalidates their async draw.
+  if (ldeMode !== "off") {
+    inkSelfDiscoverRoot = el(`<div class="ink-self-discover"></div>`);
+    views.push(group("discover", [inkSelfDiscoverRoot]));
+  }
   selfPanel.replaceChildren(...views);
   showInkSelf(inkShell.selfSegment());
   inkShell.segmentsChanged();
@@ -1054,15 +1059,23 @@ function showInkSelf(id) {
     render();
   }
   if (want === "history" && panel.classList.contains("active")) startSelfHistory();
-  if (want === "discover") renderInkSelfDiscover();
+  if (want === "discover" && panel.classList.contains("active")) renderInkSelfDiscover();
 }
 // Music discovery, from the listening and the similarity cache in the vault.
 function renderInkSelfDiscover() {
   const host = inkSelfDiscoverRoot;
-  if (!host) return;
-  loadInk().then(() => import("./ink/discover.js")).then(({ renderMusicDiscover }) => {
-    if (host.isConnected) renderMusicDiscover(host, { ...inkContext(), openRoute: (route) => openInk(route) });
-  }).catch((err) => { console.error(err); host.textContent = "Discover could not load."; });
+  const visible = () => host && host === inkSelfDiscoverRoot && host.isConnected
+    && host.parentElement?.hidden === false
+    && document.getElementById("panel-identity").classList.contains("active");
+  if (!visible() || host._discoverLoading) return;
+  // Share the pending module load and check visibility again after each
+  // await: switching away must not start a hidden similarity read.
+  host._discoverLoading = true;
+  loadInk().then(() => visible() ? import("./ink/discover.js") : null).then((mod) => {
+    if (mod && visible()) mod.renderMusicDiscover(host, { ...inkContext(), openRoute: (route) => openInk(route) });
+  }).catch((err) => {
+    if (visible()) { console.error(err); host.textContent = "Discover could not load."; }
+  }).finally(() => { host._discoverLoading = false; });
 }
 
 // LDE.6c: the owner's listening history, play by play, from the vault. Only
