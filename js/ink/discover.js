@@ -11,7 +11,7 @@
 // planned nights and the public concert catalogue. Nothing is invented: no
 // relation, no recommendation score, no release that a source does not give.
 
-import { relatedFor } from "./related.js";
+import { relatedFor, relatedForMany } from "./related.js";
 import { upcomingForMany, seenKeys } from "./unfinished.js";
 import { mountUnfinished } from "./unfinished-island.js";
 import { artistKeys, resolveArtist, seriesFor } from "./artist-identity.js";
@@ -33,8 +33,9 @@ export function closeToYou(ts, entries, { seeds = DISCOVER.seeds, fewPlays = DIS
   const top = topArtists(ts, seeds);
   const topKeys = new Set(top.flatMap((a) => artistKeys(a.name)));
   const out = new Map();
+  const related = relatedForMany(top.map(a => a.name), entries, ts, { limit: 100, now });
   for (const seed of top) {
-    for (const r of relatedFor(seed.name, entries, ts, { limit: 100, now })) {
+    for (const r of related.get(seed.name)) {
       if (r.plays >= fewPlays || artistKeys(r.name).some((k) => topKeys.has(k))) continue;
       const row = out.get(r.key) || { key: r.key, name: r.name, plays: r.plays, via: [] };
       row.via.push(seed.name);
