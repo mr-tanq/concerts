@@ -9,7 +9,15 @@ import { createLdeProvider } from "./lde-provider.js";
 import { createListeningDataController } from "./index.js";
 import { loadPrivateDiscovery, privateDeckState, searchPrivateLocation } from "./private-concert-discovery.js";
 
-export { mountVaultSettings } from "./vault-settings.js";
+// The startup Vault read does not need the Settings or Companion history UIs.
+export async function mountVaultSettings(root, options) {
+  if (!root.isConnected) return;
+  const { mountVaultSettings: mountSettingsView } = await import("./vault-settings.js");
+  // The pane can close while the module is loading; do not attach owner
+  // listeners or mount private settings into a detached pane.
+  if (!root.isConnected) return;
+  return mountSettingsView(root, options);
+}
 
 /**
  * Self's "Listening history" (LDE.6c), bound to the shared owner session and
