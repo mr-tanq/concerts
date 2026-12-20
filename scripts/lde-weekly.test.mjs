@@ -437,3 +437,42 @@ test("yearly totals: a year with a top-40 snapshot week is a lower bound, never 
   assert.equal(c.verdict, "match");
   assert.equal(c.detail.rows[0].snapshotComplete, true);
 });
+
+test("weekly conversion computes each calendar date once across artists and pages", () => {
+  const count = 400, weeks = 26;
+  const start = anchor(2022);
+  const listens = Array.from({ length: count }, (_, artist) =>
+    Array.from({ length: weeks }, (_, i) => ({
+      name: `Synthetic artist ${artist}`,
+      t: start + (i + 1) * WEEK,
+      src: i === 0 ? 3 : 1,
+    }))).flat();
+  const pages = pagesFrom(listens, { limit: 100, coverage: [] });
+  const expectedWeeks = Object.fromEntries(Array.from({ length: weeks }, (_, i) =>
+    [iso(start + (i + 1) * WEEK), 1]));
+  const base = `${iso(start)}T00:00:00Z`;
+  const parse = Date.parse;
+  let conversions = 0, result;
+  // This is synchronous; restore the native parser even if validation fails.
+  // The range starts a week after the base, so coverage enumeration never
+  // parses this exact anchor. Only per-artist calendar conversion does.
+  try {
+    Date.parse = value => {
+      if (value === base) conversions++;
+      return parse(value);
+    };
+    result = weeklyToTimeseries(pages);
+  } finally {
+    Date.parse = parse;
+  }
+  assert.equal(result.info.pairs, count * weeks);
+  assert.equal(result.info.multiSourceWeeks, count);
+  assert.equal(result.info.confirmedWeeks, 0);
+  assert.deepEqual(result.timeseries.meta.unconfirmedWeekStarts, Object.keys(expectedWeeks));
+  assert.equal(Object.keys(result.timeseries.artists).length, count);
+  for (const artist of Object.values(result.timeseries.artists)) {
+    assert.deepEqual(artist.weeks, expectedWeeks);
+    assert.deepEqual(artist.firstSources, SOURCES);
+  }
+  assert.equal(conversions, weeks, "one calendar conversion per distinct week, not per artist-week");
+});
