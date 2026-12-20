@@ -317,6 +317,9 @@ export function weeklyToTimeseries(pages, { computedAt = null } = {}) {
       || pages.some((p) => p.entities !== total)) throw new WeeklySeriesError("incomplete");
 
   const artists = {};
+  // Dates depend on the page's actual calendar anchor and week index, not
+  // the artist. Reuse them only within this conversion (across all pages).
+  const weeksByBase = new Map();
   let pairs = 0;
   let multiSourceWeeks = 0;
   for (const p of pages) {
@@ -329,9 +332,12 @@ export function weeklyToTimeseries(pages, { computedAt = null } = {}) {
       for (const [wy, wk, plays, srcs] of a.weeks || []) {
         const base = p.week_years?.[String(wy)];
         if (!base || !Array.isArray(wk) || wk.length !== plays?.length) throw new WeeklySeriesError("inconsistent");
+        let weekKeys = weeksByBase.get(base);
+        if (!weekKeys) { weekKeys = new Map(); weeksByBase.set(base, weekKeys); }
         wk.forEach((i, j) => {
           const n = Number(plays[j]) || 0;
-          const week = addWeeks(base, i);
+          let week = weekKeys.get(i);
+          if (week === undefined) { week = addWeeks(base, i); weekKeys.set(i, week); }
           weeks[week] = n;
           sum += n; pairs++;
           const m = Number(srcs?.[j]) || 0;
