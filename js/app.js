@@ -1326,6 +1326,39 @@ function renderExplore() {
   }));
   row.appendChild(menu);
   row.appendChild(layout);
+  const add = el(`<button type="button" class="archive-layout-toggle" aria-label="Add past concert" title="Add past concert">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+  </button>`);
+  add.addEventListener("click", async () => {
+    if (!getGithubConfig()) { openSettings(); return; }
+    add.disabled = true;
+    try {
+      const { openArchiveAdd, appendManualArchiveRecord } = await import("./archive-add.js?v=archive-add-20261220");
+      if (!add.isConnected) return;
+      openArchiveAdd({
+        root: document.getElementById("settings-modal-root"),
+        today: dutchToday(),
+        trigger: add,
+        save: record => inkWrite(async () => {
+          const ARCH = "data/archive.json";
+          const saved = await mutate([ARCH], files => {
+            appendManualArchiveRecord(files[ARCH], record, record.addedAt);
+          }, `chore: add past concert ${record.id} (app)`);
+          return saved[ARCH];
+        }),
+        onSaved: (archive, id) => {
+          refreshArchiveViews(archive);
+          const concert = archive.concerts.find(c => c.id === id);
+          if (concert) openNight(concert);
+        },
+      });
+    } catch (error) {
+      console.error(error);
+      syncError = "Could not open Add past concert. Please try again.";
+      renderSaving();
+    } finally { add.disabled = false; }
+  });
+  row.appendChild(add);
   bar.appendChild(row);
 
   const active = exploreFilter.mode !== "all" && exploreFilter.value
