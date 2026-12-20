@@ -12,7 +12,7 @@
 // relation, no recommendation score, no release that a source does not give.
 
 import { relatedFor } from "./related.js";
-import { upcomingFor, seenKeys } from "./unfinished.js";
+import { upcomingForMany, seenKeys } from "./unfinished.js";
 import { mountUnfinished } from "./unfinished-island.js";
 import { artistKeys, resolveArtist, seriesFor } from "./artist-identity.js";
 import { esc, node, icon, sectionLabel, landscapeArt, pageBar, wireBar, wireDoors, routeAttrs, plural, listeningNote, shortDate, finishPage } from "./ui.js";
@@ -53,9 +53,11 @@ export function lapsed(ts, today, { minPlays = DISCOVER.lapsedMinPlays, years = 
 }
 
 function upcomingRows(names, ctx, catalogue, today, limit = DISCOVER.upcoming) {
+  if (!names.length) return [];
+  const nights = upcomingForMany(names, { planned: ctx.planned(), catalogue, today });
   const rows = [];
   for (const name of names) {
-    const up = upcomingFor(name, { planned: ctx.planned(), catalogue, today });
+    const up = nights.get(name);
     if (up[0]) rows.push({ name, u: up[0], more: up.length - 1 });
   }
   return rows.sort((a, b) => a.u.date.localeCompare(b.u.date)).slice(0, limit);

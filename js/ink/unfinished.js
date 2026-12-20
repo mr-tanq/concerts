@@ -23,6 +23,14 @@ function billsArtist(c, keys) {
   return billedNames(c).some((n) => artistKeys(n).some((k) => keys.includes(k)));
 }
 
+// Shared eligibility rules for the standalone and batched lookups.
+const plannedEligible = (c, today) => !!c?.date && !((c.endDate || c.date) < today);
+function catalogueEligible(e, today) {
+  return !!e && e.stale === false && !e.cancelled && DAY_RE.test(e.date || "")
+    && !((e.endDate || e.date) < today) && Array.isArray(e.lineup)
+    && verified(e.sourceUrl) && !isTributeBilling(e);
+}
+
 /** The artist's coming nights: planned first, then the public catalogue. */
 export function upcomingFor(name, { planned = [], catalogue = null, today }) {
   const keys = artistKeys(name);
@@ -31,7 +39,7 @@ export function upcomingFor(name, { planned = [], catalogue = null, today }) {
   const seen = new Set();
   const key = (c) => `${c.date}|${String(c.venue || "").toLowerCase()}`;
   for (const c of planned) {
-    if (!c?.date || (c.endDate || c.date) < today || !billsArtist(c, keys)) continue;
+    if (!plannedEligible(c, today) || !billsArtist(c, keys)) continue;
     const k = key(c);
     if (seen.has(k)) continue;
     seen.add(k);
@@ -40,8 +48,7 @@ export function upcomingFor(name, { planned = [], catalogue = null, today }) {
       headliner: artistKeys(c.artist).some((k2) => keys.includes(k2)) });
   }
   for (const e of catalogue?.events || []) {
-    if (!e || e.stale !== false || e.cancelled || !DAY_RE.test(e.date || "") || (e.endDate || e.date) < today) continue;
-    if (!Array.isArray(e.lineup) || !verified(e.sourceUrl) || isTributeBilling(e) || !billsArtist(e, keys)) continue;
+    if (!catalogueEligible(e, today) || !billsArtist(e, keys)) continue;
     const k = key(e);
     if (seen.has(k)) continue;
     seen.add(k);
@@ -50,6 +57,44 @@ export function upcomingFor(name, { planned = [], catalogue = null, today }) {
       headliner: artistKeys(e.lineup[0]).some((k2) => keys.includes(k2)) });
   }
   return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+}
+
+function indexEligibleNights(rows, eligible, today, wanted) {
+  const index = new Map();
+  for (const row of rows) {
+    if (!eligible(row, today)) continue;
+    const added = new Set();
+    for (const name of billedNames(row)) {
+      const key = resolveArtist(name)?.key;
+      if (!wanted.has(key) || added.has(key)) continue;
+      added.add(key);
+      if (!index.has(key)) index.set(key, []);
+      index.get(key).push(row);
+    }
+  }
+  return index;
+}
+
+/**
+ * Many artists against the same snapshot. Index only the requested exact
+ * artist identities once, retaining source order. The existing single-
+ * artist lookup still decides deduplication, ticket/headliner flags and
+ * sorting on the small matching subsets. Nothing is cached across calls.
+ */
+export function upcomingForMany(names, { planned = [], catalogue = null, today }) {
+  const unique = [...new Set(names)];
+  const keys = new Map(unique.map(name => [name, resolveArtist(name)?.key]));
+  const wanted = new Set([...keys.values()].filter(Boolean));
+  if (wanted.size < 2 || !DAY_RE.test(today || "")) {
+    return new Map(unique.map(name => [name, upcomingFor(name, { planned, catalogue, today })]));
+  }
+  const planIndex = indexEligibleNights(planned, plannedEligible, today, wanted);
+  const eventIndex = indexEligibleNights(catalogue?.events || [], catalogueEligible, today, wanted);
+  return new Map(unique.map(name => [name, upcomingFor(name, {
+    planned: planIndex.get(keys.get(name)) || [],
+    catalogue: { events: eventIndex.get(keys.get(name)) || [] },
+    today,
+  })]));
 }
 
 /** Every artist key the Archive lists as seen. */
@@ -95,10 +140,11 @@ export function unfinishedBusiness({ timeseries, archive, seenOf, planned, catal
   const pool = new Map();
   for (const a of byAll.slice(0, UNFINISHED.overallTop)) pool.set(a.key, a);
   for (const a of byRecent.slice(0, UNFINISHED.recentTop)) pool.set(a.key, a);
+  const candidates = [...pool.values()].filter(a => !artistKeys(a.name).some(k => seen.has(k)));
+  const nights = upcomingForMany(candidates.map(a => a.name), { planned, catalogue, today });
   const out = [];
-  for (const a of pool.values()) {
-    if (artistKeys(a.name).some((k) => seen.has(k))) continue;
-    const upcoming = upcomingFor(a.name, { planned, catalogue, today });
+  for (const a of candidates) {
+    const upcoming = nights.get(a.name);
     if (!upcoming.length) continue;
     out.push({ ...a, upcoming, reason: reasonFor(a) });
   }
