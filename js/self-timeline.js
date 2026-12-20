@@ -15,7 +15,7 @@
 //   renderEditorialMoments()  -> the 3 large blocks, each with a mini trace
 
 import {
-  normalizeKey, fullSeriesFor, weekCoverage, weekStatus, knownThroughout, detectStayed, detectComebacks, detectObsessions,
+  normalizeKey, fullSeriesFor, weekCoverage, knownThroughout, detectStayed, detectComebacks, detectObsessions,
   detectPostConcertSurge, detectConcertRevival, buildCanonicalNameIndex, canonicalNameFor,
   humanizeWeeks, humanizeDays, monthYear, spellSmall,
 } from "./insights.js";
@@ -94,7 +94,16 @@ export function computeListeningLife(timeseries, archiveConcerts, options = {}) 
   // stretch no source covers keeps its place on the time axis (shown as
   // unknown) instead of being collapsed or read as silence.
   const coverage = weekCoverage(timeseries);
-  const years = [...new Set(coverage.weeks.map((w) => Number(w.slice(0, 4))))].sort((a, b) => a - b);
+  // Calendar years and confirmed weeks are shared by every artist. Derive
+  // them once, then add each artist's observed plays in unconfirmed weeks.
+  const calendarYears = coverage.weeks.map(w => Number(w.slice(0, 4)));
+  const yearWeeks = {}, confirmedYearWeeks = {};
+  for (let i = 0; i < calendarYears.length; i++) {
+    const y = calendarYears[i];
+    yearWeeks[y] = (yearWeeks[y] || 0) + 1;
+    if (coverage.isConfirmed(coverage.weeks[i])) confirmedYearWeeks[y] = (confirmedYearWeeks[y] || 0) + 1;
+  }
+  const years = [...new Set(calendarYears)].sort((a, b) => a - b);
   if (!years.length) return { years: [], traces: [], allTraces: [], lastUpdated: timeseries?.meta?.lastUpdated, lastFetchedAt: timeseries?.meta?.lastFetchedAt };
   const currentYear = years[years.length - 1];
 
@@ -125,14 +134,16 @@ export function computeListeningLife(timeseries, archiveConcerts, options = {}) 
     // Share of each year's weeks with a known value for this artist (played,
     // or silent where coverage is confirmed). 1 everywhere for the legacy
     // snapshot; below 1, the year's total is a lower bound.
-    const yearKnown = {}, yearWeeks = {};
+    const yearKnown = { ...confirmedYearWeeks };
     let lastPlayed;
-    for (const w of series) {
-      if (w.playcount > 0) lastPlayed = w.weekStart;
-      const y = Number(w.weekStart.slice(0, 4));
+    for (let i = 0; i < series.length; i++) {
+      const w = series[i];
+      const y = calendarYears[i];
+      if (w.playcount > 0) {
+        lastPlayed = w.weekStart;
+        if (!w.covered) yearKnown[y] = (yearKnown[y] || 0) + 1;
+      }
       yearTotals[y] = (yearTotals[y] || 0) + w.playcount;
-      yearWeeks[y] = (yearWeeks[y] || 0) + 1;
-      if (weekStatus(w) !== "unknown") yearKnown[y] = (yearKnown[y] || 0) + 1;
     }
     const yearCoverage = {};
     for (const y of Object.keys(yearWeeks)) yearCoverage[y] = (yearKnown[y] || 0) / yearWeeks[y];
