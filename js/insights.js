@@ -214,10 +214,18 @@ export function detectObsessions(artistName, series) {
   let best = null;
   for (let windowSize = 1; windowSize <= MAX_WINDOW; windowSize++) {
     for (let start = 0; start <= series.length - windowSize; start++) {
-      const window = series.slice(start, start + windowSize);
-      // A stretch is measured over weeks with known values only.
-      if (window.some(isUnknown)) continue;
-      const windowPlays = window.reduce((s, w) => s + w.playcount, 0);
+      // Inspect the same window directly, without allocating a temporary
+      // array for every position and size. Keep the original iteration and
+      // summation order so ties and coverage rules remain unchanged.
+      let windowPlays = 0;
+      let known = true;
+      for (let i = start; i < start + windowSize; i++) {
+        if (!(i in series)) continue; // like slice/some/reduce for sparse arrays
+        const w = series[i];
+        if (isUnknown(w)) { known = false; break; }
+        windowPlays += w.playcount;
+      }
+      if (!known) continue;
       const share = windowPlays / totalPlays;
       if (share >= 0.3 && windowPlays >= 10 && (!best || share > best.share)) {
         best = { start, windowSize, windowPlays, share, weekStart: series[start].weekStart };
