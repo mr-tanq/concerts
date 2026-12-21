@@ -166,6 +166,13 @@ html.ink-shell #panel-concerts > .switch { display: none; }
 .ink-today__memories { display: grid; gap: var(--s-5); }
 .ink-today__item { display: grid; gap: var(--s-2); }
 .ink-today__kicker { margin: 0; }
+.ink-today__memory-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
+/* Quiet: a hairline circle with the Spotify mark, never a filled call to action. */
+.ink-today__spotify { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -8px 0; padding: 0; border: 1px solid var(--hair); border-radius: 50%; background: transparent; cursor: pointer; opacity: .85; }
+.ink-today__spotify:hover, .ink-today__spotify:focus-visible { opacity: 1; }
+.ink-today__spotify:disabled { opacity: .45; cursor: progress; }
+.ink-today__spotify-status { margin: 0; }
+.ink-today__spotify-status:empty { display: none; }
 .ink-today__doors { display: grid; }
 .ink-today__doors .ink-related__door { width: 100%; text-align: left; }
 .ink-today__loading { margin: 0; }

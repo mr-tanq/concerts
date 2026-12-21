@@ -3918,6 +3918,19 @@ function inkContext() {
       if (r.url) window.open(r.url, "_blank", "noopener");
       return `Playlist created with ${r.added} of ${names.length} songs.`;
     },
+    // A memory on Today: the night's own setlists (every artist you saw) as
+    // one private playlist.
+    nightPlaylist: async (songs, c) => {
+      const title = c.festivalName || displayPlannedArtist(c.artist, c);
+      const place = [c.venue, c.city].filter(Boolean).join(", ");
+      const day = c.date ? fullDate(c.date) : "";
+      const r = await createSetlistPlaylist(songs, c.artist, fetch, {
+        name: `${title} – ${[place, day].filter(Boolean).join(" · ")}`.slice(0, 100),
+        description: `Setlist of ${title}${place ? " at " + place : ""}${day ? ", " + day : ""}.`.slice(0, 300),
+      });
+      if (r.url) window.open(r.url, "_blank", "noopener");
+      return `Playlist created with ${r.added} of ${songs.length} songs.`;
+    },
     write: {
       canWrite: () => !!getGithubConfig(),
       connect: () => openSettings(),
@@ -4083,7 +4096,7 @@ function inkTodayRefresh() {
   inkTodayTimer = setTimeout(() => inkShell?.refreshToday(), 250);
 }
 function renderInkToday(host) {
-  import("./ink/today.js?v=ink-live-20261216").then(({ renderToday }) => renderToday(host, {
+  import("./ink/today.js?v=memory-spotify-20261221").then(({ renderToday }) => renderToday(host, {
     ...inkContext(),
     ready: () => ({ planned: concertsShellReady(), archive: archiveConcerts.length > 0 }),
     openRoute: (route) => openInk(route),
