@@ -168,7 +168,9 @@ html.ink-shell #panel-concerts > .switch { display: none; }
 .ink-today__kicker { margin: 0; }
 .ink-today__memory-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
 /* Quiet: a hairline circle with the Spotify mark, never a filled call to action. */
-.ink-today__spotify { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -8px 0; padding: 0; border: 1px solid var(--hair); border-radius: 50%; background: transparent; cursor: pointer; opacity: .85; }
+/* A small 30 px ring inside a 44 px touch target. */
+.ink-today__spotify { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -10px -7px -10px 0; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; opacity: .85; }
+.ink-today__spotify-ring { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--hair); border-radius: 50%; }
 .ink-today__spotify:hover, .ink-today__spotify:focus-visible { opacity: 1; }
 .ink-today__spotify:disabled { opacity: .45; cursor: progress; }
 .ink-today__spotify-status { margin: 0; }

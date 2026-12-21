@@ -168,7 +168,7 @@ export function memorySongs(results) {
   return songs;
 }
 
-const SPOTIFY_MARK = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="12" fill="#1db954"/><path d="M5.5 9.2c4.2-1.2 9-.9 13 1.4M6.2 12.6c3.5-1 7.3-.7 10.5 1.2M7 15.8c2.8-.8 5.6-.5 8.2.9" fill="none" stroke="#000" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+const SPOTIFY_MARK = `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="12" fill="#1db954"/><path d="M5.5 9.2c4.2-1.2 9-.9 13 1.4M6.2 12.6c3.5-1 7.3-.7 10.5 1.2M7 15.8c2.8-.8 5.6-.5 8.2.9" fill="none" stroke="#000" stroke-width="1.6" stroke-linecap="round"/></svg>`;
 
 /** The memory, with a quiet Spotify button when the night's setlist is known. */
 function memoryItem(doc, item, ctx) {
@@ -178,7 +178,7 @@ function memoryItem(doc, item, ctx) {
   const songs = memorySongs(trustedSetlists(ctx.setlist(c.id), c, ctx.seenOf?.(c) || [], (n) => artistKeys(n)[0]));
   if (!songs.length) return s;
   const head = node(doc, `<div class="ink-today__memory-head"></div>`);
-  const btn = node(doc, `<button type="button" class="ink-today__spotify" aria-label="Spotify playlist of this night's setlist (${songs.length} songs)" title="Spotify playlist of this night's setlist">${SPOTIFY_MARK}</button>`);
+  const btn = node(doc, `<button type="button" class="ink-today__spotify" aria-label="Spotify playlist of this night's setlist (${songs.length} songs)" title="Spotify playlist of this night's setlist"><span class="ink-today__spotify-ring">${SPOTIFY_MARK}</span></button>`);
   const status = node(doc, `<p class="ink-legend ink-today__spotify-status" role="status" aria-live="polite"></p>`);
   const kicker = s.querySelector(".ink-today__kicker");
   kicker.replaceWith(head);

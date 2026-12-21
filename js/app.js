@@ -6,6 +6,7 @@ import {festivalArtworkMatchesEdition} from "./festival-artwork.js?v=festival-im
 import {usableConcertImage,usableConcertImageForArtists} from "./concert-image-quality.js?v=portrait-lineup-20261218";
 import { mountWarmupSetlist } from "./warmup-setlists.js?v=play-20261211";
 import { setlistTrackNames, createSetlistPlaylist } from "./warmup-spotify-playlist.js";
+import { applySetlistEdit, restoreSetlist } from "./setlist-edit.js";
 import { removeArchiveRecord, mountArchiveRemoval } from "./archive-remove.js?v=archive-remove-20261025";
 import { mutateJSONFiles } from "./github-transaction.js?v=fast-save-20261219";
 import { isTributeBilling, normalizeSupportNames } from "./artist-lineup.js";
@@ -3767,6 +3768,15 @@ function inkListening() {
 }
 
 // Saving feedback and error reporting, as every other write in the app.
+async function saveSetlistRemote(c, change, message) {
+  const SETLISTS = "data/setlists.json";
+  const saved = await inkWrite(() => mutate([SETLISTS], (f) => { change(f[SETLISTS]); return [SETLISTS]; }, message));
+  const entry = saved[SETLISTS].setlists?.[c.id];
+  if (entry) setlists.set(c.id, entry); else setlists.delete(c.id);
+  inkTodayRefresh();
+  return entry || null;
+}
+
 async function inkWrite(task) {
   pendingWrites++; renderSaving();
   try { return await enqueue(task); }
@@ -3934,6 +3944,10 @@ function inkContext() {
     write: {
       canWrite: () => !!getGithubConfig(),
       connect: () => openSettings(),
+      // The owner's own setlist of a night (js/setlist-edit.js); the setlist
+      // job never replaces it, and Restore brings the found one back.
+      setlist: (c, artist, draft) => saveSetlistRemote(c, (store) => applySetlistEdit(store, c, artist, draft), `chore: edit setlist of ${c.id} (app)`),
+      restoreSetlist: (c, artist) => saveSetlistRemote(c, (store) => restoreSetlist(store, c, artist), `chore: restore setlist of ${c.id} (app)`),
       attended: async (planned) => {
         const saved = await inkWrite(() => attendedConcertRemote(planned));
         refreshArchiveViews(saved);
@@ -4011,7 +4025,7 @@ async function inkOpenWrapped(year) {
 let inkModule = null;
 let inkStoryNames = null;
 function loadInk() {
-  return (inkLoading ||= import("./ink/index.js?v=ink-live-20261216").then(async (mod) => {
+  return (inkLoading ||= import("./ink/index.js?v=setlist-edit-20261221").then(async (mod) => {
     inkModule = mod;
     inkRouter = await mod.mountInk(inkContext(), { overlayOpened });
     return inkRouter;
@@ -4096,7 +4110,7 @@ function inkTodayRefresh() {
   inkTodayTimer = setTimeout(() => inkShell?.refreshToday(), 250);
 }
 function renderInkToday(host) {
-  import("./ink/today.js?v=memory-spotify-20261221").then(({ renderToday }) => renderToday(host, {
+  import("./ink/today.js?v=setlist-edit-20261221").then(({ renderToday }) => renderToday(host, {
     ...inkContext(),
     ready: () => ({ planned: concertsShellReady(), archive: archiveConcerts.length > 0 }),
     openRoute: (route) => openInk(route),

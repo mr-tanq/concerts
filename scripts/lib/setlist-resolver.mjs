@@ -268,6 +268,8 @@ export async function resolveSetlist(c, artist, get, now = Date.now()) {
 
 export function shouldCheckSetlist(previous, c, artist, now = Date.now()) {
   if (!previous) return true;
+  // The owner's own edit (js/setlist-edit.js) is final: never re-checked or replaced.
+  if (previous.matchType === 'manual') return false;
   if (previous.lastError && now-Date.parse(previous.lastAttemptAt) < 3600000)
     return false;
   const validVersion = previous.matchingVersion === 5

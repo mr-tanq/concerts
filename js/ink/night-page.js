@@ -19,6 +19,7 @@ import { attachScheduleRefresh } from "../schedule-refresh.js";
 import { artistKeys, seriesFor } from "./artist-identity.js";
 import { echoFor, echoSentence, renderEcho, echoVisible, echoLabel, ECHO_LEGEND } from "./echo.js";
 import { livedMarks, trustedSetlists, livedSongCredits, livedSummary, livedCounts, readLived } from "./setlist-lived.js";
+import { draftFrom, moveSong, setsFromDraft, isManual, isReference, MAX_SONGS } from "../setlist-edit.js";
 import { esc, node, icon, sectionLabel, landscapeArt, pageBar, wireBar, wireDoors, routeAttrs, longDate, dayMonthYear, plural, shortDate, listeningNote } from "./ui.js";
 
 const DAY = 86400000;
@@ -193,7 +194,11 @@ export function renderNightPage(id, ctx, nav) {
 
   if (moment === "after") {
     body.append(yourNight(doc, ctx, () => c, (next) => { c = next; }, today));
-    body.append(...setlistSections(doc, ctx, c, today, ts));
+    // The setlists redraw in place after the owner edits one.
+    const lists = node(doc, `<div class="ink-setlists"></div>`);
+    const drawLists = () => lists.replaceChildren(...setlistSections(doc, ctx, c, today, ts, drawLists));
+    drawLists();
+    body.append(lists);
     const echo = echoSection(doc, ctx, c, ts, listening, today);
     if (echo) body.append(echo);
     body.append(whoYouSaw(doc, ctx, found.c));
@@ -294,21 +299,41 @@ function yourNight(doc, ctx, get, set, today) {
 }
 
 // ---- after: the Setlist You Lived
-function setlistSections(doc, ctx, c, today, ts) {
+function setlistSections(doc, ctx, c, today, ts, redraw = () => {}) {
   const seen = ctx.seenOf(c) || [];
-  const results = trustedSetlists(ctx.setlist(c.id), c, seen, (n) => artistKeys(n)[0]);
+  const keyOf = (n) => artistKeys(n)[0];
+  const results = trustedSetlists(ctx.setlist(c.id), c, seen, keyOf);
+  const editable = typeof ctx.write?.setlist === "function";
+  // Artists you saw with no setlist yet: the owner can write theirs.
+  const have = new Set(results.map((r) => keyOf(r.artist)));
+  const missing = [...new Map(seen.filter((n) => n && !have.has(keyOf(n))).map((n) => [keyOf(n), n])).values()];
+  const addSection = () => {
+    if (!editable || !missing.length) return null;
+    const s = node(doc, `<section class="ink-section ink-setedit-add">
+      ${results.length ? "" : sectionLabel("The Setlist You Lived")}
+      ${results.length ? "" : `<p class="ix-faint">${daysBetween(c.date, today) > MORNING_AFTER_DAYS ? "No setlist was found for this night." : "No setlist yet. It fills in by itself once it is published."} You can write it yourself.</p>`}
+      <div class="ink-row"></div></section>`);
+    for (const name of missing) {
+      const btn = node(doc, `<button type="button" class="ix-btn ix-btn--quiet">Add the setlist${seen.length > 1 ? ` · ${esc(name)}` : ""}</button>`);
+      btn.addEventListener("click", () => s.replaceWith(setlistEditor(doc, ctx, c, name, null, redraw)));
+      s.querySelector(".ink-row").append(btn);
+    }
+    return s;
+  };
   if (!results.length) {
+    const add = addSection();
+    if (add) return [add];
     if (daysBetween(c.date, today) > MORNING_AFTER_DAYS) return [];
     return [node(doc, `<section class="ink-section">${sectionLabel("The Setlist You Lived")}<p class="ix-faint">No setlist yet. It fills in by itself once it is published.</p></section>`)];
   }
-  return results.map((r) => {
+  const sections = results.map((r) => {
     const credits = livedSongCredits(r);
     const songs = credits.map((credit) => credit.song);
     const reference = r.matchType === "similar-show" || r.matchType === "tour-reference";
     const s = node(doc, `<section class="ink-section ink-lived" aria-label="The Setlist You Lived${results.length > 1 ? `: ${esc(r.artist)}` : ""}">
       ${sectionLabel(reference ? "Likely setlist" : "The Setlist You Lived")}
       ${results.length > 1 || reference ? `<p class="ix-meta">${esc(r.artist)}${reference ? " · a reference from another show, not your night's confirmed setlist" : ""}</p>` : ""}
-      ${reference ? referenceNote(r) : r.matchType === "unverified" ? `<p class="ix-faint">Saved setlist, not yet confirmed for this night.</p>` : ""}
+      ${reference ? referenceNote(r) : r.matchType === "unverified" ? `<p class="ix-faint">Saved setlist, not yet confirmed for this night.</p>` : isManual(r) ? `<p class="ix-faint">Edited by you.</p>` : ""}
       <div class="ix-strip ink-lived__strip" hidden><span><span class="ix-strip__title">Your history</span><span class="ix-strip__detail"></span></span></div>
       <ol class="ink-setlist"></ol>
       <p class="ink-legend ink-lived__legend"></p>
@@ -369,8 +394,124 @@ function setlistSections(doc, ctx, c, today, ts) {
       actions.append(btn);
       s.append(status);
     }
+    if (editable) {
+      const edit = node(doc, `<button type="button" class="ix-btn ix-btn--quiet">Edit setlist</button>`);
+      edit.addEventListener("click", () => s.replaceWith(setlistEditor(doc, ctx, c, r.artist, r, redraw)));
+      actions.append(edit);
+    }
     return s;
   });
+  const add = addSection();
+  return add ? [...sections, add] : sections;
+}
+
+/**
+ * The owner's editor for one artist's setlist: change, add, remove and
+ * reorder songs, add an encore. Saved through the app's repository writer
+ * (ctx.write.setlist); an edit can always be undone with "Restore".
+ */
+function setlistEditor(doc, ctx, c, artist, result, done) {
+  let draft = draftFrom(result);
+  const s = node(doc, `<section class="ink-section ink-setedit" aria-label="Edit the setlist: ${esc(artist)}">
+    ${sectionLabel("Edit the setlist")}
+    <p class="ix-meta">${esc(artist)}${result && isReference(result) ? " · starting from the likely setlist; saving makes it your night's setlist" : ""}</p>
+    <div class="ink-setedit__sets"></div>
+    <div class="ink-row"><button type="button" class="ix-btn ix-btn--quiet" data-encore>Add an encore</button></div>
+    <p class="ink-legend" role="status" aria-live="polite"></p>
+    <div class="ink-row ink-setedit__actions">
+      <button type="button" class="ix-btn ix-btn--accent" data-save>Save setlist</button>
+      <button type="button" class="ix-btn ix-btn--quiet" data-cancel>Cancel</button>
+    </div>
+  </section>`);
+  const host = s.querySelector(".ink-setedit__sets"), status = s.querySelector('[role="status"]');
+  const total = () => draft.reduce((n, set) => n + set.songs.length, 0);
+
+  const draw = (focus) => {
+    host.replaceChildren();
+    draft.forEach((set, si) => {
+      const block = node(doc, `<fieldset class="ink-setedit__set">
+        <legend class="ink-sr">Part ${si + 1}</legend>
+        <input class="ink-setedit__setname" value="${esc(set.name)}" maxlength="60" aria-label="Name of part ${si + 1}" autocomplete="off">
+        <ol class="ink-setedit__songs"></ol>
+        <div class="ink-setedit__add"><input class="ink-setedit__new" placeholder="Add a song" maxlength="200" aria-label="New song in ${esc(set.name)}" autocomplete="off" enterkeyhint="done"><button type="button" class="ix-btn ix-btn--quiet" data-add>Add</button></div>
+      </fieldset>`);
+      block.querySelector(".ink-setedit__setname").addEventListener("input", (e) => { draft[si].name = e.target.value; });
+      const ol = block.querySelector("ol");
+      set.songs.forEach((song, i) => {
+        const first = si === 0 && i === 0, last = si === draft.length - 1 && i === set.songs.length - 1;
+        const li = node(doc, `<li class="ink-setedit__song">
+          <input value="${esc(song.name)}" maxlength="200" aria-label="Song ${i + 1} of ${esc(set.name)}" autocomplete="off">
+          <button type="button" class="ink-setedit__tool" data-up aria-label="Move ${esc(song.name)} up"${first ? " disabled" : ""}>↑</button>
+          <button type="button" class="ink-setedit__tool" data-down aria-label="Move ${esc(song.name)} down"${last ? " disabled" : ""}>↓</button>
+          <button type="button" class="ink-setedit__tool" data-remove aria-label="Remove ${esc(song.name)}">×</button>
+        </li>`);
+        li.querySelector("input").addEventListener("input", (e) => { draft[si].songs[i].name = e.target.value; });
+        const move = (dir) => {
+          draft = moveSong(draft, si, i, dir);
+          const ti = draft.findIndex((x) => x.songs.includes(song));
+          draw({ set: ti, song: draft[ti].songs.indexOf(song), tool: dir < 0 ? "up" : "down" });
+        };
+        li.querySelector("[data-up]").addEventListener("click", () => move(-1));
+        li.querySelector("[data-down]").addEventListener("click", () => move(1));
+        li.querySelector("[data-remove]").addEventListener("click", () => {
+          draft[si].songs.splice(i, 1);
+          status.textContent = `Removed ${song.name}.`;
+          draw({ set: si, add: true });
+        });
+        ol.append(li);
+      });
+      const input = block.querySelector(".ink-setedit__new");
+      const add = () => {
+        const name = input.value.trim();
+        if (!name) return;
+        if (total() >= MAX_SONGS) { status.textContent = `A setlist holds at most ${MAX_SONGS} songs.`; return; }
+        draft[si].songs.push({ name, cover: null });
+        status.textContent = `Added ${name}.`;
+        draw({ set: si, add: true });
+      };
+      block.querySelector("[data-add]").addEventListener("click", add);
+      input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); add(); } });
+      host.append(block);
+    });
+    if (!focus) return;
+    const block = host.querySelectorAll(".ink-setedit__set")[focus.set];
+    const target = focus.add ? block?.querySelector(".ink-setedit__new")
+      : block?.querySelectorAll(".ink-setedit__song")[focus.song]?.querySelector(`[data-${focus.tool}]:not(:disabled)`)
+        || block?.querySelectorAll(".ink-setedit__song")[focus.song]?.querySelector("input");
+    target?.focus();
+  };
+  draw();
+
+  const encore = s.querySelector("[data-encore]");
+  encore.addEventListener("click", () => {
+    draft.push({ name: draft.some((set) => /encore/i.test(set.name)) ? `Encore ${draft.filter((set) => /encore/i.test(set.name)).length + 1}` : "Encore", songs: [] });
+    draw({ set: draft.length - 1, add: true });
+  });
+
+  const actions = s.querySelector(".ink-setedit__actions");
+  const save = s.querySelector("[data-save]");
+  const busy = (on) => s.querySelectorAll("button, input").forEach((x) => { x.disabled = on; });
+  save.addEventListener("click", async () => {
+    if (!ctx.write.canWrite()) { status.textContent = "Connect GitHub in Settings to save the setlist."; ctx.write.connect(); return; }
+    if (!setsFromDraft(draft)) { status.textContent = "Add at least one song."; return; }
+    busy(true); status.textContent = "Saving…";
+    try { await ctx.write.setlist(c, artist, draft); done(); }
+    catch (err) { status.textContent = err.message; busy(false); draw(); }
+  });
+  s.querySelector("[data-cancel]").addEventListener("click", () => done());
+  if (result && isManual(result) && typeof ctx.write.restoreSetlist === "function") {
+    const restore = node(doc, `<button type="button" class="ix-btn ix-btn--quiet">${result.manual?.original ? "Restore the found setlist" : "Remove my setlist"}</button>`);
+    let armed = false;
+    restore.addEventListener("click", async () => {
+      if (!armed) { armed = true; status.textContent = result.manual?.original ? "Tap again: your edit is replaced by the setlist that was found." : "Tap again: the setlist you wrote is removed."; return; }
+      if (!ctx.write.canWrite()) { status.textContent = "Connect GitHub in Settings to save the setlist."; ctx.write.connect(); return; }
+      busy(true); status.textContent = "Saving…";
+      try { await ctx.write.restoreSetlist(c, artist); done(); }
+      catch (err) { status.textContent = err.message; busy(false); draw(); }
+    });
+    actions.append(restore);
+  }
+  return s;
 }
 
 // ---- after: the Echo of each artist you saw

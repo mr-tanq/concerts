@@ -77,7 +77,8 @@ export function historyCompleteAround(timeseries, nightDate, n) {
  * from a similar title, the tour reference, or the user's listening. */
 export function livedSongCredits(result) {
   return (result.sets || []).flatMap(set => (set.songs || []).map((song, i) => {
-    const cover = result.matchType === "exact" && result.coverMetadataVersion === 1
+    // The owner's edit keeps the credits that came with the songs it kept.
+    const cover = (result.matchType === "exact" || result.matchType === "manual") && result.coverMetadataVersion === 1
       && Array.isArray(set.coverArtists) && set.coverArtists.length === set.songs.length
       ? set.coverArtists[i] : null;
     const original = typeof cover === "string" && !!cover.trim() && !sameArtist(cover, result.artist);
