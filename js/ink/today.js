@@ -14,6 +14,7 @@ import { scheduleRows } from "../concert-schedule.js";
 import { artistKeys, seriesFor } from "./artist-identity.js";
 import { echoFor, echoSentence, renderEcho, ECHO_LABEL } from "./echo.js";
 import { unfinishedBusiness } from "./unfinished.js";
+import { trustedSetlists } from "./setlist-lived.js";
 import { esc, node, icon, sectionLabel, landscapeArt, longDate, shortDate, plural, dayMonthYear } from "./ui.js";
 
 export const TODAY = Object.freeze({ weekDays: 7, morningDays: 7, anniversaryDays: 3, echoMinDays: 14, echoMaxDays: 180, unfinished: 5 });   // unfinished: the same five as Live › Discover
@@ -147,6 +148,52 @@ function weekTickets(list, label, ctx, today) {
   </section>`;
 }
 
+/**
+ * The songs of a remembered night, for a playlist: only the night's own
+ * setlists (every artist you saw), never a likely setlist from another show.
+ * In the order they were played, each song once per artist.
+ */
+export function memorySongs(results) {
+  const seen = new Set(), songs = [];
+  for (const r of results || []) {
+    if (!r?.artist || r.matchType === "similar-show" || r.matchType === "tour-reference") continue;
+    for (const set of Array.isArray(r.sets) ? r.sets : []) for (const song of Array.isArray(set?.songs) ? set.songs : []) {
+      const name = String(song ?? "").trim().replace(/\s+/g, " ");
+      const key = `${r.artist.toLowerCase()}|${name.toLowerCase()}`;
+      if (!name || seen.has(key)) continue;
+      seen.add(key);
+      songs.push({ name, artist: r.artist });
+    }
+  }
+  return songs;
+}
+
+const SPOTIFY_MARK = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="12" fill="#1db954"/><path d="M5.5 9.2c4.2-1.2 9-.9 13 1.4M6.2 12.6c3.5-1 7.3-.7 10.5 1.2M7 15.8c2.8-.8 5.6-.5 8.2.9" fill="none" stroke="#000" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+
+/** The memory, with a quiet Spotify button when the night's setlist is known. */
+function memoryItem(doc, item, ctx) {
+  const s = node(doc, archiveItem(item, ctx));
+  const c = item.c;
+  if (typeof ctx.setlist !== "function" || typeof ctx.nightPlaylist !== "function") return s;
+  const songs = memorySongs(trustedSetlists(ctx.setlist(c.id), c, ctx.seenOf?.(c) || [], (n) => artistKeys(n)[0]));
+  if (!songs.length) return s;
+  const head = node(doc, `<div class="ink-today__memory-head"></div>`);
+  const btn = node(doc, `<button type="button" class="ink-today__spotify" aria-label="Spotify playlist of this night's setlist (${songs.length} songs)" title="Spotify playlist of this night's setlist">${SPOTIFY_MARK}</button>`);
+  const status = node(doc, `<p class="ink-legend ink-today__spotify-status" role="status" aria-live="polite"></p>`);
+  const kicker = s.querySelector(".ink-today__kicker");
+  kicker.replaceWith(head);
+  head.append(kicker, btn);
+  btn.addEventListener("click", async () => {
+    btn.disabled = true; btn.setAttribute("aria-busy", "true");
+    status.textContent = "Creating Spotify playlist…";
+    try { status.textContent = await ctx.nightPlaylist(songs, c); }
+    catch (err) { status.textContent = err.message; }
+    finally { btn.disabled = false; btn.removeAttribute("aria-busy"); }
+  });
+  s.append(status);
+  return s;
+}
+
 function archiveItem({ c, label }, ctx) {
   const title = ctx.displayArtist(c);
   const photo = (typeof c.nightPhoto === "string" && /^assets\/nights\/[A-Za-z0-9._-]+\.jpg$/.test(c.nightPhoto) ? c.nightPhoto : null) || ctx.imageFor(c);
@@ -212,7 +259,7 @@ export function renderToday(host, ctx) {
   // 3. Memories: a night from the archive (an anniversary first) and the Echo.
   if (m.fromArchive || m.echo) {
     const memories = node(doc, `<section class="ink-today__block ink-today__memories" aria-labelledby="ink-today-mem">${sectionLabel("Memories", "ink-today-mem")}</section>`);
-    if (m.fromArchive) memories.append(node(doc, archiveItem(m.fromArchive, ctx)));
+    if (m.fromArchive) memories.append(memoryItem(doc, m.fromArchive, ctx));
     if (m.echo) memories.append(echoItem(doc, m.echo));
     add(memories);
   }

@@ -34,8 +34,12 @@ export async function createSetlistPlaylist(names,artist,fetchImpl=fetch,{name,d
   if(!token)throw new Error('Connect Spotify in the Mirror tab first.');
   const headers={Authorization:'Bearer '+token,'Content-Type':'application/json'};
   const uris=[];
-  for(const name of names) {
-    const q=encodeURIComponent('track:'+name+' artist:'+artist);
+  // A song is a name (by `artist`) or {name, artist}, for a night with
+  // several artists' setlists in one playlist.
+  for(const item of names) {
+    const name=typeof item==='string'?item:item?.name,by=typeof item==='string'?artist:item?.artist||artist;
+    if(!name||!by)continue;
+    const q=encodeURIComponent('track:'+name+' artist:'+by);
     const res=await fetchImpl('https://api.spotify.com/v1/search?q='+q+'&type=track&limit=1',{headers});
     if(!res.ok)throw new Error('Spotify search failed (HTTP '+res.status+').');
     const uri=(await res.json())?.tracks?.items?.[0]?.uri;
