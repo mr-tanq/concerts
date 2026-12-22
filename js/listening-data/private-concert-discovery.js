@@ -3,6 +3,15 @@ import {rankVaultCatalogue} from "./vault-concert-ranking.js";
 import {mergePrivateDeck,privatePassedRecords,publicSuggestionRecord} from "./private-concert-model.js";
 import {searchLocation,matchesLocation} from "../concert-countries.js";
 import {similarityCacheAvailability} from "./similarity-cache.js";
+import {normalizeArtistKey} from "./provider.js";
+
+// A taste-only view. Keep the original complete series for history and totals.
+export function discoverySeries(view){
+ const series=view?.timeseries;
+ const own=new Set((view?.identity?.myCreations?.overall||[]).map(a=>normalizeArtistKey(a.name)));
+ if(!series?.artists||!own.size)return series;
+ return {...series,artists:Object.fromEntries(Object.entries(series.artists).filter(([,a])=>!own.has(normalizeArtistKey(a.name))))};
+}
 async function publicData(name){
  const response=await fetch(new URL("../../data/"+name,import.meta.url),{cache:"no-cache",credentials:"omit",signal:AbortSignal.timeout(20000)});
  if(!response.ok)throw Error("catalogue_unavailable");
@@ -33,7 +42,7 @@ export async function loadPrivateDiscovery(data,today){
  if(!current())return null;
  if(!Array.isArray(hidden))throw Error("private_discovery_unavailable");
  if(Date.now()-Date.parse(catalogue.generatedAt)>48*3600000)throw Error("catalogue_outdated");
- const {ranking,similarity}=rankWithOptionalSimilarity({catalogue,config,today,series:view.timeseries,entries});
+ const {ranking,similarity}=rankWithOptionalSimilarity({catalogue,config,today,series:discoverySeries(view),entries});
  return {events:ranking.events,hidden,catalogue,epoch,today,similarity,complete:ranking.complete};
 }
 export function privateDeckState(snapshot,queue,states,hidden,pending){
@@ -65,5 +74,5 @@ export async function searchPrivateLocation(data,place,today){
  const [catalogue,config,entries]=await Promise.all([publicData("neutral-concert-catalogue.json"),publicData("config.json"),Promise.resolve().then(()=>data.similarityEntries()).catch(()=>null)]);
  if(!isCurrent()||data.view!==view)throw Error("Listening session changed. Search again.");
  if(Date.now()-Date.parse(catalogue.generatedAt)>48*3600000)throw Error("The concert catalogue is out of date. Try again after discovery refreshes.");
- return {result:privateLocationResults({catalogue,config,series:view.timeseries,entries,today,place}),isCurrent};
+ return {result:privateLocationResults({catalogue,config,series:discoverySeries(view),entries,today,place}),isCurrent};
 }
