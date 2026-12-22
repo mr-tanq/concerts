@@ -37,9 +37,9 @@ html.ink-shell body.ink-strata { --track-label: .14em; }
 html.ink-shell ::selection { background: var(--accent-deep); color: var(--ink); }
 html.ink-shell :focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 2px !important; }
 html.ink-shell .settings-dot.live { box-shadow: 0 0 0 2px var(--charcoal-0); }
-html.ink-shell .masthead {
-  background: linear-gradient(to bottom, var(--charcoal-0) 62%, transparent);
-}
+/* Opaque, so a page scrolling under it never shows through the title
+   (the segment bar below it is opaque too). */
+html.ink-shell .masthead { background: var(--charcoal-0); }
 html.ink-shell .masthead-name {
   font: 500 var(--fs-meta)/1 var(--sans);
   letter-spacing: .34em;
