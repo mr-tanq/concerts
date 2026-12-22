@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Recommendations Schema v2",
   "meta": {
-    "lastUpdated": "2026-12-19T02:26:27.993Z",
+    "lastUpdated": "2026-12-22T01:46:53.408Z",
     "discoveryFetchedAt": "2026-12-11T20:59:57.628Z",
     "listening": {
       "source": "snapshot",
@@ -80,6 +80,42 @@
       },
       "discoveredAt": "2026-12-14T20:35:31.040Z",
       "lastSeenAt": "2026-12-14T20:35:31.040Z"
+    },
+    {
+      "id": "rec-podiuminfo-460650",
+      "source": "podiuminfo",
+      "sourceId": "460650",
+      "artist": "Sabrina Starke",
+      "lineup": [
+        "Sabrina Starke"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Sabrina Starke"
+      ],
+      "date": "2027-01-30",
+      "time": null,
+      "venue": "TivoliVredenburg",
+      "city": "Utrecht",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/23593/100_Sabrina_Starke_2.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/139648/cd/Sabrina-Starke/TivoliVredenburg/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/460650/Sabrina-Starke-Weather-the-Storm/TivoliVredenburg/",
+      "match": {
+        "score": 45,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Sabrina Starke",
+        "matchedArtists": [
+          "Sabrina Starke"
+        ]
+      },
+      "discoveredAt": "2026-12-20T23:53:31.890Z",
+      "lastSeenAt": "2026-12-20T23:53:31.890Z"
     }
   ]
 }
