@@ -134,6 +134,16 @@ export function ldeToIdentity(r) {
   const artists = r.topArtists?.items || [];
   const month = r.topArtistsMonth?.items || [];
   const toArtist = (a) => ({ name: a.name, playcount: Number(a.plays) || 0, url: null });
+  const creations = (result) => Array.isArray(result?.my_creations) ? result.my_creations : [];
+  // Artist charts are split by the server before truncation. Counts still
+  // include the separately classified artists, even below the chart cutoff.
+  const combinedInfo = (result) => {
+    const info = indexInfo(result), own = creations(result);
+    const ownCount = num(result?.creation_entities) ?? own.length;
+    return { ...info, complete: info.complete && ownCount === own.length,
+      indexed: info.indexed + own.length, entities: info.entities === null ? null : info.entities + ownCount,
+      floor: ownCount > own.length ? null : info.floor };
+  };
   return {
     $schema: "Listening Mirror Identity v1 (LDE view)",
     meta: {
@@ -142,13 +152,13 @@ export function ldeToIdentity(r) {
       // One flag for both periods, as identity.js reads it: true only when
       // neither index is truncated. Otherwise an artist missing from an index
       // shows as "unavailable", never as 0 plays.
-      artistCountsComplete: complete(r.topArtists) && complete(r.topArtistsMonth),
+      artistCountsComplete: combinedInfo(r.topArtists).complete && combinedInfo(r.topArtistsMonth).complete,
       // Per index detail. topTracksByArtist comes from the all-time track
       // ranking: when it is truncated, an artist with no listed track may
       // still have plays, and an artist's list may be shorter than its own top 8.
       indexes: {
-        artistsOverall: indexInfo(r.topArtists),
-        artistsMonth: indexInfo(r.topArtistsMonth),
+        artistsOverall: combinedInfo(r.topArtists),
+        artistsMonth: combinedInfo(r.topArtistsMonth),
         tracks: indexInfo(r.topTracks),
       },
       artistTracksComplete: complete(r.topTracks),
@@ -163,7 +173,13 @@ export function ldeToIdentity(r) {
     },
     topArtistsOverall: artists.slice(0, LIMITS.topArtists).map(toArtist),
     topArtistsMonth: month.slice(0, LIMITS.topArtistsMonth).map(toArtist),
-    artistCounts: { overall: countsIndex(artists), month: countsIndex(month) },
+    artistCounts: { overall: countsIndex([...artists, ...creations(r.topArtists)]), month: countsIndex([...month, ...creations(r.topArtistsMonth)]) },
+    myCreations: {
+      overall: creations(r.topArtists).map(toArtist),
+      month: creations(r.topArtistsMonth).map(toArtist),
+      measuredOverall: creations(r.measured?.rankings?.artistsOverall).map(x => ({ ...toArtist(x), measuredMs: Number(x.listening_ms_measured) || 0 })),
+      measuredMonth: creations(r.measured?.rankings?.artistsMonth).map(x => ({ ...toArtist(x), measuredMs: Number(x.listening_ms_measured) || 0 })),
+    },
     topTracksByArtist: tracksByArtist(r.topTracks?.items),
     topTracks: (r.topTracks?.items || []).slice(0, LIMITS.topTracks)
       .map((t) => ({ name: t.name, artist: t.artist, playcount: Number(t.plays) || 0, url: null })),

@@ -317,6 +317,14 @@ function renderExploreArtists(host, data, byTime = false) {
     }
   }
   host.appendChild(list);
+  const own = data.myCreations?.[mode === "month" ? "month" : "overall"] || [];
+  if (own.length) {
+    const total = own.reduce((n, a) => n + a.playcount, 0);
+    const measured = data.myCreations?.[mode === "month" ? "measuredMonth" : "measuredOverall"] || [];
+    const ms = measured.reduce((n, a) => n + a.measuredMs, 0);
+    host.appendChild(el(`<div class="section-heading">My Creations</div>`));
+    host.appendChild(el(`<p class="hero-footnote">${withCommas(total)} plays of your own music · included in listening totals, separate from artist rankings.${byTime && ms > 0 ? ` Recorded time: ${measuredLabel(ms)}.` : ""}</p>`));
+  }
 }
 
 function renderExploreSongs(host, data, byTime = false) {
