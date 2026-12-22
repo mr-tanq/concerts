@@ -151,6 +151,42 @@ test("LDE.6: Self through the vault provider on a real database (synthetic histo
     assert.equal(view.timeseries, first.timeseries);
   });
 
+  await t.test("private creations are ranked separately before the limit, without losing counts or history", async () => {
+    const before = a.call("lde_top", lit("artist"), lit("all"), 2, lit("plays"));
+    const marked = before.items[0];
+    const stats = a.call("lde_stats", lit("all"));
+    c.sql(`update lde.owner_state set settings = settings || jsonb_build_object('creation_artist_keys', jsonb_build_array(${lit(marked.key)}::text)) where owner_id = ${lit(A)}`, { db });
+    try {
+      const after = a.call("lde_top", lit("artist"), lit("all"), 2, lit("plays"));
+      assert.equal(after.items.length, 2, "the next artist fills the vacated rank");
+      assert.equal(after.items[0].key, before.items[1].key);
+      assert.equal(after.items[0].rank, 1);
+      assert.deepEqual(after.my_creations.map(x => [x.key, x.plays]), [[marked.key, marked.plays]]);
+      assert.equal(after.entities, before.entities - 1);
+      assert.equal(after.creation_entities, 1);
+      assert.equal(a.call("lde_stats", lit("all")).rows[0].plays, stats.rows[0].plays);
+      A_.client.invalidate();
+      const ds = await A_.provider.load({ now });
+      assert.equal(ds.identity.profile.totalScrobbles, lf.length);
+      assert.equal(ds.identity.myCreations.overall[0].name, marked.name);
+      assert.equal(ds.identity.artistCounts.overall[normalizeArtistKey(marked.name)], marked.plays);
+      assert.equal(ds.identity.meta.artistCountsComplete, true);
+      assert.ok(!ds.identity.topArtistsOverall.some(x => x.name === marked.name));
+      assert.deepEqual(ds.timeseries, first.timeseries, "weekly history stays intact");
+      const annual = a.call("lde_top", lit("artist"), lit("2023"), 1, lit("plays"));
+      assert.ok(!annual.items.some(x => x.key === marked.key));
+      assert.equal(annual.my_creations[0].key, marked.key);
+      const wrapped = a.call("lde_wrapped", 2023).wrapped;
+      assert.equal(wrapped.my_creations[0].plays, annual.my_creations[0].plays);
+      assert.ok(!wrapped.top_artists.some(x => x.key === marked.key));
+      const measured = a.call("lde_top", lit("artist"), lit("all"), 2, lit("ms"));
+      assert.ok(!measured.items.some(x => x.key === marked.key));
+    } finally {
+      c.sql(`update lde.owner_state set settings = settings - 'creation_artist_keys' where owner_id = ${lit(A)}`, { db });
+      A_.client.invalidate();
+    }
+  });
+
   await t.test("LDE.6b: the weekly series equals the snapshot's weeks, and the Timeline, moments and Insights tell the same stories", () => {
     assert.equal(first.quality.weekly.state, "complete");
     assert.ok(first.capabilities.has("weeklyArtistSeries"));
