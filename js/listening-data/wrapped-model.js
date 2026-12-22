@@ -276,6 +276,9 @@ export function buildWrapped({ year, doc, coverage, years = [], today }) {
     });
   }
 
+  const ownPlays = (doc.my_creations || []).reduce((n, a) => n + (Number(a.plays) || 0), 0);
+  if (ownPlays > 0) stories.push({ id: "my-creations", year, plays: ownPlays });
+
   // ---- the countdown and the peak ---------------------------------------------
   if (artists.length) {
     const a = artists[0];
