@@ -36,7 +36,7 @@ test("one deck, preserving Later order and legacy/manual cards; private match ne
  assert.equal(privatePassedRecords({events:[e]},[first[1].id],"2026-12-12")[0].privateDiscovery,true);
 });
 
-import {privateLocationResults} from "../js/listening-data/private-concert-discovery.js";
+import {discoverySeries,privateLocationResults} from "../js/listening-data/private-concert-discovery.js";
 test("location-only search stays local, respects the requested country and sanitizes results",()=>{
  const now=Date.parse("2026-12-12T00:00:00Z");
  const event={...e,lineup:["Private Listening Seed"],country:"BE",city:"Antwerpen",venue:"Venue"};
@@ -50,4 +50,13 @@ test("location-only search stays local, respects the requested country and sanit
  assert.ok(result.warnings.length);
  assert.equal(privateLocationResults({...args,place:"Netherlands"}).concerts.length,0);
  assert.throws(()=>privateLocationResults({...args,place:"Greece"}),/worldwide search/);
+});
+
+ test("own creations do not influence discovery; original weekly history is unchanged",()=>{
+ const series={meta:{source:"lde",artistsComplete:true,backfillComplete:true},artists:{own:{name:"Synthetic Own",weeks:{"2026-12-06":1000}},real:{name:"Synthetic Band",weeks:{"2026-12-06":5}}}};
+ const view={timeseries:series,identity:{myCreations:{overall:[{name:"Synthetic Own",playcount:1000}]}}};
+ const filtered=discoverySeries(view);
+ assert.deepEqual(Object.keys(filtered.artists),["real"]);
+ assert.equal(series.artists.own.weeks["2026-12-06"],1000);
+ assert.equal(discoverySeries({timeseries:series}),series);
 });
