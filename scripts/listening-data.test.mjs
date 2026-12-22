@@ -629,3 +629,15 @@ test("an early weekly prefetch failure leaves measured and play rankings availab
   assert.ok(ds.identity.measuredRankings);
   assert.equal(ds.identity.topArtistsOverall[0].name, "Synthetic Alpha");
 });
+
+ test("classified artists keep their play counts but are not in the artist chart", () => {
+  const ordinary={name:"Synthetic Band",plays:9};
+  const own={name:"Synthetic Creator",plays:25};
+  const data=ldeToIdentity({statsAll:{rows:[{plays:34}]},topArtists:{items:[ordinary],entities:1,my_creations:[own],creation_entities:1},topArtistsMonth:{items:[],entities:0,my_creations:[own],creation_entities:1}});
+  assert.equal(data.profile.totalScrobbles,34);
+  assert.deepEqual(data.topArtistsOverall.map(x=>x.name),["Synthetic Band"]);
+  assert.equal(data.myCreations.overall[0].playcount,25);
+  assert.equal(data.artistCounts.overall["synthetic creator"],25);
+  assert.equal(data.meta.artistCountsComplete,true);
+  assert.equal(data.meta.indexes.artistsOverall.entities,2);
+});
