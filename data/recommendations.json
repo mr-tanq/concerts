@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Recommendations Schema v2",
   "meta": {
-    "lastUpdated": "2026-12-22T01:46:53.408Z",
+    "lastUpdated": "2026-12-22T01:46:58.857Z",
     "discoveryFetchedAt": "2026-12-11T20:59:57.628Z",
     "listening": {
       "source": "snapshot",
@@ -116,6 +116,42 @@
       },
       "discoveredAt": "2026-12-20T23:53:31.890Z",
       "lastSeenAt": "2026-12-20T23:53:31.890Z"
+    },
+    {
+      "id": "rec-podiuminfo-474111",
+      "source": "podiuminfo",
+      "sourceId": "474111",
+      "artist": "Nothing But Thieves",
+      "lineup": [
+        "Nothing But Thieves"
+      ],
+      "supportingArtists": [],
+      "matchedArtists": [
+        "Nothing But Thieves"
+      ],
+      "date": "2027-01-15",
+      "time": null,
+      "venue": "Ziggo Dome",
+      "city": "Amsterdam",
+      "country": "NL",
+      "isFestival": false,
+      "image": "https://www.festivalinfo.nl/img/artist/85352/100_Nothing_But_Thieves_9.jpg",
+      "ticketUrl": "https://www.podiuminfo.nl/ticket/135505/cd/Nothing-But-Thieves-The-Stray-Dogs-World-Tour/Ziggo-Dome/",
+      "sourceApis": [
+        "podiuminfo"
+      ],
+      "sourceUrl": "https://www.podiuminfo.nl/concert/474111/Nothing-But-Thieves/Ziggo-Dome/",
+      "match": {
+        "score": 38,
+        "label": "Strong match",
+        "matchedBy": "direct",
+        "reason": "Known artist: Nothing But Thieves",
+        "matchedArtists": [
+          "Nothing But Thieves"
+        ]
+      },
+      "discoveredAt": "2026-12-19T11:11:38.841Z",
+      "lastSeenAt": "2026-12-19T11:11:38.841Z"
     }
   ]
 }
