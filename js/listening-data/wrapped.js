@@ -245,6 +245,13 @@ function storyBody(s, { esc, artworkFor = () => ({}), base = null }) {
         <p class="wr-name" data-d="3">${esc(s.track.name)}</p>
         <p class="wr-facts" data-d="4"><span>${esc(s.track.artist || "")}</span><span>${esc(s.line)}</span></p>
       </div>`;
+    case "my-creations": return `
+      <div class="wr-center">
+        <p class="wr-kicker" data-d="1">My Creations</p>
+        <p class="wr-mega" data-d="2"><span data-count="${Number(s.plays) || 0}">${esc(fmt(s.plays))}</span></p>
+        <p class="wr-unit" data-d="3">plays of your own music</p>
+        <p class="wr-line" data-d="4">Included in your listening totals, separate from your top artists.</p>
+      </div>`;
     case "top-artists": {
       const rest = s.items.slice(1).reverse();
       return `
@@ -523,6 +530,7 @@ function storyBody(s, { esc, artworkFor = () => ({}), base = null }) {
 
 /** Plain-language label of a story, for screen readers and the folio. */
 const STORY_LABEL = {
+  "my-creations": "My Creations",
   intro: "Introduction", time: "Listening time", plays: "Days with music", "top-artist": "Number one", "top-artists": "Your five",
   "top-tracks": "Songs you returned to", "top-albums": "Albums you stayed with", discoveries: "New on record", "first-year": "Where it begins",
   rhythm: "Your rhythm", moments: "The fullest month", method: "Liner notes", outro: "The end", repeat: "On repeat", constant: "The constant",
@@ -538,6 +546,7 @@ const STORY_LABEL = {
 
 /** Each story is a print: on paper, on the first ink, on the second, or on black. */
 const PRINT = {
+  "my-creations": "paper",
   intro: "i1", rhythm: "paper", plays: "i2", time: "paper", discoveries: "i1", "first-year": "i1", "top-albums": "paper", "top-tracks": "i2",
   repeat: "paper", "top-artists": "k", "top-artist": "i1", constant: "i2", moments: "paper", outro: "i1", method: "paper",
   "all-intro": "k", "all-count": "i1", "all-skyline": "paper", "all-ones": "i2", "all-artists": "k", "all-tracks": "paper", "all-albums": "i1",
