@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 import { miniLabel, createMiniPlayer, MINI } from "../js/ink/mini-player.js";
-import { calendarDistance, dayPick, todayModel, TODAY } from "../js/ink/today.js";
+import { calendarDistance, calendarOffset, dayPick, todayModel, TODAY } from "../js/ink/today.js";
 import { decisionReasons, reasonsHTML } from "../js/ink/reasons.js";
 
 function memStorage() { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; }
@@ -198,6 +198,23 @@ test("today: with nothing this week, only the next night; with nothing planned, 
   assert.equal(m.next.id, "p3");
   const empty = todayModel({ today: "2026-12-14" });
   assert.deepEqual([empty.tonight, empty.week, empty.next, empty.morning, empty.fromArchive, empty.echo], [[], [], null, [], null, null], "no filler");
+});
+
+test("today: an anniversary shows on its day and the days before, never after it passed", () => {
+  const archive = [night("pl", "2002-12-21", "Paradise Lost"), night("x", "2015-03-03", "Other")];
+  for (const [today, label] of [["2026-12-18", "24 years ago this week"], ["2026-12-21", "24 years ago today"]]) {
+    const m = todayModel({ today, archive });
+    assert.deepEqual([m.fromArchive.kind, m.fromArchive.c.id, m.fromArchive.label], ["anniversary", "pl", label], today);
+  }
+  for (const today of ["2026-12-22", "2026-12-23", "2026-12-24"]) {
+    assert.equal(todayModel({ today, archive }).fromArchive.kind, "pick", `${today}: the night of the 21st has passed`);
+  }
+  assert.equal(todayModel({ today: "2026-12-17", archive }).fromArchive.kind, "pick", "more than three days ahead");
+  // Across New Year the years count to the anniversary's own year.
+  const ny = todayModel({ today: "2026-12-30", archive: [night("ny", "2002-01-01", "New Year Band")] });
+  assert.deepEqual([ny.fromArchive.kind, ny.fromArchive.label], ["anniversary", "25 years ago this week"]);
+  assert.deepEqual(calendarOffset("2002-12-21", "2026-12-23"), { offset: -2, year: 2026 });
+  assert.deepEqual(calendarOffset("2020-02-29", "2027-02-27"), { offset: 1, year: 2027 });
 });
 
 test("today: an anniversary within three days wins over the daily pick", () => {
