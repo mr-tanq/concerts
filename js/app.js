@@ -4110,7 +4110,7 @@ function inkTodayRefresh() {
   inkTodayTimer = setTimeout(() => inkShell?.refreshToday(), 250);
 }
 function renderInkToday(host) {
-  import("./ink/today.js?v=setlist-edit-20261221").then(({ renderToday }) => renderToday(host, {
+  import("./ink/today.js?v=anniversary-20261223").then(({ renderToday }) => renderToday(host, {
     ...inkContext(),
     ready: () => ({ planned: concertsShellReady(), archive: archiveConcerts.length > 0 }),
     openRoute: (route) => openInk(route),

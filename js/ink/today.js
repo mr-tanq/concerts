@@ -58,6 +58,24 @@ function roleOf(c, name) {
  * The blocks of the day (pure; tested). `timeseries` is the vault view, or
  * null when listening is not available (then there is no Echo block).
  */
+/**
+ * Days from today to the nearest anniversary of `iso` (ignoring the year):
+ * 0 today, positive still to come, negative already past. Also gives the
+ * year that anniversary falls in.
+ */
+export function calendarOffset(iso, today) {
+  const [, m, d] = iso.split("-").map(Number);
+  const y = Number(today.slice(0, 4));
+  const leap = (yy) => yy % 4 === 0 && (yy % 100 !== 0 || yy % 400 === 0);
+  let best = null;
+  for (const yy of [y - 1, y, y + 1]) {
+    const dd = m === 2 && d === 29 && !leap(yy) ? 28 : d;      // 29 February in a common year
+    const offset = daysBetween(today, `${yy}-${String(m).padStart(2, "0")}-${String(dd).padStart(2, "0")}`);
+    if (!best || Math.abs(offset) < Math.abs(best.offset) || (Math.abs(offset) === Math.abs(best.offset) && offset > best.offset)) best = { offset, year: yy };
+  }
+  return best;
+}
+
 export function todayModel({ today, planned = [], archive = [], seenOf = () => [], timeseries = null }) {
   const end = (c) => c.endDate || c.date;
   const going = planned.filter((c) => c?.date).slice().sort((a, b) => a.date.localeCompare(b.date));
@@ -69,8 +87,10 @@ export function todayModel({ today, planned = [], archive = [], seenOf = () => [
 
   const past = archive.filter((c) => c?.date && c.date < today);
   let fromArchive = null;
-  const near = past.map((c) => ({ c, dist: calendarDistance(c.date, today), years: Number(today.slice(0, 4)) - Number(c.date.slice(0, 4)) }))
-    .filter((x) => x.years >= 1 && x.dist <= TODAY.anniversaryDays)
+  // An anniversary shows on its day and in the days before it, never after it
+  // has passed: then the day's own pick from the archive takes its place.
+  const near = past.map((c) => { const { offset, year } = calendarOffset(c.date, today); return { c, dist: offset, years: year - Number(c.date.slice(0, 4)) }; })
+    .filter((x) => x.years >= 1 && x.dist >= 0 && x.dist <= TODAY.anniversaryDays)
     .sort((a, b) => a.dist - b.dist || b.years - a.years || a.c.id.localeCompare(b.c.id));
   if (near.length) {
     const { c, dist, years } = near[0];
