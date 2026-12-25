@@ -195,6 +195,59 @@ html.ink-shell #panel-concerts > .switch { display: none; }
 }
 #panel-mirror.ink-mirror .mirror-lyric::before, #panel-mirror.ink-mirror .mirror-lyric::after { color: var(--accent); }
 #panel-mirror.ink-mirror .mirror-lyric.is-empty { font: 400 var(--fs-meta)/1.4 var(--sans); color: var(--ink-faint); min-height: 0; }
+/* The next lyric line is only shown sideways (below). */
+#panel-mirror.ink-mirror .mirror-lyric-next { display: none; }
+
+/* Sideways, with a song playing: the song on the left, the line being sung
+   large on the right and the next one faint under it. The title bar and the
+   tab bar step aside; turning the phone upright brings them back. No
+   animation and no wake lock: the battery is spared as in portrait. */
+@media (orientation: landscape) and (max-height: 600px) {
+  html.ink-shell:has(#panel-mirror.active .mirror-now) .masthead,
+  html.ink-shell:has(#panel-mirror.active .mirror-now) .ink-nav,
+  html.ink-shell:has(#panel-mirror.active .mirror-now) .ink-mini { display: none; }
+  html.ink-shell:has(#panel-mirror.active .mirror-now) body { padding-bottom: 0; }
+  #panel-mirror.ink-mirror.active:has(.mirror-now) { min-height: 100svh; padding: 0; }
+  #panel-mirror.ink-mirror:has(.mirror-now) .ink-mirror-land,
+  #panel-mirror.ink-mirror .mirror-stage:has(.mirror-now) > .whisper,
+  #panel-mirror.ink-mirror .mirror-stage:has(.mirror-now) > .ambient-control { display: none; }
+  #panel-mirror.ink-mirror .mirror-stage:has(.mirror-now) {
+    max-width: none; margin: 0;
+    padding: max(16px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+  }
+  #panel-mirror.ink-mirror .mirror-now {
+    display: grid; grid-template-columns: minmax(180px, 32%) minmax(0, 1fr);
+    column-gap: clamp(24px, 5vw, 64px); align-content: center;
+    min-height: calc(100svh - 32px);
+  }
+  #panel-mirror.ink-mirror .mirror-now > * { grid-column: 1; }
+  #panel-mirror.ink-mirror .mirror-now > .mirror-art {
+    width: min(100%, 34svh); max-width: none; margin: 0 auto 8px; box-shadow: 0 12px 32px rgb(0 0 0 / .45);
+  }
+  #panel-mirror.ink-mirror .mirror-now > .mirror-track { text-align: center; }
+  #panel-mirror.ink-mirror .mirror-now > .mirror-track { margin: 0; font-size: 14px; line-height: 1.3; }
+  #panel-mirror.ink-mirror .mirror-now .mirror-track-name { font-size: 18px; margin-bottom: 0; }
+  #panel-mirror.ink-mirror .mirror-now .mirror-track > :not(.mirror-track-name):not(.mirror-track-artist) { display: none; }
+  #panel-mirror.ink-mirror .mirror-now > .mirror-progress { width: 100%; margin: 6px auto 0; }
+  #panel-mirror.ink-mirror .mirror-now .mirror-progress-line { height: 20px; }
+  #panel-mirror.ink-mirror .mirror-now .mirror-progress-times { display: none; }
+  #panel-mirror.ink-mirror .mirror-now > .mirror-controls { margin-top: 6px; }
+  #panel-mirror.ink-mirror .mirror-now > .mirror-controls .plain-act { min-height: 40px; padding: 0 var(--s-3); }
+  #panel-mirror.ink-mirror .mirror-now > #mirror-lyrics-more:empty,
+  #panel-mirror.ink-mirror .mirror-now > .status:empty { display: none; }
+  #panel-mirror.ink-mirror .mirror-now > #mirror-line {
+    grid-column: 2; grid-row: 1 / span 3; align-self: end; min-height: 0;
+    margin: 0; max-width: none; text-align: left;
+    font-size: clamp(24px, min(5.4vw, 11svh), 60px); line-height: 1.18;
+  }
+  #panel-mirror.ink-mirror .mirror-now > #mirror-line.is-empty { font-size: var(--fs-meta); align-self: center; }
+  #panel-mirror.ink-mirror .mirror-now > .mirror-lyric-next {
+    display: block; grid-column: 2; grid-row: 4 / span 4; align-self: start;
+    margin: var(--s-4) 0 0; text-align: left;
+    font: italic 400 clamp(16px, min(2.8vw, 6svh), 30px)/1.25 var(--lyric); color: var(--ink-faint);
+  }
+}
+
 /* Seek: a fixed engraved waveform, seeded per track (Master Spec §4.10:
    a control, not the song's sound). The played part is the accent. */
 #panel-mirror.ink-mirror .mirror-progress { max-width: 360px; }

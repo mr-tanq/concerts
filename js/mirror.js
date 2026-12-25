@@ -32,7 +32,7 @@ import {
 } from "./listening-source-provider.js";
 import { getReadSecret } from "./relay-config.js";
 import { identityKeyFor, isValidPlaybackNumber } from "./listening-state.js";
-import { getSyncedLyrics, currentLine } from "./lyrics.js?v=lyrics-match-20261212";
+import { getSyncedLyrics, currentLine, nextLine } from "./lyrics.js?v=landscape-20261225";
 import { mountAmbientControl, stopAmbientControl } from "./ambient-control.js";
 import { renderSourceIcon } from "./mirror-source-icon.js";
 import { findArtwork } from "./artwork-lookup.js";
@@ -503,7 +503,10 @@ function updateLyricLine(body, progressMs) {
   // A missing playback position must never select a timed line, but plain
   // lyrics and source-status messages remain useful without a time anchor.
 
-  let text = null;
+  let text = null, next = null;
+  // Ink & Strata only: the next line, shown faintly under the big line when
+  // the phone is turned sideways (css/ink-shell.css). Classic is unchanged.
+  const withNext = !!globalThis.document?.documentElement?.classList?.contains("ink-shell");
   // Quiet by default: a short word where it helps, nothing where it doesn't.
   // Unsynced lyrics already have their own "Read lyrics" disclosure below.
   let emptyMessage = currentLyricLines === undefined ? "…" : "";
@@ -513,13 +516,14 @@ function updateLyricLine(body, progressMs) {
       : "";
   } else if (Array.isArray(currentLyricLines) && isValidPlaybackNumber(progressMs)) {
     text = currentLine(currentLyricLines, progressMs);
+    if (withNext) next = nextLine(currentLyricLines, progressMs);
   }
 
   // The clock calls this up to 5x/second; most of those calls land between
   // line changes, where there's nothing to actually update. Comparing
   // against what's already shown avoids rebuilding the DOM node — and the
   // CSS fade — for no visible change.
-  const key = text ?? `\u0000${emptyMessage}`;
+  const key = (text ?? `\u0000${emptyMessage}`) + (withNext ? `\u0001${next ?? ""}` : "");
   if (host.dataset.lyricText === key) return;
 
   const node = text
@@ -528,6 +532,14 @@ function updateLyricLine(body, progressMs) {
   node.dataset.lyricText = key;
   host.replaceWith(node);
   node.id = "mirror-line";
+  if (withNext) {
+    let after = body.querySelector("#mirror-line-next");
+    if (!after) {
+      after = el(`<p class="mirror-lyric-next" id="mirror-line-next" aria-hidden="true"></p>`);
+      node.after(after);
+    }
+    after.textContent = text ? next || "" : "";
+  }
 }
 
 // With nothing playing, the most relevant thing the app knows is the next
