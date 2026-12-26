@@ -1,7 +1,7 @@
 // styles.js — the Ink & Strata stylesheets and fonts, loaded on demand.
 // Shared by the entity pages (index.js) and the 2.0 shell (shell.js).
 
-export const INK_V = "masthead-20261222";
+export const INK_V = "landscape-20261225";
 export const FONT_URL = "https://fonts.googleapis.com/css2?family=Libre+Caslon+Display&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Big+Shoulders+Display:wght@700;800&family=Fira+Sans+Extra+Condensed:wght@700&display=swap";
 
 export function addStylesheet(doc, href, id) {

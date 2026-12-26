@@ -204,5 +204,11 @@ export function currentLine(lines,positionMs) {
   for(const line of lines){if(line.ms>positionMs)break;current=line;}
   return current?.text??null;
 }
+// The next line with words after the one sung now (blank pause lines skipped).
+export function nextLine(lines,positionMs) {
+  if(!Array.isArray(lines)||!Number.isFinite(positionMs)||positionMs<0)return null;
+  for(const line of lines){if(line.ms>positionMs&&String(line.text??'').trim())return line.text;}
+  return null;
+}
 export function _clearCache(){cache.clear();pending.clear();}
 export function _cacheSize(){return cache.size;}
