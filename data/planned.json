@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-12-25T19:55:02.411Z",
+    "lastUpdated": "2026-12-26T19:25:06.003Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -610,69 +610,84 @@
           "status": "confirmed",
           "sourceUrl": "https://www.013.nl/programma/128536/morrissey",
           "sourceKind": "official",
-          "checkedAt": "2026-12-16T22:38:15.037Z",
-          "evidence": "19:00 Zaal open",
+          "checkedAt": "2026-12-26T19:25:03.487Z",
+          "evidence": "19:00 Zaal Open",
           "at": "2026-12-28T18:00:00.000Z"
         },
         "start": {
           "name": "PROGRAMME START",
-          "time": "20:20",
-          "dayOffset": 0,
-          "status": "confirmed",
-          "sourceUrl": "https://www.013.nl/programma/128536/morrissey",
-          "sourceKind": "official",
-          "checkedAt": "2026-12-16T22:38:15.037Z",
-          "evidence": "20:20 Aanvang",
-          "at": "2026-12-28T19:20:00.000Z"
+          "time": null
         },
-        "support": [],
+        "support": [
+          {
+            "name": "Video Montage",
+            "time": "20:20",
+            "dayOffset": 0,
+            "status": "confirmed",
+            "sourceUrl": "https://www.013.nl/programma/128536/morrissey",
+            "sourceKind": "official",
+            "checkedAt": "2026-12-26T19:25:03.487Z",
+            "evidence": "20:20 - 21:00 Video Montage",
+            "endTime": "21:00",
+            "endDayOffset": 0,
+            "at": "2026-12-28T19:20:00.000Z"
+          }
+        ],
         "main": {
           "name": "Morrissey",
-          "time": "20:20",
+          "time": "21:00",
           "dayOffset": 0,
           "status": "confirmed",
           "sourceUrl": "https://www.013.nl/programma/128536/morrissey",
           "sourceKind": "official",
-          "checkedAt": "2026-12-16T22:38:15.037Z",
-          "evidence": "20:20 Aanvang",
-          "at": "2026-12-28T19:20:00.000Z",
-          "derivedFrom": "programme-start"
+          "checkedAt": "2026-12-26T19:25:03.487Z",
+          "evidence": "21:00 - 22:30 Morrissey",
+          "sets": [
+            {
+              "name": "Morrissey",
+              "time": "21:00",
+              "dayOffset": 0,
+              "status": "confirmed",
+              "sourceUrl": "https://www.013.nl/programma/128536/morrissey",
+              "sourceKind": "official",
+              "checkedAt": "2026-12-26T19:25:03.487Z",
+              "evidence": "21:00 - 22:30 Morrissey",
+              "endTime": "22:30",
+              "endDayOffset": 0
+            }
+          ],
+          "breaks": [],
+          "at": "2026-12-28T20:00:00.000Z"
         },
         "end": {
           "name": "END",
-          "time": "23:00",
-          "dayOffset": 0,
-          "status": "confirmed",
-          "sourceUrl": "https://www.013.nl/programma/128536/morrissey",
-          "sourceKind": "official",
-          "checkedAt": "2026-12-16T22:38:15.037Z",
-          "evidence": "23:00 Einde",
-          "at": "2026-12-28T22:00:00.000Z"
+          "time": null
         },
         "sources": [
           {
             "url": "https://www.podiuminfo.nl/concert/461633/Morrissey/013/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-16T22:38:15.037Z"
+            "checkedAt": "2026-12-26T19:25:03.487Z"
           },
           {
             "url": "https://www.013.nl/programma/128536/morrissey",
             "kind": "official",
             "label": "013.nl",
-            "checkedAt": "2026-12-16T22:38:15.037Z"
+            "checkedAt": "2026-12-26T19:25:03.487Z"
           }
         ],
-        "lastCheckedAt": "2026-12-16T22:38:15.037Z",
-        "lastAttemptAt": "2026-12-16T22:38:15.037Z",
+        "lastCheckedAt": "2026-12-26T19:25:03.487Z",
+        "lastAttemptAt": "2026-12-26T19:25:03.487Z",
         "checks": {
           "initial": "2026-12-13T00:01:58.370Z",
-          "periodic": "2026-12-16T22:38:15.037Z"
+          "periodic": "2026-12-16T22:38:15.037Z",
+          "before48h": "2026-12-26T19:25:03.487Z"
         },
         "lastError": null,
         "noSupport": null,
         "refreshRequestedAt": null,
-        "lastOfficialCheckedAt": "2026-12-16T22:38:15.037Z",
+        "lastOfficialCheckedAt": "2026-12-26T19:25:03.487Z",
         "checkStatus": "official",
         "discovery": {
           "version": 2,
