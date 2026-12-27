@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-12-26T19:25:06.003Z",
+    "lastUpdated": "2026-12-27T02:34:19.531Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -6845,7 +6845,7 @@
         },
         "sources": [],
         "lastCheckedAt": null,
-        "lastAttemptAt": "2026-12-25T16:35:01.318Z",
+        "lastAttemptAt": "2026-12-27T02:34:12.828Z",
         "checks": {},
         "lastError": "No matching source could be checked",
         "noSupport": null,
@@ -8753,14 +8753,14 @@
             "url": "https://www.podiuminfo.nl/concert/481882/Sabrina-Starke-Weather-the-Storm/PHIL/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-25T16:35:01.318Z"
+            "checkedAt": "2026-12-27T02:34:12.828Z"
           }
         ],
-        "lastCheckedAt": "2026-12-25T16:35:01.318Z",
-        "lastAttemptAt": "2026-12-25T16:35:01.318Z",
+        "lastCheckedAt": "2026-12-27T02:34:12.828Z",
+        "lastAttemptAt": "2026-12-27T02:34:12.828Z",
         "checks": {
           "initial": "2026-12-13T00:02:56.623Z",
-          "periodic": "2026-12-25T16:35:01.318Z"
+          "periodic": "2026-12-27T02:34:12.828Z"
         },
         "lastError": null,
         "noSupport": null,
@@ -8815,46 +8815,30 @@
             },
             {
               "url": "https://patronaat.nl/programma/",
-              "status": "fetched"
+              "status": "fetch-failed",
+              "reason": "HTTP 403"
             },
             {
               "url": "https://patronaat.nl/sitemap.xml",
-              "status": "fetched"
+              "status": "fetch-failed",
+              "reason": "HTTP 403"
             },
             {
-              "url": "https://patronaat.nl/pt_event-sitemap.xml",
-              "status": "fetched"
+              "url": "https://patronaat.nl/sitemap_index.xml",
+              "status": "fetch-failed",
+              "reason": "HTTP 403"
             },
             {
-              "url": "https://patronaat.nl/pt_event-sitemap2.xml",
-              "status": "fetched"
-            },
-            {
-              "url": "https://patronaat.nl/pt_event-sitemap3.xml",
-              "status": "fetched"
-            },
-            {
-              "url": "https://patronaat.nl/page-sitemap.xml",
-              "status": "fetched"
-            },
-            {
-              "url": "https://patronaat.nl/pt_news-sitemap.xml",
-              "status": "fetched"
-            },
-            {
-              "url": "https://patronaat.nl/pt_location-sitemap.xml",
-              "status": "fetched"
-            },
-            {
-              "url": "https://patronaat.nl/pt_yc_page-sitemap.xml",
-              "status": "fetched"
+              "url": "https://patronaat.nl/wp-sitemap.xml",
+              "status": "fetch-failed",
+              "reason": "HTTP 403"
             }
           ],
           "configured": [
             "philhaarlem.nl",
             "patronaat.nl"
           ],
-          "requests": 17
+          "requests": 12
         },
         "availability": "official-unverified"
       }
@@ -11182,14 +11166,14 @@
             "url": "https://www.podiuminfo.nl/concert/459815/Ten-Years-After/Boerderij/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-25T16:35:01.318Z"
+            "checkedAt": "2026-12-27T02:34:12.828Z"
           }
         ],
-        "lastCheckedAt": "2026-12-25T16:35:01.318Z",
-        "lastAttemptAt": "2026-12-25T16:35:01.318Z",
+        "lastCheckedAt": "2026-12-27T02:34:12.828Z",
+        "lastAttemptAt": "2026-12-27T02:34:12.828Z",
         "checks": {
           "initial": "2026-12-13T00:02:56.623Z",
-          "periodic": "2026-12-25T16:35:01.318Z"
+          "periodic": "2026-12-27T02:34:12.828Z"
         },
         "lastError": null,
         "noSupport": null,
@@ -13537,12 +13521,12 @@
           "time": "20:00",
           "dayOffset": 0,
           "status": "confirmed",
-          "sourceUrl": "https://www.ziggodome.nl/events/9a1ecf64-aaa6-43ab-8dbe-6e1b5f608d97/",
+          "sourceUrl": "https://www.mojo.nl/concerten/nothing-but-thieves",
           "sourceKind": "official",
-          "checkedAt": "2026-12-25T16:35:01.318Z",
-          "evidence": "20:00Aanvang show",
-          "unassigned": true,
-          "at": "2027-01-16T19:00:00.000Z"
+          "checkedAt": "2026-12-27T02:34:12.828Z",
+          "evidence": "Aanvang: 20:00",
+          "at": "2027-01-16T19:00:00.000Z",
+          "unassigned": true
         },
         "support": [
           {
@@ -13567,13 +13551,13 @@
             "url": "https://www.podiuminfo.nl/concert/474112/Nothing-But-Thieves/Ziggo-Dome/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-25T16:35:01.318Z"
+            "checkedAt": "2026-12-27T02:34:12.828Z"
           },
           {
             "url": "https://www.mojo.nl/concerten/nothing-but-thieves",
             "kind": "official",
             "label": "mojo.nl",
-            "checkedAt": "2026-12-25T16:35:01.318Z"
+            "checkedAt": "2026-12-27T02:34:12.828Z"
           },
           {
             "url": "https://www.ziggodome.nl/events/9a1ecf64-aaa6-43ab-8dbe-6e1b5f608d97/",
@@ -13583,16 +13567,16 @@
             "adapter": "ziggo-public-programme"
           }
         ],
-        "lastCheckedAt": "2026-12-25T16:35:01.318Z",
-        "lastAttemptAt": "2026-12-25T16:35:01.318Z",
+        "lastCheckedAt": "2026-12-27T02:34:12.828Z",
+        "lastAttemptAt": "2026-12-27T02:34:12.828Z",
         "checks": {
           "initial": "2026-12-19T06:25:45.669Z",
-          "periodic": "2026-12-25T16:35:01.318Z"
+          "periodic": "2026-12-27T02:34:12.828Z"
         },
         "lastError": null,
         "noSupport": null,
         "refreshRequestedAt": null,
-        "lastOfficialCheckedAt": "2026-12-25T16:35:01.318Z",
+        "lastOfficialCheckedAt": "2026-12-27T02:34:12.828Z",
         "checkStatus": "official",
         "discovery": {
           "version": 2,
@@ -13603,7 +13587,8 @@
             },
             {
               "url": "https://www.ziggodome.nl/api/search/Nothing%20But%20Thieves",
-              "status": "fetched"
+              "status": "fetch-failed",
+              "reason": "HTTP 403"
             },
             {
               "url": "https://www.mojo.nl/concerten/nothing-but-thieves",
@@ -13615,18 +13600,34 @@
             },
             {
               "url": "https://www.ziggodome.nl/api/agenda/events/9a1ecf64-aaa6-43ab-8dbe-6e1b5f608d97",
+              "status": "fetch-failed",
+              "reason": "HTTP 403"
+            },
+            {
+              "url": "https://ziggodome.nl/agenda",
+              "status": "fetch-failed",
+              "reason": "HTTP 403"
+            },
+            {
+              "url": "https://ziggodome.nl/sitemap.xml",
               "status": "fetched"
             },
             {
-              "url": "https://www.ziggodome.nl/events/9a1ecf64-aaa6-43ab-8dbe-6e1b5f608d97/",
-              "status": "verified"
+              "url": "https://ziggodome.nl/sitemap_index.xml",
+              "status": "fetch-failed",
+              "reason": "HTTP 403"
+            },
+            {
+              "url": "https://ziggodome.nl/wp-sitemap.xml",
+              "status": "fetch-failed",
+              "reason": "HTTP 403"
             }
           ],
           "configured": [
             "ziggodome.nl",
             "mojo.nl"
           ],
-          "requests": 4
+          "requests": 8
         },
         "availability": "published"
       }
@@ -13841,7 +13842,7 @@
         },
         "sources": [],
         "lastCheckedAt": null,
-        "lastAttemptAt": "2026-12-25T16:35:01.318Z",
+        "lastAttemptAt": "2026-12-27T02:34:12.828Z",
         "checks": {},
         "lastError": "No matching source could be checked",
         "noSupport": null,
