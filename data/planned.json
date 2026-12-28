@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-12-28T01:04:43.098Z",
+    "lastUpdated": "2026-12-28T08:06:35.118Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -610,7 +610,7 @@
           "status": "confirmed",
           "sourceUrl": "https://www.013.nl/programma/128536/morrissey",
           "sourceKind": "official",
-          "checkedAt": "2026-12-28T01:04:37.923Z",
+          "checkedAt": "2026-12-28T08:06:18.478Z",
           "evidence": "19:00 Zaal Open",
           "at": "2026-12-28T18:00:00.000Z"
         },
@@ -626,7 +626,7 @@
             "status": "confirmed",
             "sourceUrl": "https://www.013.nl/programma/128536/morrissey",
             "sourceKind": "official",
-            "checkedAt": "2026-12-28T01:04:37.923Z",
+            "checkedAt": "2026-12-28T08:06:18.478Z",
             "evidence": "20:20 - 21:00 Video Montage",
             "endTime": "21:00",
             "endDayOffset": 0,
@@ -640,7 +640,7 @@
           "status": "confirmed",
           "sourceUrl": "https://www.013.nl/programma/128536/morrissey",
           "sourceKind": "official",
-          "checkedAt": "2026-12-28T01:04:37.923Z",
+          "checkedAt": "2026-12-28T08:06:18.478Z",
           "evidence": "21:00 - 22:30 Morrissey",
           "sets": [
             {
@@ -650,7 +650,7 @@
               "status": "confirmed",
               "sourceUrl": "https://www.013.nl/programma/128536/morrissey",
               "sourceKind": "official",
-              "checkedAt": "2026-12-28T01:04:37.923Z",
+              "checkedAt": "2026-12-28T08:06:18.478Z",
               "evidence": "21:00 - 22:30 Morrissey",
               "endTime": "22:30",
               "endDayOffset": 0
@@ -668,28 +668,28 @@
             "url": "https://www.podiuminfo.nl/concert/461633/Morrissey/013/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-28T01:04:37.923Z"
+            "checkedAt": "2026-12-28T08:06:18.478Z"
           },
           {
             "url": "https://www.013.nl/programma/128536/morrissey",
             "kind": "official",
             "label": "013.nl",
-            "checkedAt": "2026-12-28T01:04:37.923Z"
+            "checkedAt": "2026-12-28T08:06:18.478Z"
           }
         ],
-        "lastCheckedAt": "2026-12-28T01:04:37.923Z",
-        "lastAttemptAt": "2026-12-28T01:04:37.923Z",
+        "lastCheckedAt": "2026-12-28T08:06:18.478Z",
+        "lastAttemptAt": "2026-12-28T08:06:18.478Z",
         "checks": {
           "initial": "2026-12-13T00:01:58.370Z",
           "periodic": "2026-12-16T22:38:15.037Z",
           "before48h": "2026-12-26T19:25:03.487Z",
           "before24h": "2026-12-27T21:01:38.638Z",
-          "sameDay": "2026-12-28T01:04:37.923Z"
+          "sameDay": "2026-12-28T08:06:18.478Z"
         },
         "lastError": null,
         "noSupport": null,
         "refreshRequestedAt": null,
-        "lastOfficialCheckedAt": "2026-12-28T01:04:37.923Z",
+        "lastOfficialCheckedAt": "2026-12-28T08:06:18.478Z",
         "checkStatus": "official",
         "discovery": {
           "version": 2,
@@ -6850,7 +6850,7 @@
         },
         "sources": [],
         "lastCheckedAt": null,
-        "lastAttemptAt": "2026-12-27T02:34:12.828Z",
+        "lastAttemptAt": "2026-12-28T08:06:18.478Z",
         "checks": {},
         "lastError": "No matching source could be checked",
         "noSupport": null,
@@ -8758,14 +8758,14 @@
             "url": "https://www.podiuminfo.nl/concert/481882/Sabrina-Starke-Weather-the-Storm/PHIL/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-27T02:34:12.828Z"
+            "checkedAt": "2026-12-28T08:06:18.478Z"
           }
         ],
-        "lastCheckedAt": "2026-12-27T02:34:12.828Z",
-        "lastAttemptAt": "2026-12-27T02:34:12.828Z",
+        "lastCheckedAt": "2026-12-28T08:06:18.478Z",
+        "lastAttemptAt": "2026-12-28T08:06:18.478Z",
         "checks": {
           "initial": "2026-12-13T00:02:56.623Z",
-          "periodic": "2026-12-27T02:34:12.828Z"
+          "periodic": "2026-12-28T08:06:18.478Z"
         },
         "lastError": null,
         "noSupport": null,
@@ -8820,30 +8820,46 @@
             },
             {
               "url": "https://patronaat.nl/programma/",
-              "status": "fetch-failed",
-              "reason": "HTTP 403"
+              "status": "fetched"
             },
             {
               "url": "https://patronaat.nl/sitemap.xml",
-              "status": "fetch-failed",
-              "reason": "HTTP 403"
+              "status": "fetched"
             },
             {
-              "url": "https://patronaat.nl/sitemap_index.xml",
-              "status": "fetch-failed",
-              "reason": "HTTP 403"
+              "url": "https://patronaat.nl/pt_event-sitemap.xml",
+              "status": "fetched"
             },
             {
-              "url": "https://patronaat.nl/wp-sitemap.xml",
-              "status": "fetch-failed",
-              "reason": "HTTP 403"
+              "url": "https://patronaat.nl/pt_event-sitemap2.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://patronaat.nl/pt_event-sitemap3.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://patronaat.nl/page-sitemap.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://patronaat.nl/pt_news-sitemap.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://patronaat.nl/pt_location-sitemap.xml",
+              "status": "fetched"
+            },
+            {
+              "url": "https://patronaat.nl/pt_yc_page-sitemap.xml",
+              "status": "fetched"
             }
           ],
           "configured": [
             "philhaarlem.nl",
             "patronaat.nl"
           ],
-          "requests": 12
+          "requests": 17
         },
         "availability": "official-unverified"
       }
@@ -11171,14 +11187,14 @@
             "url": "https://www.podiuminfo.nl/concert/459815/Ten-Years-After/Boerderij/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-27T02:34:12.828Z"
+            "checkedAt": "2026-12-28T08:06:18.478Z"
           }
         ],
-        "lastCheckedAt": "2026-12-27T02:34:12.828Z",
-        "lastAttemptAt": "2026-12-27T02:34:12.828Z",
+        "lastCheckedAt": "2026-12-28T08:06:18.478Z",
+        "lastAttemptAt": "2026-12-28T08:06:18.478Z",
         "checks": {
           "initial": "2026-12-13T00:02:56.623Z",
-          "periodic": "2026-12-27T02:34:12.828Z"
+          "periodic": "2026-12-28T08:06:18.478Z"
         },
         "lastError": null,
         "noSupport": null,
@@ -13527,12 +13543,12 @@
           "time": "20:00",
           "dayOffset": 0,
           "status": "confirmed",
-          "sourceUrl": "https://www.mojo.nl/concerten/nothing-but-thieves",
+          "sourceUrl": "https://www.ziggodome.nl/events/9a1ecf64-aaa6-43ab-8dbe-6e1b5f608d97/",
           "sourceKind": "official",
-          "checkedAt": "2026-12-27T02:34:12.828Z",
-          "evidence": "Aanvang: 20:00",
-          "at": "2027-01-16T19:00:00.000Z",
-          "unassigned": true
+          "checkedAt": "2026-12-28T08:06:18.478Z",
+          "evidence": "20:00Aanvang show",
+          "unassigned": true,
+          "at": "2027-01-16T19:00:00.000Z"
         },
         "support": [
           {
@@ -13557,32 +13573,32 @@
             "url": "https://www.podiuminfo.nl/concert/474112/Nothing-But-Thieves/Ziggo-Dome/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-27T02:34:12.828Z"
+            "checkedAt": "2026-12-28T08:06:18.478Z"
           },
           {
             "url": "https://www.mojo.nl/concerten/nothing-but-thieves",
             "kind": "official",
             "label": "mojo.nl",
-            "checkedAt": "2026-12-27T02:34:12.828Z"
+            "checkedAt": "2026-12-28T08:06:18.478Z"
           },
           {
             "url": "https://www.ziggodome.nl/events/9a1ecf64-aaa6-43ab-8dbe-6e1b5f608d97/",
             "kind": "official",
             "label": "ziggodome.nl",
-            "checkedAt": "2026-12-25T16:35:01.318Z",
+            "checkedAt": "2026-12-28T08:06:18.478Z",
             "adapter": "ziggo-public-programme"
           }
         ],
-        "lastCheckedAt": "2026-12-27T02:34:12.828Z",
-        "lastAttemptAt": "2026-12-27T02:34:12.828Z",
+        "lastCheckedAt": "2026-12-28T08:06:18.478Z",
+        "lastAttemptAt": "2026-12-28T08:06:18.478Z",
         "checks": {
           "initial": "2026-12-19T06:25:45.669Z",
-          "periodic": "2026-12-27T02:34:12.828Z"
+          "periodic": "2026-12-28T08:06:18.478Z"
         },
         "lastError": null,
         "noSupport": null,
         "refreshRequestedAt": null,
-        "lastOfficialCheckedAt": "2026-12-27T02:34:12.828Z",
+        "lastOfficialCheckedAt": "2026-12-28T08:06:18.478Z",
         "checkStatus": "official",
         "discovery": {
           "version": 2,
@@ -13593,8 +13609,7 @@
             },
             {
               "url": "https://www.ziggodome.nl/api/search/Nothing%20But%20Thieves",
-              "status": "fetch-failed",
-              "reason": "HTTP 403"
+              "status": "fetched"
             },
             {
               "url": "https://www.mojo.nl/concerten/nothing-but-thieves",
@@ -13606,34 +13621,18 @@
             },
             {
               "url": "https://www.ziggodome.nl/api/agenda/events/9a1ecf64-aaa6-43ab-8dbe-6e1b5f608d97",
-              "status": "fetch-failed",
-              "reason": "HTTP 403"
-            },
-            {
-              "url": "https://ziggodome.nl/agenda",
-              "status": "fetch-failed",
-              "reason": "HTTP 403"
-            },
-            {
-              "url": "https://ziggodome.nl/sitemap.xml",
               "status": "fetched"
             },
             {
-              "url": "https://ziggodome.nl/sitemap_index.xml",
-              "status": "fetch-failed",
-              "reason": "HTTP 403"
-            },
-            {
-              "url": "https://ziggodome.nl/wp-sitemap.xml",
-              "status": "fetch-failed",
-              "reason": "HTTP 403"
+              "url": "https://www.ziggodome.nl/events/9a1ecf64-aaa6-43ab-8dbe-6e1b5f608d97/",
+              "status": "verified"
             }
           ],
           "configured": [
             "ziggodome.nl",
             "mojo.nl"
           ],
-          "requests": 8
+          "requests": 4
         },
         "availability": "published"
       }
@@ -13848,7 +13847,7 @@
         },
         "sources": [],
         "lastCheckedAt": null,
-        "lastAttemptAt": "2026-12-27T02:34:12.828Z",
+        "lastAttemptAt": "2026-12-28T08:06:18.478Z",
         "checks": {},
         "lastError": "No matching source could be checked",
         "noSupport": null,
