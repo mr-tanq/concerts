@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2026-12-31T00:05:04.140Z",
+    "lastUpdated": "2026-12-31T06:19:48.806Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -3404,7 +3404,7 @@
           "status": "confirmed",
           "sourceUrl": "https://www.tivolivredenburg.nl/agenda/83608734/dead-poet-society-10-02-2027",
           "sourceKind": "official",
-          "checkedAt": "2026-12-14T00:27:51.209Z",
+          "checkedAt": "2026-12-31T06:19:43.922Z",
           "evidence": "Deuren open 19:00",
           "at": "2027-02-10T18:00:00.000Z"
         },
@@ -3415,7 +3415,7 @@
           "status": "confirmed",
           "sourceUrl": "https://www.tivolivredenburg.nl/agenda/83608734/dead-poet-society-10-02-2027",
           "sourceKind": "official",
-          "checkedAt": "2026-12-14T00:27:51.209Z",
+          "checkedAt": "2026-12-31T06:19:43.922Z",
           "evidence": "Aanvang 20:00",
           "at": "2027-02-10T19:00:00.000Z"
         },
@@ -3427,7 +3427,7 @@
             "status": "confirmed",
             "sourceUrl": "https://www.tivolivredenburg.nl/agenda/83608734/dead-poet-society-10-02-2027",
             "sourceKind": "official",
-            "checkedAt": "2026-12-14T00:27:51.209Z",
+            "checkedAt": "2026-12-31T06:19:43.922Z",
             "evidence": "Aanvang 20:00",
             "at": "2027-02-10T19:00:00.000Z",
             "derivedFrom": "programme-start"
@@ -3444,7 +3444,7 @@
           "status": "confirmed",
           "sourceUrl": "https://www.tivolivredenburg.nl/agenda/83608734/dead-poet-society-10-02-2027",
           "sourceKind": "official",
-          "checkedAt": "2026-12-14T00:27:51.209Z",
+          "checkedAt": "2026-12-31T06:19:43.922Z",
           "evidence": "endDate: 2027-02-10T22:29",
           "at": "2027-02-10T21:29:00.000Z"
         },
@@ -3453,25 +3453,25 @@
             "url": "https://www.podiuminfo.nl/concert/482709/Dead-Poet-Society/TivoliVredenburg/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-14T00:27:51.209Z"
+            "checkedAt": "2026-12-31T06:19:43.922Z"
           },
           {
             "url": "https://www.tivolivredenburg.nl/agenda/83608734/dead-poet-society-10-02-2027",
             "kind": "official",
             "label": "tivolivredenburg.nl",
-            "checkedAt": "2026-12-14T00:27:51.209Z"
+            "checkedAt": "2026-12-31T06:19:43.922Z"
           }
         ],
-        "lastCheckedAt": "2026-12-14T00:27:51.209Z",
-        "lastAttemptAt": "2026-12-14T00:27:51.209Z",
+        "lastCheckedAt": "2026-12-31T06:19:43.922Z",
+        "lastAttemptAt": "2026-12-31T06:19:43.922Z",
         "checks": {
           "manual": "2026-10-27T09:24:44.651Z",
-          "periodic": "2026-12-14T00:27:51.209Z"
+          "periodic": "2026-12-31T06:19:43.922Z"
         },
         "lastError": null,
         "noSupport": null,
         "refreshRequestedAt": "2026-10-27T09:24:28.975Z",
-        "lastOfficialCheckedAt": "2026-12-14T00:27:51.209Z",
+        "lastOfficialCheckedAt": "2026-12-31T06:19:43.922Z",
         "checkStatus": "official",
         "discovery": {
           "version": 2,
@@ -8831,7 +8831,7 @@
           "status": "confirmed",
           "sourceUrl": "https://www.tivolivredenburg.nl/agenda/30436316/the-tallest-man-on-earth-09-02-2027",
           "sourceKind": "official",
-          "checkedAt": "2026-12-13T00:27:32.302Z",
+          "checkedAt": "2026-12-31T06:19:43.922Z",
           "evidence": "Deuren open 19:00",
           "at": "2027-02-09T18:00:00.000Z"
         },
@@ -8842,12 +8842,24 @@
           "status": "confirmed",
           "sourceUrl": "https://www.tivolivredenburg.nl/agenda/30436316/the-tallest-man-on-earth-09-02-2027",
           "sourceKind": "official",
-          "checkedAt": "2026-12-13T00:27:32.302Z",
+          "checkedAt": "2026-12-31T06:19:43.922Z",
           "evidence": "Start 20:00",
-          "unassigned": true,
           "at": "2027-02-09T19:00:00.000Z"
         },
-        "support": [],
+        "support": [
+          {
+            "name": "Sofia HK",
+            "time": "20:00",
+            "dayOffset": 0,
+            "status": "confirmed",
+            "sourceUrl": "https://www.tivolivredenburg.nl/agenda/30436316/the-tallest-man-on-earth-09-02-2027",
+            "sourceKind": "official",
+            "checkedAt": "2026-12-31T06:19:43.922Z",
+            "evidence": "Start 20:00",
+            "at": "2027-02-09T19:00:00.000Z",
+            "derivedFrom": "programme-start"
+          }
+        ],
         "main": {
           "name": "The Tallest Man on Earth",
           "time": null
@@ -8859,7 +8871,7 @@
           "status": "confirmed",
           "sourceUrl": "https://www.tivolivredenburg.nl/agenda/30436316/the-tallest-man-on-earth-09-02-2027",
           "sourceKind": "official",
-          "checkedAt": "2026-12-13T00:27:32.302Z",
+          "checkedAt": "2026-12-31T06:19:43.922Z",
           "evidence": "endDate: 2027-02-09T22:29",
           "at": "2027-02-09T21:29:00.000Z"
         },
@@ -8868,24 +8880,25 @@
             "url": "https://www.podiuminfo.nl/concert/493351/The-Tallest-Man-on-Earth/TivoliVredenburg/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-13T00:27:32.302Z"
+            "checkedAt": "2026-12-31T06:19:43.922Z"
           },
           {
             "url": "https://www.tivolivredenburg.nl/agenda/30436316/the-tallest-man-on-earth-09-02-2027",
             "kind": "official",
             "label": "tivolivredenburg.nl",
-            "checkedAt": "2026-12-13T00:27:32.302Z"
+            "checkedAt": "2026-12-31T06:19:43.922Z"
           }
         ],
-        "lastCheckedAt": "2026-12-13T00:27:32.302Z",
-        "lastAttemptAt": "2026-12-13T00:27:32.302Z",
+        "lastCheckedAt": "2026-12-31T06:19:43.922Z",
+        "lastAttemptAt": "2026-12-31T06:19:43.922Z",
         "checks": {
-          "initial": "2026-12-13T00:27:32.302Z"
+          "initial": "2026-12-13T00:27:32.302Z",
+          "periodic": "2026-12-31T06:19:43.922Z"
         },
         "lastError": null,
         "noSupport": null,
         "refreshRequestedAt": null,
-        "lastOfficialCheckedAt": "2026-12-13T00:27:32.302Z",
+        "lastOfficialCheckedAt": "2026-12-31T06:19:43.922Z",
         "checkStatus": "official",
         "discovery": {
           "version": 2,
@@ -11210,13 +11223,14 @@
             "url": "https://www.podiuminfo.nl/concert/499120/She-Wants-Revenge/De-Helling/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-14T00:37:14.469Z"
+            "checkedAt": "2026-12-31T06:19:43.922Z"
           }
         ],
-        "lastCheckedAt": "2026-12-14T00:37:14.469Z",
-        "lastAttemptAt": "2026-12-14T00:37:14.469Z",
+        "lastCheckedAt": "2026-12-31T06:19:43.922Z",
+        "lastAttemptAt": "2026-12-31T06:19:43.922Z",
         "checks": {
-          "initial": "2026-12-14T00:37:14.469Z"
+          "initial": "2026-12-14T00:37:14.469Z",
+          "periodic": "2026-12-31T06:19:43.922Z"
         },
         "lastError": null,
         "noSupport": null,
@@ -11292,13 +11306,14 @@
             "url": "https://www.podiuminfo.nl/concert/479205/Elder/Melkweg/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-14T00:37:14.469Z"
+            "checkedAt": "2026-12-31T06:19:43.922Z"
           }
         ],
-        "lastCheckedAt": "2026-12-14T00:37:14.469Z",
-        "lastAttemptAt": "2026-12-14T00:37:14.469Z",
+        "lastCheckedAt": "2026-12-31T06:19:43.922Z",
+        "lastAttemptAt": "2026-12-31T06:19:43.922Z",
         "checks": {
-          "initial": "2026-12-14T00:37:14.469Z"
+          "initial": "2026-12-14T00:37:14.469Z",
+          "periodic": "2026-12-31T06:19:43.922Z"
         },
         "lastError": null,
         "noSupport": null,
@@ -11410,13 +11425,14 @@
             "url": "https://www.podiuminfo.nl/concert/494336/Cryptosis-Epistulum-Beyond-the-Pale/Poppodium-Cpunt/",
             "kind": "secondary",
             "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-14T20:26:46.371Z"
+            "checkedAt": "2026-12-31T06:19:43.922Z"
           }
         ],
-        "lastCheckedAt": "2026-12-14T20:26:46.371Z",
-        "lastAttemptAt": "2026-12-14T20:26:46.371Z",
+        "lastCheckedAt": "2026-12-31T06:19:43.922Z",
+        "lastAttemptAt": "2026-12-31T06:19:43.922Z",
         "checks": {
-          "initial": "2026-12-14T20:26:46.371Z"
+          "initial": "2026-12-14T20:26:46.371Z",
+          "periodic": "2026-12-31T06:19:43.922Z"
         },
         "lastError": null,
         "noSupport": null,
