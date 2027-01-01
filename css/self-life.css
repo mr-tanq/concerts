@@ -81,3 +81,10 @@
 .history-filter-form { display: flex; flex-wrap: wrap; align-items: end; gap: 4px 16px; padding-bottom: 8px; }
 .history-filter-form label { display: grid; gap: 2px; color: var(--bone-dim); font: var(--fs-label)/1.4 var(--mono); }
 .history-filter-form :is(input, select) { min-height: 36px; border: 0; border-bottom: 1px solid var(--hair); border-radius: 0; background: var(--surface); color: var(--bone); font: var(--fs-meta)/1.2 var(--mono); color-scheme: dark; }
+/* "Not music": a quiet tidy mode in the full history. */
+.history-tidy-bar, .history-undo { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin: 8px 0 0; color: var(--bone-dim); font: var(--fs-meta)/1.5 var(--sans); }
+.history-tidy-bar span { max-width: 52ch; }
+.history-undo { color: var(--bone); }
+.history-notmusic { min-height: 44px; padding: 0 4px 0 12px; border: 0; background: none; color: var(--bone-dim); font: var(--fs-label)/1.2 var(--mono); white-space: nowrap; cursor: pointer; }
+.history-notmusic.is-asking { color: var(--bone); text-decoration: underline; text-underline-offset: 3px; }
+.history-notmusic:disabled { opacity: .5; cursor: default; }

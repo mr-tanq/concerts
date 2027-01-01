@@ -6,8 +6,9 @@
 //   * read-only generic allowlist (plus a typed private suggestion visibility method): projection status, statistics, rankings,
 //     the coverage report, the weekly artist series (LDE.6b) and the
 //     owner's listening history (LDE.6c, read-only, never cached) and the
-//     yearly Wrapped document (LDE.7). No projection start or step, no affinity, no import, export,
-//     decision or delete RPC;
+//     yearly Wrapped document (LDE.7). No projection start or step, no affinity, no import, export
+//     or delete RPC. The one decision written is "exclude this play" (and its
+//     undo), through the typed excludePlay / restorePlay below;
 //   * owner session only: the bearer token comes from owner-auth.js. No
 //     request is sent without it, and no other credential is ever attached;
 //   * nothing is persisted: fetch with cache "no-store" and credentials
@@ -184,6 +185,27 @@ export function createOwnerClient({
         throw new OwnerClientError("bad_suggestion");
       const value = await rpc("lde_similarity_hide", { p_event_id: eventId, p_end_date: endDate, p_hidden: hidden }, epoch);
       if (epochOf() !== epoch || auth.ownerId() !== ownerId) throw new OwnerClientError("superseded");
+      return value;
+    },
+    // History: the owner marks a play as not music. The only kind ever sent
+    // is exclude_observation; the raw observation is kept, the next build
+    // leaves it out, and the decision can be revoked. Generic call() stays read-only.
+    async excludePlay(observationId) {
+      const ownerId = auth.ownerId(), epoch = epochOf();
+      if (!ownerId) throw new OwnerClientError("signed_out");
+      if (!Number.isSafeInteger(observationId) || observationId < 1) throw new OwnerClientError("bad_play");
+      const value = await rpc("lde_decide", { p_kind: "exclude_observation", p_observation_id: observationId }, epoch);
+      if (epochOf() !== epoch || auth.ownerId() !== ownerId) throw new OwnerClientError("superseded");
+      drop();
+      return value;
+    },
+    async restorePlay(decisionId) {
+      const ownerId = auth.ownerId(), epoch = epochOf();
+      if (!ownerId) throw new OwnerClientError("signed_out");
+      if (!Number.isSafeInteger(decisionId) || decisionId < 1) throw new OwnerClientError("bad_decision");
+      const value = await rpc("lde_decision_revoke", { p_decision: decisionId }, epoch);
+      if (epochOf() !== epoch || auth.ownerId() !== ownerId) throw new OwnerClientError("superseded");
+      drop();
       return value;
     },
     /** Drop every cached response (the projection changed, or the owner asked to refresh). */

@@ -107,7 +107,7 @@ test("workflows never touch LDE history or the private database credentials", ()
 // LDE.6: the one reviewed module that may read projections in the browser,
 // as the signed-in owner, read-only.
 const OWNER_CLIENT = "js/lde/owner-client.js";
-const OWNER_CLIENT_RPCS = ["lde_artist_tracks_around", "lde_coverage_report", "lde_listening_history", "lde_projection_status", "lde_similarity_hidden_read", "lde_similarity_hide", "lde_similarity_read", "lde_stats", "lde_top", "lde_weekly_artist_series", "lde_wrapped"];
+const OWNER_CLIENT_RPCS = ["lde_artist_tracks_around", "lde_coverage_report", "lde_decide", "lde_decision_revoke", "lde_listening_history", "lde_projection_status", "lde_similarity_hidden_read", "lde_similarity_hide", "lde_similarity_read", "lde_stats", "lde_top", "lde_weekly_artist_series", "lde_wrapped"];
 
 test("public site code never calls an LDE projection RPC (statistics, Wrapped, affinity), except the reviewed owner client", () => {
   const files = [...walkFiles(path.join(ROOT, "js"), (n) => /\.(m?js|html)$/.test(n)),

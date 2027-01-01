@@ -14,6 +14,13 @@ export function isMusicPlay(item) {
   return q === "qualified" || q === "source_asserted";
 }
 
+/** Plays that go together when one is marked "Not music": same source, same artist (or track, with no artist). */
+export function notMusicKey(item) {
+  const norm = (v) => String(v ?? "").normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
+  const who = norm(item?.artist);
+  return `${item?.source || ""}\u0000${who ? `a:${who}` : `t:${norm(item?.track)}`}`;
+}
+
 export const SOURCE_LABEL = Object.freeze({
   companion: "Companion",
   spotify_extended: "Spotify history",
@@ -89,9 +96,13 @@ export function mountListeningHistory(root, { el, esc, client, auth, artworkFor 
   let loading = false;
   let message = "";
   let gen = 0;
+  let tidy = false;           // "Not music" buttons shown (full history only)
+  let confirmKey = null;      // the group waiting for a second tap
+  let undo = null;            // { label, decisions: number[], items }
+  let busy = false;
 
   const filtered = () => !!(filters.source || filters.from || filters.to);
-  const reset = () => { gen++; items = []; next = null; message = ""; loading = false; };
+  const reset = () => { gen++; items = []; next = null; message = ""; loading = false; confirmKey = null; };
 
   async function load({ more = false, focus } = {}) {
     if (!auth.isSignedIn()) { reset(); draw(); return; }
@@ -191,7 +202,21 @@ export function mountListeningHistory(root, { el, esc, client, auth, artworkFor 
   function row(it, timeFormat) {
     const date = new Date(it.t);
     // A known song plays on Spotify when tapped, through the app's injected playSong.
-    const playable = typeof playSong === "function" && it.track;
+    const playable = !tidy && typeof playSong === "function" && it.track;
+    if (tidy) {
+      const key = notMusicKey(it);
+      const n = items.filter((x) => notMusicKey(x) === key).length;
+      const asking = confirmKey === key;
+      return `<li class="history-row is-tidy">
+      ${artwork(it)}
+      <span class="history-main">
+        <span class="history-track">${esc(it.track || "Unknown track")}</span>
+        <span class="history-artist">${esc(it.artist || "Unknown artist")}</span>
+      </span>
+      <button type="button" class="history-notmusic${asking ? " is-asking" : ""}" data-act="notmusic" data-id="${esc(String(it.id))}"${busy ? " disabled" : ""}
+        aria-label="${asking ? `Confirm: hide ${n} ${n === 1 ? "play" : "plays"}` : `Not music: ${esc(it.track || "this play")}`}">${asking ? `Hide ${n}?` : "Not music"}</button>
+    </li>`;
+    }
     return `<li class="history-row${playable ? " is-playable" : ""}"${playable
       ? ` role="button" tabindex="0" data-play-track="${esc(it.track)}" data-play-artist="${esc(it.artist || "")}" aria-label="Play ${esc(it.track)}${it.artist ? ` by ${esc(it.artist)}` : ""} on Spotify"` : ""}>
       ${artwork(it)}
@@ -232,6 +257,10 @@ export function mountListeningHistory(root, { el, esc, client, auth, artworkFor 
     root.appendChild(el(`<div aria-busy="${loading}">
       <div class="history-header">${heading}${full ? `<button type="button" class="life-page" data-act="recent">Back to recently played</button>` : ""}</div>
       ${full ? filterPanel(filtersOpen) : ""}
+      ${full && items.length ? `<p class="history-tidy-bar">${tidy
+        ? `<span>Tap a play that isn't music. Every loaded play of the same name is hidden from your music.</span> <button type="button" class="life-page" data-act="tidy-done">Done</button>`
+        : `<button type="button" class="life-page" data-act="tidy">Hide plays that aren't music</button>`}</p>` : ""}
+      ${undo ? `<p class="history-undo" role="status">${esc(undo.label)} <button type="button" class="life-page" data-act="undo"${busy ? " disabled" : ""}>Undo</button></p>` : ""}
       ${message ? `<p class="history-message" role="alert">${esc(message)}</p>` : ""}
       ${groupByDay(items).map((group) => `<section class="history-day">
         <h3 class="history-day-title">${esc(dayTitle(group.day, tz, today))}</h3>
@@ -272,8 +301,11 @@ export function mountListeningHistory(root, { el, esc, client, auth, artworkFor 
     const button = ev.target.closest?.("button[data-act]");
     if (!button || !root.contains(button)) return;
     const act = button.dataset.act;
+    if (act === "tidy" || act === "tidy-done") { tidy = act === "tidy"; confirmKey = null; draw(`[data-act="${tidy ? "tidy-done" : "tidy"}"]`); return; }
+    if (act === "notmusic") { void notMusic(Number(button.dataset.id)); return; }
+    if (act === "undo") { void undoNotMusic(); return; }
     if (act === "full" || act === "recent") {
-      full = act === "full";
+      full = act === "full"; tidy = false; undo = null;
       filters = { source: null, from: null, to: null };
       reset(); void load({ focus: "#history-heading" });
     } else if (act === "more") void load({ more: true });
@@ -295,6 +327,50 @@ export function mountListeningHistory(root, { el, esc, client, auth, artworkFor 
   root.addEventListener("input", (ev) => {
     if (ev.target.type === "date") ev.target.form?.elements.to.setCustomValidity("");
   });
+
+  // First tap asks, second tap hides every loaded play of the group. The raw
+  // observations stay in the vault; an exclusion decision leaves them out of
+  // the music, and Undo revokes it.
+  async function notMusic(id) {
+    const it = items.find((x) => x.id === id);
+    if (!it || busy) return;
+    const key = notMusicKey(it);
+    if (confirmKey !== key) { confirmKey = key; draw(`[data-act="notmusic"][data-id="${id}"]`); return; }
+    const group = items.filter((x) => notMusicKey(x) === key);
+    if (typeof client.excludePlay !== "function") return;
+    busy = true; confirmKey = null; message = ""; draw();
+    const decisions = [], hidden = [];
+    try {
+      for (const x of group) {
+        const r = await client.excludePlay(x.id);
+        if (Number.isSafeInteger(r?.decision_id)) decisions.push(r.decision_id);
+        hidden.push(x);
+      }
+    } catch (e) {
+      message = ERROR_TEXT[e?.code] || "Those plays could not be hidden. Try again.";
+    }
+    busy = false;
+    if (hidden.length) {
+      const ids = new Set(hidden.map((x) => x.id));
+      items = items.filter((x) => !ids.has(x.id));
+      const name = it.artist || it.track || "this";
+      undo = { label: `Hid ${hidden.length} ${hidden.length === 1 ? "play" : "plays"} of ${name}. Your totals update within the hour.`, decisions, items: hidden };
+    }
+    draw(undo ? '[data-act="undo"]' : null);
+  }
+
+  async function undoNotMusic() {
+    if (!undo || busy || typeof client.restorePlay !== "function") return;
+    busy = true; message = ""; draw();
+    const left = [];
+    for (const d of undo.decisions) {
+      try { await client.restorePlay(d); } catch (e) { if (e?.code !== "decision_not_found") left.push(d); }
+    }
+    busy = false;
+    if (left.length) { undo = { ...undo, decisions: left }; message = "Some plays could not be restored. Try again."; draw(); return; }
+    undo = null;
+    reset(); void load();
+  }
 
   draw();
   void load();
