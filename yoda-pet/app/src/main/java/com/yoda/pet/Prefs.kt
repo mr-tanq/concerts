@@ -151,8 +151,13 @@ class Prefs(context: Context) {
         get() = sp.getString("sp_user", null)
         set(v) = sp.edit().putString("sp_user", v).apply()
 
+    /** Which Spotify app (Client ID) the saved sign-in belongs to. */
+    var spotifyClientUsed: String?
+        get() = sp.getString("sp_client_used", null)
+        set(v) = sp.edit().putString("sp_client_used", v).apply()
+
     fun clearSpotify() {
         sp.edit().remove("sp_access").remove("sp_refresh").remove("sp_expires")
-            .remove("sp_verifier").remove("sp_state").remove("sp_user").apply()
+            .remove("sp_verifier").remove("sp_state").remove("sp_user").remove("sp_client_used").apply()
     }
 }

@@ -43,7 +43,17 @@ class SpotifyClient(context: Context) {
     /** A friend can use their own Spotify app; otherwise the built-in one. */
     private val clientId get() = prefs.spotifyClientId ?: DEFAULT_CLIENT_ID
 
-    val isConnected: Boolean get() = prefs.spotifyRefresh != null
+    /**
+     * Signed in — with the Spotify app in use now. A sign-in made with another
+     * app (e.g. before the app moved to its own "Yoda" Spotify app) can't be
+     * refreshed, so it's dropped and the user is asked to connect again.
+     */
+    val isConnected: Boolean
+        get() {
+            if (prefs.spotifyRefresh == null) return false
+            if (prefs.spotifyClientUsed != clientId) { prefs.clearSpotify(); return false }
+            return true
+        }
 
     // ---------- sign-in ----------
 
@@ -82,6 +92,7 @@ class SpotifyClient(context: Context) {
         val me = JSONObject(api("GET", "/me").second)
         val name = me.optString("display_name").ifEmpty { me.optString("id") }
         prefs.spotifyUser = name
+        prefs.spotifyClientUsed = clientId
         name
     }
 

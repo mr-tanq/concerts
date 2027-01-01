@@ -77,4 +77,18 @@ class PetOverlayTest {
         assertTrue(!prefs.hasListeningMirror, "no Companion installed in this test phone")
         assertTrue(!prefs.concertAlerts && !prefs.goingAlerts, "Listening Mirror alerts must be off by default without the Companion")
     }
+
+    @Test fun aSignInFromTheOldSpotifyAppAsksToConnectAgain() {
+        val prefs = Prefs(ctx)
+        // Signed in before the move to the "Yoda" Spotify app (no record of which app).
+        prefs.spotifyRefresh = "old-refresh-token"
+        prefs.spotifyAccess = "old-access-token"
+        val sp = SpotifyClient(ctx)
+        assertTrue(!sp.isConnected, "old sign-in must not count as connected")
+        assertTrue(prefs.spotifyRefresh == null, "old tokens are cleared")
+        // A sign-in made with the current app stays connected.
+        prefs.spotifyRefresh = "new-refresh-token"
+        prefs.spotifyClientUsed = BuildConfig.SPOTIFY_CLIENT_ID
+        assertTrue(sp.isConnected, "sign-in with the Yoda Spotify app is kept")
+    }
 }

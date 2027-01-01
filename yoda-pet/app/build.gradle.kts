@@ -11,12 +11,12 @@ android {
         applicationId = "com.yoda.pet"
         minSdk = 26
         targetSdk = 35
-        versionCode = 19
-        versionName = "3.5"
+        versionCode = 20
+        versionName = "3.6"
 
         // Spotify app Client ID. Not a secret: the app signs in with PKCE,
         // which never uses a client secret.
-        buildConfigField("String", "SPOTIFY_CLIENT_ID", "\"20fca973de8445509d31bf9ab4e13b0b\"")
+        buildConfigField("String", "SPOTIFY_CLIENT_ID", "\"248338bff54043b2971c52aa62ab76aa\"")
     }
 
     // One committed debug key, so a phone can install a newer build (local
