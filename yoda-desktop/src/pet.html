@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Yoda</title>
+<style>
+  html, body { margin:0; height:100%; overflow:hidden; background:transparent; user-select:none; }
+  canvas { position:fixed; inset:0; width:100vw; height:100vh; }
+  #bubble { position:fixed; display:none; max-width:300px; background:#FFF8EF; color:#3B2416; border:2px solid #6B3A23;
+    border-radius:18px; padding:12px 14px; font:14px/1.4 "Segoe UI", system-ui, sans-serif; box-shadow:0 6px 20px rgba(0,0,0,.25); }
+  #bubble .title { font-weight:700; font-size:15px; }
+  #bubble .body { margin-top:4px; white-space:pre-line; }
+  #bubble .buttons { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+  #bubble .buttons.vertical { flex-direction:column; gap:6px; }
+  #bubble button { font:inherit; font-weight:700; color:#fff; background:#6B3A23; border:0; border-radius:14px; padding:8px 14px; cursor:pointer; text-align:left; }
+  #bubble button:hover { background:#84492c; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="bubble"><div class="title"></div><div class="body"></div><div class="buttons"></div></div>
+<script type="module" src="pet.js"></script>
+</body>
+</html>
