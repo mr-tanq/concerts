@@ -1,0 +1,47 @@
+name: Test Yoda for Windows
+
+# Runs the real Yoda.exe on a Windows machine: starts it, checks the tray icon,
+# the encrypted Spotify sign-in storage and the Spotify sign-in callback port,
+# and takes screenshots. Results are uploaded as an artifact.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "yoda-desktop/**"
+      - ".github/workflows/test-yoda-desktop-windows.yml"
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: yoda-desktop
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      - run: npm test
+      - name: Package
+        run: npm run package:win
+        env:
+          SKIP_ZIP: "1"
+      - name: Run Yoda.exe (check mode)
+        run: |
+          $out = Join-Path $PWD 'smoke'
+          New-Item -ItemType Directory -Force $out | Out-Null
+          $env:YODA_SMOKE = $out
+          $p = Start-Process -FilePath 'dist\Yoda-win32-x64\Yoda.exe' -PassThru
+          if (-not $p.WaitForExit(90000)) { $p.Kill(); Write-Host 'timed out' }
+          Get-ChildItem $out
+          if (Test-Path "$out\smoke.json") { Get-Content "$out\smoke.json" } else { Write-Error 'no smoke.json'; exit 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: yoda-windows-check
+          path: yoda-desktop/smoke/

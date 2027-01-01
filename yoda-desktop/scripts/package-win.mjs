@@ -13,6 +13,7 @@ const [appPath] = await packager({
 // Keep only English and Greek Chromium language packs (the rest is ~40 MB).
 const locales = `${appPath}/locales`;
 for (const f of fs.readdirSync(locales)) if (!/^(en-US|en-GB|el)\.pak$/.test(f)) fs.rmSync(`${locales}/${f}`);
+if (process.env.SKIP_ZIP === '1') { console.log('built', appPath); process.exit(0); }
 const zip = 'dist/Yoda-Windows.zip';
 fs.rmSync(zip, { force: true });
 execFileSync('python3', ['-c', `import shutil; shutil.make_archive('dist/Yoda-Windows', 'zip', 'dist', '${appPath.split('/').pop()}')`]);

@@ -4,6 +4,8 @@
 import { app, BrowserWindow, Tray, Menu, nativeImage, ipcMain, screen, shell, powerMonitor } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs';
+import http from 'node:http';
+globalThis.__http = http;
 import { fileURLToPath } from 'node:url';
 import { load, save } from './store.js';
 import * as spotify from './spotify.js';
@@ -20,6 +22,7 @@ let pet = null;       // the pet window
 let settingsWin = null;
 let tray = null;
 let hidden = false;
+const petErrors = []; // page errors, reported by the automated check
 
 function petWindow() {
   const { workArea } = screen.getPrimaryDisplay();
@@ -32,6 +35,7 @@ function petWindow() {
   pet.setAlwaysOnTop(true, 'screen-saver');
   pet.setVisibleOnAllWorkspaces(true);
   pet.setIgnoreMouseEvents(true, { forward: true }); // clicks go through, except on the pet (see set-clickable)
+  pet.webContents.on('console-message', (_e, level, msg) => { if (level >= 3) petErrors.push(msg); });
   pet.loadFile(path.join(dir, 'pet.html'));
   pet.once('ready-to-show', () => { if (!hidden) pet.showInactive(); });
   const fit = () => pet && !pet.isDestroyed() && pet.setBounds(screen.getPrimaryDisplay().workArea);
@@ -221,16 +225,44 @@ app.whenReady().then(() => {
     lockedAt = 0;
   });
   powerMonitor.on('resume', () => { fetchCalendar(); pollMusic(); });
-  // Automated check only (YODA_SMOKE=<folder>): save screenshots of both windows, then quit.
-  if (process.env.YODA_SMOKE) setTimeout(async () => {
-    openSettings();
-    await new Promise(r => setTimeout(r, 2500));
-    fs.writeFileSync(path.join(process.env.YODA_SMOKE, 'pet.png'), (await pet.webContents.capturePage()).toPNG());
-    fs.writeFileSync(path.join(process.env.YODA_SMOKE, 'settings.png'), (await settingsWin.webContents.capturePage()).toPNG());
-    console.log('SMOKE OK clickable-window', pet.getBounds(), 'settings', settingsWin.getBounds());
-    app.quit();
-  }, 2000);
+  // Automated check only (YODA_SMOKE=<folder>): checks + screenshots, then quit.
+  if (process.env.YODA_SMOKE) setTimeout(() => smoke(process.env.YODA_SMOKE).finally(() => app.quit()), 2000);
 });
+
+async function smoke(outDir) {
+  const out = { platform: process.platform, checks: {} };
+  const ok = (k, v) => { out.checks[k] = v; };
+  try {
+    const { saveSecret, readSecret } = await import('./store.js');
+    const { safeStorage } = await import('electron');
+    ok('encryptionAvailable', safeStorage.isEncryptionAvailable());
+    saveSecret('smoke', 'hello'); ok('secretRoundTrip', readSecret('smoke') === 'hello'); saveSecret('smoke', null);
+  } catch (e) { ok('secretRoundTrip', 'ERROR ' + e.message); }
+  ok('tray', !!tray && !tray.isDestroyed());
+  ok('petWindow', { bounds: pet.getBounds(), workArea: screen.getPrimaryDisplay().workArea, visible: pet.isVisible(), alwaysOnTop: pet.isAlwaysOnTop() });
+  ok('spotifyLoopback', await new Promise(res => {
+    const srv = (http => http.createServer((_q, r) => r.end('ok')))(globalThis.__http);
+    srv.on('error', e => res('ERROR ' + e.code));
+    srv.listen(spotify.PORT, '127.0.0.1', async () => {
+      try { const r = await fetch(spotify.REDIRECT_URI); res((await r.text()) === 'ok'); } catch (e) { res('ERROR ' + e.message); }
+      srv.close();
+    });
+  }));
+  openSettings();
+  await new Promise(r => setTimeout(r, 3000));
+  fs.writeFileSync(path.join(outDir, 'pet.png'), (await pet.webContents.capturePage()).toPNG());
+  fs.writeFileSync(path.join(outDir, 'settings.png'), (await settingsWin.webContents.capturePage()).toPNG());
+  try {
+    const { desktopCapturer } = await import('electron');
+    const { width, height } = screen.getPrimaryDisplay().size;
+    const src = (await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width, height } }))[0];
+    if (src) fs.writeFileSync(path.join(outDir, 'screen.png'), src.thumbnail.toPNG());
+    ok('screenCapture', !!src);
+  } catch (e) { ok('screenCapture', 'ERROR ' + e.message); }
+  ok('petErrors', petErrors);
+  fs.writeFileSync(path.join(outDir, 'smoke.json'), JSON.stringify(out, null, 2));
+  console.log('SMOKE', JSON.stringify(out));
+}
 
 app.on('second-instance', openSettings);
 app.on('window-all-closed', e => e.preventDefault?.()); // keep living in the tray
