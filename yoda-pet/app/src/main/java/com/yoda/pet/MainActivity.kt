@@ -163,8 +163,12 @@ class MainActivity : Activity() {
                 startActivity(Intent(Intent.ACTION_VIEW, spotify.authorizeUri()))
             })
         }
-        // For a friend using the app: their own Spotify app's Client ID (optional).
-        list.addView(text("Own Spotify app (optional, e.g. for a friend): paste its Client ID. Leave empty to use the built-in one.", 12f, muted).apply { setPadding(0, dp(10), 0, dp(2)) })
+        // Spotify only lets accounts its app owner approved sign in, so a friend has two ways in.
+        list.addView(text(
+            "Spotify says “not allowed” or won't connect? Spotify only lets approved accounts use this app. Either:\n" +
+                "• ask whoever gave you the app to add your Spotify email under developer.spotify.com → their app → User Management, or\n" +
+                "• make your own free app on developer.spotify.com (Redirect URI: ${SpotifyClient.REDIRECT_URI}, API: Web API) and paste its Client ID here:",
+            12f, muted).apply { setPadding(0, dp(10), 0, dp(2)) })
         list.addView(android.widget.EditText(this).apply {
             hint = "Spotify Client ID"
             setText(prefs.spotifyClientId.orEmpty())
@@ -191,8 +195,8 @@ class MainActivity : Activity() {
             if (!YodaService.isRunning) {
                 Toast.makeText(this, "Show ${Skins.current(this).name} first.", Toast.LENGTH_SHORT).show()
             } else {
-                PetBus.post { it.announceEmail("Yoda (test)", "This is how a new email will look", null, force = true) }
-                Toast.makeText(this, "Look at Yoda 🐾", Toast.LENGTH_SHORT).show()
+                PetBus.post { it.announceEmail("${Skins.current(this).name} (test)", "This is how a new email will look", null, force = true) }
+                Toast.makeText(this, "Look at ${Skins.current(this).name} 🐾", Toast.LENGTH_SHORT).show()
             }
         })
         toggle("Meeting reminders", "Speech bubble 5 minutes before a meeting.", prefs.meetingAlerts) { prefs.meetingAlerts = it }
@@ -200,12 +204,15 @@ class MainActivity : Activity() {
         list.addView(calendarStatusView)
         list.addView(smallButton("Test meeting bubble") { testMeeting() })
 
-        section("Listening Mirror")
-        toggle("New concerts 🎸", "When a new concert lands in your Deciding deck, Yoda tells you (checks every 15 min).", prefs.concertAlerts) { prefs.concertAlerts = it }
-        toggle("Going list 🎟️", "“You're seeing them in 12 days!” when a song by a band you'll see plays, the evening before, and 2 hours before doors.", prefs.goingAlerts) { prefs.goingAlerts = it }
+        // Only for phones with Listening Mirror (the owner's concert lists); hidden on a friend's phone.
+        if (prefs.hasListeningMirror || prefs.concertAlerts || prefs.goingAlerts) {
+            section("Listening Mirror")
+            toggle("New concerts 🎸", "When a new concert lands in your Deciding deck, Yoda tells you (checks every 15 min).", prefs.concertAlerts) { prefs.concertAlerts = it }
+            toggle("Going list 🎟️", "“You're seeing them in 12 days!” when a song by a band you'll see plays, the evening before, and 2 hours before doors.", prefs.goingAlerts) { prefs.goingAlerts = it }
+        }
 
         section("Other notifications")
-        list.addView(text("Pick apps whose notifications Yoda reads out — Listening Mirror Companion, Paper World, GitHub… An app shows up here after it has sent at least one notification. Websites in Chrome appear by their address.", 13f, muted).apply { setPadding(0, 0, 0, dp(6)) })
+        list.addView(text("Pick apps whose notifications ${Skins.current(this).name} reads out — WhatsApp, Messenger, Instagram… An app shows up here after it has sent at least one notification. Websites in Chrome appear by their address.", 13f, muted).apply { setPadding(0, 0, 0, dp(6)) })
         val apps = OtherApps.seen(this)
         if (apps.isEmpty()) {
             list.addView(text(if (hasGmailAccess) "No app notifications seen yet." else "Needs notification access (see Permissions above).", 13f, muted))
@@ -354,7 +361,7 @@ class MainActivity : Activity() {
                 }
             }
         }
-        Toast.makeText(this, "Look at Yoda 🐾", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Look at ${Skins.current(this).name} 🐾", Toast.LENGTH_SHORT).show()
     }
 
     private fun emailStatus(): String {

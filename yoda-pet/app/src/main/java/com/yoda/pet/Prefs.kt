@@ -7,6 +7,16 @@ class Prefs(context: Context) {
         const val LISTENING_MIRROR_COMPANION = "com.listeningmirror.companion"
     }
 
+    private val app = context.applicationContext
+
+    /**
+     * Listening Mirror features read the owner's own concert lists, so they're
+     * only on by default on a phone that has the Listening Mirror Companion.
+     * On a friend's phone they stay off (and hidden) unless switched on.
+     */
+    val hasListeningMirror: Boolean
+        get() = runCatching { app.packageManager.getApplicationInfo(LISTENING_MIRROR_COMPANION, 0); true }.getOrDefault(false)
+
     private val sp = context.applicationContext.getSharedPreferences("yoda", Context.MODE_PRIVATE)
 
     var yodaEnabled: Boolean
@@ -47,7 +57,7 @@ class Prefs(context: Context) {
 
     /** Listening Mirror Going list: song-by-a-band-you'll-see and concert-day reminders. */
     var goingAlerts: Boolean
-        get() = sp.getBoolean("going_alerts", true)
+        get() = sp.getBoolean("going_alerts", hasListeningMirror)
         set(v) = sp.edit().putBoolean("going_alerts", v).apply()
     var goingJson: String?
         get() = sp.getString("going_json", null)
@@ -89,7 +99,7 @@ class Prefs(context: Context) {
 
     // Listening Mirror
     var concertAlerts: Boolean
-        get() = sp.getBoolean("concert_alerts", true)
+        get() = sp.getBoolean("concert_alerts", hasListeningMirror)
         set(v) = sp.edit().putBoolean("concert_alerts", v).apply()
     var seenConcertIds: Set<String>
         get() = sp.getStringSet("concert_seen", emptySet())?.toSet() ?: emptySet()

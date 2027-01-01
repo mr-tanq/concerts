@@ -41,6 +41,14 @@ Skins: Yoda and Koton (`<skin>_<pose>_N` images). Extras (`play`, `run`, `runbal
    - If the app is in Development mode, your Spotify account must be listed under *User Management*.
 4. Tap **Show Yoda 🐾**.
 
+## Giving it to a friend
+
+Send the same APK. Everything personal is read from their own phone (email, calendar, notifications, music).
+- **Listening Mirror** options (new concerts, Going list) only appear and switch on when the Listening Mirror
+  Companion is installed, so a friend doesn't get your concerts.
+- **Spotify**: add their Spotify email under developer.spotify.com → your app → User Management, or they create
+  their own app there (Redirect URI `yoda-pet://spotify-callback`) and paste its Client ID in the app.
+
 ## How it works
 
 - `PetOverlay` — two `TYPE_APPLICATION_OVERLAY` windows (the dog, the speech bubble); walk cycle at ~7 fps, movement at 30 fps, paused while the screen is off.

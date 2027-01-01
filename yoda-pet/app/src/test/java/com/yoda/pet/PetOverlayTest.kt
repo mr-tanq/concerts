@@ -71,4 +71,10 @@ class PetOverlayTest {
         touch(o, android.view.MotionEvent.ACTION_UP, 200f, 120f, t)
         assertTrue(mode(o) != "DRAG", "dropped after lifting the finger")
     }
+
+    @Test fun aFriendsPhoneWithoutListeningMirrorGetsNoneOfItsAlerts() {
+        val prefs = Prefs(ctx)
+        assertTrue(!prefs.hasListeningMirror, "no Companion installed in this test phone")
+        assertTrue(!prefs.concertAlerts && !prefs.goingAlerts, "Listening Mirror alerts must be off by default without the Companion")
+    }
 }
