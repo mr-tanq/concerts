@@ -50,7 +50,8 @@ object YouTubeMetadataResolver {
         // one supported separator. This avoids the old mixed-separator bug by
         // checking the prefix directly instead of asking which separator TYPE
         // happens to be searched first.
-        if (uploaderTrimmed != null && titleBeginsWithArtist(title, uploaderTrimmed)) {
+        if (uploaderTrimmed != null && plausibleArtist(uploaderTrimmed) &&
+            titleBeginsWithArtist(title, uploaderTrimmed)) {
             return canonical(
                 artist = uploaderTrimmed,
                 rawTitle = rawTitle,
@@ -157,7 +158,25 @@ object YouTubeMetadataResolver {
         if (c.contains("|") || c.contains('"')) return false
         if (c.none { it.isLetter() }) return false
         if (Regex("^(19|20)\\d{2}(?:\\b|\\s)").containsMatchIn(c)) return false
+        // A headline, not a name: "Show: episode title", «quoted words».
+        if (c.contains(':') || c.any { it in QUOTE_MARKS }) return false
+        if (looksLikeMediaChannel(c)) return false
         return true
+    }
+
+    private const val QUOTE_MARKS = "«»“”„"
+
+    /**
+     * Talk, sport and news channels ("Novibet AllAboutARIS TV", "… NEWS",
+     * "… LIVE STREAMING"), whose titles often look like "Channel - Title".
+     * Only the LAST word counts for tv/news/podcast, so bands such as
+     * "TV on the Radio" or "TV Girl" still resolve.
+     */
+    private fun looksLikeMediaChannel(candidate: String): Boolean {
+        val n = normalize(candidate)
+        val last = n.substringAfterLast(' ')
+        if (last == "tv" || last == "news" || last == "podcast") return true
+        return n.contains("live streaming") || n.contains("livestream") || n.contains("podcast")
     }
 
     private fun plausibleTrack(candidate: String): Boolean {

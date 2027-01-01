@@ -557,6 +557,27 @@ class YouTubeMetadataResolverTest {
         assertEquals("Radio Nova", r.uploaderCandidate)
         assertTrue(r.artistIsCanonical)
     }
+    // Real titles from a sports talk channel that were counted as songs.
+    @Test fun talkChannelPrefixIsNotAnArtist() {
+        val r = YouTubeMetadataResolver.resolve("Novibet AllAboutARIS TV",
+            "NOVIBET ALLABOUTARIS TV - ALLABOUTDROOLING: Ενίσχυση και στήριξη", null)
+        assertNull(r.artist)
+        assertFalse(r.artistIsCanonical)
+    }
+    @Test fun headlineBeforeTheDashIsNotAnArtist() {
+        assertNull(YouTubeMetadataResolver.resolve("Some Channel",
+            "NOVIBET ALLABOUTARIS TV: Αντίο στο '26 με επικοινωνία fund - ΠΑΕ και διπλό στη Σλοβενία (30/12/26)", null).artist)
+        assertNull(YouTubeMetadataResolver.resolve("Some Channel",
+            "Σπανούλης: «Είμαστε σε συζητήσεις για ενίσχυση» - Άρης", null).artist)
+        assertNull(YouTubeMetadataResolver.resolve("Some Channel",
+            "NOVIBET ALLABOUTARIS TV LIVE STREAMING - Περιστέρι", null).artist)
+        assertNull(YouTubeMetadataResolver.resolve("Some Channel", "Morning News - Full episode", null).artist)
+    }
+    @Test fun bandsWithMediaWordsStillResolve() {
+        assertEquals("TV on the Radio", YouTubeMetadataResolver.resolve("TV on the Radio", "TV on the Radio - Wolf Like Me", null).artist)
+        assertEquals("TV Girl", YouTubeMetadataResolver.resolve("Some Channel", "TV Girl - Lovers Rock", null).artist)
+        assertEquals("Don Algodón", YouTubeMetadataResolver.resolve("Don Algodón", "Don Algodón - Canción (Official Video)", null).artist)
+    }
     @Test fun liveDescriptorIsNotPromotedByGenericArtistTrackRule() {
         val r = YouTubeMetadataResolver.resolve("Some Channel", "Live 1982 - Full Concert", null)
         assertNull(r.artist)
