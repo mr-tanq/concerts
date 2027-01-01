@@ -151,6 +151,11 @@ class Prefs(context: Context) {
         get() = sp.getString("sp_user", null)
         set(v) = sp.edit().putString("sp_user", v).apply()
 
+    /** Why the last Spotify sign-in failed, in plain words (shown under the Connect button). */
+    var spotifyProblem: String?
+        get() = sp.getString("sp_problem", null)
+        set(v) = sp.edit().putString("sp_problem", v).apply()
+
     /** Which Spotify app (Client ID) the saved sign-in belongs to. */
     var spotifyClientUsed: String?
         get() = sp.getString("sp_client_used", null)

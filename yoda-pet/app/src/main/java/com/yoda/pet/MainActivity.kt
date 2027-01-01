@@ -30,6 +30,7 @@ class MainActivity : Activity() {
     private lateinit var prefs: Prefs
     private lateinit var spotify: SpotifyClient
     private lateinit var list: LinearLayout
+    private var spotifyAdvanced = false
 
     private val ink = Color.parseColor("#3B2416")
     private val muted = Color.parseColor("#7A5A48")
@@ -151,41 +152,44 @@ class MainActivity : Activity() {
 
         section("Spotify")
         if (spotify.isConnected) {
-            list.addView(text("✓ Connected${prefs.spotifyUser?.let { " as $it" } ?: ""}. Double-tap Yoda to hear a random song from your Liked Songs.", 14f, green))
+            list.addView(text("✓ Connected${prefs.spotifyUser?.let { " as $it" } ?: ""}. Double-tap ${Skins.current(this).name} to hear a random song from your Liked Songs.", 14f, green))
             list.addView(smallButton("Disconnect Spotify") { spotify.disconnect(); render() })
         } else {
-            list.addView(text("Double-tap ${Skins.current(this).name} and ${Skins.current(this).he} plays a random song from your Liked Songs.", 14f, ink))
-            list.addView(text("One-time setup: in your app on developer.spotify.com, add this Redirect URI and save:\n${SpotifyClient.REDIRECT_URI}", 13f, muted).apply {
-                setTextIsSelectable(true)
-                setPadding(0, dp(6), 0, 0)
-            })
-            list.addView(smallButton("Connect Spotify") {
+            list.addView(text("Double-tap ${Skins.current(this).name} and ${Skins.current(this).he} plays a random song from your Liked Songs.", 14f, ink).apply { setPadding(0, 0, 0, dp(10)) })
+            list.addView(bigButton("Connect Spotify 🎵", enabled = true) {
+                prefs.spotifyProblem = null
                 startActivity(Intent(Intent.ACTION_VIEW, spotify.authorizeUri()))
             })
+            list.addView(text("Opens Spotify's page — log in and tap Agree. That's it.", 13f, muted, center = true).apply { setPadding(0, dp(6), 0, 0) })
+            prefs.spotifyProblem?.let {
+                list.addView(text("⚠️ $it", 13f, Color.parseColor("#B3261E")).apply { setPadding(0, dp(8), 0, 0) })
+            }
         }
-        // Spotify only lets accounts its app owner approved sign in, so a friend has two ways in.
-        list.addView(text(
-            "Spotify says “not allowed” or won't connect? Spotify only lets approved accounts use this app. Either:\n" +
-                "• ask whoever gave you the app to add your Spotify email under developer.spotify.com → their app → User Management, or\n" +
-                "• make your own free app on developer.spotify.com (Redirect URI: ${SpotifyClient.REDIRECT_URI}, API: Web API) and paste its Client ID here:",
-            12f, muted).apply { setPadding(0, dp(10), 0, dp(2)) })
-        list.addView(android.widget.EditText(this).apply {
-            hint = "Spotify Client ID"
-            setText(prefs.spotifyClientId.orEmpty())
-            setSingleLine()
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-            setOnFocusChangeListener { _, has ->
-                if (!has) {
-                    val v = text.toString().trim()
-                    if (v != prefs.spotifyClientId.orEmpty()) {
-                        prefs.spotifyClientId = v
-                        spotify.disconnect() // a different app needs a fresh sign-in
-                        Toast.makeText(this@MainActivity, if (v.isEmpty()) "Using the built-in Spotify app." else "Saved — now tap Connect Spotify.", Toast.LENGTH_SHORT).show()
-                        render()
+        // Technical options, folded away so a friend only ever sees the one button.
+        list.addView(text(if (spotifyAdvanced) "Advanced ▴" else "Advanced ▾", 12f, muted).apply {
+            setPadding(0, dp(12), 0, dp(4))
+            setOnClickListener { spotifyAdvanced = !spotifyAdvanced; render() }
+        })
+        if (spotifyAdvanced) {
+            list.addView(text("Use a different Spotify app (developer.spotify.com, Redirect URI ${SpotifyClient.REDIRECT_URI}): paste its Client ID. Leave empty for the built-in Yoda app.", 12f, muted))
+            list.addView(android.widget.EditText(this).apply {
+                hint = "Spotify Client ID"
+                setText(prefs.spotifyClientId.orEmpty())
+                setSingleLine()
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                setOnFocusChangeListener { _, has ->
+                    if (!has) {
+                        val v = text.toString().trim()
+                        if (v != prefs.spotifyClientId.orEmpty()) {
+                            prefs.spotifyClientId = v
+                            spotify.disconnect() // a different app needs a fresh sign-in
+                            Toast.makeText(this@MainActivity, if (v.isEmpty()) "Using the built-in Spotify app." else "Saved — now tap Connect Spotify.", Toast.LENGTH_SHORT).show()
+                            render()
+                        }
                     }
                 }
-            }
-        })
+            })
+        }
 
         section("Alerts")
         toggle("Email alerts", "Tell me who new Gmail is from.", prefs.emailAlerts) { prefs.emailAlerts = it }

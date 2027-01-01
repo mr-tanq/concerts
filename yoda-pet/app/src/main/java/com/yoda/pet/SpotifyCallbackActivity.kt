@@ -15,6 +15,7 @@ class SpotifyCallbackActivity : Activity() {
         thread {
             val result = SpotifyClient(this).finishSignIn(data)
             runOnUiThread {
+                Prefs(this).spotifyProblem = result.exceptionOrNull()?.message
                 val msg = result.fold({ "Spotify connected as $it 🎵" }, { "Spotify: ${it.message}" })
                 Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
                 startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))

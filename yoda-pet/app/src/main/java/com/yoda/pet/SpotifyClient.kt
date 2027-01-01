@@ -75,7 +75,9 @@ class SpotifyClient(context: Context) {
 
     /** Finishes sign-in from the redirect. Blocking — call off the main thread. */
     fun finishSignIn(redirect: Uri): Result<String> = runCatching {
-        redirect.getQueryParameter("error")?.let { throw Exception("Spotify said: $it") }
+        redirect.getQueryParameter("error")?.let {
+            throw Exception(if (it == "access_denied") "You tapped Cancel on Spotify's page. Tap Connect Spotify again and choose Agree." else "Spotify said: $it")
+        }
         val code = redirect.getQueryParameter("code") ?: throw Exception("No code in the Spotify reply")
         if (redirect.getQueryParameter("state") != prefs.spotifyState) throw Exception("Sign-in expired, please try again")
         val verifier = prefs.spotifyVerifier ?: throw Exception("Sign-in expired, please try again")
@@ -89,7 +91,14 @@ class SpotifyClient(context: Context) {
         saveTokens(json)
         prefs.spotifyVerifier = null
         prefs.spotifyState = null
-        val me = JSONObject(api("GET", "/me").second)
+        val (meCode, meText) = api("GET", "/me", allowError = true)
+        if (meCode == 403) {
+            // Spotify only lets accounts the app's owner added under User Management use the app.
+            prefs.clearSpotify()
+            throw Exception("Spotify hasn't approved this account for Yoda yet. Ask the person who gave you the app to add your Spotify email (developer.spotify.com → Yoda → User Management), then tap Connect Spotify again.")
+        }
+        if (meCode !in 200..299) throw SpotifyException(meCode, "Spotify error ($meCode)")
+        val me = JSONObject(meText)
         val name = me.optString("display_name").ifEmpty { me.optString("id") }
         prefs.spotifyUser = name
         prefs.spotifyClientUsed = clientId
