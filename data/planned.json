@@ -1,7 +1,7 @@
 {
   "$schema": "Listening Mirror Planned Concerts Schema v1",
   "meta": {
-    "lastUpdated": "2027-01-01T02:10:14.567Z",
+    "lastUpdated": "2027-01-02T12:44:41.767Z",
     "note": "Concerts only end up here after an explicit 'Plan' decision on a recommendation — nothing is added automatically."
   },
   "concerts": [
@@ -8795,138 +8795,6 @@
           "requests": 1
         },
         "availability": "unsupported-venue"
-      }
-    },
-    {
-      "id": "planned-podiuminfo-493351",
-      "source": "podiuminfo",
-      "sourceId": "493351",
-      "artist": "The Tallest Man on Earth",
-      "lineup": [
-        "The Tallest Man on Earth"
-      ],
-      "supportingArtists": [],
-      "date": "2027-02-09",
-      "time": null,
-      "venue": "TivoliVredenburg",
-      "city": "Utrecht",
-      "country": "NL",
-      "isFestival": false,
-      "image": "https://www.festivalinfo.nl/img/artist/39575/100_The_Tallest_Man_on_Earth_1.jpg",
-      "ticketUrl": "https://www.podiuminfo.nl/ticket/141541/cd/The-Tallest-Man-On-Earth/TivoliVredenburg/",
-      "sourceUrl": "https://www.podiuminfo.nl/concert/493351/The-Tallest-Man-on-Earth/TivoliVredenburg/",
-      "recommendationId": "rec-podiuminfo-493351",
-      "planning": {
-        "plannedAt": "2026-12-05T21:52:45.634Z",
-        "originalScore": 45
-      },
-      "schedule": {
-        "version": 1,
-        "date": "2027-02-09",
-        "timeZone": "Europe/Amsterdam",
-        "doors": {
-          "name": "DOORS",
-          "time": "19:00",
-          "dayOffset": 0,
-          "status": "confirmed",
-          "sourceUrl": "https://www.tivolivredenburg.nl/agenda/30436316/the-tallest-man-on-earth-09-02-2027",
-          "sourceKind": "official",
-          "checkedAt": "2026-12-31T06:19:43.922Z",
-          "evidence": "Deuren open 19:00",
-          "at": "2027-02-09T18:00:00.000Z"
-        },
-        "start": {
-          "name": "PROGRAMME START",
-          "time": "20:00",
-          "dayOffset": 0,
-          "status": "confirmed",
-          "sourceUrl": "https://www.tivolivredenburg.nl/agenda/30436316/the-tallest-man-on-earth-09-02-2027",
-          "sourceKind": "official",
-          "checkedAt": "2026-12-31T06:19:43.922Z",
-          "evidence": "Start 20:00",
-          "at": "2027-02-09T19:00:00.000Z"
-        },
-        "support": [
-          {
-            "name": "Sofia HK",
-            "time": "20:00",
-            "dayOffset": 0,
-            "status": "confirmed",
-            "sourceUrl": "https://www.tivolivredenburg.nl/agenda/30436316/the-tallest-man-on-earth-09-02-2027",
-            "sourceKind": "official",
-            "checkedAt": "2026-12-31T06:19:43.922Z",
-            "evidence": "Start 20:00",
-            "at": "2027-02-09T19:00:00.000Z",
-            "derivedFrom": "programme-start"
-          }
-        ],
-        "main": {
-          "name": "The Tallest Man on Earth",
-          "time": null
-        },
-        "end": {
-          "name": "END",
-          "time": "22:29",
-          "dayOffset": 0,
-          "status": "confirmed",
-          "sourceUrl": "https://www.tivolivredenburg.nl/agenda/30436316/the-tallest-man-on-earth-09-02-2027",
-          "sourceKind": "official",
-          "checkedAt": "2026-12-31T06:19:43.922Z",
-          "evidence": "endDate: 2027-02-09T22:29",
-          "at": "2027-02-09T21:29:00.000Z"
-        },
-        "sources": [
-          {
-            "url": "https://www.podiuminfo.nl/concert/493351/The-Tallest-Man-on-Earth/TivoliVredenburg/",
-            "kind": "secondary",
-            "label": "podiuminfo.nl",
-            "checkedAt": "2026-12-31T06:19:43.922Z"
-          },
-          {
-            "url": "https://www.tivolivredenburg.nl/agenda/30436316/the-tallest-man-on-earth-09-02-2027",
-            "kind": "official",
-            "label": "tivolivredenburg.nl",
-            "checkedAt": "2026-12-31T06:19:43.922Z"
-          }
-        ],
-        "lastCheckedAt": "2026-12-31T06:19:43.922Z",
-        "lastAttemptAt": "2026-12-31T06:19:43.922Z",
-        "checks": {
-          "initial": "2026-12-13T00:27:32.302Z",
-          "periodic": "2026-12-31T06:19:43.922Z"
-        },
-        "lastError": null,
-        "noSupport": null,
-        "refreshRequestedAt": null,
-        "lastOfficialCheckedAt": "2026-12-31T06:19:43.922Z",
-        "checkStatus": "official",
-        "discovery": {
-          "version": 2,
-          "attempts": [
-            {
-              "url": "https://www.podiuminfo.nl/concert/493351/The-Tallest-Man-on-Earth/TivoliVredenburg/",
-              "status": "fetched"
-            },
-            {
-              "url": "https://www.tivolivredenburg.nl/agenda/30436316/the-tallest-man-on-earth-09-02-2027",
-              "status": "fetched"
-            },
-            {
-              "url": "https://www.tivolivredenburg.nl/agenda/30436316/the-tallest-man-on-earth-09-02-2027",
-              "status": "verified"
-            }
-          ],
-          "configured": [
-            "tivolivredenburg.nl"
-          ],
-          "requests": 2
-        },
-        "availability": "published"
-      },
-      "workArrangement": {
-        "kind": "freeDay",
-        "status": "notYet",
-        "askedOn": "2026-12-31"
       }
     },
     {
